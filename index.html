@@ -63,21 +63,23 @@
     <main>
       <aside id="library">
         <h2>
-          Tree library <small id="count">26</small
+          Tree library <small id="count">56</small
           ><button id="listView" title="Switch to list view">@List</button>
         </h2>
         <div class="search">
           @Search<input
             type="search"
             id="search"
-            placeholder="Search species…"
+            placeholder="Search species or tags…"
             aria-label="Search species"
           />
         </div>
         <div id="groups">
           <select id="category" aria-label="Filter by tree type">
             <option value="">All species</option>
-            <option value="global">New species</option>
+            <option value="forest">New species</option>
+            <option value="latest">World collection</option>
+            <option value="global">Global collection</option>
             <option>Broadleaf</option>
             <option>Conifer</option>
             <option>Flowering</option>
@@ -85,6 +87,20 @@
           >@ChevronDown
           <button id="favourites" title="Show favourites" aria-label="Show favourites">@Star</button>
         </div>
+        <div class="filterRow">
+          <select id="addTag" aria-label="Add a species tag">
+            <option value="">Add tag…</option>
+          </select>
+          <select id="sortSpecies" aria-label="Sort species">
+            <option value="default">Default order</option>
+            <option value="name">Name A–Z</option>
+            <option value="name-desc">Name Z–A</option>
+            <option value="height">Shortest first</option>
+            <option value="height-desc">Tallest first</option>
+            <option value="type">Tree type</option>
+          </select>
+        </div>
+        <div id="activeTags" class="tagList" aria-label="Active filters"></div>
         <div id="trees"></div>
       </aside>
       <section id="stage">
@@ -123,6 +139,7 @@
           </div>
           <button id="star" title="Favourite this species">@Star</button>
         </div>
+        <div class="tagList" id="specimenTags" aria-label="Species tags"></div>
         <nav>
           <button id="shapeTab">@SlidersHorizontal Shape</button
           ><button id="matTab">@SwatchBook Material</button

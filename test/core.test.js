@@ -82,7 +82,7 @@ test('geometry edits retain textures and match a fresh tree', () => {
 })
 
 import { parts, partKey, prepare, hydrate } from '../editor/parts.js'
-import { catalog, globalCollection } from '../editor/catalog.js'
+import { catalog, globalCollection, latestCollection, forestCollection } from '../editor/catalog.js'
 import { options, ThreeJSTreeGen } from '../src/index.js'
 
 test('catalogue matches the module and all growth forms have distinct skeletons', () => {
@@ -152,10 +152,12 @@ test('four leaf silhouettes stay inside their quadrants and vary with profile', 
   assert.ok(set.size >= 7)
 })
 
-test('global species preserve branch placement when foliage is removed', () => {
-  assert.equal(Object.keys(presets).length, 26)
+test('all collections preserve branch placement when foliage is removed', () => {
+  assert.equal(Object.keys(presets).length, 56)
   assert.equal(Object.keys(globalCollection).length, 10)
-  for (const species of Object.keys(globalCollection)) {
+  assert.equal(Object.keys(latestCollection).length, 10)
+  assert.equal(Object.keys(forestCollection).length, 20)
+  for (const species of Object.keys(presets)) {
     const recipe = rules({ species, branches: 9, forks: 5, seed: 1241 })
     assert.deepEqual(rules(JSON.parse(JSON.stringify(recipe))), recipe)
     const bare = grow({ ...recipe, density: 0 })
@@ -201,7 +203,7 @@ test('bark scale preserves leaf positions, closes the UV seam and reuses materia
   tree.dispose()
 })
 
-test('all six bark finishes produce distinct seeded PBR surfaces', () => {
+test('all seven bark finishes produce distinct seeded PBR surfaces', () => {
   const hashes = new Set()
   for (const barkType of options.barkType) {
     const recipe = { barkType, resolution: 128 }
@@ -220,7 +222,7 @@ test('all six bark finishes produce distinct seeded PBR surfaces', () => {
     }
     hashes.add(maps.albedo.image.data.slice(0, 64).join(','))
   }
-  assert.equal(hashes.size, 6)
+  assert.equal(hashes.size, options.barkType.length)
 })
 
 import { barkField } from '../src/bark.js'

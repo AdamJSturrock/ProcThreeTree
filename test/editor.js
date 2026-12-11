@@ -23,8 +23,8 @@ window.addEventListener('load', async () => {
   )
   check(repo.getBoundingClientRect().left > el('mode').getBoundingClientRect().right, 'Header overlap')
   await Promise.all(Array.from(document.images, (img) => img.decode()))
-  check(document.images.length === 26, 'Missing thumbnails')
-  check(new Set(Array.from(document.images, (img) => img.src)).size === 26, 'Duplicate thumbnails')
+  check(document.images.length === 56, 'Missing thumbnails')
+  check(new Set(Array.from(document.images, (img) => img.src)).size === 56, 'Duplicate thumbnails')
   const idle = async () => {
     while (!el('busy').hidden) await new Promise(requestAnimationFrame)
   }
@@ -110,13 +110,40 @@ window.addEventListener('load', async () => {
   el('undo').click()
   check(el('name').textContent === 'English Oak', 'Undo failed')
   await idle()
+  const choose = (id, v) => {
+    el(id).value = v
+    el(id).onchange()
+  }
+  choose('category', 'forest')
+  check(+el('count').textContent === 20, 'Missing forest collection')
+  choose('addTag', 'boreal')
+  choose('addTag', 'conifer')
+  choose('sortSpecies', 'height-desc')
+  check(
+    +el('count').textContent === 2 && el('trees').firstChild.innerText.includes('Norway Spruce'),
+    'Sorted tags',
+  )
+  choose('sortSpecies', 'name')
+  check(el('trees').firstChild.innerText.includes('Black Spruce'), 'Sort order ignored')
+  choose('addTag', 'australia')
+  check(+el('count').textContent === 0, 'Conflicting tags should give an empty result')
+  document.querySelector('#activeTags .clearFilters').click()
+  check(+el('count').textContent === 56, 'Clear filters')
+  choose('sortSpecies', 'default')
+  el('specimenTags').firstElementChild.click()
+  check(+el('count').textContent < 56, 'Specimen tags inactive')
+  el('activeTags').firstElementChild.click()
+  el('category').value = 'latest'
+  el('category').onchange()
+  check(+el('count').textContent === 10, 'New collection missing')
+  check(el('trees').innerText.includes('Rainbow Eucalyptus'), 'Missing eucalyptus')
   el('category').value = 'global'
   el('category').onchange()
   check(+el('count').textContent === 10, 'Global collection missing')
   check(el('trees').innerText.includes('Ginkgo'), 'Missing ginkgo')
   el('category').value = 'Conifer'
   el('category').onchange()
-  check(+el('count').textContent === 7, 'Filter failed')
+  check(+el('count').textContent === 15, 'Filter failed')
   el('category').value = 'Flowering'
   el('category').onchange()
   el('search').value = 'delonix regia'

@@ -6,9 +6,61 @@
 
 Search by common or botanical name, filter by tree type or star a favourite. The grid and list show the same presets. Favourites stay on this device when the browser allows local storage.
 
+Use **Add tag** to combine regions, habitats, tree types, visible traits, bark and foliage. Every selected tag must match. The tags below the current species name are clickable. Select **+** to reveal the remaining tags, remove an active tag with **×**, or choose **Clear filters** to return to all 56 species. Sort by name, preset height or tree type. Filtering leaves the current tree in the viewport until you select another.
+
+Open [European conifers, tallest first](https://samg-coder.github.io/ProcThreeTree/?tags=europe,conifer&sort=height-desc) for a worked example. Locations and habitats are suggestions for scene design. A species can have several regions and the tags do not describe its entire range.
+
 ### New species
 
-Choose **New species** in the library filter or [open the collection](https://samg-coder.github.io/ProcThreeTree/?collection=global). Each name below opens its preset. The gallery follows the table from left to right, starting with the top row.
+[Open the 20 presets](https://samg-coder.github.io/ProcThreeTree/?collection=forest). The gallery follows the table from left to right, starting with the top row.
+
+![New species rendered from the default recipes](forest.webp)
+
+| Species | Botanical name | Selected tags |
+| --- | --- | --- |
+| [Norway Spruce](https://samg-coder.github.io/ProcThreeTree/?collection=forest&species=Norway+Spruce) | *Picea abies* | temperate · boreal · mountain · evergreen · conical · drooping |
+| [Douglas Fir](https://samg-coder.github.io/ProcThreeTree/?collection=forest&species=Douglas+Fir) | *Pseudotsuga menziesii* | temperate · mountain · coastal · rainforest · evergreen · conical |
+| [Black Spruce](https://samg-coder.github.io/ProcThreeTree/?collection=forest&species=Black+Spruce) | *Picea mariana* | boreal · wetland · evergreen · columnar |
+| [Eastern White Pine](https://samg-coder.github.io/ProcThreeTree/?collection=forest&species=Eastern+White+Pine) | *Pinus strobus* | temperate · mountain · evergreen · tiered |
+| [Japanese Black Pine](https://samg-coder.github.io/ProcThreeTree/?collection=forest&species=Japanese+Black+Pine) | *Pinus thunbergii* | temperate · coastal · evergreen · windswept · tiered |
+| [Deodar Cedar](https://samg-coder.github.io/ProcThreeTree/?collection=forest&species=Deodar+Cedar) | *Cedrus deodara* | temperate · mountain · evergreen · tiered · drooping |
+| [Canary Island Date Palm](https://samg-coder.github.io/ProcThreeTree/?collection=forest&species=Canary+Island+Date+Palm) | *Phoenix canariensis* | subtropical · coastal · dry · evergreen · arching |
+| [California Fan Palm](https://samg-coder.github.io/ProcThreeTree/?collection=forest&species=California+Fan+Palm) | *Washingtonia filifera* | desert · dry · riparian · evergreen · fan-shaped |
+| [Cabbage Tree](https://samg-coder.github.io/ProcThreeTree/?collection=forest&species=Cabbage+Tree) | *Cordyline australis* | temperate · coastal · wetland · evergreen · rosette |
+| [Sugar Maple](https://samg-coder.github.io/ProcThreeTree/?collection=forest&species=Sugar+Maple) | *Acer saccharum* | temperate · woodland · deciduous · autumn · orange · rounded |
+| [American Sycamore](https://samg-coder.github.io/ProcThreeTree/?collection=forest&species=American+Sycamore) | *Platanus occidentalis* | temperate · riparian · woodland · deciduous · spreading |
+| [Northern Red Oak](https://samg-coder.github.io/ProcThreeTree/?collection=forest&species=Northern+Red+Oak) | *Quercus rubra* | temperate · woodland · deciduous · autumn · red · spreading |
+| [Sweetgum](https://samg-coder.github.io/ProcThreeTree/?collection=forest&species=Sweetgum) | *Liquidambar styraciflua* | temperate · subtropical · wetland · deciduous · autumn · red · conical |
+| [European Hornbeam](https://samg-coder.github.io/ProcThreeTree/?collection=forest&species=European+Hornbeam) | *Carpinus betulus* | temperate · woodland · deciduous · rounded |
+| [Southern Magnolia](https://samg-coder.github.io/ProcThreeTree/?collection=forest&species=Southern+Magnolia) | *Magnolia grandiflora* | temperate · subtropical · woodland · evergreen · white · rounded |
+| [Golden Trumpet Tree](https://samg-coder.github.io/ProcThreeTree/?collection=forest&species=Golden+Trumpet+Tree) | *Handroanthus chrysotrichus* | tropical · subtropical · woodland · deciduous · yellow · spreading |
+| [Silk Floss Tree](https://samg-coder.github.io/ProcThreeTree/?collection=forest&species=Silk+Floss+Tree) | *Ceiba speciosa* | tropical · subtropical · dry · deciduous · pink · spreading |
+| [Cork Oak](https://samg-coder.github.io/ProcThreeTree/?collection=forest&species=Cork+Oak) | *Quercus suber* | mediterranean · dry · woodland · evergreen · spreading |
+| [Marula](https://samg-coder.github.io/ProcThreeTree/?collection=forest&species=Marula) | *Sclerocarya birrea* | savanna · dry · woodland · deciduous · spreading |
+| [Moreton Bay Fig](https://samg-coder.github.io/ProcThreeTree/?collection=forest&species=Moreton+Bay+Fig) | *Ficus macrophylla* | subtropical · rainforest · coastal · evergreen · spreading · buttressed |
+
+### World collection
+
+[Open the 10 presets](https://samg-coder.github.io/ProcThreeTree/?collection=latest). The gallery follows the table from left to right, starting with the top row.
+
+![World collection rendered from the default recipes](latest.webp)
+
+| Species | Botanical name | Details to inspect |
+| --- | --- | --- |
+| [Italian Stone Pine](https://samg-coder.github.io/ProcThreeTree/?collection=latest&species=Italian+Stone+Pine) | *Pinus pinea* | A high, spreading umbrella of dark needles above a bare trunk |
+| [Eastern Redbud](https://samg-coder.github.io/ProcThreeTree/?collection=latest&species=Eastern+Redbud) | *Cercis canadensis* | Pink blossom clusters along the wood and heart-shaped spring leaves |
+| [Joshua Tree](https://samg-coder.github.io/ProcThreeTree/?collection=latest&species=Joshua+Tree) | *Yucca brevifolia* | Elbowed arms with dense, spiky rosettes at their tips |
+| [Red Mangrove](https://samg-coder.github.io/ProcThreeTree/?collection=latest&species=Red+Mangrove) | *Rhizophora mangle* | Arching prop roots that fork before they reach the ground |
+| [Bismarck Palm](https://samg-coder.github.io/ProcThreeTree/?collection=latest&species=Bismarck+Palm) | *Bismarckia nobilis* | Silver-blue pleated fans on long stalks around a stout stem |
+| [European Larch](https://samg-coder.github.io/ProcThreeTree/?collection=latest&species=European+Larch) | *Larix decidua* | Gold autumn needles on drooping side shoots with upturned tips |
+| [Rainbow Eucalyptus](https://samg-coder.github.io/ProcThreeTree/?collection=latest&species=Rainbow+Eucalyptus) | *Eucalyptus deglupta* | Long strips of peeling green, ochre and mauve bark beneath a high crown |
+| [Quaking Aspen](https://samg-coder.github.io/ProcThreeTree/?collection=latest&species=Quaking+Aspen) | *Populus tremuloides* | Pale trunk with dark scars and rounded, toothed yellow leaves |
+| [Golden Chain Tree](https://samg-coder.github.io/ProcThreeTree/?collection=latest&species=Golden+Chain+Tree) | *Laburnum anagyroides* | Pendent yellow flower clusters among three-part leaves |
+| [Kapok](https://samg-coder.github.io/ProcThreeTree/?collection=latest&species=Kapok) | *Ceiba pentandra* | Tall buttresses, palm-like leaflets and a broad, tiered canopy |
+
+### Global collection
+
+[Open the global collection](https://samg-coder.github.io/ProcThreeTree/?collection=global).
 
 ![Ten species rendered from their default recipes](global.webp)
 
@@ -63,11 +115,11 @@ Compare the curved limbs and hanging shoots of Weeping Willow with the flat crow
 | Bark relief | Adjust the normal strength and apparent depth of cracks at close range. |
 | Bark map size | Choose **Auto** to follow the shared texture size, or set 256 to 2048 independently. |
 
-The furrowed and plate finishes use the same seeded ridges for trunk displacement and PBR detail. Smaller chips and pores come from the maps. Other finishes use flatter surfaces with distinct markings. Older recipes render with the updated bark.
+The furrowed and plate finishes use the same seeded ridges for trunk displacement and PBR detail. Smaller chips and pores come from the maps. The [Rainbow Eucalyptus](https://samg-coder.github.io/ProcThreeTree/?view=bark&species=Rainbow+Eucalyptus) adds vertical bands of colour as successive bark layers peel away. Older recipes render with the updated bark.
 
 ![Bark colour and normals followed by leaf colour and normals](maps.webp)
 
-**Material** offers six bark types and 14 foliage profiles. Tune weathering, relief, veins, blemishes and roughness. Each quadrant of the leaf atlas varies shape, colour and wear. Select a map to inspect it and download a PNG. The **Flame** profile dedicates two tiles to compound leaves and two to flowers. Adjust **Leaf colour** and **Flower colour** independently.
+**Material** offers seven bark types and 21 foliage profiles. Tune weathering, relief, veins, blemishes and roughness. Each quadrant of the leaf atlas varies shape, colour and wear. Select a map to inspect it and download a PNG. The **Flame**, **Redbud**, **Raceme**, **Magnolia** and **Floss** profiles share the atlas between foliage and flowers. Adjust **Leaf colour** and **Flower colour** independently.
 
 **Export → PBR textures** includes the recipe, three maps each for bark and leaves, and a grayscale **bark-height.png**. Bright pixels represent raised bark. Albedo stores colour, normal stores tangent-space detail and ORM packs ambient occlusion, roughness and metallic into red, green and blue. With mipmaps, 2048px bark and 512px foliage use about 68 MiB of GPU memory. Setting both to 2048px uses about 128 MiB before geometry or impostors.
 

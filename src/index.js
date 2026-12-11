@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { createSpeciesPicker } from './catalog.js'
 import { applyBarkShader } from './bark-shader.js'
 import { grow } from './grow.js'
 import { rules } from './rules.js'
@@ -127,4 +128,11 @@ export class ThreeJSTreeGen extends T.Group {
 }
 export function createTree(input) {
   return new ThreeJSTreeGen(input)
+}
+
+export * from './catalog.js'
+
+export function createTreeByTag(query, options = {}) {
+  const next = createSpeciesPicker(query, options.seed ?? 0)
+  return createTree({ ...options, species: next().species })
 }

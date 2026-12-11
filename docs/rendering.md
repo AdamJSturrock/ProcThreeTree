@@ -2,6 +2,42 @@
 
 [Overview](../README.md) · [Editor guide](studio.md) · [Module source](../src/index.js)
 
+## Choose trees by tag
+
+```js
+import {
+  createSpeciesPicker, createTreeByTag, findSpecies, speciesCatalog, speciesTags, tagGroups
+} from 'threejs-tree-gen'
+
+const query = {
+  tags: ['north-america', 'conifer'],
+  anyTags: ['mountain', 'coastal', 'boreal'],
+  excludeTags: ['wetland'],
+  sort: 'height-desc'
+}
+
+const candidates = findSpecies(query)
+console.table(candidates.map(({ name, height }) => ({ name, height })))
+const pick = createSpeciesPicker(query, 712)
+const recipes = Array.from({ length: 12 }, pick)
+const tree = createTreeByTag(['europe', 'conifer'], { seed: 123, resolution: 512 })
+scene.add(tree)
+```
+
+| Export | Use |
+| --- | --- |
+| `speciesCatalog` | All 56 records with name, botanical name, type, regions, habitats, traits, preset height in metres, leaf shape, bark type and tags. |
+| `speciesTags`, `tagGroups` | All available tag strings and their groups for a custom selector. |
+| `findSpecies(query)` | Filter and sort metadata without generating any geometry or maps. A single string or an array is shorthand for required tags. |
+| `createTreeByTag(query, options)` | Build one tree. The seed selects a species and sets the tree seed. The default selection seed is zero. |
+| `createSpeciesPicker(query, seed)` | Filter once, then draw a uniformly random matching species and specimen seed per call. Pass the returned `{ species, seed }` directly to `createTree`. |
+
+All `tags` must match. At least one of `anyTags` must match when supplied. Any match in `excludeTags` removes a candidate. Tag matching ignores case and treats spaces and underscores like hyphens. Use `search` for partial common names, botanical names or tags. Sort with `default`, `name`, `name-desc`, `height`, `height-desc` or `type`. Height is the recipe value before growth and foliage. Region and habitat labels are curated for scene building.
+
+An empty query matches all species. An empty result gives `[]` from `findSpecies` and a `RangeError` from either generator. The same ordered candidates and forest seed produce the same sequence. Save the recipes to preserve a stand when the catalogue changes. The picker chooses trees only. Your scene controls their positions, spacing and relative abundance.
+
+For a large forest, generate a small pool of variants. Bake one atlas per variant and reuse it across [many instance transforms](#rendering-many-trees). Creating a unique mesh and texture set for every tree can exhaust GPU memory.
+
 ## Mesh and distance switching
 
 Use a Y-up scene and a Three.js WebGLRenderer with standard depth. Only the editor depends on the UI and worker code. The module imports Three.js directly.

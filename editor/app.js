@@ -4,6 +4,11 @@ import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import {
   options,
+  findSpecies,
+  tagGroups,
+  speciesCatalog,
+  speciesTags,
+  speciesSorts,
   rules,
   presets,
   limits,
@@ -12,7 +17,7 @@ import {
   atlasInfo,
 } from '../src/index.js'
 import { generator } from './generate.js'
-import { catalog, globalCollection } from './catalog.js'
+import { catalog, collections } from './catalog.js'
 import { lights, frame, floor, axes } from './studio.js'
 import { svg } from './icons.js'
 import { glb, textures, atlasFiles, canvasFrom, download, png } from './export.js'
@@ -301,9 +306,59 @@ $('star').onclick = () => {
   } catch {}
   list()
 }
-$('category').onchange = () => {
+const activeTags = new Set()
+const titleCase = (tag) =>
+  tag === 'usa' ? 'USA' : tag.replaceAll('-', ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+for (const [label, values] of Object.entries(tagGroups)) {
+  const group = document.createElement('optgroup')
+  group.label = label
+  for (const value of values) group.append(new Option(titleCase(value), value))
+  $('addTag').append(group)
+}
+function filterChanged() {
   $('trees').scrollTop = 0
   list()
+}
+function clearFilters() {
+  activeTags.clear()
+  $('category').value = ''
+  $('search').value = ''
+  $('favourites').classList.remove('selected')
+  filterChanged()
+}
+$('category').onchange = $('sortSpecies').onchange = filterChanged
+$('addTag').onchange = () => {
+  if ($('addTag').value) activeTags.add($('addTag').value)
+  $('addTag').value = ''
+  filterChanged()
+}
+function tagChip(tag, removable = false) {
+  const btn = document.createElement('button')
+  btn.textContent = titleCase(tag)
+  const selected = activeTags.has(tag)
+  btn.setAttribute('aria-pressed', String(selected))
+  btn.title = (selected ? 'Remove tag ' : 'Filter by ') + btn.textContent
+  if (removable) btn.insertAdjacentHTML('beforeend', svg('X'))
+  btn.onclick = () => {
+    if (selected) activeTags.delete(tag)
+    else activeTags.add(tag)
+    filterChanged()
+  }
+  return btn
+}
+function matchedSpecies() {
+  const filter = $('category').value
+  const collection = Object.hasOwn(collections, filter) ? collections[filter] : null
+  const starred = $('favourites').classList.contains('selected')
+  return findSpecies({
+    tags: [...activeTags],
+    search: $('search').value,
+    sort: $('sortSpecies').value,
+  }).filter(
+    ({ name, type }) =>
+      (!starred || favourites.has(name)) &&
+      (collection ? Object.hasOwn(collection, name) : !filter || type === filter),
+  )
 }
 $('favourites').onclick = () => {
   $('favourites').classList.toggle('selected')
@@ -322,15 +377,43 @@ function list() {
 
   $('seed').value = recipe.seed
   const box = $('trees')
-  const filter = $('category').value
+  const currentSpecies = speciesCatalog.find((s) => s.name === recipe.species)
+  const visibleTags = [
+    currentSpecies.type.toLowerCase(),
+    currentSpecies.regions[0],
+    currentSpecies.habitats[0],
+  ]
+  const extraTags = currentSpecies.tags.filter((t) => !visibleTags.includes(t))
+  const container = $('specimenTags')
+  container.replaceChildren(...visibleTags.map((t) => tagChip(t)))
+  const more = document.createElement('button')
+  more.textContent = '+' + extraTags.length
+  more.title = 'Show all tags'
+  more.onclick = () => {
+    container.replaceChildren(...currentSpecies.tags.map((t) => tagChip(t)))
+    const less = document.createElement('button')
+    less.textContent = 'Less'
+    less.onclick = list
+    container.append(less)
+  }
+  container.append(more)
+  $('activeTags').replaceChildren(...Array.from(activeTags, (t) => tagChip(t, true)))
+  if (
+    activeTags.size ||
+    $('category').value ||
+    $('search').value ||
+    $('favourites').classList.contains('selected')
+  ) {
+    const clear = document.createElement('button')
+    clear.textContent = 'Clear filters'
+    clear.className = 'clearFilters'
+    clear.onclick = clearFilters
+    $('activeTags').append(clear)
+  }
   box.replaceChildren()
-  Object.keys(presets).forEach((name, i) => {
-    const [latin, category] = catalog[name]
-    if (!(name + ' ' + latin).toLowerCase().includes($('search').value.toLowerCase().trim())) return
-    if (filter === 'global' ? !Object.hasOwn(globalCollection, name) : filter && category !== filter)
-      return
-    if ($('favourites').classList.contains('selected') && !favourites.has(name)) return
+  for (const { name, botanicalName: latin, id: i, tags, height } of matchedSpecies()) {
     const btn = document.createElement('button')
+    btn.title = name + ' · ' + height + ' m\n' + tags.map(titleCase).join(' · ')
     btn.className = 'tree' + (recipe.species === name ? ' selected' : '')
     const url = new URL(`./images/${i}.webp`, import.meta.url).href
     btn.innerHTML = `<img draggable="false" alt="" src="${url}"><span>${name}<em>${latin}</em></span>${svg('Check')}`
@@ -348,7 +431,7 @@ function list() {
       $('library').classList.remove('open')
     }
     box.append(btn)
-  })
+  }
   $('count').textContent = box.children.length
   if (!box.children.length)
     box.innerHTML =
@@ -358,7 +441,7 @@ function list() {
         : 'No matching species.') +
       '</p>'
 }
-$('search').oninput = list
+$('search').oninput = filterChanged
 function section(parent, name, icon) {
   const box = document.createElement('details')
   box.open = true
@@ -569,7 +652,13 @@ function inspector() {
     choice(foliage, 'Profile', recipe.shape, optionList('shape'), change('shape'))
     tint(foliage, 'Leaf colour', 'leaf')
     field(foliage, 'Blemishes', 'spots')
-    tint(foliage, recipe.shape === 'flame' ? 'Flower colour' : 'New growth', 'tips')
+    tint(
+      foliage,
+      ['flame', 'redbud', 'raceme', 'magnolia', 'floss'].includes(recipe.shape)
+        ? 'Flower colour'
+        : 'New growth',
+      'tips',
+    )
     field(foliage, 'Vein strength', 'veins')
     field(foliage, 'Colour variation', 'variation')
     const textures = section(root, 'Textures', 'Images')
@@ -810,12 +899,19 @@ controls.addEventListener(
   () => ($('perspective').querySelector('span').textContent = 'Perspective'),
 )
 const selected = params.get('species')
-if (params.get('collection') === 'global') {
-  $('category').value = 'global'
-  recipe = rules({ species: Object.hasOwn(globalCollection, selected) ? selected : 'Ginkgo' })
-} else if (Object.hasOwn(presets, selected)) {
-  recipe = rules({ species: selected })
+const collectionKey = params.get('collection')
+if (Object.hasOwn(collections, collectionKey)) $('category').value = collectionKey
+for (const value of (params.get('tags') || '').split(',')) {
+  const tag = value
+    .trim()
+    .toLowerCase()
+    .replace(/[\s_]+/g, '-')
+  if (speciesTags.includes(tag)) activeTags.add(tag)
 }
+if (speciesSorts.includes(params.get('sort'))) $('sortSpecies').value = params.get('sort')
+const initial = matchedSpecies()
+const preferred = selected || (collectionKey === 'global' ? 'Ginkgo' : null)
+recipe = rules({ species: initial.find((item) => item.name === preferred)?.name ?? initial[0]?.name })
 if (startOnBark) {
   tab = 'mat'
   barkView = true

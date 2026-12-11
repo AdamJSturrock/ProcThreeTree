@@ -13,4 +13,6 @@ const result = read('dist/index.html')
 const licenses = ['three', 'lucide', 'fflate', '@fontsource-variable/inter', '@fontsource/ibm-plex-mono']
   .map((name) => name + '\n' + read('node_modules/' + name + '/LICENSE'))
   .join('\n')
-writeFileSync('dist/TreeGen.html', result + '\n<!--\n' + licenses.replaceAll('--', '- -') + '\n-->')
+const notices = '\n<!--\n' + (read('LICENSE') + '\n' + licenses).replaceAll('--', '- -') + '\n-->'
+writeFileSync('dist/index.html', read('dist/index.html') + notices)
+writeFileSync('dist/TreeGen.html', result + notices)

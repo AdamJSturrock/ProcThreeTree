@@ -1,32 +1,18 @@
-export const globalCollection = {
-  'African Baobab': ['Adansonia digitata', 'Broadleaf'],
-  'Coast Redwood': ['Sequoia sempervirens', 'Conifer'],
-  Ginkgo: ['Ginkgo biloba', 'Broadleaf'],
-  'Mediterranean Olive': ['Olea europaea', 'Broadleaf'],
-  'Monkey Puzzle': ['Araucaria araucana', 'Conifer'],
-  "Dragon's Blood Tree": ['Dracaena cinnabari', 'Broadleaf'],
-  'Indian Banyan': ['Ficus benghalensis', 'Broadleaf'],
-  'Royal Poinciana': ['Delonix regia', 'Flowering'],
-  'Bald Cypress': ['Taxodium distichum', 'Conifer'],
-  'European Beech': ['Fagus sylvatica', 'Broadleaf'],
-}
+import { speciesCatalog } from '../src/catalog.js'
 
-export const catalog = {
-  'English Oak': ['Quercus robur', 'Broadleaf'],
-  'Silver Birch': ['Betula pendula', 'Broadleaf'],
-  'Red Maple': ['Acer rubrum', 'Broadleaf'],
-  'Blue Spruce': ['Picea pungens', 'Conifer'],
-  'Golden Ash': ['Fraxinus excelsior', 'Broadleaf'],
-  'Scots Pine': ['Pinus sylvestris', 'Conifer'],
-  'Cherry Bloom': ['Prunus serrulata', 'Flowering'],
-  Lombardy: ['Populus nigra', 'Broadleaf'],
-  'Weeping Willow': ['Salix babylonica', 'Broadleaf'],
-  'River Red Gum': ['Eucalyptus camaldulensis', 'Broadleaf'],
-  'Flat-top Acacia': ['Vachellia tortilis', 'Broadleaf'],
-  'Japanese Maple': ['Acer palmatum', 'Broadleaf'],
-  'Coconut Palm': ['Cocos nucifera', 'Palm'],
-  'Atlas Cedar': ['Cedrus atlantica', 'Conifer'],
-  Jacaranda: ['Jacaranda mimosifolia', 'Flowering'],
-  'Italian Cypress': ['Cupressus sempervirens', 'Conifer'],
-  ...globalCollection,
+// Keep existing gallery URLs usable after the new releases.
+const collection = (first, last) =>
+  Object.fromEntries(
+    speciesCatalog
+      .slice(first, last)
+      .map(({ name, botanicalName, type }) => [name, [botanicalName, type]]),
+  )
+export const catalog = collection(0)
+export const globalCollection = collection(16, 26)
+export const latestCollection = collection(26, 36)
+export const forestCollection = collection(36, 56)
+export const collections = {
+  global: globalCollection,
+  latest: latestCollection,
+  forest: forestCollection,
 }

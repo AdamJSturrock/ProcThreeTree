@@ -1,6 +1,7 @@
 {
   "name": "threejs-tree-gen",
   "version": "0.2.0",
+  "license": "MIT",
   "type": "module",
   "exports": "./src/index.js",
   "files": [

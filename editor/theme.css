@@ -1169,3 +1169,67 @@ main.clean aside {
     grid-template-columns: 90px minmax(30px, 1fr) 52px;
   }
 }
+
+.filterRow,
+.tagList {
+  display: flex;
+  gap: 6px;
+  padding: 0 var(--pad) 10px;
+  flex-shrink: 0;
+}
+.filterRow select {
+  flex: 1 1 0;
+  width: 0;
+  font-size: 11px;
+  padding: 0 4px;
+  height: 30px;
+}
+.tagList {
+  flex-wrap: wrap;
+  max-height: 100px;
+  overflow-y: auto;
+  gap: 5px;
+}
+.tagList:empty {
+  display: none;
+}
+.tagList button {
+  font-size: 11px;
+  color: #496358;
+  background: #eff4f1;
+  min-height: 23px;
+  padding: 3px 7px;
+  border-radius: 6px;
+  gap: 4px;
+  line-height: 1.3;
+}
+.tagList button svg {
+  width: 12px;
+  height: 12px;
+}
+.tagList button[aria-pressed='true'] {
+  background: #dcf3e7;
+  color: #07593b;
+}
+.tagList button:hover {
+  background: #d6eade;
+  color: #064932;
+}
+.tagList .clearFilters {
+  background: transparent;
+  color: var(--accent);
+  padding-inline: 3px;
+}
+#specimenTags {
+  padding-bottom: 6px;
+}
+#specimenTags button {
+  font-size: 10.5px;
+  padding-inline: 6px;
+}
+.compact .tree span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  font-size: 12px;
+}

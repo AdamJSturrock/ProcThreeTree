@@ -11,19 +11,35 @@
   <a href="https://github.com/SamG-Coder/ProcThreeTree/actions/workflows/pages.yml"><img alt="Build and deployment status" src="https://github.com/SamG-Coder/ProcThreeTree/actions/workflows/pages.yml/badge.svg?branch=main"></a>
 </div>
 
-[![TreeGen Studio showing an English Oak, the species library and the branch controls](docs/english-oak.webp)](https://samg-coder.github.io/ProcThreeTree/)
+[![TreeGen Studio filtering European conifers by height](docs/filters.webp)](https://samg-coder.github.io/ProcThreeTree/?tags=europe,conifer&sort=height-desc)
 
-**TreeGen Studio** runs in a WebGL2 browser. Start with one of [26 species](docs/studio.md#species-library), change the seed to grow a new specimen, then adjust its branches, bark and foliage. The editor generates the geometry and textures locally. For offline use, extract the ZIP and open `TreeGen.html`.
+**TreeGen Studio** runs in a WebGL2 browser. Start with one of [56 species](docs/studio.md#species-library), change the seed to grow a new specimen, then adjust its branches, bark and foliage. The editor generates the geometry and textures locally. For offline use, extract the ZIP and open `TreeGen.html`.
 
 **ThreeJSTreeGen** is the module behind the editor. Load a saved recipe into your own scene, use a full mesh near the camera and switch to a two-triangle impostor in the distance.
 
-## Ten new species
+## Find species for a scene
 
-[![Ten new trees rendered in TreeGen Studio, from African Baobab to European Beech](docs/global.webp)](https://samg-coder.github.io/ProcThreeTree/?collection=global)
+Combine tags in the editor or query them from Three.js. Try [European conifers](https://samg-coder.github.io/ProcThreeTree/?tags=europe,conifer&sort=height-desc), [North American autumn trees](https://samg-coder.github.io/ProcThreeTree/?tags=north-america,autumn) or [tropical coastal trees](https://samg-coder.github.io/ProcThreeTree/?tags=tropical,coastal).
 
-[Explore the new collection](https://samg-coder.github.io/ProcThreeTree/?collection=global) · [View all 26 species](docs/studio.md#species-library)
+```js
+import { createSpeciesPicker, createTree, findSpecies } from 'threejs-tree-gen'
 
-The new collection opens on a golden Ginkgo. Try the Indian Banyan for aerial roots, the Monkey Puzzle for tiers of upturned branches, or the Royal Poinciana for separate flower and leaf colours.
+const tags = ['north-america', 'conifer']
+const candidates = findSpecies({ tags, sort: 'height-desc' })
+const next = createSpeciesPicker(tags, 42)
+const tree = createTree(next())
+scene.add(tree)
+```
+
+Each call to `next()` returns a species name and a tree seed. [See the query API and guidance for large forests](docs/rendering.md#choose-trees-by-tag).
+
+## 30 new species
+
+[![Twenty new presets, from Norway Spruce to Moreton Bay Fig](docs/forest.webp)](https://samg-coder.github.io/ProcThreeTree/?collection=forest)
+
+[Explore the newest 20](https://samg-coder.github.io/ProcThreeTree/?collection=forest) · [Browse the other 10](https://samg-coder.github.io/ProcThreeTree/?collection=latest) · [See all 56 species](docs/studio.md#species-library)
+
+Look for the branching prop roots of the [Red Mangrove](https://samg-coder.github.io/ProcThreeTree/?species=Red+Mangrove), the pleated fans of the [Bismarck Palm](https://samg-coder.github.io/ProcThreeTree/?species=Bismarck+Palm) and the peeling bark of the [Rainbow Eucalyptus](https://samg-coder.github.io/ProcThreeTree/?view=bark&species=Rainbow+Eucalyptus).
 
 ## Procedural bark
 
@@ -35,7 +51,7 @@ The new collection opens on a golden Ginkgo. Try the Indian Banyan for aerial ro
 
 ## From specimen to asset
 
-Try **River Red Gum** with the **Windswept** growth form, or switch an **English Oak** to **Old growth**. Keep the seed fixed while adjusting the shape. In **Material**, [compare the six bark finishes](docs/studio.md#inspect-bark-and-foliage) and adjust bark scale, weathering, relief or leaf veins. All surfaces are procedural, with no scanned assets.
+Try **River Red Gum** with the **Windswept** growth form, or switch an **English Oak** to **Old growth**. Keep the seed fixed while adjusting the shape. In **Material**, [compare the seven bark finishes](docs/studio.md#inspect-bark-and-foliage) and adjust bark scale, weathering, relief or leaf veins. All surfaces are procedural, with no scanned assets.
 
 ![Close-up views of generated English Oak bark and foliage](docs/detail.webp)
 
@@ -97,3 +113,7 @@ npm run dev
 Open the local URL printed by Vite. Run `npm run build` for the static site in `dist/` and the standalone `dist/TreeGen.html`.
 
 The [GitHub Actions workflow](.github/workflows/pages.yml) tests pull requests and publishes successful builds of `main` to [GitHub Pages](https://samg-coder.github.io/ProcThreeTree/). See [testing and deployment](docs/rendering.md#testing-and-deployment) for the browser checks and publishing setup.
+
+## Licence
+
+TreeGen Studio and ThreeJSTreeGen are available under the [MIT License](LICENSE). Bundled dependencies retain their own licences and notices.

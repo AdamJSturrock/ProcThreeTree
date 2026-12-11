@@ -93,6 +93,15 @@ export function paintBark(p, field, tint, { albedo, orm, height, n }) {
   const sample = barkField(type, field, p.scars)
   const randomGrain = random(p.seed)
   const weather = p.weathering
+  // Channel multipliers keep the chosen bark tint editable across peel stages.
+  const layers = [
+    [0.61, 0.56, 0.77],
+    [0.88, 0.53, 0.36],
+    [1.09, 0.84, 0.49],
+    [0.81, 1.04, 0.57],
+    [0.43, 0.86, 0.69],
+    [0.68, 0.81, 0.82],
+  ]
   for (let j = 0, i = 0; j < n; j++)
     for (let k = 0; k < n; k++, i++) {
       const u = (k + 0.5) / n,
@@ -125,6 +134,7 @@ export function paintBark(p, field, tint, { albedo, orm, height, n }) {
         value,
         exposed = 0,
         cavity = 0,
+        layerTint,
         ash = 0
       if (type === 'furrowed' || plate) {
         // Split the raised strips into smaller scales. Thin undercuts are
@@ -178,6 +188,20 @@ export function paintBark(p, field, tint, { albedo, orm, height, n }) {
         cavity = clamp(0.88 * scar + 0.63 * slit + 0.24 * strip)
         exposed = 0.52 * scar + 0.24 * slit + 0.18 * strip
         value = 1.01 + 0.26 * drift + 0.13 * chip + 0.17 * lip - 0.19 * scar + 0.19 * curl
+      } else if (type === 'rainbow') {
+        const age =
+          0.64 * noise(x, y, 14, 3) +
+          0.36 * noise(x, y, 41, 5) +
+          0.18 * streak +
+          0.09 * fibre +
+          0.062 * flake
+        const layer = clamp(1.2 * age - 0.1) * 5.999
+        layerTint = layers[floor(layer)]
+        const edge = 1 - smooth(abs(layer - Math.round(layer)) * 5.5)
+        h = 0.57 - 0.035 * floor(layer) + 0.12 * edge + 0.084 * fibre + 0.047 * thread
+        cavity = 0.18 * edge
+        exposed = (0.24 * layer) / 6
+        value = 0.94 + 0.16 * drift + 0.14 * grain + 0.19 * streak + 0.18 * edge
       } else if (type === 'mottled') {
         const patch = 0.61 * noise(x, y, 7, 5) + 0.29 * grain + 0.097 * chip + 0.037 * grit + 0.02 * pore
         const layer = patch * 8
@@ -245,7 +269,7 @@ export function paintBark(p, field, tint, { albedo, orm, height, n }) {
       const warmth = 0.19 * exposed - 0.115 * ash - 0.21 * faded
       const index = i * 4
       for (let c = 0; c < 3; c++) {
-        const base = tint[c] * (1 + (1 - c) * warmth)
+        const base = tint[c] * (1 + (1 - c) * warmth) * (layerTint ? layerTint[c] : 1)
         const lichen = (c === 0 ? 0.28 : c === 1 ? 0.34 : 0.18) + 0.43 * chalk
         const crust = (c === 2 ? 0.625 : 0.71) + 0.13 * fine
         const colour = tone * base * (1 - 0.89 * colony) + 0.89 * colony * (lichen + texture)

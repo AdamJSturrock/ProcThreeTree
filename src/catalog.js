@@ -1,0 +1,536 @@
+import { rules, random } from './rules.js'
+
+// Scene-building tags describe representative locations and looks, not range maps.
+// Species names are stable recipe keys. The editor keeps the same thumbnail IDs.
+// Name, botanical name, category, regions, habitats and visible traits.
+const rows = [
+  [
+    'English Oak',
+    'Quercus robur',
+    'Broadleaf',
+    'europe asia uk',
+    'temperate woodland',
+    'deciduous spreading',
+  ],
+  [
+    'Silver Birch',
+    'Betula pendula',
+    'Broadleaf',
+    'europe asia uk scandinavia',
+    'temperate boreal woodland',
+    'deciduous white-bark',
+  ],
+  [
+    'Red Maple',
+    'Acer rubrum',
+    'Broadleaf',
+    'north-america usa canada',
+    'temperate wetland woodland',
+    'deciduous red autumn',
+  ],
+  [
+    'Blue Spruce',
+    'Picea pungens',
+    'Conifer',
+    'north-america usa',
+    'mountain temperate',
+    'evergreen conical silver',
+  ],
+  [
+    'Golden Ash',
+    'Fraxinus excelsior',
+    'Broadleaf',
+    'europe uk',
+    'temperate woodland',
+    'deciduous autumn yellow',
+  ],
+  [
+    'Scots Pine',
+    'Pinus sylvestris',
+    'Conifer',
+    'europe asia uk scandinavia',
+    'temperate boreal woodland',
+    'evergreen spreading',
+  ],
+  ['Cherry Bloom', 'Prunus serrulata', 'Flowering', 'asia japan', 'temperate', 'deciduous pink spring'],
+  ['Lombardy', 'Populus nigra', 'Broadleaf', 'europe italy', 'temperate riparian', 'deciduous columnar'],
+  [
+    'Weeping Willow',
+    'Salix babylonica',
+    'Broadleaf',
+    'asia china',
+    'temperate riparian wetland',
+    'deciduous drooping',
+  ],
+  [
+    'River Red Gum',
+    'Eucalyptus camaldulensis',
+    'Broadleaf',
+    'oceania australia',
+    'riparian dry woodland',
+    'evergreen spreading',
+  ],
+  [
+    'Flat-top Acacia',
+    'Vachellia tortilis',
+    'Broadleaf',
+    'africa asia',
+    'savanna dry desert',
+    'deciduous umbrella',
+  ],
+  [
+    'Japanese Maple',
+    'Acer palmatum',
+    'Broadleaf',
+    'asia japan korea',
+    'temperate woodland',
+    'deciduous red autumn tiered',
+  ],
+  [
+    'Coconut Palm',
+    'Cocos nucifera',
+    'Palm',
+    'asia oceania pacific',
+    'coastal tropical',
+    'evergreen arching',
+  ],
+  [
+    'Atlas Cedar',
+    'Cedrus atlantica',
+    'Conifer',
+    'africa morocco',
+    'mediterranean mountain',
+    'evergreen tiered',
+  ],
+  [
+    'Jacaranda',
+    'Jacaranda mimosifolia',
+    'Flowering',
+    'south-america argentina',
+    'subtropical tropical',
+    'deciduous purple spreading',
+  ],
+  [
+    'Italian Cypress',
+    'Cupressus sempervirens',
+    'Conifer',
+    'europe asia italy',
+    'mediterranean dry',
+    'evergreen columnar',
+  ],
+  [
+    'African Baobab',
+    'Adansonia digitata',
+    'Broadleaf',
+    'africa madagascar',
+    'dry savanna',
+    'deciduous spreading',
+  ],
+  [
+    'Coast Redwood',
+    'Sequoia sempervirens',
+    'Conifer',
+    'north-america usa california',
+    'temperate coastal rainforest',
+    'evergreen conical',
+  ],
+  [
+    'Ginkgo',
+    'Ginkgo biloba',
+    'Broadleaf',
+    'asia china',
+    'temperate woodland',
+    'deciduous yellow autumn',
+  ],
+  [
+    'Mediterranean Olive',
+    'Olea europaea',
+    'Broadleaf',
+    'europe africa asia italy spain',
+    'mediterranean dry',
+    'evergreen spreading silver',
+  ],
+  [
+    'Monkey Puzzle',
+    'Araucaria araucana',
+    'Conifer',
+    'south-america chile argentina',
+    'mountain temperate',
+    'evergreen tiered',
+  ],
+  [
+    "Dragon's Blood Tree",
+    'Dracaena cinnabari',
+    'Broadleaf',
+    'asia yemen socotra',
+    'dry desert mountain',
+    'evergreen umbrella rosette',
+  ],
+  [
+    'Indian Banyan',
+    'Ficus benghalensis',
+    'Broadleaf',
+    'asia india',
+    'tropical subtropical',
+    'evergreen spreading aerial-roots',
+  ],
+  [
+    'Royal Poinciana',
+    'Delonix regia',
+    'Flowering',
+    'africa madagascar',
+    'tropical dry',
+    'deciduous red umbrella',
+  ],
+  [
+    'Bald Cypress',
+    'Taxodium distichum',
+    'Conifer',
+    'north-america usa',
+    'temperate subtropical wetland riparian',
+    'deciduous autumn orange conical',
+  ],
+  [
+    'European Beech',
+    'Fagus sylvatica',
+    'Broadleaf',
+    'europe uk',
+    'temperate woodland',
+    'deciduous rounded',
+  ],
+  [
+    'Italian Stone Pine',
+    'Pinus pinea',
+    'Conifer',
+    'europe italy spain',
+    'mediterranean coastal',
+    'evergreen umbrella',
+  ],
+  [
+    'Eastern Redbud',
+    'Cercis canadensis',
+    'Flowering',
+    'north-america usa',
+    'temperate woodland',
+    'deciduous pink spring',
+  ],
+  [
+    'Joshua Tree',
+    'Yucca brevifolia',
+    'Broadleaf',
+    'north-america usa california',
+    'desert dry',
+    'evergreen rosette',
+  ],
+  [
+    'Red Mangrove',
+    'Rhizophora mangle',
+    'Broadleaf',
+    'north-america south-america central-america usa brazil',
+    'coastal tropical wetland',
+    'evergreen prop-roots',
+  ],
+  [
+    'Bismarck Palm',
+    'Bismarckia nobilis',
+    'Palm',
+    'africa madagascar',
+    'tropical savanna dry',
+    'evergreen fan-shaped silver',
+  ],
+  [
+    'European Larch',
+    'Larix decidua',
+    'Conifer',
+    'europe alps',
+    'temperate mountain',
+    'deciduous autumn yellow conical',
+  ],
+  [
+    'Rainbow Eucalyptus',
+    'Eucalyptus deglupta',
+    'Broadleaf',
+    'asia oceania philippines indonesia',
+    'tropical rainforest',
+    'evergreen multicolour-bark',
+  ],
+  [
+    'Quaking Aspen',
+    'Populus tremuloides',
+    'Broadleaf',
+    'north-america usa canada',
+    'temperate boreal mountain',
+    'deciduous yellow autumn white-bark',
+  ],
+  [
+    'Golden Chain Tree',
+    'Laburnum anagyroides',
+    'Flowering',
+    'europe alps',
+    'temperate woodland mountain',
+    'deciduous yellow spring drooping',
+  ],
+  [
+    'Kapok',
+    'Ceiba pentandra',
+    'Broadleaf',
+    'south-america central-america africa brazil',
+    'tropical rainforest',
+    'deciduous buttressed spreading',
+  ],
+  [
+    'Norway Spruce',
+    'Picea abies',
+    'Conifer',
+    'europe scandinavia',
+    'temperate boreal mountain',
+    'evergreen conical drooping',
+  ],
+  [
+    'Douglas Fir',
+    'Pseudotsuga menziesii',
+    'Conifer',
+    'north-america usa canada',
+    'temperate mountain coastal rainforest',
+    'evergreen conical',
+  ],
+  [
+    'Black Spruce',
+    'Picea mariana',
+    'Conifer',
+    'north-america canada usa',
+    'boreal wetland',
+    'evergreen columnar',
+  ],
+  [
+    'Eastern White Pine',
+    'Pinus strobus',
+    'Conifer',
+    'north-america usa canada',
+    'temperate mountain',
+    'evergreen tiered',
+  ],
+  [
+    'Japanese Black Pine',
+    'Pinus thunbergii',
+    'Conifer',
+    'asia japan korea',
+    'temperate coastal',
+    'evergreen windswept tiered',
+  ],
+  [
+    'Deodar Cedar',
+    'Cedrus deodara',
+    'Conifer',
+    'asia himalayas india',
+    'temperate mountain',
+    'evergreen tiered drooping',
+  ],
+  [
+    'Canary Island Date Palm',
+    'Phoenix canariensis',
+    'Palm',
+    'africa canary-islands',
+    'subtropical coastal dry',
+    'evergreen arching',
+  ],
+  [
+    'California Fan Palm',
+    'Washingtonia filifera',
+    'Palm',
+    'north-america usa mexico',
+    'desert dry riparian',
+    'evergreen fan-shaped',
+  ],
+  [
+    'Cabbage Tree',
+    'Cordyline australis',
+    'Broadleaf',
+    'oceania new-zealand',
+    'temperate coastal wetland',
+    'evergreen rosette',
+  ],
+  [
+    'Sugar Maple',
+    'Acer saccharum',
+    'Broadleaf',
+    'north-america usa canada',
+    'temperate woodland',
+    'deciduous autumn orange rounded',
+  ],
+  [
+    'American Sycamore',
+    'Platanus occidentalis',
+    'Broadleaf',
+    'north-america usa',
+    'temperate riparian woodland',
+    'deciduous spreading',
+  ],
+  [
+    'Northern Red Oak',
+    'Quercus rubra',
+    'Broadleaf',
+    'north-america usa canada',
+    'temperate woodland',
+    'deciduous autumn red spreading',
+  ],
+  [
+    'Sweetgum',
+    'Liquidambar styraciflua',
+    'Broadleaf',
+    'north-america usa mexico central-america',
+    'temperate subtropical wetland',
+    'deciduous autumn red conical',
+  ],
+  [
+    'European Hornbeam',
+    'Carpinus betulus',
+    'Broadleaf',
+    'europe asia',
+    'temperate woodland',
+    'deciduous rounded',
+  ],
+  [
+    'Southern Magnolia',
+    'Magnolia grandiflora',
+    'Flowering',
+    'north-america usa',
+    'temperate subtropical woodland',
+    'evergreen white rounded',
+  ],
+  [
+    'Golden Trumpet Tree',
+    'Handroanthus chrysotrichus',
+    'Flowering',
+    'south-america brazil',
+    'tropical subtropical woodland',
+    'deciduous yellow spreading',
+  ],
+  [
+    'Silk Floss Tree',
+    'Ceiba speciosa',
+    'Flowering',
+    'south-america brazil argentina',
+    'tropical subtropical dry',
+    'deciduous pink spreading',
+  ],
+  [
+    'Cork Oak',
+    'Quercus suber',
+    'Broadleaf',
+    'europe africa portugal spain',
+    'mediterranean dry woodland',
+    'evergreen spreading',
+  ],
+  [
+    'Marula',
+    'Sclerocarya birrea',
+    'Broadleaf',
+    'africa south-africa',
+    'savanna dry woodland',
+    'deciduous spreading',
+  ],
+  [
+    'Moreton Bay Fig',
+    'Ficus macrophylla',
+    'Broadleaf',
+    'oceania australia',
+    'subtropical rainforest coastal',
+    'evergreen spreading buttressed',
+  ],
+]
+const freeze = Object.freeze
+const words = (s) => freeze(s.split(' '))
+export const speciesCatalog = freeze(
+  rows.map(([name, botanicalName, type, locations, biomes, features], id) => {
+    const { height, shape, barkType } = rules({ species: name })
+    const regions = words(locations),
+      habitats = words(biomes),
+      traits = words(features)
+    const tags = freeze([
+      ...new Set([
+        type.toLowerCase(),
+        ...regions,
+        ...habitats,
+        ...traits,
+        shape + '-leaf',
+        barkType + '-bark',
+      ]),
+    ])
+    return freeze({
+      id,
+      name,
+      botanicalName,
+      type,
+      regions,
+      habitats,
+      traits,
+      height,
+      shape,
+      barkType,
+      tags,
+    })
+  }),
+)
+const collect = (field) => freeze([...new Set(speciesCatalog.flatMap((item) => item[field]))].sort())
+export const speciesTags = collect('tags')
+export const tagGroups = freeze({
+  Regions: collect('regions'),
+  Habitats: collect('habitats'),
+  Types: freeze([...new Set(speciesCatalog.map((s) => s.type.toLowerCase()))].sort()),
+  Traits: collect('traits'),
+  Bark: freeze(speciesTags.filter((t) => t.endsWith('-bark'))),
+  Foliage: freeze(speciesTags.filter((t) => t.endsWith('-leaf'))),
+})
+const normalise = (value) =>
+  value
+    .trim()
+    .toLowerCase()
+    .replace(/[\s_]+/g, '-')
+const asTags = (input = []) => (Array.isArray(input) ? input : [input]).map(normalise).filter(Boolean)
+const alphabetic = (a, b) => a.name.localeCompare(b.name, 'en')
+const orders = {
+  default: (a, b) => a.id - b.id,
+  name: alphabetic,
+  'name-desc': (a, b) => alphabetic(b, a),
+  height: (a, b) => a.height - b.height || alphabetic(a, b),
+  'height-desc': (a, b) => b.height - a.height || alphabetic(a, b),
+  type: (a, b) => a.type.localeCompare(b.type, 'en') || alphabetic(a, b),
+}
+export const speciesSorts = freeze(Object.keys(orders))
+
+// Return metadata only. No meshes, textures or Three.js context are needed.
+export function findSpecies(query = {}) {
+  if (typeof query === 'string' || Array.isArray(query)) query = { tags: query }
+  const { tags, anyTags, excludeTags, sort = 'default', search = '' } = query
+  if (!Object.hasOwn(orders, sort)) throw new RangeError('Unknown species order ' + sort)
+  const required = asTags(tags),
+    any = asTags(anyTags),
+    excluded = asTags(excludeTags)
+  const text = normalise(search)
+  const matches = speciesCatalog.filter((item) => {
+    const has = (tag) => item.tags.includes(tag)
+    return (
+      required.every(has) &&
+      (!any.length || any.some(has)) &&
+      !excluded.some(has) &&
+      (!text ||
+        normalise(item.name).includes(text) ||
+        normalise(item.botanicalName).includes(text) ||
+        item.tags.some((t) => t.includes(text)))
+    )
+  })
+  return sort === 'default' ? matches : matches.sort(orders[sort])
+}
+
+// Compile a tag query once and draw independent, reproducible recipe seeds.
+export function createSpeciesPicker(query = {}, seed = 0) {
+  if (!Number.isSafeInteger(seed)) throw new TypeError('Expected an integer forest seed')
+  const pool = findSpecies(query)
+  if (!pool.length) throw new RangeError('No tree species match this query')
+  const rng = random(seed)
+  return () => ({
+    species: pool[Math.floor(rng() * pool.length)].name,
+    seed: Math.floor(rng() * 1000000),
+  })
+}
