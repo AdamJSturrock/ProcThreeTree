@@ -12,7 +12,7 @@ import {
   atlasInfo,
 } from '../src/index.js'
 import { generator } from './generate.js'
-import { catalog } from './catalog.js'
+import { catalog, globalCollection } from './catalog.js'
 import { lights, frame, floor, axes } from './studio.js'
 import { svg } from './icons.js'
 import { glb, textures, atlasFiles, canvasFrom, download, png } from './export.js'
@@ -284,11 +284,13 @@ function list() {
 
   $('seed').value = recipe.seed
   const box = $('trees')
+  const filter = $('category').value
   box.replaceChildren()
   Object.keys(presets).forEach((name, i) => {
     const [latin, category] = catalog[name]
     if (!(name + ' ' + latin).toLowerCase().includes($('search').value.toLowerCase().trim())) return
-    if ($('category').value && category !== $('category').value) return
+    if (filter === 'global' ? !Object.hasOwn(globalCollection, name) : filter && category !== filter)
+      return
     if ($('favourites').classList.contains('selected') && !favourites.has(name)) return
     const btn = document.createElement('button')
     btn.className = 'tree' + (recipe.species === name ? ' selected' : '')
@@ -485,6 +487,7 @@ function inspector() {
     const change = (key) => (v) => {
       record()
       recipe[key] = v
+      if (key === 'shape') inspector()
       rebuild()
     }
     choice(wood, 'Surface', recipe.barkType, optionList('barkType'), change('barkType'))
@@ -497,7 +500,7 @@ function inspector() {
     choice(foliage, 'Profile', recipe.shape, optionList('shape'), change('shape'))
     tint(foliage, 'Leaf colour', 'leaf')
     field(foliage, 'Blemishes', 'spots')
-    tint(foliage, 'New growth', 'tips')
+    tint(foliage, recipe.shape === 'flame' ? 'Flower colour' : 'New growth', 'tips')
     field(foliage, 'Vein strength', 'veins')
     field(foliage, 'Colour variation', 'variation')
     const textures = section(root, 'Textures', 'Images')
@@ -735,6 +738,14 @@ controls.addEventListener(
   'start',
   () => ($('perspective').querySelector('span').textContent = 'Perspective'),
 )
+const params = new URLSearchParams(location.search)
+const selected = params.get('species')
+if (params.get('collection') === 'global') {
+  $('category').value = 'global'
+  recipe = rules({ species: Object.hasOwn(globalCollection, selected) ? selected : 'Ginkgo' })
+} else if (Object.hasOwn(presets, selected)) {
+  recipe = rules({ species: selected })
+}
 resize()
 rebuild(true)
 list()

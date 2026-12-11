@@ -17,7 +17,8 @@ window.addEventListener('load', async () => {
   const canvas = document.querySelector('#viewport canvas')
   check(canvas, 'Missing viewport')
   await Promise.all(Array.from(document.images, (img) => img.decode()))
-  check(document.images.length === 16, 'Missing thumbnails')
+  check(document.images.length === 26, 'Missing thumbnails')
+  check(new Set(Array.from(document.images, (img) => img.src)).size === 26, 'Duplicate thumbnails')
   const idle = async () => {
     while (!el('busy').hidden) await new Promise(requestAnimationFrame)
   }
@@ -98,8 +99,31 @@ window.addEventListener('load', async () => {
   el('undo').click()
   check(el('name').textContent === 'English Oak', 'Undo failed')
   await idle()
+  el('category').value = 'global'
+  el('category').onchange()
+  check(+el('count').textContent === 10, 'Global collection missing')
+  check(el('trees').innerText.includes('Ginkgo'), 'Missing ginkgo')
   el('category').value = 'Conifer'
   el('category').onchange()
-  check(+el('count').textContent === 4, 'Filter failed')
+  check(+el('count').textContent === 7, 'Filter failed')
+  el('category').value = 'Flowering'
+  el('category').onchange()
+  el('search').value = 'delonix regia'
+  el('search').oninput()
+  check(+el('count').textContent === 1, 'Botanical search failed')
+  el('trees').firstElementChild.click()
+  await idle()
+  check(el('name').textContent === 'Royal Poinciana', 'New preset failed')
+  el('matTab').click()
+  check(el('panel').innerText.includes('Flower colour'), 'Missing flower colour')
+  el('save').click()
+  check(JSON.parse(await blob.text()).shape === 'flame', 'Lost mixed flower atlas')
+  const profile = Array.from(el('panel').querySelectorAll('select')).find((s) => s.value === 'flame')
+  profile.value = 'fan'
+  profile.onchange()
+  await idle()
+  check(el('panel').innerText.includes('New growth'), 'Profile did not update')
+  el('save').click()
+  check(JSON.parse(await blob.text()).shape === 'fan', 'Lost fan profile')
   await report('result', 'PASS editor ' + JSON.stringify({ layout, timing, requests }))
 })

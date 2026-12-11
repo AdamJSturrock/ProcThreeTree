@@ -82,7 +82,7 @@ test('geometry edits retain textures and match a fresh tree', () => {
 })
 
 import { parts, partKey, prepare, hydrate } from '../editor/parts.js'
-import { catalog } from '../editor/catalog.js'
+import { catalog, globalCollection } from '../editor/catalog.js'
 import { options, ThreeJSTreeGen } from '../src/index.js'
 
 test('catalogue matches the module and all growth forms have distinct skeletons', () => {
@@ -150,4 +150,30 @@ test('four leaf silhouettes stay inside their quadrants and vary with profile', 
     set.add(coverage.join(','))
   }
   assert.ok(set.size >= 7)
+})
+
+test('global species preserve branch placement when foliage is removed', () => {
+  assert.equal(Object.keys(presets).length, 26)
+  assert.equal(Object.keys(globalCollection).length, 10)
+  for (const species of Object.keys(globalCollection)) {
+    const recipe = rules({ species, branches: 9, forks: 5, seed: 1241 })
+    assert.deepEqual(rules(JSON.parse(JSON.stringify(recipe))), recipe)
+    const bare = grow({ ...recipe, density: 0 })
+    const full = grow(recipe)
+    assert.equal(bare.leaves, 0, species)
+    assert.ok(full.leaves > 0, species)
+    assert.deepEqual(bare.wood.attributes.position.array, full.wood.attributes.position.array, species)
+  }
+})
+
+test('poinciana atlas has two green foliage tiles and two red flower tiles', () => {
+  const { data, width } = generateMaps({ species: 'Royal Poinciana', resolution: 128 }, 'leaf').albedo
+    .image
+  const balance = [0, 0, 0, 0]
+  for (let i = 0; i < width * width; i++) {
+    if (!data[4 * i + 3]) continue
+    const tile = Number(i % width >= width / 2) + 2 * Number(i >= (width * width) / 2)
+    balance[tile] += data[4 * i] - data[4 * i + 1]
+  }
+  assert.deepEqual(balance.map(Math.sign), [-1, -1, 1, 1])
 })

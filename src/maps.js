@@ -208,8 +208,41 @@ export function generateMaps(input = {}, kind = 'bark') {
         const dist = abs(lateral * 8 - Math.round(lateral * 8))
         const network = abs(sin(lateral * 142 - 31 * x + speck * 0.76 + 1.7 * mottling))
         vein = rib + 0.73 * exp(-dist * 23) * (1 - 0.78 * x) + 0.23 * exp(-network * 9)
-        if (p.shape === 'maple' || p.shape === 'bloom') {
-          const petal = p.shape === 'bloom'
+        if (p.shape === 'fan') {
+          // Veins radiate from the petiole to the notched outer margin.
+          const angle = Math.atan2(x * 0.88, f - 0.16)
+          const radius = Math.hypot(x * 0.88, f - 0.16)
+          const notch = (0.11 + 0.042 * variant) * exp(-x * 12)
+          const rim = 0.805 + 0.013 * sin(angle * 39 + variant) - notch + serration * 0.32
+          alpha = stem || (angle < 1.19 + 0.06 * side && radius < rim) ? 1 : 0
+          vein = 0.56 * exp(-abs(sin(angle * 29)) * 7) + 0.32 * exp(-abs(sin(angle * 58)) * 6)
+          t = 0.19 * radius
+        }
+        if (p.shape === 'palmate') {
+          // Five leaflets spring from a single point near the base.
+          const angle = Math.atan2(signed, (f - 0.19) * 1.54)
+          const finger = Math.max(-2, Math.min(2, Math.round(angle / 0.64)))
+          const delta = angle - finger * 0.64
+          const length = 1.18 - 0.144 * abs(finger)
+          const radius = Math.hypot(signed, (f - 0.19) * 1.54)
+          const along = (radius * cos(delta)) / length
+          const across = radius * abs(sin(delta))
+          const maxWidth = 0.171 * pow(sin(PI * sat(along)), 1.23) * (0.86 + along * 0.22)
+          alpha = stem || (along > 0 && along < 1 && across < maxWidth) ? 1 : 0
+          vein = exp(-across * 94) + 0.36 * exp(-abs(sin(26 * along - across * 15)) * 8)
+        }
+        if (p.shape === 'sword' || p.shape === 'scale') {
+          const sword = p.shape === 'sword'
+          outline = sword ? 0.79 * pow(1 - f, 0.72) : 0.94 * (1 - f) * (1 + f * 0.54)
+          alpha = v > 0 && v < 1 && x < outline ? 1 : 0
+          vein = 0.54 * rib + 0.27 * exp(-abs(sin(x * 39 + 0.9 * f)) * 5)
+          t = 0.18 * f
+        }
+        // Two quadrants hold flowers, two hold foliage. Keep them in one draw.
+        const flame = p.shape === 'flame'
+        const flower = flame && variant >= 2
+        if (p.shape === 'maple' || p.shape === 'bloom' || flower) {
+          const petal = p.shape === 'bloom' || flower
           const dy = (f - (petal ? 0.5 : 0.38)) * 1.62,
             angle = Math.atan2(signed, dy)
           const count = petal ? 5 : 7
@@ -224,8 +257,8 @@ export function generateMaps(input = {}, kind = 'bark') {
             0.25 * exp(-abs(sin(26 * angle + f * 13)) * 9)
           if (petal) t = 0.31 * sat(rad * 1.45)
         }
-        if (p.shape === 'needle' || p.shape === 'pine' || p.shape === 'compound') {
-          const compound = p.shape === 'compound'
+        if (p.shape === 'needle' || p.shape === 'pine' || p.shape === 'compound' || (flame && !flower)) {
+          const compound = p.shape === 'compound' || flame
           const count = compound ? 6 : p.shape === 'pine' ? 15 : 21
           const b =
             (v - x * (compound ? 0.24 : 0.36) - 0.025 * sin(21 * x + variant + v * 7) + side * 0.014) *
@@ -250,6 +283,9 @@ export function generateMaps(input = {}, kind = 'bark') {
           0.031 * freckles +
           0.01 * sin(45 * x + f * 15)
         t = sat(t + 0.36 * v + 0.24 * vein + 0.07 * variant + 0.43 * mottle + edge)
+        if (flame) {
+          t = flower ? 0.94 + 0.06 * t : 0.11 * t
+        }
         ao = 0.81 + 0.18 * f - 0.19 * freckles
         rough = 0.31 + 0.29 * p.roughness - 0.12 * vein + 0.12 * grain + 0.15 * freckles
         value = 0.82 + 0.18 * f + mottle + 0.226 * vein - 0.25 * freckles

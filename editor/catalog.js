@@ -1,3 +1,16 @@
+export const globalCollection = {
+  'African Baobab': ['Adansonia digitata', 'Broadleaf'],
+  'Coast Redwood': ['Sequoia sempervirens', 'Conifer'],
+  Ginkgo: ['Ginkgo biloba', 'Broadleaf'],
+  'Mediterranean Olive': ['Olea europaea', 'Broadleaf'],
+  'Monkey Puzzle': ['Araucaria araucana', 'Conifer'],
+  "Dragon's Blood Tree": ['Dracaena cinnabari', 'Broadleaf'],
+  'Indian Banyan': ['Ficus benghalensis', 'Broadleaf'],
+  'Royal Poinciana': ['Delonix regia', 'Flowering'],
+  'Bald Cypress': ['Taxodium distichum', 'Conifer'],
+  'European Beech': ['Fagus sylvatica', 'Broadleaf'],
+}
+
 export const catalog = {
   'English Oak': ['Quercus robur', 'Broadleaf'],
   'Silver Birch': ['Betula pendula', 'Broadleaf'],
@@ -15,4 +28,5 @@ export const catalog = {
   'Atlas Cedar': ['Cedrus atlantica', 'Conifer'],
   Jacaranda: ['Jacaranda mimosifolia', 'Flowering'],
   'Italian Cypress': ['Cupressus sempervirens', 'Conifer'],
+  ...globalCollection,
 }

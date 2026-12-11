@@ -332,6 +332,12 @@ input[type='search']::placeholder {
   width: 100%;
   align-self: start;
 }
+#trees:not(.compact) .tree span {
+  white-space: normal;
+  text-wrap: balance;
+  line-height: 1.2;
+  padding: 0 4px;
+}
 .tree img {
   object-fit: contain;
   min-height: 0;

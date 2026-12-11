@@ -13,9 +13,17 @@
 
 [![TreeGen Studio showing an English Oak, the species library and the branch controls](docs/english-oak.webp)](https://samg-coder.github.io/ProcThreeTree/)
 
-**TreeGen Studio** runs in a WebGL2 browser. Start with one of [16 species](docs/studio.md#species-library), change the seed to grow a new specimen, then adjust its branches, bark and foliage. The editor generates the geometry and textures locally. For offline use, extract the ZIP and open `TreeGen.html`.
+**TreeGen Studio** runs in a WebGL2 browser. Start with one of [26 species](docs/studio.md#species-library), change the seed to grow a new specimen, then adjust its branches, bark and foliage. The editor generates the geometry and textures locally. For offline use, extract the ZIP and open `TreeGen.html`.
 
 **ThreeJSTreeGen** is the module behind the editor. Load a saved recipe into your own scene, use a full mesh near the camera and switch to a two-triangle impostor in the distance.
+
+## Ten new species
+
+[![Ten new trees rendered in TreeGen Studio, from African Baobab to European Beech](docs/global.webp)](https://samg-coder.github.io/ProcThreeTree/?collection=global)
+
+[Explore the new collection](https://samg-coder.github.io/ProcThreeTree/?collection=global) · [View all 26 species](docs/studio.md#species-library)
+
+The new collection opens on a golden Ginkgo. Try the Indian Banyan for aerial roots, the Monkey Puzzle for tiers of upturned branches, or the Royal Poinciana for separate flower and leaf colours.
 
 ## From specimen to asset
 

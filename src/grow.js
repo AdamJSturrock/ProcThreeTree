@@ -106,7 +106,7 @@ export function grow(input = {}) {
     rows = p.detail === 'closeup' ? 3 : 2
   let leaves = 0
   // Transport the radial frame along each limb, including through vertical bends.
-  function limb(origin, delta, radius, segments, sides, level, arch = 0) {
+  function limb(origin, delta, radius, segments, sides, level, arch = 0, endRatio = 0) {
     const points = [origin],
       rough = p.twist * (level === 0 ? 0.017 : 0.075)
     const length = delta.length(),
@@ -155,13 +155,18 @@ export function grow(input = {}) {
       axis.addScaledVector(dir, -axis.dot(dir)).normalize()
       const other = dir.clone().cross(axis)
       const collar = level && level < 3 ? 1 + 0.28 * Math.exp(-t * 15) : 1
-      const rad =
+      let rad =
         radius *
         collar *
         (palm && !level
           ? 0.93 - 0.29 * t + 0.13 * cos(t * 8) + 0.11 * sin(t * 80)
           : 0.027 + 0.973 * pow(1 - t, level ? 0.86 : oak ? 0.89 : 0.76))
-      const flare = level ? 0 : p.flare * Math.exp(-t * 20)
+      if (endRatio) rad = radius * endRatio + rad * (1 - endRatio)
+      if (!level && baobab)
+        rad = radius * (1.75 - 0.76 * t + 0.13 * sin(PI * t * 1.9)) * (1 - 0.98 * t ** 10)
+      if (!level && dragon) rad = radius * (1 - 0.39 * t) * (1 - 0.97 * t ** 12)
+      if (!level && redwood) rad = radius * (1 - 0.97 * t ** 1.35)
+      const flare = level ? 0 : p.flare * Math.exp(-t * (bald ? 11 : 20))
       const c = new T.Color()
       for (let s = 0; s <= sides; s++) {
         const a = (s * 2 * PI) / sides
@@ -173,6 +178,7 @@ export function grow(input = {}) {
             0.007 * sin(29 * a + t * 25 + phase) +
             0.003 * cos(a * 44 + 12 * t)
         const k =
+          (!level && olive ? 0.16 * sin(6 * a + 12 * t) + 0.083 * cos(4 * a - 7 * t) : 0) +
           ripple +
           fluting +
           1 +
@@ -218,14 +224,24 @@ export function grow(input = {}) {
   const oak = p.species === 'English Oak',
     layered = cedar || p.species === 'Japanese Maple',
     swept = p.habit === 'windswept'
-  const trunk = limb(
-    new V(),
-    new V(h * p.lean, h * (palm ? 0.55 + p.start * 0.31 : umbrella ? 0.78 : oak ? 0.82 : 0.97), 0),
-    p.radius,
-    36,
-    32,
-    0,
-  )
+  const baobab = p.species === 'African Baobab',
+    redwood = p.species === 'Coast Redwood',
+    ginkgo = p.species === 'Ginkgo',
+    olive = p.species === 'Mediterranean Olive',
+    puzzle = p.species === 'Monkey Puzzle',
+    dragon = p.species === "Dragon's Blood Tree",
+    banyan = p.species === 'Indian Banyan',
+    poinciana = p.species === 'Royal Poinciana',
+    bald = p.species === 'Bald Cypress',
+    beech = p.species === 'European Beech'
+  let stemHeight = 0.97
+  if (palm) stemHeight = 0.55 + p.start * 0.31
+  if (umbrella) stemHeight = 0.78
+  if (oak) stemHeight = 0.82
+  if (baobab || olive || banyan) stemHeight = 0.68
+  if (dragon) stemHeight = 0.61
+  if (poinciana) stemHeight = 0.76
+  const trunk = limb(new V(), new V(h * p.lean, h * stemHeight, 0), p.radius, 36, 32, 0)
   for (let a = 0; a < (palm ? 5 : 9); a++) {
     const d = ((a + 0.16 * r()) * PI * 2) / (palm ? 5 : 9)
     limb(
@@ -239,6 +255,15 @@ export function grow(input = {}) {
       1,
       -0.06,
     )
+  }
+  if (bald) {
+    // Tapered cypress knees emerge in small groups along surface roots.
+    for (let i = 0; i < 14; i++) {
+      const a = (2 * PI * i) / 14 + r() * 0.21
+      const origin = radial(a).multiplyScalar(p.radius * (2.2 + 2.8 * rng()))
+      const size = p.radius * (0.57 + 1.47 * rng())
+      limb(origin, new V(0.08 * r(), size, 0.08 * r()), p.radius * 0.24, 7, 8, 1)
+    }
   }
   const leafColor = new T.Color(p.leaf),
     tipColor = new T.Color(p.tips)
@@ -259,6 +284,11 @@ export function grow(input = {}) {
     needle: 0.42,
     pine: 0.4,
     oval: 0.33,
+    fan: 0.59,
+    palmate: 0.59,
+    sword: 0.078,
+    scale: 0.35,
+    flame: 0.49,
   }[p.shape]
   function blade(base, dir, side, size, cluster, tint, w = width) {
     end.copy(base).addScaledVector(dir, size * 0.58)
@@ -273,10 +303,19 @@ export function grow(input = {}) {
       ratio = (leafRand() * 0.63 + 0.06) * p.variation
     color.copy(leafColor).lerp(tipColor, ratio)
     for (const c of ['r', 'g', 'b'])
-      color[c] = min(4.2, color[c] / max(0.012, leafColor[c] * 0.7 + tipColor[c] * 0.3)) * shade
+      color[c] =
+        p.shape === 'flame'
+          ? shade * (1 + (ratio - 0.3) * 0.45)
+          : min(4.2, color[c] / max(0.012, leafColor[c] * 0.7 + tipColor[c] * 0.3)) * shade
     const b = foliage.count
-    const curl = j() * 0.12 + 0.085,
-      variant = leaves % 4
+    const curl = j() * 0.12 + 0.085
+    let variant = leaves % 4
+    if (p.shape === 'flame') {
+      // Blossoms concentrate on outer, sunlit shoots.
+      const flower = leafRand() < (tint > 1.02 ? 0.67 : 0.16)
+      variant = (flower ? 2 : 0) + (leaves % 2)
+      if (flower) size *= 0.83
+    }
     // The crease, rachis and leaf tip remain connected to the supporting twig.
     for (let row = 0; row < rows; row++)
       for (let x = -1; x <= 1; x++) {
@@ -328,10 +367,96 @@ export function grow(input = {}) {
       blade(sprayBase, axis, across, size, cluster, localTint)
     }
   }
+  // Araucaria carries tightly overlapping leaves around the entire branch.
+  function scales(line, tint) {
+    const count = Math.round(p.density * (line.length - 1) * 6)
+    for (let m = 0; m < count; m++) {
+      const t = (m + leafRand()) / count
+      const base = at(line, t)
+      const dir = at(line, min(1, t + 0.02))
+        .sub(base)
+        .normalize()
+      const normal = dir
+        .clone()
+        .cross(Math.abs(dir.y) > 0.95 ? axis.set(1, 0, 0) : up)
+        .normalize()
+      normal.applyAxisAngle(dir, m * 2.4 + 0.15 * j())
+      const side = dir.clone().cross(normal)
+      const size = p.leafSize * scale * (1.06 + 0.2 * j())
+      blade(base, dir.addScaledVector(normal, 0.84).normalize(), side, size, line[0], tint)
+    }
+  }
+  function whorl(i, u, offset) {
+    const tier = Math.floor(i / 5)
+    const t = (tier + 0.32) / Math.ceil(p.branches / 5)
+    const a = offset + (i * 2 * PI) / 5 + tier * 0.54 + r() * p.irregularity * 0.24
+    const base = at(trunk, p.start + (0.99 - p.start) * t)
+    const reach = h * p.spread * (1 - t ** 2) * (0.92 + 0.19 * r())
+    const delta = radial(a).multiplyScalar(reach)
+    delta.y = reach * (p.lift - 0.49 + 0.35 * u - p.droop * 0.4)
+    if (swept) delta.x += reach * 0.51
+    const main = limb(base, delta, p.radius * (0.19 - 0.11 * u), 21, 8, 1, -0.22)
+    scales(main, 0.93)
+    for (let k = 0; k < p.forks; k++) {
+      const start = at(main, 0.23 + (0.72 * k) / p.forks)
+      const step = radial(a + (k % 2 ? -1 : 1) * (0.8 + 0.24 * r()))
+        .addScaledVector(up, 0.42 + p.lift + 0.34 * r())
+        .multiplyScalar(h * (0.031 + 0.041 * (1 - u)))
+      const tip = limb(start, step, p.radius * 0.065, 8, 5, 2, -0.19)
+      scales(tip, 0.93 + 0.17 * rng())
+    }
+  }
+  // Repeated Y forks carry dense terminal rosettes on a domed crown.
+  function dragonBranch(base, a, u) {
+    const reach = h * p.spread * (1 - 0.86 * u) * (0.72 + 0.14 * r() * p.irregularity)
+    const rise = h * (0.56 + 0.245 * u + (p.lift - 0.5) * 0.24) - base.y
+    const delta = radial(a).multiplyScalar(reach)
+    delta.y = rise
+    if (swept) delta.x += reach * 0.52
+    function fork(origin, angle, depth, count, radius) {
+      const dir = radial(angle).multiplyScalar(h * p.spread * (depth === 0 ? 0.21 : 0.095))
+      dir.y = h * (0.067 + 0.019 * r())
+      const tip = limb(origin, dir, radius, 4, 6, 2, -0.065, 0.68).at(-1)
+      if (count > 1) {
+        const left = Math.floor(count / 2)
+        fork(tip, angle - 0.99 + r() * 0.55, depth + 1, left, radius * 0.68)
+        fork(tip, angle + 0.99 + r() * 0.55, depth + 1, count - left, radius * 0.68)
+        return
+      }
+      const blades = Math.round(42 * p.density)
+      const phase = leafRand() * 2 * PI
+      for (let k = 0; k < blades; k++) {
+        const v = k / blades,
+          az = k * 2.4 + phase
+        const tilt = (1 - v) * 1.67 + p.droop + 0.1 * j()
+        const direction = radial(az).multiplyScalar(sin(tilt)).addScaledVector(up, cos(tilt))
+        blade(
+          tip,
+          direction,
+          radial(az + PI / 2),
+          scale * p.leafSize * (1.8 + 0.5 * j()),
+          tip,
+          0.72 + v * 0.54,
+        )
+      }
+    }
+    const stem = limb(base, delta, p.radius * (0.47 - 0.21 * u), 9, 10, 1, -0.035, 0.56)
+    for (const sign of [-1, 1]) {
+      fork(stem.at(-1), a + sign * 1.12, 0, p.forks, p.radius * 0.21)
+    }
+  }
   const offset = r() * PI
   for (let i = 0; i < p.branches; i++) {
     const u = (i + 0.5 + r() * 0.32) / p.branches,
       a = i * 2.39996 + offset + r() * 0.44
+    if (puzzle) {
+      whorl(i, u, offset)
+      continue
+    }
+    if (dragon) {
+      dragonBranch(at(trunk, p.start + (0.986 - p.start) * u), a, u)
+      continue
+    }
     if (palm) {
       const length = h * p.spread * (1.04 - 0.49 * u) * (0.89 + 0.17 * r())
       const origin = at(trunk, 0.914 + 0.086 * u)
@@ -362,6 +487,13 @@ export function grow(input = {}) {
     if (willow) profile = 1 - 0.58 * u
     if (cedar) profile = pow(1 - u, 0.65)
     if (gum) profile = pow(1 - u, 0.31)
+    if (baobab) profile = 0.86 - 0.54 * u
+    if (olive) profile = 0.9 - 0.55 * u
+    if (poinciana || banyan) profile = 1 - 0.74 * u
+    if (redwood) profile = pow(1 - u, 0.75)
+    if (ginkgo) profile = (0.65 + 0.41 * sin(PI * u)) * pow(1 - u, 0.52)
+    if (bald) profile = pow(1 - u, 0.7)
+    if (beech) profile = 0.58 + 0.49 * sin(PI * (u + 0.05)) - 0.39 * u
     const reach = h * p.spread * profile * (0.87 + (0.11 + 0.28 * p.irregularity) * r())
     let rise =
       spruce || cedar
@@ -370,12 +502,17 @@ export function grow(input = {}) {
     if (oak) rise = (h - base.y) * (p.lift * (0.26 + 0.92 * u) + 0.1 * r())
     if (cypress) rise = h * (1 - u) * p.lift * 0.29
     if (umbrella) rise = (h * 0.886 - base.y) * (0.96 + 0.1 * r()) * p.lift * 1.85
+    if (baobab || olive) rise = (h - base.y) * (p.lift * (0.51 + u * 0.78) + 0.2 * r())
+    if (poinciana || banyan)
+      rise = (h * ((banyan ? 0.44 : 0.62) + u * 0.29) - base.y) * (0.47 + p.lift + 0.09 * r())
+    if (redwood || bald) rise = h * (0.021 + (p.lift - 0.23) * 0.19 + 0.02 * r() + 0.038 * u ** 18)
     const length = Math.hypot(reach, rise)
+    const minFork = h * (redwood || bald ? 0.009 + 0.047 * (1 - u) : 0.046)
     const d = radial(a)
       .multiplyScalar(reach * (umbrella ? 0.96 : 0.77))
       .addScaledVector(up, rise * (umbrella ? 0.97 : 0.83))
     if (swept) d.x += reach * 0.56
-    const radius = p.radius * (0.48 - 0.405 * u) * (spruce ? 0.44 : gum || oak ? 1.04 : 1)
+    const radius = p.radius * (0.48 - 0.405 * u) * (spruce || redwood ? 0.44 : gum || oak ? 1.04 : 1)
     const main = limb(
       base,
       d,
@@ -383,7 +520,7 @@ export function grow(input = {}) {
       12,
       12,
       1,
-      spruce
+      spruce || redwood
         ? -0.09
         : willow
           ? 0.24
@@ -391,9 +528,21 @@ export function grow(input = {}) {
             ? 0.11
             : (oak ? 0.094 - 0.123 * u : 0) - 0.012 + 0.087 * r(),
     )
+    if (banyan && u < 0.67) {
+      // Separate pendant roots from mature props that have reached the ground.
+      const anchor = at(main, 0.44 + 0.43 * rng())
+      for (let k = 0; k < 4; k++) {
+        const top = k === 0 ? anchor : at(main, 0.42 + 0.57 * rng())
+        const drop = k === 0 ? top.y : top.y * (0.23 + rng() * 0.68)
+        const foot = top.clone().add(new V(h * r() * 0.012, -drop, h * r() * 0.012))
+        if (k === 0) limb(foot, top.clone().sub(foot), p.radius * 0.2, 10, 8, 1, 0, 0.65)
+        else limb(top, foot.sub(top), p.radius * 0.035, 10, 6, 1)
+      }
+    }
     for (let f = 0; f < p.forks; f++) {
       const v = (f + 0.6 + r() * 0.31) / p.forks
-      const begin = umbrella || willow ? 0.5 : oak || gum ? 0.35 : 0.17
+      const begin =
+        umbrella || willow || baobab || poinciana ? 0.5 : oak || gum || olive || banyan ? 0.35 : 0.17
       const anchor = at(main, begin + (1 - begin) * v)
       const phi = a + (f % 2 === 0 ? -1 : 1) * (0.32 + (1 - v) * 1.19 + r() * 0.35)
       const extension =
@@ -401,12 +550,15 @@ export function grow(input = {}) {
           ? h * (0.012 + 0.096 * (1 - u))
           : cypress
             ? h * (0.015 + 0.049 * (1 - u))
-            : max(0.046 * h, length * (0.21 + 0.17 * (1 - v)))) *
+            : max(minFork, length * (0.21 + 0.17 * (1 - v)))) *
         (0.98 + 0.28 * r())
       const forkDir = radial(phi).multiplyScalar(extension * (spruce ? 1 : p.spread < 0.2 ? 0.42 : 0.87))
       forkDir.y = extension * (spruce ? 0.1 + r() * 0.18 : 0.47 + p.lift * 0.55 + r() * 0.52)
       if (oak) forkDir.y = extension * (0.15 + 0.68 * u + 0.54 * r() * 0.95 + 0.17 * sin(v * PI))
-      if (layered) forkDir.y *= 0.29
+      if (layered || redwood || bald) forkDir.y *= 0.29
+      if (poinciana || banyan)
+        forkDir.y = h * ((banyan ? 0.57 : 0.69) + u * 0.23 + 0.037 * r()) - anchor.y
+      if (baobab) forkDir.y *= 1.37
       if (umbrella) forkDir.y = h * (0.93 + 0.026 * r()) - anchor.y
       if (willow) forkDir.y = extension * (0.33 + r() * 0.54)
       if (swept) forkDir.x += extension * 0.64
@@ -429,9 +581,10 @@ export function grow(input = {}) {
         const len =
           (0.029 * h + 0.28 * extension) *
           (1 + 0.42 * r()) *
-          (spruce ? 0.18 + 0.69 * (1 - u) : cypress ? 0.44 : 1)
+          (spruce ? 0.18 + 0.69 * (1 - u) : cypress ? 0.44 : redwood || bald ? 0.21 + 0.71 * (1 - u) : 1)
         const step = radial(heading).multiplyScalar(len * (p.spread < 0.2 ? 0.56 : 1))
         step.y = len * (0.48 + 0.8 * r() - p.droop * 1.8) * (layered || umbrella ? 0.38 : 1)
+        if (bald || redwood) step.y -= len * 0.22
         if (oak) step.y += len * (u * 0.39 - 0.175)
         if (swept) step.x += len * 0.64
         if (willow) {
