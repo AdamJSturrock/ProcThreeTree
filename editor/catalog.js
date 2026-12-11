@@ -1,0 +1,18 @@
+export const catalog = {
+  'English Oak': ['Quercus robur', 'Broadleaf'],
+  'Silver Birch': ['Betula pendula', 'Broadleaf'],
+  'Red Maple': ['Acer rubrum', 'Broadleaf'],
+  'Blue Spruce': ['Picea pungens', 'Conifer'],
+  'Golden Ash': ['Fraxinus excelsior', 'Broadleaf'],
+  'Scots Pine': ['Pinus sylvestris', 'Conifer'],
+  'Cherry Bloom': ['Prunus serrulata', 'Flowering'],
+  Lombardy: ['Populus nigra', 'Broadleaf'],
+  'Weeping Willow': ['Salix babylonica', 'Broadleaf'],
+  'River Red Gum': ['Eucalyptus camaldulensis', 'Broadleaf'],
+  'Flat-top Acacia': ['Vachellia tortilis', 'Broadleaf'],
+  'Japanese Maple': ['Acer palmatum', 'Broadleaf'],
+  'Coconut Palm': ['Cocos nucifera', 'Palm'],
+  'Atlas Cedar': ['Cedrus atlantica', 'Conifer'],
+  Jacaranda: ['Jacaranda mimosifolia', 'Flowering'],
+  'Italian Cypress': ['Cupressus sempervirens', 'Conifer'],
+}

@@ -7,7 +7,27 @@ const mix = (a, b, k) => a + (b - a) * k
 function noiseSource(seed) {
   const rng = random(seed),
     data = Float32Array.from({ length: 65536 }, rng)
-  return (u, v, w, h) => {
+  function cells(u, v, w, h) {
+    const x = u * w,
+      y = v * h,
+      ix = floor(x),
+      iy = floor(y)
+    let first = 8,
+      second = 8
+    for (let j = iy - 1; j <= iy + 1; j++)
+      for (let i = ix - 1; i <= ix + 1; i++) {
+        const k = ((j + h) % h) * 256 + ((i + w) % w)
+        const dx = i + data[k] - x,
+          dy = j + data[k + 8117] - y,
+          d = dx * dx + dy * dy
+        if (d < first) {
+          second = first
+          first = d
+        } else if (d < second) second = d
+      }
+    return Math.sqrt(second) - Math.sqrt(first)
+  }
+  function noise(u, v, w, h) {
     const x = u * w,
       y = v * h,
       i = floor(x),
@@ -20,12 +40,13 @@ function noiseSource(seed) {
       t = ((((j + 1) % h) + h) % h) * 256
     return mix(mix(data[d + l], data[d + r], a), mix(data[t + l], data[t + r], a), b)
   }
+  return { noise, cells }
 }
 export function generateMaps(input = {}, kind = 'bark') {
   const p = rules(input),
     wood = kind === 'bark',
     n = p.resolution,
-    noise = noiseSource(p.seed + 13),
+    { noise, cells } = noiseSource(p.seed + 13),
     rng = random(p.seed)
   const height = new Float32Array(n * n),
     rgba = () => new Uint8ClampedArray(n * n * 4)
@@ -36,57 +57,210 @@ export function generateMaps(input = {}, kind = 'bark') {
   const tip = new T.Color(p.tips).convertLinearToSRGB().toArray()
   for (let j = 0, i = 0; j < n; j++)
     for (let k = 0; k < n; k++, i++) {
-      const u = (k + 0.5) / n,
-        v = (j + 0.5) / n,
-        x = abs(2 * u - 1),
-        grain = rng() - 0.5
+      const grain = rng() - 0.5
+      let u = (k + 0.5) / n,
+        v = (j + 0.5) / n
       let value,
         alpha = 1,
         ao,
         rough,
-        t = 0
+        t = 0,
+        lichen = 0,
+        rust = 0
       if (wood) {
-        const a = noise(u, v, 6, 4),
-          b = noise(u, v, 21, 13)
-        const s = u + 0.086 * a + 0.019 * b + 0.006 * noise(u, v, 47, 39) + 0.0018 * grain
-        const groove = noise(s, v, 28, 4),
-          fiber = noise(s, v, 73, 11),
-          flint = noise(s, v, 171, 48)
-        const crack = pow(sat(1 - abs(groove - 0.47 + 0.13 * (fiber - 0.5)) * 7), 2)
-        let relief = groove * 0.32 + fiber * 0.29 + flint * 0.12 + a * 0.22 + b * 0.15 - 0.34 * crack
-        if (p.species === 'Silver Birch') {
-          const mark = noise(u + 0.02 * b, v + 0.03 * a, 8, 104)
-          relief = mix(relief, 0.68 - 0.64 * smooth(sat((mark - 0.62) * 5)), 0.8)
+        // Each field wraps exactly once across the texture. Warp the whole
+        // fibre system before evaluating ridges, cavities and broken plates.
+        const low = noise(u, v, 5, 4),
+          mid = noise(u, v, 17, 11)
+        const micro = noise(u, v, 157, 149),
+          flake = noise(u, v, 53, 61)
+        const grainFlow = noise(u, v, 103, 79)
+        const s =
+          u + 0.057 * (low - 0.5) + 0.024 * mid + 0.009 * flake + 0.0037 * micro + 0.006 * grainFlow
+        const y = v + 0.035 * low + 0.019 * mid + 0.004 * flake
+        const soft = noise(s, y, 32, 6),
+          fibre = noise(s, y, 93, 19),
+          fuzz = noise(s, y, 229, 43)
+        const split =
+          1 - smooth(sat(abs(soft - 0.49 + 0.083 * (fibre - 0.5) + 0.039 * (fuzz - 0.5)) * 14))
+        const fine = pow(sat(1 - abs(fibre - 0.47 + 0.051 * fuzz) * 13), 2)
+        const grit = 0.045 * (grain + 0.9 * micro - 0.45)
+        let w =
+          0.25 * soft +
+          0.19 * fibre +
+          0.105 * fuzz +
+          0.21 * mid +
+          0.16 * low +
+          0.085 * flake -
+          0.235 * split -
+          0.117 * fine
+        let base = 0.62 + 0.75 * w
+        if (p.barkType === 'furrowed' || p.barkType === 'plate') {
+          const plate = p.barkType === 'plate'
+          // Distance to a periodic cellular boundary on two scales.
+          const edge = cells(s, y, plate ? 11 : 24, plate ? 10 : 5)
+          const smaller = cells(s + 0.004 * micro, y, plate ? 24 : 45, plate ? 24 : 12)
+          const crack = 1 - smooth(sat(edge * (plate ? 5.9 : 4.6)))
+          const sub = (1 - smooth(sat(smaller * 6.5))) * sat((flake - 0.15) * 2.25)
+          // Raised lips on the lighter, exposed sides of broken bark flakes.
+          const lip = exp(-abs(smaller - 0.155) * 29) * (0.3 + 0.7 * grainFlow)
+          const splinter = noise(s + 0.0017 * micro, y, 248, 99)
+          const ring = noise(s, y + 0.023 * fibre, 63, 112)
+          const chipped = pow(sat((ring + 0.25 * splinter - 0.65) * 1.8), 2)
+          const scales = noise(s + 0.009 * soft, y, 129, 38) - 0.5
+          w =
+            w * (plate ? 0.55 : 0.8) +
+            0.225 * (1 - crack) -
+            0.12 * crack -
+            0.16 * sub +
+            0.077 * lip +
+            0.138 * scales -
+            0.09 * chipped
+          w +=
+            (0.106 * (splinter - 0.5) + 0.19 * grain + 0.09 * (ring - 0.5)) * (0.53 + 0.54 * grainFlow)
+          base =
+            0.51 +
+            0.93 * w +
+            0.08 * grain +
+            0.11 * (micro - 0.5) +
+            0.092 * lip +
+            0.13 * (grainFlow - 0.5)
+          rust = 0.14 * crack + 0.12 * chipped
+        } else if (p.barkType === 'paper') {
+          const lenticel = noise(u + 0.024 * flake, v + 0.04 * low + 0.006 * mid, 10, 139)
+          const peel = noise(u, v + 0.05 * mid + 0.017 * flake, 9, 16)
+          const cut = smooth(sat((lenticel - 0.659 + grain * 0.072) * 6))
+          const dark = smooth(sat((peel + 0.25 * flake + 0.1 * micro - 0.97) * 9))
+          w = 0.48 + 0.15 * mid - 0.14 * cut - 0.22 * dark + 0.023 * micro
+          base = 0.82 + 0.29 * low + 0.1 * grain - 0.55 * cut - 0.58 * dark
+        } else if (p.barkType === 'mottled') {
+          const patch = 0.51 * noise(s, y, 8, 5) + 0.32 * mid + 0.12 * flake + 0.05 * micro
+          const bands = Math.floor(patch * 6)
+          w = 0.46 + 0.031 * bands + 0.03 * fibre + 0.018 * fuzz
+          base = 0.6 + 0.12 * bands + 0.05 * grain + 0.061 * micro
+          rust = 0.57 * smooth(sat((0.45 - patch) * 10))
+        } else if (p.barkType === 'ringed') {
+          const f = v * 13 + 0.34 * low + 0.146 * mid + 0.06 * flake + 0.02 * micro
+          const seam = f - floor(f)
+          w = 0.49 + 0.13 * fibre + 0.16 * seam - 0.3 * exp(-seam * 14)
+          base = 0.83 + 0.24 * seam + 0.14 * mid - 0.45 * exp(-seam * 12) + 0.1 * grain
+        } else {
+          w = 0.42 + 0.21 * mid + 0.07 * soft + 0.067 * fibre + 0.045 * fuzz - 0.07 * fine
+          base = 0.57 + 0.75 * w + 0.1 * grain - 0.14 * split
         }
-        height[i] = relief * p.ridges + 0.03 * grain
-        ao = sat(0.56 + 0.77 * relief)
-        value = 0.42 + 0.91 * relief + 0.16 * grain
-        rough = sat(p.roughness + 0.25 * (0.54 - relief) + 0.09 * grain)
+        lichen =
+          p.weathering *
+          smooth(
+            sat(
+              (mid * 0.43 +
+                flake * 0.28 +
+                micro * 0.15 +
+                low * 0.14 +
+                0.105 * grain +
+                0.12 * (grainFlow - 0.5) -
+                0.57) *
+                13,
+            ),
+          )
+        height[i] = (w + grit + 0.056 * lichen) * p.ridges
+        value = base + 0.11 * lichen
+        ao = sat(0.59 + 0.77 * w)
+        rough = sat(p.roughness + 0.32 * (0.53 - w) + 0.09 * grain - 0.09 * lichen)
       } else {
-        const needles = p.shape === 'needle' || p.shape === 'pine'
-        const serration = 0.022 * sin(159 * v) + 0.013 * sin(277 * v)
-        let outline = 0.88 * pow(sin(PI * v), 0.72) * (1.2 - 0.48 * v) + serration
-        if (p.shape === 'oak') outline *= 0.88 + 0.14 * sin(37 * v + u * 2)
-        if (p.shape === 'maple') outline *= 0.66 + 0.33 * cos(19 * v + 2 * x)
-        const rib = exp(-x * 78),
-          lateral = v - 0.29 * x - 0.08 * x * x,
-          dist = abs(lateral * 10 - Math.round(lateral * 10))
-        const vein =
-          (rib + 0.53 * exp(-dist * 29) * (1 - x) + 0.16 * exp(-abs(sin(93 * v + 23 * x)) * 8)) * p.veins
-        const mottle = noise(u, v, 8, 11) * 0.23 + noise(u, v, 54, 62) * 0.095 + 0.06 * grain
-        alpha = x < outline || (x < 0.023 && v < 0.42) ? 1 : 0
-        if (needles) {
-          const f = (v - 0.36 * x - 0.025 * sin(37 * x + v * 11)) * 19
-          alpha =
-            x < 0.032 || (abs(f - Math.round(f)) < 0.24 && x < 0.78 * (1 - 0.74 * v) && f > 0) ? 1 : 0
+        // Four independently shaped and blemished leaves share an atlas.
+        const variant = floor(2 * u) + 2 * floor(2 * v)
+        const mottled = noise(u, v, 25, 28),
+          speck = noise(u, v, 151, 167),
+          mottling = noise(u, v, 64, 51)
+        u = (u * 2) % 1
+        v = (((v * 2) % 1) - 0.021) / 0.958
+        const signed = 2 * u - 1 + 0.064 * sin(v * PI) * sin(v * 4 + variant * 3)
+        const x = abs(signed),
+          side = Math.sign(signed)
+        const serration =
+          0.016 * sin(163 * v + variant) + 0.009 * sin(274 * v + side) + 0.014 * (speck - 0.5)
+        const f = sat((v - 0.069) / 0.93)
+        const lobes = sin(PI * f)
+        let outline = 0.87 * pow(lobes, 0.74) * (1.28 - 0.56 * f) + serration
+        let lateral =
+          f -
+          (0.29 + 0.037 * variant) * x -
+          0.092 * x * x +
+          0.034 * sin(8 * f + variant) * x +
+          0.012 * side
+        let vein = 0
+        if (p.shape === 'oak') {
+          const scallop = cos(
+            (f - 0.115 * x) * PI * (9.4 + variant * 0.59) + 0.53 * side + 0.18 * sin(23 * f),
+          )
+          outline =
+            (0.75 + 0.144 * scallop - 0.037 * cos(2 * Math.acos(scallop))) *
+              pow(lobes, 0.49) *
+              (0.72 + 0.53 * f) +
+            serration * 0.3
+          lateral = f - 0.147 * x + 0.017 * side
         }
-        height[i] = 0.2 * (1 - x) + 0.13 * vein + 0.18 * mottle
-        t = sat(v * 0.43 + mottle + 0.32 * vein - 0.12)
-        ao = 0.78 + 0.22 * v
-        rough = 0.37 + 0.25 * p.roughness - 0.11 * vein + 0.12 * grain
-        value = 0.71 + 0.26 * v + mottle + 0.21 * vein
+        if (p.shape === 'lance' || p.shape === 'frond')
+          outline = 0.9 * pow(lobes, 0.63) * (0.99 + 0.18 * sin(f * PI * 2)) + serration * 0.26
+        const stem = x < 0.021 && v >= 0 && v < 0.49
+        alpha = (f > 0 && f < 1 && x < outline) || stem ? 1 : 0
+        const rib = exp(-x * 84)
+        const dist = abs(lateral * 8 - Math.round(lateral * 8))
+        const network = abs(sin(lateral * 142 - 31 * x + speck * 0.76 + 1.7 * mottling))
+        vein = rib + 0.73 * exp(-dist * 23) * (1 - 0.78 * x) + 0.23 * exp(-network * 9)
+        if (p.shape === 'maple' || p.shape === 'bloom') {
+          const petal = p.shape === 'bloom'
+          const dy = (f - (petal ? 0.5 : 0.38)) * 1.62,
+            angle = Math.atan2(signed, dy)
+          const count = petal ? 5 : 7
+          const ray = cos(angle * count + 0.12 * sin(angle * 5 + variant))
+          const rad = Math.sqrt(signed * signed + dy * dy)
+          const lobe = petal
+            ? 0.68 + 0.145 * ray - 0.042 * cos(10 * angle)
+            : (0.58 + 0.37 * pow((1 + ray) * 0.5, 1.8)) * (0.8 + 0.23 * cos(angle)) + serration
+          alpha = (rad < lobe && f < 1 && f > 0) || stem ? 1 : 0
+          vein =
+            0.68 * exp(-abs(sin(angle * count * 0.5)) * rad * 45) +
+            0.25 * exp(-abs(sin(26 * angle + f * 13)) * 9)
+          if (petal) t = 0.31 * sat(rad * 1.45)
+        }
+        if (p.shape === 'needle' || p.shape === 'pine' || p.shape === 'compound') {
+          const compound = p.shape === 'compound'
+          const count = compound ? 6 : p.shape === 'pine' ? 15 : 21
+          const b =
+            (v - x * (compound ? 0.24 : 0.36) - 0.025 * sin(21 * x + variant + v * 7) + side * 0.014) *
+            count
+          const len = (0.93 - 0.54 * v) * (0.96 + 0.087 * sin(Math.round(b) * 13 + variant))
+          const d = abs(b - Math.round(b))
+          const cut = compound ? 0.432 * pow(sin(PI * sat(x / len)), 0.46) : 0.285 - 0.08 * x
+          alpha =
+            stem || (x < 0.026 && v > 0 && v < 0.94) || (x < len && b > 0.43 && d < cut && v < 1) ? 1 : 0
+          vein = 0.66 * exp(-d * 36) + 0.38 * rib
+        }
+        const freckles =
+          smooth(sat((0.47 * mottled + 0.38 * mottling + 0.15 * speck - 0.69) * 12)) * p.spots
+        const edge = sat((x - outline + 0.085) * 11) * 0.14
+        vein *= p.veins
+        const mottle =
+          0.136 * (mottled - 0.5) + 0.092 * (mottling - 0.5) + 0.053 * (speck - 0.5) + 0.048 * grain
+        height[i] =
+          0.093 * (1 - x) +
+          0.059 * vein +
+          0.165 * mottle -
+          0.031 * freckles +
+          0.01 * sin(45 * x + f * 15)
+        t = sat(t + 0.36 * v + 0.24 * vein + 0.07 * variant + 0.43 * mottle + edge)
+        ao = 0.81 + 0.18 * f - 0.19 * freckles
+        rough = 0.31 + 0.29 * p.roughness - 0.12 * vein + 0.12 * grain + 0.15 * freckles
+        value = 0.82 + 0.18 * f + mottle + 0.226 * vein - 0.25 * freckles
+        rust = freckles * 0.84
       }
-      for (let c = 0; c < 3; c++) albedo[i * 4 + c] = 255 * value * mix(tint[c], tip[c], t)
+      for (let c = 0; c < 3; c++) {
+        let colour = mix(tint[c], tip[c], t)
+        if (wood) colour = mix(colour, c === 0 ? 0.56 : c === 1 ? 0.59 : 0.42, lichen * 0.86)
+        colour = mix(colour, c === 0 ? 0.47 : c === 1 ? 0.25 : 0.106, rust)
+        albedo[i * 4 + c] = 255 * value * colour
+      }
       albedo[i * 4 + 3] = alpha * 255
       orm[i * 4] = ao * 255
       orm[i * 4 + 1] = rough * 255
@@ -94,14 +268,20 @@ export function generateMaps(input = {}, kind = 'bark') {
     }
   for (let j = 0, i = 0; j < n; j++)
     for (let x = 0; x < n; x++, i++) {
-      const dx = (height[j * n + ((x + n - 1) % n)] - height[j * n + ((x + 1) % n)]) * n * 0.009
-      const dy = (height[((j + n - 1) % n) * n + x] - height[((j + 1) % n) * n + x]) * n * 0.009
+      const dx =
+        (height[j * n + ((x + n - 1) % n)] - height[j * n + ((x + 1) % n)]) * n * (wood ? 0.0045 : 0.009)
+      const dy =
+        (height[((j + n - 1) % n) * n + x] - height[((j + 1) % n) * n + x]) * n * (wood ? 0.0045 : 0.009)
       const f = 127 / Math.hypot(dx, dy, 1)
       normal[i * 4] = 128 + dx * f
       normal[i * 4 + 1] = 128 + dy * f
       normal[i * 4 + 2] = 128 + f
       normal[i * 4 + 3] = 255
     }
+  return createMaps({ albedo, normal, orm }, n, kind)
+}
+export function createMaps({ albedo, normal, orm }, n, kind) {
+  const wood = kind === 'bark'
   function texture(data, name) {
     const tex = new T.DataTexture(new Uint8Array(data.buffer), n, n)
     tex.name = kind + '-' + name

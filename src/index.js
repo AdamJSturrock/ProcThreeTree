@@ -3,15 +3,15 @@ import { grow } from './grow.js'
 import { rules } from './rules.js'
 import { generateMaps } from './maps.js'
 export { generateMaps, grow }
-export { rules, presets, limits } from './rules.js'
+export { rules, presets, limits, options } from './rules.js'
 export * from './impostor.js'
 
 export class ThreeJSTreeGen extends T.Group {
-  constructor(input = {}) {
+  constructor(input = {}, prepared = {}) {
     super()
     const p = (this.recipe = rules(input))
     this.name = p.species
-    const { wood, foliage, leaves } = grow(p)
+    const { wood, foliage, leaves } = prepared.geometry ?? grow(p)
     this.stats = { leaves, triangles: (wood.index.count + foliage.index.count) / 3 }
     const time = { value: 0 },
       strength = { value: 0 }
@@ -31,6 +31,9 @@ export class ThreeJSTreeGen extends T.Group {
           'tips',
           'bark',
           'ridges',
+          'barkType',
+          'weathering',
+          'spots',
           'roughness',
           'veins',
           'resolution',
@@ -55,7 +58,7 @@ export class ThreeJSTreeGen extends T.Group {
       ['leaf', foliage],
     ]) {
       const isLeaf = kind === 'leaf'
-      const maps = (this.maps[kind] = generateMaps(p, kind))
+      const maps = (this.maps[kind] = prepared[kind] ?? generateMaps(p, kind))
       const material = new T.MeshStandardMaterial({
         name: kind,
         map: maps.albedo,
@@ -94,7 +97,7 @@ export class ThreeJSTreeGen extends T.Group {
               '#include <opaque_fragment>',
               `
       #if NUM_DIR_LIGHTS > 0
-      outgoingLight+=diffuseColor.rgb*directionalLights[0].color*.058*(1.-max(0.,dot(normal,directionalLights[0].direction)));
+      outgoingLight+=diffuseColor.rgb*directionalLights[0].color*.045*(1.-max(0.,dot(normal,directionalLights[0].direction)));
       #endif
       #include <opaque_fragment>`,
             )
@@ -107,7 +110,7 @@ export class ThreeJSTreeGen extends T.Group {
       mesh.visible = geo.index.count > 0
       this.add(mesh)
     }
-    this.bounds = new T.Box3().setFromObject(this, true)
+    this.bounds = prepared.geometry?.bounds ?? new T.Box3().setFromObject(this, true)
   }
   dispose() {
     for (const mesh of this.children) {

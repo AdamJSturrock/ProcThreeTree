@@ -3,17 +3,18 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>TreeGen • Three.js tree editor</title>
+    <title>TreeGen Studio</title>
     <link rel="icon" href="data:," />
   </head>
   <body>
     <header>
       <div class="brand">
-        <svg width="32" height="34" viewBox="0 0 32 34" fill="currentColor">
-          <path d="M16 1 27 15 16 10 5 15Z" />
-          <path d="M16 13 30 24 16 19 2 24Z" />
-          <path d="M16 22 30 30 18 28 18 33 14 33 14 28 2 30Z" /></svg
-        >TreeGen <small>THREE.JS</small>
+        <svg viewBox="0 0 36 38" fill="none" aria-hidden="true">
+          <path fill="#0b644e" d="M17 1 2 25l15-7Z" />
+          <path fill="#349776" d="M19 1v17l15 7Z" />
+          <path fill="#0a503f" d="m17 20-16 8 16 6Z" />
+          <path fill="#1d8063" d="m19 20 16 8-16 6Z" /></svg
+        >TreeGen<span>Studio</span>
       </div>
       <div class="history">
         <button id="undo" title="Undo (Ctrl Z)">@Undo2</button
@@ -37,58 +38,105 @@
     </header>
     <main>
       <aside id="library">
-        <h2>Tree library <small id="count">8</small></h2>
+        <h2>
+          Tree library <small id="count">16</small
+          ><button id="listView" title="Switch to list view">@List</button>
+        </h2>
         <div class="search">
-          @Search<input type="search" id="search" placeholder="Search trees" aria-label="Search trees" />
+          @Search<input
+            type="search"
+            id="search"
+            placeholder="Search species…"
+            aria-label="Search species"
+          />
+        </div>
+        <div id="groups">
+          <select id="category" aria-label="Filter by tree type">
+            <option value="">All species</option>
+            <option>Broadleaf</option>
+            <option>Conifer</option>
+            <option>Flowering</option>
+            <option>Palm</option></select
+          >@ChevronDown
+          <button id="favourites" title="Show favourites" aria-label="Show favourites">@Star</button>
         </div>
         <div id="trees"></div>
-        <div id="seedRow">
-          <label for="seed">Random seed</label>
-          <div class="seed">
-            @Hash<input id="seed" type="number" min="0" max="999999" step="1" /><button
-              id="shuffle"
-              title="Randomise seed"
-            >
-              @Shuffle
-            </button>
-          </div>
-        </div>
       </aside>
       <section id="stage">
         <div id="viewport"></div>
         <div class="top">
           <button class="mobile" id="showTrees" title="Tree library">@Trees</button
-          ><button id="perspective">@View <span>Perspective</span> @ChevronDown</button
+          ><button id="perspective">@Box <span>Perspective</span> @ChevronDown</button
           ><button class="mobile" id="showControls" title="Inspector">@SlidersHorizontal</button>
         </div>
         <div id="viewMenu" class="popover" hidden></div>
         <div id="gizmo"></div>
-        <div id="lightPanel" class="popover" hidden></div>
+        <div id="lightPanel" class="popover" hidden>
+          <h3>Studio lighting</h3>
+          <div id="environment">
+            <button class="active" data-env="day">Daylight</button><button data-env="warm">Sunset</button
+            ><button data-env="dark">Dark</button>
+          </div>
+        </div>
         <div id="tools">
           <button id="frame" title="Frame tree (F)">@Scan</button><i></i>
           <button id="grid" class="lit" title="Ground grid">@Grid3x3</button>
-          <button id="wire" title="Wireframe">@Hexagon</button>
+          <button id="wire" title="Wireframe">@Combine</button>
           <button id="light" title="Lighting">@Sun</button>
           <button id="wind" title="Wind preview">@Wind</button><i></i>
           <button id="spin" title="Turntable">@Rotate3d</button>
           <button id="full" title="Toggle sidebars (H)">@Maximize</button>
         </div>
         <div id="toast" role="status" hidden></div>
+        <div id="busy" hidden>Generating</div>
       </section>
       <aside id="inspector">
-        <h2>Inspector<button id="reset" title="Reset to preset">@RotateCcw</button></h2>
+        <div id="identity">
+          <div>
+            <h1 id="name">English Oak</h1>
+            <div id="latin">Quercus robur</div>
+          </div>
+          <button id="star" title="Favourite this species">@Star</button>
+        </div>
         <nav>
-          <button id="shapeTab">@GitFork Shape</button><button id="matTab">@SwatchBook Material</button
+          <button id="shapeTab">@SlidersHorizontal Shape</button
+          ><button id="matTab">@SwatchBook Material</button
           ><button id="impTab">@Layers2 Impostor</button>
         </nav>
-        <div id="panel"></div>
+        <div id="scroll">
+          <div id="seedRow">
+            <div class="seed">
+              @Hash<input
+                id="seed"
+                aria-label="Random seed"
+                type="number"
+                min="0"
+                max="999999"
+                step="1"
+              />
+            </div>
+            <button id="shuffle" title="Randomise seed">@Shuffle Randomise</button>
+          </div>
+          <div id="panel"></div>
+        </div>
+        <div id="resetbar">
+          <button id="reset" title="Reset to preset">@RotateCcw Reset to preset</button>
+        </div>
       </aside>
     </main>
     <footer>
-      <b></b><strong id="status">Preparing</strong><i></i><span id="name"></span>
+      <b></b><strong id="status">Preparing</strong><i></i>
       <div id="stats"></div>
-      <span id="release">WebGL 2 · r187</span>
+      <span id="timing"></span><i></i><span id="release">Three.js r187</span>
     </footer>
+    <dialog id="zoom">
+      <div>
+        <h2 id="mapName">Texture</h2>
+        <button id="closeZoom" title="Close">@X</button>
+      </div>
+      <div id="mapView"></div>
+      <button class="primary" id="mapDownload">@Download Download PNG</button>
+    </dialog>
     <script type="module" src="/editor/app.js"></script>
   </body>
 </html>

@@ -3,14 +3,16 @@ import './theme.css'
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import {
-  createTree,
+  options,
   rules,
   presets,
   limits,
-  bakeImpostor,
+  bakeImpostorAsync,
   createImpostor,
   atlasInfo,
 } from '../src/index.js'
+import { generator } from './generate.js'
+import { catalog } from './catalog.js'
 import { lights, frame, floor, axes } from './studio.js'
 import { svg } from './icons.js'
 import { glb, textures, atlasFiles, canvasFrom, download, png } from './export.js'
@@ -43,7 +45,7 @@ controls.dampingFactor = 0.13
 controls.maxPolarAngle = Math.PI * 0.504
 const { sun, hemi } = lights(scene),
   ground = floor(scene, sun, renderer)
-const light = { angle: -48, elevation: 48, power: 3.28, sky: 1.52 }
+const light = { angle: -48, elevation: 48, power: 3.55, sky: 1.59 }
 let tree,
   atlas,
   quad,
@@ -57,10 +59,25 @@ const bake = { grid: 5, tile: 192, supersample: 2 },
   undo = [],
   redo = []
 let fast = false
+const generate = generator()
+let current = Promise.resolve(),
+  fitRequested = false
+const ready = async () => {
+  if (pending) rebuild()
+  const job = current
+  await job
+  return job === current && !!tree
+}
+const busy = (flag) => {
+  $('busy').hidden = !flag
+  $('stage').setAttribute('aria-busy', String(flag))
+}
+
 const nextPaint = () =>
   new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
 const mb = (n) => (n / 1048576).toFixed(2) + ' MiB'
 function stats() {
+  if (!tree) return
   const entry = (icon, value, name) =>
     `<span>${svg(icon)}<strong>${value.toLocaleString('en-US')}</strong> ${name}</span>`
   $('stats').innerHTML =
@@ -69,16 +86,22 @@ function stats() {
       ? entry('Layers2', atlas.views, 'views') + entry('HardDrive', mb(atlas.bytes), '')
       : entry('Leaf', tree.stats.leaves, 'leaves') +
         entry('Boxes', tree.children.filter((c) => c.visible).length, 'draw calls'))
-  $('name').textContent = recipe.species
+
   $('status').textContent = quad ? 'Impostor' : 'Mesh'
   $('mesh').classList.toggle('active', !quad)
   $('bill').classList.toggle('active', !!quad)
   $('wire').disabled = !!quad
   $('wind').disabled = !!quad
 }
-function meshMode(drop = false) {
+let baking
+function stopBake() {
   request++
+  baking?.abort()
+  baking = null
   if ($('toast').textContent.startsWith('Baking')) $('toast').hidden = true
+}
+function meshMode(drop = false) {
+  stopBake()
   if (quad) {
     scene.remove(quad)
     quad.dispose()
@@ -88,6 +111,7 @@ function meshMode(drop = false) {
     atlas.dispose()
     atlas = null
   }
+  if (!tree) return
   tree.visible = true
   ground.shadow.visible = true
   renderer.shadowMap.needsUpdate = true
@@ -96,22 +120,35 @@ function meshMode(drop = false) {
 }
 async function ensureAtlas() {
   if (atlas) return atlas
+  stopBake()
   const ticket = ++request
+  const token = (baking = new AbortController())
   notify('Baking ' + bake.grid ** 2 + ' views…', true)
   await nextPaint()
   if (ticket !== request) return null
   try {
-    atlas = bakeImpostor(renderer, tree, bake)
+    const result = await bakeImpostorAsync(renderer, tree, {
+      ...bake,
+      signal: token.signal,
+      onProgress(done, total) {
+        $('toast').textContent = 'Baking ' + done + ' / ' + total + ' views…'
+      },
+    })
+    if (ticket !== request) {
+      result.dispose()
+      return null
+    }
+    atlas = result
+    baking = null
     $('toast').hidden = true
     return atlas
   } catch (e) {
-    notify(e.message)
+    if (!token.signal.aborted) notify(e.message)
     return null
   }
 }
 async function billboard() {
-  flush()
-  if (quad) return
+  if (!(await ready()) || quad) return
   const a = await ensureAtlas()
   if (!a || quad) return
   quad = createImpostor(a, { fast, castShadow: true })
@@ -122,6 +159,7 @@ async function billboard() {
   stats()
 }
 function resetView() {
+  if (!tree) return
   controls.target.copy(frame(tree, camera, host.clientWidth / host.clientHeight))
   controls.minDistance = recipe.height * 0.08
   controls.maxDistance = recipe.height * 32
@@ -132,29 +170,51 @@ function resetView() {
 function relight() {
   sun.intensity = light.power
   hemi.intensity = light.sky
-  ground.adjust(tree, light.angle, light.elevation)
+  if (tree) ground.adjust(tree, light.angle, light.elevation)
   dirty = true
 }
 function rebuild(fit = false) {
-  const oldHeight = tree?.recipe.height
   clearTimeout(pending)
   pending = null
-  if (tree) meshMode(true)
-  if (tree && !fit && tab === 'shape') tree.rebuildGeometry(recipe)
-  else {
-    if (tree) {
-      scene.remove(tree)
-      tree.dispose()
-    }
-    tree = createTree(recipe)
-    scene.add(tree)
-  }
-  for (const child of tree.children) child.material.wireframe = $('wire').classList.contains('lit')
-  relight()
-  stats()
-  dirty = true
-  if (fit || oldHeight !== recipe.height) resetView()
-  if (tab === 'mat') previews()
+  fitRequested ||= fit
+  stopBake()
+  const previousHeight = tree?.recipe.height
+  const snapshot = { ...recipe }
+  busy(true)
+  const then = performance.now()
+  current = generate(snapshot)
+    .then((result) => {
+      if (!result) return
+      if (tree) meshMode(true)
+      else {
+        tree = result.tree
+        scene.add(tree)
+      }
+      for (const child of tree.children) child.material.wireframe = $('wire').classList.contains('lit')
+      if (fitRequested || previousHeight !== tree.recipe.height) resetView()
+      fitRequested = false
+      relight()
+      stats()
+      dirty = true
+      if (tab === 'mat') previews()
+      const elapsed = Math.round(performance.now() - then)
+      $('timing').textContent = elapsed + ' ms build'
+      $('timing').title = 'Updated ' + (result.changed.join(', ') || 'from cache')
+      if (!pending) busy(false)
+    })
+    .catch((e) => {
+      if (current === job) {
+        busy(false)
+        notify('Generation failed. ' + e.message)
+        if (tree) {
+          recipe = { ...tree.recipe }
+          list()
+          inspector()
+        }
+      }
+    })
+  const job = current
+  return current
 }
 function flush() {
   if (pending) rebuild()
@@ -190,16 +250,50 @@ $('mesh').onclick = () => meshMode()
 $('bill').onclick = billboard
 $('shuffle').onclick = () => apply({ ...recipe, seed: Math.floor(Math.random() * 1000000) })
 $('seed').onchange = (e) => apply({ ...recipe, seed: +e.target.value })
+let favourites = new Set()
+try {
+  favourites = new Set(JSON.parse(localStorage.getItem('tree-favourites') || '[]'))
+} catch {}
+$('star').onclick = () => {
+  const name = recipe.species
+  if (favourites.has(name)) favourites.delete(name)
+  else favourites.add(name)
+  try {
+    localStorage.setItem('tree-favourites', JSON.stringify([...favourites]))
+  } catch {}
+  list()
+}
+$('category').onchange = () => {
+  $('trees').scrollTop = 0
+  list()
+}
+$('favourites').onclick = () => {
+  $('favourites').classList.toggle('selected')
+  list()
+}
+$('listView').onclick = () => {
+  const compact = $('trees').classList.toggle('compact')
+  $('listView').innerHTML = svg(compact ? 'LayoutGrid' : 'List')
+  $('listView').title = compact ? 'Switch to grid view' : 'Switch to list view'
+}
 function list() {
+  $('name').textContent = recipe.species
+  $('latin').textContent = catalog[recipe.species][0]
+  $('star').classList.toggle('selected', favourites.has(recipe.species))
+  $('star').setAttribute('aria-pressed', String(favourites.has(recipe.species)))
+
   $('seed').value = recipe.seed
   const box = $('trees')
   box.replaceChildren()
   Object.keys(presets).forEach((name, i) => {
-    if (!name.toLowerCase().includes($('search').value.toLowerCase().trim())) return
+    const [latin, category] = catalog[name]
+    if (!(name + ' ' + latin).toLowerCase().includes($('search').value.toLowerCase().trim())) return
+    if ($('category').value && category !== $('category').value) return
+    if ($('favourites').classList.contains('selected') && !favourites.has(name)) return
     const btn = document.createElement('button')
     btn.className = 'tree' + (recipe.species === name ? ' selected' : '')
     const url = new URL(`./images/${i}.webp`, import.meta.url).href
-    btn.innerHTML = `<img draggable="false" alt="" src="${url}">${name}${svg('Check')}`
+    btn.innerHTML = `<img draggable="false" alt="" src="${url}"><span>${name}<em>${latin}</em></span>${svg('Check')}`
     btn.onclick = () => {
       apply({ species: name })
       $('library').classList.remove('open')
@@ -207,7 +301,13 @@ function list() {
     box.append(btn)
   })
   $('count').textContent = box.children.length
-  if (!box.children.length) box.textContent = 'No matches'
+  if (!box.children.length)
+    box.innerHTML =
+      '<p class="empty">' +
+      ($('favourites').classList.contains('selected')
+        ? 'Star a species to keep it here.'
+        : 'No matching species.') +
+      '</p>'
 }
 $('search').oninput = list
 function section(parent, name, icon) {
@@ -234,7 +334,7 @@ function field(parent, title, key, step = 0.01, unit = '', source = recipe, boun
       recipe[key] = Math.min(max, Math.max(min, Math.round(v / step) * step))
       clearTimeout(pending)
       if (done) rebuild()
-      else pending = setTimeout(() => rebuild(), 160)
+      else pending = setTimeout(() => rebuild(), 64)
     } else {
       source[key] = +v
       relight()
@@ -272,15 +372,19 @@ function tint(parent, title, key) {
   const color = document.createElement('input')
   color.type = 'color'
   color.value = recipe[key]
+  const labelText = document.createElement('code')
+  labelText.textContent = color.value.toUpperCase()
   color.onchange = () => {
+    labelText.textContent = color.value.toUpperCase()
     record()
     recipe[key] = color.value
     rebuild()
   }
-  label.append(color)
+  label.append(labelText, color)
   parent.append(label)
 }
 function previews() {
+  if (!tree) return
   for (const container of document.querySelectorAll('.tiles')) {
     const maps = tree.maps[container.dataset.kind]
     container.replaceChildren()
@@ -289,42 +393,110 @@ function previews() {
       ['normal', 'Normal'],
       ['orm', 'ORM'],
     ]) {
-      const cell = document.createElement('div')
-      cell.append(canvasFrom(maps[k].image, true), name)
+      const cell = document.createElement('button')
+      const image = maps[k].image
+      const thumb = document.createElement('canvas')
+      thumb.width = thumb.height = 176
+      const ctx = thumb.getContext('2d'),
+        pixels = ctx.createImageData(176, 176)
+      const src = new Uint32Array(image.data.buffer),
+        dst = new Uint32Array(pixels.data.buffer)
+      for (let y = 0; y < 176; y++)
+        for (let x = 0; x < 176; x++) {
+          const j = Math.floor(((175 - y + 0.5) * image.height) / 176)
+          dst[y * 176 + x] = src[j * image.width + Math.floor(((x + 0.5) * image.width) / 176)]
+        }
+      ctx.putImageData(pixels, 0, 0)
+      cell.append(thumb, name)
+      cell.title = 'Inspect ' + name
+      cell.onclick = () => {
+        const preview = canvasFrom(image, true)
+        $('mapView').replaceChildren(preview)
+        $('mapName').textContent = maps[k].name + ' · ' + preview.width + ' px'
+        $('mapDownload').onclick = async () =>
+          download(await png(preview), filename() + '-' + maps[k].name + '.png')
+        $('zoom').showModal()
+      }
       container.append(cell)
     }
   }
 }
 function inspector() {
+  $('seedRow').hidden = tab !== 'shape'
   const root = $('panel')
   root.replaceChildren()
   for (const id of ['shape', 'mat', 'imp']) $(id + 'Tab').classList.toggle('active', id === tab)
   if (tab === 'shape') {
+    const habit = document.createElement('div')
+    habit.id = 'habit'
+    choice(
+      habit,
+      'Growth form',
+      recipe.habit,
+      [
+        ['natural', 'Natural'],
+        ['sapling', 'Sapling'],
+        ['old', 'Old growth'],
+        ['windswept', 'Windswept'],
+      ],
+      (v) => {
+        record()
+        recipe.habit = v
+        rebuild(true)
+      },
+    )
+    choice(
+      habit,
+      'Mesh detail',
+      recipe.detail,
+      [
+        ['balanced', 'Balanced'],
+        ['closeup', 'Close-up'],
+      ],
+      (v) => {
+        record()
+        recipe.detail = v
+        rebuild()
+      },
+    )
+    root.append(habit)
     const trunk = section(root, 'Trunk', 'TreeDeciduous')
     field(trunk, 'Height', 'height', 0.1, 'm')
     field(trunk, 'Base radius', 'radius', 0.01, 'm')
     field(trunk, 'Bend', 'bend')
+    field(trunk, 'Lean', 'lean')
     field(trunk, 'Root flare', 'flare')
     const branch = section(root, 'Branches', 'GitFork')
-    field(branch, 'Primary branches', 'branches', 1)
+    field(branch, 'Branches', 'branches', 1)
     field(branch, 'Forks per branch', 'forks', 1)
     field(branch, 'Crown start', 'start')
     field(branch, 'Spread', 'spread')
     field(branch, 'Upward growth', 'lift')
     field(branch, 'Twist', 'twist')
+    field(branch, 'Irregularity', 'irregularity')
     const leaves = section(root, 'Foliage', 'Leaf')
     field(leaves, 'Density', 'density')
-    field(leaves, 'Leaf size at 10 m', 'leafSize', 0.01, 'm')
+    field(leaves, 'Leaf scale', 'leafSize', 0.01)
     field(leaves, 'Droop', 'droop')
   } else if (tab === 'mat') {
     const wood = section(root, 'Bark', 'TreePine')
     wood.insertAdjacentHTML('beforeend', '<div class="tiles" data-kind="bark"></div>')
+    const optionList = (key) => options[key].map((v) => [v, v[0].toUpperCase() + v.slice(1)])
+    const change = (key) => (v) => {
+      record()
+      recipe[key] = v
+      rebuild()
+    }
+    choice(wood, 'Surface', recipe.barkType, optionList('barkType'), change('barkType'))
     tint(wood, 'Base colour', 'bark')
+    field(wood, 'Weathering', 'weathering')
     field(wood, 'Bark relief', 'ridges')
     field(wood, 'Roughness', 'roughness')
     const foliage = section(root, 'Foliage', 'Leaf')
     foliage.insertAdjacentHTML('beforeend', '<div class="tiles" data-kind="leaf"></div>')
+    choice(foliage, 'Profile', recipe.shape, optionList('shape'), change('shape'))
     tint(foliage, 'Leaf colour', 'leaf')
+    field(foliage, 'Blemishes', 'spots')
     tint(foliage, 'New growth', 'tips')
     field(foliage, 'Vein strength', 'veins')
     field(foliage, 'Colour variation', 'variation')
@@ -333,7 +505,7 @@ function inspector() {
       textures,
       'Resolution',
       recipe.resolution,
-      [128, 256, 512, 1024].map((v) => [v, v + ' × ' + v]),
+      options.resolution.map((v) => [v, v + ' × ' + v]),
       (v) => {
         record()
         recipe.resolution = v
@@ -411,7 +583,22 @@ for (const id of ['shape', 'mat', 'imp'])
     flush()
     tab = id
     inspector()
-    $('panel').scrollTop = 0
+    $('scroll').scrollTop = 0
+  }
+$('zoom').onclose = () => {
+  $('mapView').replaceChildren()
+  $('mapDownload').onclick = null
+}
+$('closeZoom').onclick = () => $('zoom').close()
+for (const btn of document.querySelectorAll('[data-env]'))
+  btn.onclick = () => {
+    const mode = btn.dataset.env
+    $('stage').dataset.env = mode
+    for (const b of document.querySelectorAll('[data-env] button[data-env]'))
+      b.classList.toggle('active', btn === b)
+    sun.color.set(mode === 'warm' ? 0xffc187 : 0xfff3d7)
+    hemi.color.set(mode === 'warm' ? 0xffe4d9 : 0xe5f5ff)
+    relight()
   }
 for (const [key, title, unit, min, max, step] of [
   ['angle', 'Sun direction', '°', -180, 180, 1],
@@ -428,12 +615,12 @@ function toggle(id, fn) {
 }
 toggle('wind', (on) => {
   wind = on
-  if (!on) tree.updateWind(0, 0)
+  if (!on && tree) tree.updateWind(0, 0)
 })
 toggle('spin', (on) => (controls.autoRotate = on))
 toggle('grid', (on) => (ground.grid.visible = on))
 toggle('wire', (on) => {
-  for (const child of tree.children) child.material.wireframe = on
+  if (tree) for (const child of tree.children) child.material.wireframe = on
 })
 $('frame').onclick = resetView
 $('full').onclick = () => {
@@ -476,7 +663,7 @@ for (const [name, dir] of [
   btn.onclick = () => {
     resetView()
     $('viewMenu').hidden = true
-    if (dir) {
+    if (dir && tree) {
       camera.position
         .copy(controls.target)
         .addScaledVector(new T.Vector3(...dir), controls.getDistance())
@@ -503,7 +690,7 @@ $('file').onchange = async (e) => {
 for (const action of ['glb', 'atlas', 'maps', 'snap'])
   $(action).onclick = async () => {
     $('exportMenu').hidden = true
-    flush()
+    if (!(await ready())) return
     try {
       const name = filename()
       if (action === 'atlas') {
@@ -521,7 +708,7 @@ for (const action of ['glb', 'atlas', 'maps', 'snap'])
     }
   }
 document.addEventListener('keydown', (e) => {
-  if (e.target.matches('input,select')) return
+  if (e.target.matches('input,select') || $('zoom').open) return
   if (e.key.toLowerCase() === 'f' && !e.ctrlKey && !e.metaKey) resetView()
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
     e.preventDefault()
@@ -555,11 +742,11 @@ inspector()
 history()
 function render(t) {
   controls.update()
-  if (wind && !quad) {
+  if (tree && wind && !quad) {
     tree.updateWind(t * 0.001, 0.78)
     dirty = true
   }
-  if (dirty) {
+  if (dirty && tree) {
     renderer.render(scene, camera)
     $('gizmo').innerHTML = axes(camera)
     dirty = false

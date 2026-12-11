@@ -80,3 +80,74 @@ test('geometry edits retain textures and match a fresh tree', () => {
   fresh.dispose()
   tree.dispose()
 })
+
+import { parts, partKey, prepare, hydrate } from '../editor/parts.js'
+import { catalog } from '../editor/catalog.js'
+import { options, ThreeJSTreeGen } from '../src/index.js'
+
+test('catalogue matches the module and all growth forms have distinct skeletons', () => {
+  assert.deepEqual(Object.keys(catalog), Object.keys(presets))
+  const samples = options.habit.map(
+    (habit) => grow({ habit, density: 0 }).wood.attributes.position.array,
+  )
+  for (let i = 0; i < samples.length; i++)
+    for (let j = 0; j < i; j++) assert.notDeepEqual(samples[i], samples[j])
+  assert.throws(() => rules({ barkType: 'unknown' }))
+  assert.throws(() => rules({ detail: 'unknown' }))
+})
+test('close-up detail preserves seed layout and leaf count with more curved faces', () => {
+  const base = grow({ branches: 7, forks: 4 })
+  const detail = grow({ branches: 7, forks: 4, detail: 'closeup' })
+  assert.equal(base.leaves, detail.leaves)
+  assert.equal(detail.foliage.index.count, 2 * base.foliage.index.count)
+  assert.ok(detail.wood.index.count > base.wood.index.count)
+  for (let i = 0; i < base.leaves; i += 35) {
+    const a = base.foliage.attributes.position.array.slice(i * 18 + 3, i * 18 + 6)
+    const b = detail.foliage.attributes.position.array.slice(i * 27 + 3, i * 27 + 6)
+    for (let c = 0; c < 3; c++) assert.ok(Math.abs(a[c] - b[c]) < 0.03)
+  }
+})
+test('worker transfers exactly match direct construction, including bare wood', () => {
+  for (const density of [0.25, 0]) {
+    const spec = rules({ species: 'Weeping Willow', resolution: 128, density })
+    const data = {}
+    for (const part of parts) {
+      const { data: raw, buffers } = prepare(part, spec)
+      data[part] = hydrate(part, spec, structuredClone(raw, { transfer: buffers }))
+      assert.ok(buffers.every((buffer) => buffer.byteLength === 0))
+    }
+    const built = new ThreeJSTreeGen(spec, data),
+      direct = createTree(spec)
+    assert.deepEqual(built.stats, direct.stats)
+    assert.deepEqual(built.bounds, direct.bounds)
+    for (const kind of ['bark', 'leaf'])
+      for (const key in direct.maps[kind]) {
+        assert.deepEqual(built.maps[kind][key].image.data, direct.maps[kind][key].image.data)
+      }
+    direct.dispose()
+    built.dispose()
+  }
+})
+test('cache invalidation covers every recipe field', () => {
+  const spec = rules()
+  for (const key of Object.keys(spec)) {
+    const changed = parts.filter((p) => partKey(p, spec) !== partKey(p, { ...spec, [key]: 'altered' }))
+    assert.ok(changed.length, key)
+    if (key === 'height' || key === 'density') assert.deepEqual(changed, ['geometry'])
+    if (key === 'ridges') assert.deepEqual(changed, ['bark'])
+    if (key === 'resolution') assert.deepEqual(changed, ['bark', 'leaf'])
+    if (key === 'seed') assert.deepEqual(changed, parts)
+  }
+})
+test('four leaf silhouettes stay inside their quadrants and vary with profile', () => {
+  const set = new Set()
+  for (const shape of options.shape) {
+    const map = generateMaps({ shape, resolution: 128 }, 'leaf').albedo.image.data
+    const coverage = [0, 0, 0, 0]
+    for (let i = 0; i < map.length / 4; i++)
+      if (map[i * 4 + 3]) coverage[Number(i % 128 >= 64) + 2 * Number(i >= 8192)]++
+    assert.ok(coverage.every((c) => c > 120 && c < 4096))
+    set.add(coverage.join(','))
+  }
+  assert.ok(set.size >= 7)
+})

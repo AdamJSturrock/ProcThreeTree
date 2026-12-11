@@ -3,6 +3,7 @@ import {
   createTree,
   presets,
   bakeImpostor,
+  bakeImpostorAsync,
   createImpostor,
   loadAtlas,
   createTreeLOD,
@@ -32,7 +33,7 @@ async function run() {
   }
   if (makeThumbs) {
     for (const [id, species] of Object.keys(presets).entries()) {
-      const tree = createTree({ species, resolution: 128 })
+      const tree = createTree({ species, resolution: 256 })
       scene.add(tree)
       frame(tree, cam)
       read()
@@ -45,6 +46,23 @@ async function run() {
   const tree = createTree()
   const center = frame(tree, cam),
     original = cam.position.clone()
+  const abort = new AbortController()
+  let cancelled = false
+  try {
+    await bakeImpostorAsync(renderer, tree, {
+      grid: 3,
+      tile: 64,
+      signal: abort.signal,
+      onProgress() {
+        check(renderer.getRenderTarget() === null && renderer.autoClear, 'Yielded with leaked state')
+        abort.abort()
+      },
+    })
+  } catch (err) {
+    if (err.name !== 'AbortError') throw err
+    cancelled = true
+  }
+  check(cancelled, 'Cancellation ignored')
   const atlas = bakeImpostor(renderer, tree)
   check(renderer.getRenderTarget() === null && renderer.autoClear, 'Renderer state leaked')
   const files = unzipSync(await atlasFiles(renderer, atlas, tree.recipe))

@@ -38,7 +38,7 @@ function captureMaterial(mesh) {
   })
 }
 // Render into one reusable supersampled tile. The persistent MRT has no depth attachment.
-export function bakeImpostor(renderer, tree, options = {}) {
+function beginBake(renderer, tree, options) {
   if (renderer.capabilities.reversedDepthBuffer || renderer.capabilities.logarithmicDepthBuffer)
     throw Error('Use a standard WebGL depth buffer')
   const info = atlasInfo(options),
@@ -78,19 +78,23 @@ export function bakeImpostor(renderer, tree, options = {}) {
     }),
   )
   resolve.frustumCulled = false
-  const oldTarget = renderer.getRenderTarget(),
-    oldFace = renderer.getActiveCubeFace(),
-    oldLevel = renderer.getActiveMipmapLevel()
-  const auto = renderer.autoClear,
-    clear = renderer.getClearColor(new T.Color()),
-    alpha = renderer.getClearAlpha(),
-    xr = renderer.xr.enabled
-  try {
-    renderer.xr.enabled = false
-    renderer.autoClear = false
-    renderer.setClearColor(0, 0)
-    for (let j = 0; j < grid; j++)
-      for (let i = 0; i < grid; i++) {
+  let cursor = 0
+  function draw(count) {
+    const end = Math.min(info.views, cursor + count)
+    const oldTarget = renderer.getRenderTarget(),
+      oldFace = renderer.getActiveCubeFace(),
+      oldLevel = renderer.getActiveMipmapLevel()
+    const auto = renderer.autoClear,
+      clear = renderer.getClearColor(new T.Color()),
+      alpha = renderer.getClearAlpha(),
+      xr = renderer.xr.enabled
+    try {
+      renderer.xr.enabled = false
+      renderer.autoClear = false
+      renderer.setClearColor(0, 0)
+      for (; cursor < end; cursor++) {
+        const i = cursor % grid,
+          j = Math.floor(cursor / grid)
         const d = captureDirection(i, j, grid)
         camera.position.copy(center).addScaledVector(d, 2 * radius)
         camera.up.copy(d.y > 0.99999 ? new T.Vector3(0, 0, -1) : up)
@@ -102,21 +106,59 @@ export function bakeImpostor(renderer, tree, options = {}) {
         renderer.setRenderTarget(target)
         renderer.render(resolve, camera)
       }
-  } catch (error) {
-    target.dispose()
-    throw error
-  } finally {
-    renderer.setRenderTarget(oldTarget, oldFace, oldLevel)
-    renderer.autoClear = auto
-    renderer.setClearColor(clear, alpha)
-    renderer.xr.enabled = xr
-    for (const m of capture.children) m.material.dispose()
+    } finally {
+      renderer.setRenderTarget(oldTarget, oldFace, oldLevel)
+      renderer.autoClear = auto
+      renderer.setClearColor(clear, alpha)
+      renderer.xr.enabled = xr
+    }
+
+    return cursor
+  }
+  function release(complete) {
+    for (const mesh of capture.children) mesh.material.dispose()
     resolve.geometry.dispose()
     resolve.material.dispose()
     temp.dispose()
+    if (!complete) target.dispose()
   }
-  target.viewport.set(0, 0, size, size)
-  return { target, center, radius, ...info, dispose: () => target.dispose() }
+  function finish() {
+    target.viewport.set(0, 0, size, size)
+    return { target, center, radius, ...info, dispose: () => target.dispose() }
+  }
+  return { draw, release, finish, views: info.views }
+}
+
+export function bakeImpostor(renderer, tree, options = {}) {
+  const job = beginBake(renderer, tree, options)
+  let result
+  try {
+    job.draw(job.views)
+    return (result = job.finish())
+  } finally {
+    job.release(!!result)
+  }
+}
+
+// Restore all renderer state before yielding. A cancelled or failed bake frees
+// both the scratch target and the partially drawn atlas.
+export async function bakeImpostorAsync(renderer, tree, options = {}) {
+  const job = beginBake(renderer, tree, options)
+  const batch = Math.max(1, Math.min(job.views, Math.floor(options.viewsPerFrame) || 2))
+  let result
+  try {
+    let done = 0
+    while (done < job.views) {
+      options.signal?.throwIfAborted()
+      done = job.draw(batch)
+      options.onProgress?.(done, job.views)
+      if (done < job.views) await new Promise((resolve) => requestAnimationFrame(resolve))
+    }
+    options.signal?.throwIfAborted()
+    return (result = job.finish())
+  } finally {
+    job.release(!!result)
+  }
 }
 
 // The same textures serve every placement. Translation, rotation and uniform scale are supported.
