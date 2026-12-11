@@ -13,7 +13,7 @@
 
 [![TreeGen Studio filtering European conifers by height](docs/filters.webp)](https://samg-coder.github.io/ProcThreeTree/?tags=europe,conifer&sort=height-desc)
 
-**TreeGen Studio** runs in a WebGL2 browser. Start with one of [56 species](docs/studio.md#species-library), change the seed to grow a new specimen, then adjust its branches, bark and foliage. The editor generates the geometry and textures locally. For offline use, extract the ZIP and open `TreeGen.html`.
+**TreeGen Studio** runs in a WebGL2 browser. Start with one of [66 species](docs/studio.md#species-library), change the seed to grow a new specimen, then adjust its branches, bark and foliage. The editor generates the geometry and textures locally. For offline use, extract the ZIP and open `TreeGen.html`.
 
 **ThreeJSTreeGen** is the module behind the editor. Load a saved recipe into your own scene, use a full mesh near the camera and switch to a two-triangle impostor in the distance.
 
@@ -33,13 +33,13 @@ scene.add(tree)
 
 Each call to `next()` returns a species name and a tree seed. [See the query API and guidance for large forests](docs/rendering.md#choose-trees-by-tag).
 
-## 30 new species
+## Ten new species
 
-[![Twenty new presets, from Norway Spruce to Moreton Bay Fig](docs/forest.webp)](https://samg-coder.github.io/ProcThreeTree/?collection=forest)
+[![New species from Pōhutukawa to American Tulip Tree](docs/canopy.webp)](https://samg-coder.github.io/ProcThreeTree/?collection=canopy)
 
-[Explore the newest 20](https://samg-coder.github.io/ProcThreeTree/?collection=forest) · [Browse the other 10](https://samg-coder.github.io/ProcThreeTree/?collection=latest) · [See all 56 species](docs/studio.md#species-library)
+[Explore the ten new trees](https://samg-coder.github.io/ProcThreeTree/?collection=canopy) · [Forest collection](https://samg-coder.github.io/ProcThreeTree/?collection=forest) · [World collection](https://samg-coder.github.io/ProcThreeTree/?collection=latest) · [See all 66 species](docs/studio.md#species-library)
 
-Look for the branching prop roots of the [Red Mangrove](https://samg-coder.github.io/ProcThreeTree/?species=Red+Mangrove), the pleated fans of the [Bismarck Palm](https://samg-coder.github.io/ProcThreeTree/?species=Bismarck+Palm) and the peeling bark of the [Rainbow Eucalyptus](https://samg-coder.github.io/ProcThreeTree/?view=bark&species=Rainbow+Eucalyptus).
+Compare the regular tiers of the [Norfolk Island Pine](https://samg-coder.github.io/ProcThreeTree/?species=Norfolk+Island+Pine) with the upward-sweeping branches of the [Paraná Pine](https://samg-coder.github.io/ProcThreeTree/?species=Paran%C3%A1+Pine). Zoom in on the [Himalayan Birch](https://samg-coder.github.io/ProcThreeTree/?view=bark&species=Himalayan+Birch) to see its three trunks and peeling white bark.
 
 ## Procedural bark
 

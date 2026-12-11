@@ -654,7 +654,7 @@ function inspector() {
     field(foliage, 'Blemishes', 'spots')
     tint(
       foliage,
-      ['flame', 'redbud', 'raceme', 'magnolia', 'floss'].includes(recipe.shape)
+      ['flame', 'redbud', 'raceme', 'magnolia', 'floss', 'brush', 'silk'].includes(recipe.shape)
         ? 'Flower colour'
         : 'New growth',
       'tips',

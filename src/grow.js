@@ -177,6 +177,8 @@ export function grow(input = {}) {
           ? 0.93 - 0.29 * t + 0.13 * cos(t * 8) + 0.038 * sin(t * 80)
           : 0.027 + 0.973 * pow(1 - t, level ? 0.86 : oak ? 0.89 : 0.76))
       if (endRatio) rad = radius * endRatio + rad * (1 - endRatio)
+      if (!level && grandidier) rad = radius * (1.58 - 0.34 * t) * (1 - 0.97 * t ** 18)
+      if (!level && windmill) rad = radius * (0.76 + 0.29 * t + 0.04 * cos(76 * t))
       if (!level && baobab)
         rad = radius * (1.75 - 0.76 * t + 0.13 * sin(PI * t * 1.9)) * (1 - 0.98 * t ** 10)
       if (!level && floss) rad = radius * (1 + 0.54 * sin(PI * min(1, t * 1.8))) * (1 - pow(t, 1.56))
@@ -248,6 +250,16 @@ export function grow(input = {}) {
     }
     return points
   }
+  const norfolk = p.species === 'Norfolk Island Pine',
+    parana = p.species === 'Paraná Pine',
+    grandidier = p.species === 'Grandidier’s Baobab',
+    pohutukawa = p.species === 'Pōhutukawa',
+    birch = p.species === 'Himalayan Birch',
+    palo = p.species === 'Blue Palo Verde',
+    silk = p.species === 'Persian Silk Tree',
+    windmill = p.species === 'Windmill Palm',
+    fever = p.species === 'Fever Tree',
+    tulip = p.species === 'American Tulip Tree'
   const date = p.species === 'Canary Island Date Palm',
     cabbage = p.species === 'Cabbage Tree',
     fig = p.species === 'Moreton Bay Fig',
@@ -257,7 +269,7 @@ export function grow(input = {}) {
     deodar = p.species === 'Deodar Cedar',
     floss = p.species === 'Silk Floss Tree',
     marula = p.species === 'Marula',
-    fanPalm = p.species === 'Bismarck Palm' || p.species === 'California Fan Palm',
+    fanPalm = windmill || p.species === 'Bismarck Palm' || p.species === 'California Fan Palm',
     stone = p.species === 'Italian Stone Pine',
     mangrove = p.species === 'Red Mangrove',
     kapok = p.species === 'Kapok',
@@ -287,6 +299,8 @@ export function grow(input = {}) {
     bald = p.species === 'Bald Cypress',
     beech = p.species === 'European Hornbeam' || p.species === 'European Beech'
   let stemHeight = 0.97
+  if (grandidier) stemHeight = 0.804
+  if (pohutukawa || silk || palo || fever) stemHeight = 0.68
   if (palm) stemHeight = 0.55 + p.start * 0.31
   if (cork || fig || marula) stemHeight = 0.67
   if (floss || blackPine) stemHeight = 0.79
@@ -339,6 +353,17 @@ export function grow(input = {}) {
       }
     }
   }
+  // A birch clump shares one root collar. Distribute the crown over all
+  // three leaders without consuming the foliage stream.
+  const leaders = [trunk]
+  if (birch) {
+    for (const a of [0.27, 3.26]) {
+      const delta = radial(a + 0.34 * r()).multiplyScalar(h * p.spread * (0.42 + 0.08 * r()))
+      delta.y = h * (0.81 + 0.09 * r())
+      delta.x += h * p.lean
+      leaders.push(limb(at(trunk, 0.017), delta, p.radius * 0.79, 24, 16, 1, -0.038))
+    }
+  }
   if (bald) {
     // Tapered cypress knees emerge in small groups along surface roots.
     for (let i = 0; i < 14; i++) {
@@ -379,7 +404,11 @@ export function grow(input = {}) {
     star: 0.55,
     magnolia: 0.36,
     floss: 0.6,
+    tulip: 0.51,
+    brush: 0.24,
+    silk: 0.41,
   }[p.shape]
+  const plumes = p.shape === 'silk' || p.shape === 'brush'
   const mixedFlowers = p.shape === 'redbud' || p.shape === 'raceme'
   // Large fan leaves need curved ribs even in Balanced mode. Sample the
   // pleated tile as a radial grid with a short petiole at its centre.
@@ -438,12 +467,12 @@ export function grow(input = {}) {
     color.copy(leafColor).lerp(tipColor, ratio)
     for (const c of ['r', 'g', 'b'])
       color[c] =
-        p.shape === 'flame' || p.shape === 'magnolia' || p.shape === 'floss' || mixedFlowers
+        p.shape === 'flame' || p.shape === 'magnolia' || p.shape === 'floss' || mixedFlowers || plumes
           ? shade * (1 + (ratio - 0.3) * 0.45)
           : min(4.2, color[c] / max(0.012, leafColor[c] * 0.7 + tipColor[c] * 0.3)) * shade
     const b = foliage.count
     const curl = j() * 0.12 + 0.085
-    let variant = mixedFlowers ? (blossom ? 2 : 0) + (leaves % 2) : leaves % 4
+    let variant = mixedFlowers || plumes ? (blossom ? 2 : 0) + (leaves % 2) : leaves % 4
     if (p.shape === 'flame' || p.shape === 'magnolia' || p.shape === 'floss') {
       // Blossoms concentrate on outer, sunlit shoots.
       const flower =
@@ -500,6 +529,27 @@ export function grow(input = {}) {
       across.set(-sin(a), 0, cos(a)).applyAxisAngle(axis, j() * 0.97)
       const size = p.leafSize * scale * (1 + j() * 0.31) * (spruce || pine ? 1.36 : 1)
       blade(sprayBase, axis, across, size, cluster, localTint)
+    }
+  }
+  // Crossed sprays of long stamens sit above the leaves at the shoot tip.
+  function plume(tip, cluster, tint) {
+    const count = Math.round(p.density * (p.shape === 'silk' ? 3 : 5))
+    const phase = leafRand() * 2 * PI
+    for (let k = 0; k < count; k++) {
+      const a = phase + k * 2.4
+      const dir = radial(a)
+        .addScaledVector(up, 1.15 + 0.6 * j())
+        .normalize()
+      blade(
+        tip,
+        dir,
+        radial(a + PI / 2),
+        scale * p.leafSize * (1.03 + 0.2 * j()),
+        cluster,
+        tint,
+        0.58,
+        true,
+      )
     }
   }
   // Use the foliage RNG so changing blossom density cannot move a branch.
@@ -574,6 +624,61 @@ export function grow(input = {}) {
         .multiplyScalar(h * (0.031 + 0.041 * (1 - u)))
       const tip = limb(start, step, p.radius * 0.065, 8, 5, 2, -0.19)
       scales(tip, 0.93 + 0.17 * rng())
+    }
+  }
+  // Norfolk pines carry flat, regularly spaced sprays. Paraná pines leave
+  // a long exposed trunk and bend their arms up into a shallow crown.
+  function araucaria(i, offset) {
+    const tier = Math.floor(i / 5)
+    const t = (tier + 0.48 + r() * (parana ? 0.35 : 0.1)) / Math.ceil(p.branches / 5)
+    const a = offset + (i * 2 * PI) / 5 + tier * 0.69 + r() * p.irregularity * 0.58
+    const start = at(trunk, p.start + (0.995 - p.start) * t)
+    const span = h * p.spread * (parana ? 1.13 - 0.85 * t : pow(1 - t, 0.74)) * (1 + 0.09 * r())
+    const step = radial(a).multiplyScalar(span)
+    step.y = parana
+      ? (h * (0.831 + t * 0.1) - start.y) * (0.52 + p.lift)
+      : span * (p.lift - 0.34 + 0.11 * r())
+    if (swept) step.x += span * 0.45
+    const arm = limb(
+      start,
+      step,
+      p.radius * (parana ? 0.32 : 0.19) * (1 - 0.64 * t),
+      15,
+      8,
+      1,
+      parana ? -0.132 : -0.067,
+    )
+    for (let k = 0; k < p.forks; k++) {
+      const f = (k + 0.72) / p.forks
+      const origin = at(arm, parana ? 0.54 + 0.46 * f : f)
+      for (const sign of [-1, 1]) {
+        const reach = parana ? h * (0.04 + 0.092 * (1 - f)) : span * (0.31 - 0.21 * f) + h * 0.012
+        const delta = radial(a + sign * (0.51 + 0.69 * (1 - f) + 0.12 * r())).multiplyScalar(reach)
+        delta.y = parana
+          ? h * (0.052 + t * 0.01 + 0.029 * r()) + (arm.at(-1).y - origin.y) * 0.59
+          : reach * (0.13 - p.droop * 0.61 + 0.33 * r())
+        const line = limb(
+          origin,
+          delta,
+          p.radius * (parana ? 0.057 : 0.036),
+          5,
+          4,
+          2,
+          parana ? -0.12 : 0.085,
+        )
+        if (parana) {
+          // The lower lengths of mature arms are bare. Carry the scale leaves
+          // on spreading terminal shoots, with short upward-facing tips.
+          for (const turn of [-1, 0, 1]) {
+            const twig = radial(a + sign * 0.86 + turn * 1.17 + r() * 0.32).multiplyScalar(
+              h * (0.041 + 0.016 * r()),
+            )
+            twig.y = h * (0.025 + 0.015 * r())
+            const tip = limb(at(line, turn === 0 ? 1 : 0.7), twig, p.radius * 0.022, 3, 3, 3, -0.095)
+            scales(tip, 0.82 + 0.36 * f)
+          }
+        } else spray(line, origin, 0.78 + 0.32 * f, 1.15 - 0.4 * t)
+      }
     }
   }
   // Repeated Y forks carry dense terminal rosettes on a domed crown.
@@ -659,6 +764,10 @@ export function grow(input = {}) {
   for (let i = 0; i < p.branches; i++) {
     const u = (i + 0.5 + r() * 0.32) / p.branches,
       a = i * 2.39996 + offset + r() * 0.44
+    if (norfolk || parana) {
+      araucaria(i, offset)
+      continue
+    }
     if (joshua) {
       yuccaArm(at(trunk, p.start + (0.994 - p.start) * u), a, u)
       continue
@@ -711,9 +820,15 @@ export function grow(input = {}) {
       : layered
         ? (Math.floor(u * 6) + 0.46 + r() * 0.14) / 6
         : u
-    const t = p.start + (0.986 - p.start) * tier,
-      base = at(trunk, t)
+    const t = grandidier
+        ? 0.74 + 0.21 * p.start + u * (0.25 - 0.21 * p.start)
+        : p.start + (0.986 - p.start) * tier,
+      base = at(leaders[i % leaders.length], t)
     let profile = spruce ? pow(1 - u, 0.82) : pow(1 - u, oak ? 0.3 : 0.47) * (0.84 + 0.27 * sin(u * PI))
+    if (grandidier) profile = 1 - 0.57 * u
+    if (pohutukawa || palo || silk || fever) profile = 1.06 - 0.74 * u
+    if (birch) profile = pow(1 - u, 0.48) * 0.73
+    if (tulip) profile = pow(1 - u, 0.43) * (0.64 + 0.43 * sin(PI * u))
     if (oak) profile = pow(1 - u, 0.43) * (0.99 + 0.195 * sin(PI * u))
     if (cypress) profile = 0.76 * pow(1 - u, 0.45)
     if (umbrella) profile = 1 - 0.47 * u
@@ -744,6 +859,9 @@ export function grow(input = {}) {
       spruce || cedar
         ? h * (0.025 + (p.lift - 0.14) * 0.16 + 0.022 * r())
         : (h - base.y) * (p.lift * (0.71 + 0.27 * u) + 0.15 * u + 0.115 * r())
+    if (grandidier) rise = (h * (0.88 + 0.053 * u) - base.y) * (0.7 + p.lift + 0.21 * r())
+    if (pohutukawa || palo || fever) rise = (h - base.y) * (p.lift * (0.52 + 0.76 * u) + 0.15 * r())
+    if (silk) rise = (h * (0.63 + u * 0.19) - base.y) * (0.51 + p.lift + 0.12 * r())
     if (oak) rise = (h - base.y) * (p.lift * (0.26 + 0.92 * u) + 0.1 * r())
     if (cypress) rise = h * (1 - u) * p.lift * 0.29
     if (umbrella) rise = (h * 0.886 - base.y) * (0.96 + 0.1 * r()) * p.lift * 1.85
@@ -764,7 +882,10 @@ export function grow(input = {}) {
       .multiplyScalar(reach * (umbrella ? 0.96 : 0.77))
       .addScaledVector(up, rise * (umbrella ? 0.97 : 0.83))
     if (swept || blackPine) d.x += reach * (blackPine ? 0.36 : 0.56)
-    const radius = p.radius * (0.48 - 0.405 * u) * (spruce || redwood ? 0.44 : gum || oak ? 1.04 : 1)
+    const radius =
+      p.radius *
+      (grandidier ? 0.46 - 0.2 * u : 0.48 - 0.405 * u) *
+      (spruce || redwood ? 0.44 : gum || oak ? 1.04 : 1)
     const main = limb(
       base,
       d,
@@ -799,7 +920,7 @@ export function grow(input = {}) {
     for (let f = 0; f < p.forks; f++) {
       const v = (f + 0.6 + r() * 0.31) / p.forks
       const begin =
-        stone || kapok
+        stone || kapok || grandidier || silk || fever
           ? 0.61
           : umbrella || willow || baobab || poinciana || blackPine
             ? 0.5
@@ -819,6 +940,8 @@ export function grow(input = {}) {
       forkDir.y = extension * (spruce ? 0.1 + r() * 0.18 : 0.47 + p.lift * 0.55 + r() * 0.52)
       if (oak) forkDir.y = extension * (0.15 + 0.68 * u + 0.54 * r() * 0.95 + 0.17 * sin(v * PI))
       if (layered || redwood || bald || larch) forkDir.y *= 0.29
+      if (silk) forkDir.y = h * (0.72 + u * 0.18 + 0.031 * r()) - anchor.y
+      if (grandidier) forkDir.y = h * (0.916 + 0.046 * u + 0.031 * r()) - anchor.y
       if (stone) forkDir.y = h * (0.83 + 0.13 * u + 0.032 * r()) - anchor.y
       if (kapok) forkDir.y = h * (0.072 + 0.041 * r())
       if (poinciana || banyan)
@@ -859,7 +982,7 @@ export function grow(input = {}) {
         if (p.species === 'Norway Spruce') step.y -= len * (0.77 - 0.61 * v)
         if (deodar) step.y -= len * (0.36 + v * 0.47)
         if (blackPine) step.x += len * 0.51
-        if (stone || kapok) step.y *= 0.47
+        if (grandidier || silk || stone || kapok) step.y *= 0.47
         if (larch) step.y = len * (0.31 - p.droop * (1.85 - 1.73 * v) + r() * 0.41)
         if (chain) step.y -= 0.3 * len
         if (bald || redwood) step.y -= len * 0.22
@@ -880,6 +1003,8 @@ export function grow(input = {}) {
           willow ? 0.024 : 0.16,
         )
         spray(shoot, cluster, light, willow ? 1.86 : p.shape === 'redbud' ? 0.32 : 1)
+        if (plumes && leafRand() < (p.shape === 'silk' ? 0.72 : 0.95))
+          plume(shoot.at(-1), cluster, light + 0.42)
         if (p.shape === 'redbud' || (p.shape === 'raceme' && m % 2 === 0))
           flowers(shoot, cluster, light + 0.2)
       }

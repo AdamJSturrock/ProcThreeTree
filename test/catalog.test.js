@@ -52,3 +52,23 @@ test('a seeded forest picker replays a mixed stand without allocating meshes', (
   assert.equal(tree.recipe.seed, 65)
   tree.dispose()
 })
+
+test('new species support accent-insensitive search and tagged forest selection', () => {
+  for (const [search, name] of [
+    ['pohutukawa', 'Pōhutukawa'],
+    ['parana', 'Paraná Pine'],
+    ["Grandidier's", 'Grandidier’s Baobab'],
+  ]) {
+    assert.deepEqual(
+      findSpecies({ search }).map((t) => t.name),
+      [name],
+    )
+  }
+  for (const [tags, name] of [
+    [['new-zealand', 'flowering'], 'Pōhutukawa'],
+    [['south-america', 'conifer', 'umbrella'], 'Paraná Pine'],
+    [['himalayas', 'white-bark'], 'Himalayan Birch'],
+    [['africa', 'green-bark'], 'Fever Tree'],
+  ])
+    assert.equal(createSpeciesPicker(tags, 42)().species, name)
+})

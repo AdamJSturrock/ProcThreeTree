@@ -438,6 +438,86 @@ const rows = [
     'subtropical rainforest coastal',
     'evergreen spreading buttressed',
   ],
+  [
+    'Pōhutukawa',
+    'Metrosideros excelsa',
+    'Flowering',
+    'oceania new-zealand',
+    'coastal temperate subtropical',
+    'evergreen red spreading',
+  ],
+  [
+    'Norfolk Island Pine',
+    'Araucaria heterophylla',
+    'Conifer',
+    'oceania australia norfolk-island pacific',
+    'coastal subtropical',
+    'evergreen conical tiered',
+  ],
+  [
+    'Grandidier’s Baobab',
+    'Adansonia grandidieri',
+    'Broadleaf',
+    'africa madagascar',
+    'dry tropical woodland',
+    'deciduous columnar flat-top',
+  ],
+  [
+    'Himalayan Birch',
+    'Betula utilis',
+    'Broadleaf',
+    'asia himalayas india nepal',
+    'mountain temperate',
+    'deciduous white-bark multi-stem',
+  ],
+  [
+    'Blue Palo Verde',
+    'Parkinsonia florida',
+    'Flowering',
+    'north-america usa arizona mexico',
+    'dry desert riparian',
+    'deciduous yellow spreading green-bark',
+  ],
+  [
+    'Paraná Pine',
+    'Araucaria angustifolia',
+    'Conifer',
+    'south-america brazil argentina',
+    'subtropical mountain rainforest',
+    'evergreen umbrella tiered',
+  ],
+  [
+    'Persian Silk Tree',
+    'Albizia julibrissin',
+    'Flowering',
+    'asia iran china',
+    'temperate subtropical woodland',
+    'deciduous pink umbrella',
+  ],
+  [
+    'Windmill Palm',
+    'Trachycarpus fortunei',
+    'Palm',
+    'asia china',
+    'mountain temperate subtropical',
+    'evergreen fan-shaped',
+  ],
+  [
+    'Fever Tree',
+    'Vachellia xanthophloea',
+    'Broadleaf',
+    'africa south-africa kenya',
+    'savanna riparian wetland',
+    'deciduous green-bark spreading',
+  ],
+  [
+    'American Tulip Tree',
+    'Liriodendron tulipifera',
+    'Broadleaf',
+    'north-america usa canada',
+    'temperate woodland',
+    'deciduous autumn yellow',
+  ],
 ]
 const freeze = Object.freeze
 const words = (s) => freeze(s.split(' '))
@@ -484,6 +564,9 @@ export const tagGroups = freeze({
 })
 const normalise = (value) =>
   value
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replace(/[’']/g, '')
     .trim()
     .toLowerCase()
     .replace(/[\s_]+/g, '-')

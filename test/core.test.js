@@ -82,7 +82,13 @@ test('geometry edits retain textures and match a fresh tree', () => {
 })
 
 import { parts, partKey, prepare, hydrate } from '../editor/parts.js'
-import { catalog, globalCollection, latestCollection, forestCollection } from '../editor/catalog.js'
+import {
+  catalog,
+  globalCollection,
+  latestCollection,
+  forestCollection,
+  canopyCollection,
+} from '../editor/catalog.js'
 import { options, ThreeJSTreeGen } from '../src/index.js'
 
 test('catalogue matches the module and all growth forms have distinct skeletons', () => {
@@ -153,10 +159,11 @@ test('four leaf silhouettes stay inside their quadrants and vary with profile', 
 })
 
 test('all collections preserve branch placement when foliage is removed', () => {
-  assert.equal(Object.keys(presets).length, 56)
+  assert.equal(Object.keys(presets).length, 66)
   assert.equal(Object.keys(globalCollection).length, 10)
   assert.equal(Object.keys(latestCollection).length, 10)
   assert.equal(Object.keys(forestCollection).length, 20)
+  assert.deepEqual(Object.keys(canopyCollection), Object.keys(presets).slice(56))
   for (const species of Object.keys(presets)) {
     const recipe = rules({ species, branches: 9, forks: 5, seed: 1241 })
     assert.deepEqual(rules(JSON.parse(JSON.stringify(recipe))), recipe)

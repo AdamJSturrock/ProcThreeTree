@@ -115,6 +115,14 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
       const dist = abs(lateral * 8 - Math.round(lateral * 8))
       const network = abs(sin(lateral * 142 - 31 * x + speck * 0.76 + 1.7 * mottling))
       vein = rib + 0.73 * exp(-dist * 23) * (1 - 0.78 * x) + 0.23 * exp(-network * 9)
+      if (p.shape === 'tulip') {
+        // A shallow notch separates the two upper lobes. The lower pair
+        // project sideways from the petiole.
+        const top = 0.79 + 0.19 * x + 0.017 * sin(5 * x + variant)
+        const base = 0.02 + 0.32 * x * x
+        const waist = 0.92 - 0.43 * exp(-((f - 0.56) ** 2) * 86) - 0.42 * f * f * f
+        alpha = stem || (f > base && f < top && x < waist + serration * 0.3) ? 1 : 0
+      }
       if (p.shape === 'pleated') {
         // Radiating folds split into separate tapered fingers at the rim.
         const a = Math.atan2(signed, (v - 0.16) * 1.3)
@@ -157,8 +165,10 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         t = 0.18 * f
       }
       // Two quadrants hold flowers, two hold foliage. Keep them in one draw.
-      const flame = p.shape === 'flame'
+      const plume = p.shape === 'brush' || p.shape === 'silk'
+      const flame = p.shape === 'flame' || p.shape === 'silk'
       const mixed =
+        plume ||
         flame ||
         p.shape === 'magnolia' ||
         p.shape === 'floss' ||
@@ -183,7 +193,20 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
           stem || (across < 0.31 * pow(sin(PI * sat(along)), 0.71) && along > 0 && along < 1) ? 1 : 0
         vein = exp(-across * 82) + 0.49 * exp(-abs(sin(21 * along - 9 * across)) * 8)
       }
-      if (p.shape === 'maple' || p.shape === 'star' || p.shape === 'bloom' || flower) {
+      if (plume && flower) {
+        const dy = (f - 0.1) * 1.23
+        const radius = Math.hypot(signed, dy)
+        const a = Math.atan2(signed, dy)
+        const phase = a * (p.shape === 'silk' ? 33 : 25) + 0.18 * sin(15 * radius + variant)
+        const rim = 0.86 + 0.093 * sin(Math.round(phase) * 18.13 + variant)
+        const strand = abs(phase - Math.round(phase))
+        const tip = abs(radius - rim) < 0.022
+        alpha =
+          stem || (abs(a) < 1.38 && radius < rim + 0.014 && strand < (tip ? 0.47 : 0.46 - 0.15 * radius))
+            ? 1
+            : 0
+        vein = 0.5 * (1 - strand)
+      } else if (p.shape === 'maple' || p.shape === 'star' || p.shape === 'bloom' || flower) {
         const petal = p.shape === 'bloom' || flower
         const dy = (f - (petal ? 0.5 : 0.38)) * 1.62,
           angle = Math.atan2(signed, dy)
@@ -232,6 +255,8 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
       rust = freckles * 0.84
       for (let c = 0; c < 3; c++) {
         let colour = mix(tint[c], tip[c], t)
+        if (plume && flower)
+          colour = mix(colour, 1, (p.shape === 'silk' ? 0.75 : 0.27) * sat(1 - 1.53 * f))
         colour = mix(colour, c === 0 ? 0.47 : c === 1 ? 0.25 : 0.106, rust)
         albedo[i * 4 + c] = 255 * value * colour
       }

@@ -6,15 +6,34 @@
 
 Search by common or botanical name, filter by tree type or star a favourite. The grid and list show the same presets. Favourites stay on this device when the browser allows local storage.
 
-Use **Add tag** to combine regions, habitats, tree types, visible traits, bark and foliage. Every selected tag must match. The tags below the current species name are clickable. Select **+** to reveal the remaining tags, remove an active tag with **×**, or choose **Clear filters** to return to all 56 species. Sort by name, preset height or tree type. Filtering leaves the current tree in the viewport until you select another.
+Use **Add tag** to combine regions, habitats, tree types, visible traits, bark and foliage. Every selected tag must match. The tags below the current species name are clickable. Select **+** to reveal the remaining tags, remove an active tag with **×**, or choose **Clear filters** to return to all 66 species. Sort by name, preset height or tree type. Filtering leaves the current tree in the viewport until you select another.
 
 Open [European conifers, tallest first](https://samg-coder.github.io/ProcThreeTree/?tags=europe,conifer&sort=height-desc) for a worked example. Locations and habitats are suggestions for scene design. A species can have several regions and the tags do not describe its entire range.
 
 ### New species
 
+[Open the ten new presets](https://samg-coder.github.io/ProcThreeTree/?collection=canopy). The gallery follows the table from left to right, starting with the top row. Search accepts names with or without accents and apostrophes, including `pohutukawa` and `parana`.
+
+![The ten new trees rendered from their default recipes](canopy.webp)
+
+| Species | Botanical name | Details to inspect |
+| --- | --- | --- |
+| [Pōhutukawa](https://samg-coder.github.io/ProcThreeTree/?collection=canopy&species=P%C5%8Dhutukawa) | *Metrosideros excelsa* | Scarlet brush flowers on a low, leaning crown |
+| [Norfolk Island Pine](https://samg-coder.github.io/ProcThreeTree/?collection=canopy&species=Norfolk+Island+Pine) | *Araucaria heterophylla* | Regular whorls of fine sprays on a narrow cone |
+| [Grandidier’s Baobab](https://samg-coder.github.io/ProcThreeTree/?collection=canopy&species=Grandidier%E2%80%99s+Baobab) | *Adansonia grandidieri* | A tall, thick trunk with a short crown of palmate leaves |
+| [Himalayan Birch](https://samg-coder.github.io/ProcThreeTree/?collection=canopy&species=Himalayan+Birch) | *Betula utilis* | Three white stems growing from a shared base |
+| [Blue Palo Verde](https://samg-coder.github.io/ProcThreeTree/?collection=canopy&species=Blue+Palo+Verde) | *Parkinsonia florida* | Green bark and yellow flowers among fine leaflets |
+| [Paraná Pine](https://samg-coder.github.io/ProcThreeTree/?collection=canopy&species=Paran%C3%A1+Pine) | *Araucaria angustifolia* | Long bare limbs with upward branches and terminal scales |
+| [Persian Silk Tree](https://samg-coder.github.io/ProcThreeTree/?collection=canopy&species=Persian+Silk+Tree) | *Albizia julibrissin* | Pale pink flower clusters above a broad canopy |
+| [Windmill Palm](https://samg-coder.github.io/ProcThreeTree/?collection=canopy&species=Windmill+Palm) | *Trachycarpus fortunei* | Pleated fans on a slender, fibrous trunk |
+| [Fever Tree](https://samg-coder.github.io/ProcThreeTree/?collection=canopy&species=Fever+Tree) | *Vachellia xanthophloea* | Yellow-green bark and airy compound foliage |
+| [American Tulip Tree](https://samg-coder.github.io/ProcThreeTree/?collection=canopy&species=American+Tulip+Tree) | *Liriodendron tulipifera* | Gold leaves with four lobes and a notched tip |
+
+### Forest collection
+
 [Open the 20 presets](https://samg-coder.github.io/ProcThreeTree/?collection=forest). The gallery follows the table from left to right, starting with the top row.
 
-![New species rendered from the default recipes](forest.webp)
+![Forest collection rendered from the default recipes](forest.webp)
 
 | Species | Botanical name | Selected tags |
 | --- | --- | --- |
@@ -119,7 +138,7 @@ The furrowed and plate finishes use the same seeded ridges for trunk displacemen
 
 ![Bark colour and normals followed by leaf colour and normals](maps.webp)
 
-**Material** offers seven bark types and 21 foliage profiles. Tune weathering, relief, veins, blemishes and roughness. Each quadrant of the leaf atlas varies shape, colour and wear. Select a map to inspect it and download a PNG. The **Flame**, **Redbud**, **Raceme**, **Magnolia** and **Floss** profiles share the atlas between foliage and flowers. Adjust **Leaf colour** and **Flower colour** independently.
+**Material** offers seven bark types and 24 foliage profiles. Tune weathering, relief, veins, blemishes and roughness. Each quadrant of the leaf atlas varies shape, colour and wear. Select a map to inspect it and download a PNG. The **Flame**, **Redbud**, **Raceme**, **Magnolia**, **Floss**, **Brush** and **Silk** profiles share the atlas between foliage and flowers. Adjust **Leaf colour** and **Flower colour** independently.
 
 **Export → PBR textures** includes the recipe, three maps each for bark and leaves, and a grayscale **bark-height.png**. Bright pixels represent raised bark. Albedo stores colour, normal stores tangent-space detail and ORM packs ambient occlusion, roughness and metallic into red, green and blue. With mipmaps, 2048px bark and 512px foliage use about 68 MiB of GPU memory. Setting both to 2048px uses about 128 MiB before geometry or impostors.
 
