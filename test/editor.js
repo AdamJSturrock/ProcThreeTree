@@ -16,6 +16,12 @@ window.addEventListener('load', async () => {
   }
   const canvas = document.querySelector('#viewport canvas')
   check(canvas, 'Missing viewport')
+  const repo = el('github')
+  check(
+    repo.href === 'https://github.com/SamG-Coder/ProcThreeTree' && repo.target === '_blank',
+    'Repository link',
+  )
+  check(repo.getBoundingClientRect().left > el('mode').getBoundingClientRect().right, 'Header overlap')
   await Promise.all(Array.from(document.images, (img) => img.decode()))
   check(document.images.length === 26, 'Missing thumbnails')
   check(new Set(Array.from(document.images, (img) => img.src)).size === 26, 'Duplicate thumbnails')

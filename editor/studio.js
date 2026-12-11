@@ -65,7 +65,7 @@ export function floor(scene, sun, renderer) {
   sun.shadow.mapSize.set(2048, 2048)
   sun.shadow.bias = -0.00035
   sun.shadow.normalBias = 0.028
-  sun.shadow.radius = 5
+  sun.shadow.radius = 2.1
   scene.add(sun.target)
   const plane = new T.PlaneGeometry(500, 500)
   const shadow = new T.Mesh(plane, new T.ShadowMaterial({ opacity: 0.25, depthWrite: false }))

@@ -176,6 +176,36 @@ h2 button,
   margin-left: auto;
   gap: 4px;
 }
+#github {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 34px;
+  min-width: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  margin-right: 6px;
+  text-decoration: none;
+  color: var(--ink);
+  font-weight: 560;
+}
+#github:hover,
+#github:focus-visible {
+  color: var(--accent);
+  background: #eef4ef;
+  border-color: #b8cabe;
+}
+@media (max-width: 1080px) {
+  #github span {
+    display: none;
+  }
+  #github {
+    padding: 0;
+    margin-right: 0;
+  }
+}
 button.primary {
   background: var(--accent);
   color: #fff;

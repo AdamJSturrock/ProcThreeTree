@@ -492,6 +492,7 @@ function inspector() {
     }
     choice(wood, 'Surface', recipe.barkType, optionList('barkType'), change('barkType'))
     tint(wood, 'Base colour', 'bark')
+    field(wood, 'Bark scale', 'barkScale', 0.01, '×')
     field(wood, 'Weathering', 'weathering')
     field(wood, 'Bark relief', 'ridges')
     field(wood, 'Roughness', 'roughness')

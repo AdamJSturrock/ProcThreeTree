@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { noiseSource } from './noise.js'
+import { barkField } from './bark.js'
 import { random, rules } from './rules.js'
 const V = T.Vector3,
   up = new V(0, 1, 0),
@@ -104,6 +106,10 @@ export function grow(input = {}) {
     pine = p.shape === 'pine'
   const scale = h / 10,
     rows = p.detail === 'closeup' ? 3 : 2
+  const bands = p.barkType === 'paper' || p.barkType === 'ringed'
+  const surfaceNoise = noiseSource(p.seed + 13)
+  const relief =
+    p.barkType === 'furrowed' || p.barkType === 'plate' ? barkField(p.barkType, surfaceNoise) : null
   let leaves = 0
   // Transport the radial frame along each limb, including through vertical bends.
   function limb(origin, delta, radius, segments, sides, level, arch = 0, endRatio = 0) {
@@ -143,7 +149,13 @@ export function grow(input = {}) {
     }
     let axis = new V(1, 0, 0),
       distance = 0
-    const loops = max(1, Math.round((2 * PI * radius) / 1.25))
+    // Whole turns meet at the seam. Keep the grain in proportion on thin twigs.
+    const circumference = 2 * PI * radius
+    const loops = max(1, Math.round(circumference / (0.91 * p.barkScale)))
+    const tileHeight =
+      p.barkType === 'ringed'
+        ? 2.8 * p.barkScale
+        : min(1.14 * p.barkScale, max(0.15, circumference * 1.6))
     for (let i = 0; i <= segments; i++) {
       const t = i / segments,
         dir = points[min(i + 1, segments)]
@@ -159,7 +171,7 @@ export function grow(input = {}) {
         radius *
         collar *
         (palm && !level
-          ? 0.93 - 0.29 * t + 0.13 * cos(t * 8) + 0.11 * sin(t * 80)
+          ? 0.93 - 0.29 * t + 0.13 * cos(t * 8) + 0.038 * sin(t * 80)
           : 0.027 + 0.973 * pow(1 - t, level ? 0.86 : oak ? 0.89 : 0.76))
       if (endRatio) rad = radius * endRatio + rad * (1 - endRatio)
       if (!level && baobab)
@@ -179,19 +191,34 @@ export function grow(input = {}) {
             0.003 * cos(a * 44 + 12 * t)
         const k =
           (!level && olive ? 0.16 * sin(6 * a + 12 * t) + 0.083 * cos(4 * a - 7 * t) : 0) +
-          ripple +
-          fluting +
+          (bands && !level ? 0.31 : 1) * (ripple + fluting) +
           1 +
           0.056 * sin(5 * a + 3 * t) +
           0.035 * cos(3 * a - 2 * t) +
           flare * (1 + 0.56 * cos(9 * a + 2 * t))
         const b = wood.count
-        const ring = points[i].clone().addScaledVector(n, k * rad)
+        let u = (s / sides) * loops + phase
+        let v = distance / tileHeight + phase
+        let reliefOffset = 0
+        let stain = 0
+        if (!level) {
+          // Drift the grain over successive tiles without opening the UV seam.
+          const drift = surfaceNoise.noise(s / sides, t, 5, 11) - 0.5
+          u += 0.12 * drift + 0.14 * sin(9 * t + phase)
+          v += (bands ? 0.055 : 0.78) * (0.16 * drift + 0.073 * cos(3 * a + 4 * t))
+          if (relief) {
+            const sample = relief(u, v)
+            reliefOffset = min(0.019 * p.barkScale, rad * 0.065) * sample.relief
+          }
+          stain = surfaceNoise.noise(s / sides, t, 8, 6) - 0.5
+        }
+        const ring = points[i].clone().addScaledVector(n, k * rad + reliefOffset)
         ring.y = Math.max(0, ring.y)
         const moss =
           p.weathering * max(0, 1 - ring.y / (h * 0.21)) * (0.6 + 0.4 * sin(a * 4 + phase + t * 15))
         const ao = (0.6 + 0.4 * min(1, t * 7)) * (0.68 + 0.32 * min(1, ring.y / (0.06 * h)))
-        c.setRGB(ao * (1 - 0.52 * moss), ao * (1 + 0.09 * moss), ao * (1 - 0.45 * moss))
+        const tint = ao * (1 + stain * 0.49)
+        c.setRGB(tint * (1 - 0.52 * moss), tint * (1 + 0.09 * moss), tint * (1 - 0.45 * moss))
         const slope =
           0.12 * sin(5 * a + 3 * t) +
           0.1 * cos(13 * a + 5 * t + phase) +
@@ -200,13 +227,7 @@ export function grow(input = {}) {
           .addScaledVector(other, slope * cos(a))
           .addScaledVector(dir, level ? 0.05 : 0.065 + flare * 0.38)
           .normalize()
-        wood.vertex(
-          ring,
-          n,
-          (s / sides) * loops + phase,
-          distance / (p.barkType === 'ringed' ? 2.8 : 1.45) + phase,
-          c,
-        )
+        wood.vertex(ring, n, u, v, c)
         if (i && s) {
           const a = b - sides - 2
           wood.quad(a, a + 1, b, b - 1)

@@ -27,7 +27,7 @@ The new collection opens on a golden Ginkgo. Try the Indian Banyan for aerial ro
 
 ## From specimen to asset
 
-Try **River Red Gum** with the **Windswept** growth form, or switch an **English Oak** to **Old growth**. Keep the seed fixed while adjusting the shape. In **Material**, inspect the generated maps and change weathering, bark relief or leaf veins. All surfaces are procedural, with no scanned assets.
+Try **River Red Gum** with the **Windswept** growth form, or switch an **English Oak** to **Old growth**. Keep the seed fixed while adjusting the shape. In **Material**, [compare the six bark finishes](docs/studio.md#inspect-bark-and-foliage) and adjust bark scale, weathering, relief or leaf veins. All surfaces are procedural, with no scanned assets.
 
 ![Close-up views of generated English Oak bark and foliage](docs/detail.webp)
 

@@ -177,3 +177,45 @@ test('poinciana atlas has two green foliage tiles and two red flower tiles', () 
   }
   assert.deepEqual(balance.map(Math.sign), [-1, -1, 1, 1])
 })
+
+test('bark scale preserves leaf positions, closes the UV seam and reuses materials', () => {
+  const recipe = rules({ resolution: 128, branches: 6 })
+  const tree = createTree(recipe)
+  const bark = tree.maps.bark
+  const oldUV = tree.children[0].geometry.attributes.uv.array
+  const foliage = tree.children[1].geometry.attributes.position.array
+  tree.rebuildGeometry({ barkScale: 1.75 })
+  assert.equal(tree.maps.bark, bark)
+  assert.deepEqual(tree.children[1].geometry.attributes.position.array, foliage)
+  const { position, uv } = tree.children[0].geometry.attributes
+  assert.notDeepEqual(oldUV, uv.array)
+  for (let ring = 0; ring <= 72; ring++) {
+    const start = ring * 65,
+      end = start + 64
+    const turns = uv.getX(end) - uv.getX(start)
+    assert.ok(Math.abs(turns - Math.round(turns)) < 1e-5)
+    assert.equal(uv.getY(start), uv.getY(end))
+    for (const get of ['getX', 'getY', 'getZ'])
+      assert.ok(Math.abs(position[get](start) - position[get](end)) < 1e-6)
+  }
+  tree.dispose()
+})
+
+test('all six bark finishes produce distinct seeded PBR surfaces', () => {
+  const hashes = new Set()
+  for (const barkType of options.barkType) {
+    const recipe = { barkType, resolution: 128 }
+    const maps = generateMaps(recipe)
+    const copy = generateMaps(recipe)
+    for (const key of Object.keys(maps)) {
+      const { data } = maps[key].image
+      assert.deepEqual(data, copy[key].image.data)
+      assert.ok(data.some((v, i) => i % 4 === 0 && v !== data[0]))
+      assert.ok(data.every((v, i) => i % 4 !== 3 || v === 255))
+      maps[key].dispose()
+      copy[key].dispose()
+    }
+    hashes.add(maps.albedo.image.data.slice(0, 64).join(','))
+  }
+  assert.equal(hashes.size, 6)
+})

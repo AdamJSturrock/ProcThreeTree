@@ -47,6 +47,14 @@ Compare the curved limbs and hanging shoots of Weeping Willow with the flat crow
 
 ## Inspect bark and foliage
 
+![Bark close-ups of oak, spruce, birch, gum, palm and beech](bark.webp)
+
+*Top row — English Oak, Blue Spruce and Silver Birch. Bottom row — River Red Gum, Coconut Palm and European Beech.*
+
+Under **Material → Bark**, set **Surface** first. **Bark scale** changes the size of the pattern on the tree. It updates the UVs and trunk geometry while reusing the maps. **Bark relief** changes the strength of the normal map. **Weathering** adds broken lichen patches and colour near the roots. Try **Close-up** with 1024 × 1024 textures and move the sun across the trunk to see the relief.
+
+The furrowed and plate finishes use the same seeded ridges for trunk displacement and PBR detail. Smaller chips and pores come from the maps. Other finishes use flatter surfaces with distinct markings. The bark generator changed, so older recipes render with the updated bark.
+
 ![Bark colour and normals followed by leaf colour and normals](maps.webp)
 
 **Material** offers six bark types and 14 foliage profiles. Tune weathering, relief, veins, blemishes and roughness. Each quadrant of the leaf atlas varies shape, colour and wear. Select a map to inspect it and download a PNG. The **Flame** profile dedicates two tiles to compound leaves and two to flowers. Adjust **Leaf colour** and **Flower colour** independently.
@@ -57,7 +65,9 @@ Compare the curved limbs and hanging shoots of Weeping Willow with the flat crow
 
 Open **Lighting** and try Daylight, Sunset or Dark. Change the sun angle and sky intensity to check surface detail. Use **Impostor → Bake & preview** to compare the result with the full mesh. Orbit the camera and move the sun without rebaking. Changing the tree invalidates the bake. Select **Mesh** to return or cancel a bake.
 
-**Export → Tree model** writes a static GLB with standard materials. Wind, additional foliage lighting and impostor shaders run in the module. Use the [impostor ZIP](rendering.md#rendering-many-trees) for distant trees or **Export → Viewport** for a transparent PNG.
+**Export → Tree model** writes a static GLB with standard materials. Wind, additional foliage lighting and impostor shaders run in the module. Use **Export → Viewport** for a transparent PNG.
+
+**Export → Impostor atlas** bakes the current tree if needed and downloads a ZIP. It includes `atlas.json`, `colour.rgba`, `surface.rgba` and two PNG previews. Load the [raw atlas in Three.js](rendering.md#rendering-many-trees) to render distant trees without creating their source meshes.
 
 | Control | Action |
 | --- | --- |
