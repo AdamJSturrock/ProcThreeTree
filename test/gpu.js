@@ -1,0 +1,82 @@
+import { readFileSync } from 'node:fs'
+// Run a self-checking WebGL2 fixture with a temporary profile, no automation API.
+import { build } from 'esbuild'
+import { spawn } from 'node:child_process'
+import { createServer } from 'node:http'
+import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+const folder = mkdtempSync(join(tmpdir(), 'tree-test-'))
+const entry = process.env.ENTRY || 'test/render.js'
+const bundle = (
+  await build({
+    entryPoints: [entry],
+    bundle: true,
+    write: false,
+    define: { 'process.env.THUMBS': JSON.stringify(process.env.THUMBS || '') },
+  })
+).outputFiles
+const server = createServer(async (req, res) => {
+  if (req.method === 'POST') {
+    const data = []
+    for await (const part of req) data.push(part)
+    const msg = Buffer.concat(data).toString()
+    if (req.url === '/result') {
+      res.end('ok')
+      console.log(msg)
+      done(msg.startsWith('PASS') ? 0 : 1)
+    } else if (/^\/[a-z0-9-]+$/.test(req.url)) {
+      mkdirSync('dist/test', { recursive: true })
+      writeFileSync('dist/test' + req.url + '.png', Buffer.from(msg.split(',')[1], 'base64'))
+      res.end('ok')
+    } else res.end()
+  } else if (process.argv.includes('--editor')) {
+    res.setHeader('Content-Type', 'text/html')
+    res.end(
+      readFileSync('dist/TreeGen.html', 'utf8').replace(
+        '<head>',
+        () => '<head><script>' + readFileSync('test/editor.js', 'utf8') + '</script>',
+      ),
+    )
+  } else if (req.url === '/test.js') {
+    res.setHeader('Content-Type', 'application/javascript')
+    res.end(bundle[0].text)
+  } else
+    res.end(`<!doctype html><meta charset="utf-8"><script>
+ const fail=e=>fetch('/result',{method:'POST',body:'FAIL '+e})
+ onerror=(msg,url,line,col,error)=>fail(msg+' '+error?.stack)
+ onunhandledrejection=e=>fail(e.reason?.stack||e.reason)
+ console.error=(...args)=>fail(args.join(' '))
+ </script><script defer src="/test.js"></script>`)
+})
+await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+const args = [
+  '--headless',
+  '--window-size=1440,900',
+  '--disable-dev-shm-usage',
+  '--enable-unsafe-swiftshader',
+  '--use-angle=swiftshader',
+  '--no-first-run',
+  '--user-data-dir=' + folder,
+  'http://127.0.0.1:' + server.address().port,
+]
+if (process.env.CI_NO_SANDBOX) args.unshift('--no-sandbox')
+const proc = spawn(process.env.CHROME || 'chromium', args, { stdio: ['ignore', 'ignore', 'pipe'] })
+let stderr = '',
+  finished = false
+proc.stderr.on('data', (s) => (stderr = (stderr + s).slice(-1600)))
+const timer = setTimeout(() => done(1), 150000)
+function done(code) {
+  if (finished) return
+  finished = true
+  clearTimeout(timer)
+  if (code) console.error(stderr)
+  process.exitCode = code
+  proc.kill()
+  server.close()
+  server.closeAllConnections()
+}
+proc.on('exit', () => {
+  done(1)
+  rmSync(folder, { force: true, recursive: true, maxRetries: 4 })
+})

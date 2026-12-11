@@ -1,0 +1,170 @@
+import * as T from 'three'
+import {
+  createTree,
+  presets,
+  bakeImpostor,
+  createImpostor,
+  loadAtlas,
+  createTreeLOD,
+} from '../src/index.js'
+import { lights, frame } from '../editor/studio.js'
+import { atlasFiles } from '../editor/export.js'
+import { unzipSync, strFromU8 } from 'fflate'
+const post = (name, body) => fetch('/' + name, { method: 'POST', body })
+const makeThumbs = process.env.THUMBS
+const check = (ok, msg) => {
+  if (!ok) throw Error(msg)
+}
+async function run() {
+  const renderer = new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true })
+  const size = makeThumbs ? 240 : 256
+  renderer.setSize(size, size)
+  const scene = new T.Scene(),
+    cam = new T.PerspectiveCamera(28, 1, 0.01, 100)
+  const { sun } = lights(scene)
+  const read = () => {
+    renderer.render(scene, cam)
+    const gl = renderer.getContext(),
+      buf = new Uint8Array(size * size * 4)
+    gl.readPixels(0, 0, size, size, gl.RGBA, gl.UNSIGNED_BYTE, buf)
+    check(gl.getError() === gl.NO_ERROR, 'GL error')
+    return buf
+  }
+  if (makeThumbs) {
+    for (const [id, species] of Object.keys(presets).entries()) {
+      const tree = createTree({ species, resolution: 128 })
+      scene.add(tree)
+      frame(tree, cam)
+      read()
+      await post('tree' + id, renderer.domElement.toDataURL())
+      scene.remove(tree)
+      tree.dispose()
+    }
+    return post('result', 'PASS preset thumbnails')
+  }
+  const tree = createTree()
+  const center = frame(tree, cam),
+    original = cam.position.clone()
+  const atlas = bakeImpostor(renderer, tree)
+  check(renderer.getRenderTarget() === null && renderer.autoClear, 'Renderer state leaked')
+  const files = unzipSync(await atlasFiles(renderer, atlas, tree.recipe))
+  const loaded = loadAtlas(
+    JSON.parse(strFromU8(files['atlas.json'])),
+    files['colour.rgba'],
+    files['surface.rgba'],
+  )
+  const mesh = createImpostor(atlas),
+    standalone = createImpostor(loaded)
+  scene.add(tree, mesh)
+  const scores = []
+  for (const [i, dir] of [
+    [0.32, 0.14, 1],
+    [1, 0.01, 0],
+    [-0.5, 0.38, 0.74],
+    [-1, 1.8, -0.27],
+    [0, 1, 0.0001],
+  ].entries()) {
+    cam.position.copy(center).addScaledVector(new T.Vector3(...dir).normalize(), tree.recipe.height * 4)
+    cam.lookAt(center)
+    tree.visible = true
+    mesh.visible = false
+    const a = read()
+    if (!i) await post('mesh', renderer.domElement.toDataURL())
+    tree.visible = false
+    mesh.visible = true
+    const b = read()
+    if (!i) await post('impostor', renderer.domElement.toDataURL())
+    let intersection = 0,
+      union = 0,
+      diff = 0
+    for (let k = 0; k < b.length; k += 4) {
+      const x = a[k + 3] > 110,
+        y = b[k + 3] > 110
+      if (x && y) {
+        intersection++
+        for (let c = 0; c < 3; c++) diff += Math.abs(a[k + c] - b[k + c])
+      }
+      if (x || y) union++
+    }
+    const iou = intersection / union,
+      mae = diff / (intersection * 3)
+    scores.push([iou.toFixed(3), mae.toFixed(1)])
+    check(iou > 0.6 && mae < 55, 'Silhouette / colour mismatch ' + JSON.stringify(scores))
+  }
+  // A plane through the billboard centre must cut the crown, not cover all or none.
+  cam.position.copy(center).add(new T.Vector3(0, 0, 40))
+  cam.lookAt(center)
+  const plane = new T.Mesh(new T.PlaneGeometry(100, 100), new T.MeshBasicMaterial({ color: 0x0000ff }))
+  plane.position.copy(center)
+  const blue = () => read().filter((v, i) => i % 4 === 2 && v === 255).length
+  const pixels = size * size
+  scene.add(plane)
+  const count = []
+  for (const dz of [-10, 0.5, 10]) {
+    plane.position.z = center.z + dz
+    count.push(pixels - blue())
+  }
+  check(count[0] > count[1] && count[1] > 100 && count[2] === 0, 'Flat or missing depth ' + count)
+  scene.remove(plane)
+  plane.geometry.dispose()
+  plane.material.dispose()
+  const before = read()
+  sun.intensity = 0
+  const after = read()
+  check(after.filter((v, k) => Math.abs(v - before[k]) > 8).length > 1000, 'Relighting failed')
+  scene.remove(tree, mesh)
+  scene.add(standalone)
+  const restored = read()
+  check(
+    restored.every((v, k) => Math.abs(v - after[k]) <= 2),
+    'Atlas reload changed pixels',
+  )
+  scene.remove(standalone)
+  standalone.dispose()
+  loaded.dispose()
+  sun.intensity = 3.28
+  const matrices = Array.from({ length: 100 }, (_, i) =>
+    new T.Matrix4()
+      .makeRotationY(i)
+      .scale(new T.Vector3(0.24, 0.24, 0.24))
+      .setPosition((i % 10) * 2 - 9, 0, Math.floor(i / 10) * 2 - 9),
+  )
+  const batch = createImpostor(atlas, { matrices, fast: true })
+  scene.add(batch)
+  cam.position.set(12, 14, 41)
+  cam.lookAt(0, 0, 0)
+  const forest = read()
+  check(
+    renderer.info.render.calls === 1 &&
+      renderer.info.render.triangles === 200 &&
+      forest.some((v) => v > 0),
+    'Instancing failed',
+  )
+  await post('forest', renderer.domElement.toDataURL())
+  scene.remove(batch)
+  batch.dispose()
+  const lod = createTreeLOD(tree, atlas, 35)
+  scene.add(lod)
+  cam.position.copy(original)
+  cam.lookAt(center)
+  read()
+  check(tree.visible, 'Near LOD failed')
+  cam.position.multiplyScalar(3)
+  cam.lookAt(center)
+  read()
+  check(!tree.visible, 'Far LOD failed')
+  lod.levels[1].object.dispose()
+  mesh.dispose()
+  atlas.dispose()
+  tree.dispose()
+  renderer.dispose()
+  await post(
+    'result',
+    'PASS depth ' +
+      count +
+      '; silhouette IoU / RGB MAE ' +
+      JSON.stringify(scores) +
+      '; atlas reload, relight, near/far LOD and 100 instances in one draw',
+  )
+}
+run()

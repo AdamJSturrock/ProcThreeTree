@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TreeGen • Three.js tree editor</title>
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg width="32" height="34" viewBox="0 0 32 34" fill="currentColor">
+          <path d="M16 1 27 15 16 10 5 15Z" />
+          <path d="M16 13 30 24 16 19 2 24Z" />
+          <path d="M16 22 30 30 18 28 18 33 14 33 14 28 2 30Z" /></svg
+        >TreeGen <small>THREE.JS</small>
+      </div>
+      <div class="history">
+        <button id="undo" title="Undo (Ctrl Z)">@Undo2</button
+        ><button id="redo" title="Redo (Ctrl Shift Z)">@Redo2</button>
+      </div>
+      <div class="segment" id="mode">
+        <button id="mesh" class="active">@Box Mesh</button><button id="bill">@Layers2 Impostor</button>
+      </div>
+      <div class="actions">
+        <input id="file" type="file" hidden accept=".json" /><button id="open" title="Open recipe">
+          @FolderOpen <span>Open</span></button
+        ><button id="save" title="Save recipe">@Save <span>Save</span></button
+        ><button id="export" class="primary">@Download Export @ChevronDown</button>
+      </div>
+      <div id="exportMenu" class="popover" hidden>
+        <button id="glb">@Box Tree model <em>GLB</em></button
+        ><button id="maps">@Images PBR textures <em>ZIP</em></button
+        ><button id="atlas">@Layers2 Impostor atlas <em>ZIP</em></button
+        ><button id="snap">@Camera Viewport <em>PNG</em></button>
+      </div>
+    </header>
+    <main>
+      <aside id="library">
+        <h2>Tree library <small id="count">8</small></h2>
+        <div class="search">
+          @Search<input type="search" id="search" placeholder="Search trees" aria-label="Search trees" />
+        </div>
+        <div id="trees"></div>
+        <div id="seedRow">
+          <label for="seed">Random seed</label>
+          <div class="seed">
+            @Hash<input id="seed" type="number" min="0" max="999999" step="1" /><button
+              id="shuffle"
+              title="Randomise seed"
+            >
+              @Shuffle
+            </button>
+          </div>
+        </div>
+      </aside>
+      <section id="stage">
+        <div id="viewport"></div>
+        <div class="top">
+          <button class="mobile" id="showTrees" title="Tree library">@Trees</button
+          ><button id="perspective">@View <span>Perspective</span> @ChevronDown</button
+          ><button class="mobile" id="showControls" title="Inspector">@SlidersHorizontal</button>
+        </div>
+        <div id="viewMenu" class="popover" hidden></div>
+        <div id="gizmo"></div>
+        <div id="lightPanel" class="popover" hidden></div>
+        <div id="tools">
+          <button id="frame" title="Frame tree (F)">@Scan</button><i></i>
+          <button id="grid" class="lit" title="Ground grid">@Grid3x3</button>
+          <button id="wire" title="Wireframe">@Hexagon</button>
+          <button id="light" title="Lighting">@Sun</button>
+          <button id="wind" title="Wind preview">@Wind</button><i></i>
+          <button id="spin" title="Turntable">@Rotate3d</button>
+          <button id="full" title="Toggle sidebars (H)">@Maximize</button>
+        </div>
+        <div id="toast" role="status" hidden></div>
+      </section>
+      <aside id="inspector">
+        <h2>Inspector<button id="reset" title="Reset to preset">@RotateCcw</button></h2>
+        <nav>
+          <button id="shapeTab">@GitFork Shape</button><button id="matTab">@SwatchBook Material</button
+          ><button id="impTab">@Layers2 Impostor</button>
+        </nav>
+        <div id="panel"></div>
+      </aside>
+    </main>
+    <footer>
+      <b></b><strong id="status">Preparing</strong><i></i><span id="name"></span>
+      <div id="stats"></div>
+      <span id="release">WebGL 2 · r187</span>
+    </footer>
+    <script type="module" src="/editor/app.js"></script>
+  </body>
+</html>
