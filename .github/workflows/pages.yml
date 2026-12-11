@@ -15,6 +15,8 @@ jobs:
     name: Test and build
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      checksums: ${{ steps.site.outputs.checksums }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -31,11 +33,14 @@ jobs:
         env:
           CHROME: google-chrome
       - name: Assemble the site and offline edition
+        id: site
         run: |
           mkdir site
           cp -R dist/index.html dist/assets site/
           zip -j site/TreeGen.zip dist/TreeGen.html
           unzip -t site/TreeGen.zip
+          cd site
+          echo "checksums=$(sha256sum index.html assets/* TreeGen.zip | base64 -w0)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v5
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:
@@ -58,3 +63,20 @@ jobs:
     steps:
       - uses: actions/deploy-pages@v5
         id: deployment
+      - name: Verify published files against the build
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+          CHECKSUMS: ${{ needs.build.outputs.checksums }}
+        run: |
+          echo "$CHECKSUMS" | base64 --decode > SHA256SUMS
+          mkdir -p assets
+          while read -r hash file; do
+            url="${PAGE_URL%/}/${file#index.html}?v=$GITHUB_SHA"
+            for attempt in {1..6}; do
+              if curl -fsSL --max-time 30 "$url" -o "$file" && echo "$hash  $file" | sha256sum -c -; then
+                break
+              fi
+              sleep 5
+            done
+          done < SHA256SUMS
+          sha256sum --check SHA256SUMS
