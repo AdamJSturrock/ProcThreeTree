@@ -6,15 +6,44 @@
 
 Search by common or botanical name, filter by tree type or star a favourite. The grid and list show the same presets. Favourites stay on this device when the browser allows local storage.
 
-Use **Add tag** to combine regions, habitats, tree types, visible traits, bark and foliage. Every selected tag must match. The tags below the current species name are clickable. Select **+** to reveal the remaining tags, remove an active tag with **×**, or choose **Clear filters** to return to all 66 species. Sort by name, preset height or tree type. Filtering leaves the current tree in the viewport until you select another.
+Use **Add tag** to combine regions, habitats, tree types, visible traits, bark and foliage. Every selected tag must match. The tags below the current species name are clickable. Select **+** to reveal the remaining tags, remove an active tag with **×**, or choose **Clear filters** to return to all 86 species. Sort by name, preset height or tree type. Filtering leaves the current tree in the viewport until you select another.
 
 Open [European conifers, tallest first](https://samg-coder.github.io/ProcThreeTree/?tags=europe,conifer&sort=height-desc) for a worked example. Locations and habitats are suggestions for scene design. A species can have several regions and the tags do not describe its entire range.
 
 ### New species
 
-[Open the ten new presets](https://samg-coder.github.io/ProcThreeTree/?collection=canopy). The gallery follows the table from left to right, starting with the top row. Search accepts names with or without accents and apostrophes, including `pohutukawa` and `parana`.
+[Browse all 20 additions](https://samg-coder.github.io/ProcThreeTree/?collection=biomes). The gallery follows the table from left to right. Each species link opens its editable preset.
 
-![The ten new trees rendered from their default recipes](canopy.webp)
+![Twenty procedural trees for cold, dry, wet and tropical scenes](biomes.webp)
+
+| Species | Botanical name | Details to inspect |
+| --- | --- | --- |
+| [Cuban Royal Palm](https://samg-coder.github.io/ProcThreeTree/?collection=biomes&species=Cuban+Royal+Palm) | *Roystonea regia* | Pale swollen stem with a green crownshaft |
+| [Tamarack](https://samg-coder.github.io/ProcThreeTree/?collection=biomes&species=Tamarack) | *Larix laricina* | Gold needles on a narrow boreal crown |
+| [Golden Wattle](https://samg-coder.github.io/ProcThreeTree/?collection=biomes&species=Golden+Wattle) | *Acacia pycnantha* | Golden sprays among blue-green phyllodes |
+| [Quiver Tree](https://samg-coder.github.io/ProcThreeTree/?collection=biomes&species=Quiver+Tree) | *Aloidendron dichotomum* | Repeated forks topped with succulent rosettes |
+| [Brazil Nut Tree](https://samg-coder.github.io/ProcThreeTree/?collection=biomes&species=Brazil+Nut+Tree) | *Bertholletia excelsa* | High crown above a long exposed bole |
+| [Tasmanian Tree Fern](https://samg-coder.github.io/ProcThreeTree/?collection=biomes&species=Tasmanian+Tree+Fern) | *Dicksonia antarctica* | Arching fronds divided into paired pinnae |
+| [Chilean Firebush](https://samg-coder.github.io/ProcThreeTree/?collection=biomes&species=Chilean+Firebush) | *Embothrium coccineum* | Scarlet flowers among dark leaves |
+| [Doum Palm](https://samg-coder.github.io/ProcThreeTree/?collection=biomes&species=Doum+Palm) | *Hyphaene thebaica* | Forking stems with pleated fans |
+| [Snow Gum](https://samg-coder.github.io/ProcThreeTree/?collection=biomes&species=Snow+Gum) | *Eucalyptus pauciflora* | Pale, leaning stems in a loose clump |
+| [Siberian Fir](https://samg-coder.github.io/ProcThreeTree/?collection=biomes&species=Siberian+Fir) | *Abies sibirica* | Dense evergreen spire |
+| [Guanacaste](https://samg-coder.github.io/ProcThreeTree/?collection=biomes&species=Guanacaste) | *Enterolobium cyclocarpum* | Low spreading umbrella crown |
+| [Açaí Palm](https://samg-coder.github.io/ProcThreeTree/?collection=biomes&species=A%C3%A7a%C3%AD+Palm) | *Euterpe oleracea* | Several slender stems sharing a base |
+| [Desert Ironwood](https://samg-coder.github.io/ProcThreeTree/?collection=biomes&species=Desert+Ironwood) | *Olneya tesota* | Small lavender flowers on a dryland crown |
+| [Kauri](https://samg-coder.github.io/ProcThreeTree/?collection=biomes&species=Kauri) | *Agathis australis* | Massive columnar trunk |
+| [Lenga Beech](https://samg-coder.github.io/ProcThreeTree/?collection=biomes&species=Lenga+Beech) | *Nothofagus pumilio* | Wind-shaped red autumn canopy |
+| [Loop-root Mangrove](https://samg-coder.github.io/ProcThreeTree/?collection=biomes&species=Loop-root+Mangrove) | *Rhizophora mucronata* | Arched stilt roots and descending braces |
+| [Date Palm](https://samg-coder.github.io/ProcThreeTree/?collection=biomes&species=Date+Palm) | *Phoenix dactylifera* | Dense silver-green fountain of fronds |
+| [Jack Pine](https://samg-coder.github.io/ProcThreeTree/?collection=biomes&species=Jack+Pine) | *Pinus banksiana* | Irregular tiers of needles |
+| [Black Alder](https://samg-coder.github.io/ProcThreeTree/?collection=biomes&species=Black+Alder) | *Alnus glutinosa* | Several stems rising from wet ground |
+| [Tualang](https://samg-coder.github.io/ProcThreeTree/?collection=biomes&species=Tualang) | *Koompassia excelsa* | Tall buttresses and an elevated crown |
+
+### Canopy collection
+
+[Open the ten canopy presets](https://samg-coder.github.io/ProcThreeTree/?collection=canopy). The gallery follows the table from left to right, starting with the top row. Search accepts names with or without accents and apostrophes, including `pohutukawa` and `parana`.
+
+![The canopy collection rendered from their default recipes](canopy.webp)
 
 | Species | Botanical name | Details to inspect |
 | --- | --- | --- |
@@ -138,15 +167,27 @@ The furrowed and plate finishes use the same seeded ridges for trunk displacemen
 
 ![Bark colour and normals followed by leaf colour and normals](maps.webp)
 
-**Material** offers seven bark types and 24 foliage profiles. Tune weathering, relief, veins, blemishes and roughness. Each quadrant of the leaf atlas varies shape, colour and wear. Select a map to inspect it and download a PNG. The **Flame**, **Redbud**, **Raceme**, **Magnolia**, **Floss**, **Brush** and **Silk** profiles share the atlas between foliage and flowers. Adjust **Leaf colour** and **Flower colour** independently.
+**Material** offers seven bark types and 28 foliage profiles. Tune weathering, relief, veins, blemishes and roughness. Each quadrant of the leaf atlas varies shape, colour and wear. Select a map to inspect it and download a PNG. The **Flame**, **Redbud**, **Raceme**, **Magnolia**, **Floss**, **Brush** and **Silk** profiles share the atlas between foliage and flowers. Adjust **Leaf colour** and **Flower colour** independently.
 
 **Export → PBR textures** includes the recipe, three maps each for bark and leaves, and a grayscale **bark-height.png**. Bright pixels represent raised bark. Albedo stores colour, normal stores tangent-space detail and ORM packs ambient occlusion, roughness and metallic into red, green and blue. With mipmaps, 2048px bark and 512px foliage use about 68 MiB of GPU memory. Setting both to 2048px uses about 128 MiB before geometry or impostors.
 
 ## Preview and export
 
-Open **Lighting** and try Daylight, Sunset or Dark. Change the sun angle and sky intensity to check surface detail. Use **Impostor → Bake & preview** to compare the result with the full mesh. Orbit the camera and move the sun without rebaking. Changing the tree invalidates the bake. Select **Mesh** to return or cancel a bake.
+Open **Lighting** and try Daylight, Sunset or Dark. Change the sun angle and sky intensity to check surface detail. Use **LODs → Bake & preview** to compare the result with the full mesh. Orbit the camera and move the sun without rebaking. Changing the tree invalidates the bake. Select **Mesh** to return or cancel a bake.
 
-**Export → Tree model** writes a static GLB with standard materials. Bark parallax, wind, additional foliage lighting and impostor shaders run in the module. Use **Export → Viewport** for a transparent PNG.
+[Inspect join](https://samg-coder.github.io/ProcThreeTree/?view=join) in **Material** frames the first fitted branch collar. The control is available on trees that have an eligible main limb. Try moving the sun to a low angle, then compare **Balanced** and **Close-up**.
+
+### Build a set of levels
+
+1. Open [LODs](https://samg-coder.github.io/ProcThreeTree/?view=lod). **Mesh levels** includes LOD 0, the full tree. Pick one to six. **Final impostor** is optional and adds one extra level.
+2. Choose **Depth blend** for moving cameras, **Nearest view** for one sample direction, **360° ring** for a camera near the ground or **Single billboard** for a distant tree that always faces the camera. The ring and billboard are unsuitable for overhead views. **Mesh only** skips baking entirely.
+3. Click any level to preview its geometry. **Below** is the projected tree height as a percentage of the viewport. For example, 20% on a 1080p screen means 216 pixels. Enter descending values or click **Auto balance** to derive switches from the tree's triangle count and number of levels. Editing a value keeps it fixed across tree changes.
+4. Enable **Follow camera** and zoom out. **Switch buffer** adds hysteresis to avoid repeated swaps near a boundary. With a 20% switch and an 8% buffer, the higher level returns at 21.6%. Switching is discrete.
+5. Choose **Bundle format** and **Export LOD bundle**. The ZIP contains one file per mesh, `lod.json` with screen thresholds, bounds and triangle counts, `recipe.json` with the editor settings, and the selected atlas if enabled. Import the recipe to edit again. Use the [runtime example](rendering.md#screen-size-lods) to switch levels in Three.js.
+
+### Export a single asset
+
+**Export → Tree model** writes LOD 0 as a binary GLB or self-contained glTF with standard materials. **Model + materials** writes an OBJ ZIP with an MTL, colour and normal textures, leaf opacity and PBR maps. OBJ support for vertex colours, normals and transparency varies by importer. All three formats retain the curved collar geometry and interpolated normals. The secondary bark projection, parallax, wind, additional foliage lighting and impostor shaders run in the module. Use **Export → Viewport** for a transparent PNG.
 
 **Export → Impostor atlas** bakes the current tree if needed and downloads a ZIP. It includes `atlas.json`, `colour.rgba`, `surface.rgba` and two PNG previews. Load the [raw atlas in Three.js](rendering.md#rendering-many-trees) to render distant trees without creating their source meshes.
 

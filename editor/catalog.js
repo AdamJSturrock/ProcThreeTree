@@ -12,7 +12,9 @@ export const globalCollection = collection(16, 26)
 export const latestCollection = collection(26, 36)
 export const forestCollection = collection(36, 56)
 export const canopyCollection = collection(56, 66)
+export const biomeCollection = collection(66, 86)
 export const collections = {
+  biomes: biomeCollection,
   canopy: canopyCollection,
   global: globalCollection,
   latest: latestCollection,

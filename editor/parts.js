@@ -31,6 +31,8 @@ export function prepare(part, recipe) {
     const { min, max } = g.boundingBox
     return {
       bounds: [...min, ...max],
+      lodGrids: g.lodGrids && transfer(g.lodGrids),
+      forkFocus: g.userData.forkFocus,
       barkFocus: g.userData.barkFocus,
       index: transfer(g.index.array),
       attribs: Object.entries(g.attributes).map(([name, a]) => [name, transfer(a.array), a.itemSize]),
@@ -49,9 +51,11 @@ export function prepare(part, recipe) {
 export function hydrate(part, recipe, data) {
   if (part !== 'geometry')
     return createMaps(data, (part === 'bark' && recipe.barkResolution) || recipe.resolution, part)
-  function unpack({ bounds, index, attribs, barkFocus }) {
+  function unpack({ bounds, index, attribs, barkFocus, forkFocus, lodGrids }) {
     const g = new T.BufferGeometry()
     for (const [name, array, n] of attribs) g.setAttribute(name, new T.BufferAttribute(array, n))
+    if (lodGrids) g.lodGrids = lodGrids
+    if (forkFocus) g.userData.forkFocus = forkFocus
     if (barkFocus) g.userData.barkFocus = barkFocus
     g.setIndex(new T.BufferAttribute(index, 1))
     g.boundingBox = new T.Box3(new T.Vector3().fromArray(bounds), new T.Vector3().fromArray(bounds, 3))

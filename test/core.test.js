@@ -88,6 +88,7 @@ import {
   latestCollection,
   forestCollection,
   canopyCollection,
+  biomeCollection,
 } from '../editor/catalog.js'
 import { options, ThreeJSTreeGen } from '../src/index.js'
 
@@ -159,11 +160,12 @@ test('four leaf silhouettes stay inside their quadrants and vary with profile', 
 })
 
 test('all collections preserve branch placement when foliage is removed', () => {
-  assert.equal(Object.keys(presets).length, 66)
+  assert.equal(Object.keys(presets).length, 86)
   assert.equal(Object.keys(globalCollection).length, 10)
   assert.equal(Object.keys(latestCollection).length, 10)
   assert.equal(Object.keys(forestCollection).length, 20)
-  assert.deepEqual(Object.keys(canopyCollection), Object.keys(presets).slice(56))
+  assert.deepEqual(Object.keys(canopyCollection), Object.keys(presets).slice(56, 66))
+  assert.deepEqual(Object.keys(biomeCollection), Object.keys(presets).slice(66))
   for (const species of Object.keys(presets)) {
     const recipe = rules({ species, branches: 9, forks: 5, seed: 1241 })
     assert.deepEqual(rules(JSON.parse(JSON.stringify(recipe))), recipe)

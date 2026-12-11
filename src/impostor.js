@@ -2,15 +2,23 @@ import * as T from 'three'
 import { captureVertex, captureFragment, resolveFragment, viewVertex, viewFragment } from './shaders.js'
 
 const up = new T.Vector3(0, 1, 0)
-export function captureDirection(i, j, grid) {
+export const impostorSystems = ['depth', 'nearest', 'ring', 'billboard']
+export function captureDirection(i, j, grid, system = 'depth') {
+  if (system === 'billboard' || grid === 1) return new T.Vector3(0, 0, 1)
+  if (system === 'ring') {
+    const angle = (2 * Math.PI * (i + grid * j)) / (grid * grid)
+    return new T.Vector3(Math.sin(angle), 0, Math.cos(angle))
+  }
   const x = (i + j) / (grid - 1) - 1,
     z = (i - j) / (grid - 1)
   return new T.Vector3(x, Math.max(0, 1 - Math.abs(x) - Math.abs(z)), z).normalize()
 }
-export function atlasInfo({ grid = 5, tile = 192 } = {}) {
+export function atlasInfo({ grid = 5, tile = 192, system = 'depth' } = {}) {
+  if (!impostorSystems.includes(system)) throw RangeError('Unknown impostor system')
+  if (system === 'billboard') grid = 1
   if (
     !Number.isInteger(grid) ||
-    grid < 3 ||
+    (grid < 3 && system !== 'billboard') ||
     grid > 13 ||
     !Number.isInteger(tile) ||
     tile < 32 ||
@@ -19,7 +27,7 @@ export function atlasInfo({ grid = 5, tile = 192 } = {}) {
     throw RangeError('Choose 3–13 views per axis and 32–1024 pixels per tile')
   const size = grid * tile,
     bytes = size * size * 8
-  return { grid, tile, size, views: grid * grid, bytes }
+  return { grid, tile, size, system, views: grid * grid, bytes }
 }
 function captureMaterial(mesh) {
   const m = mesh.material
@@ -95,7 +103,7 @@ function beginBake(renderer, tree, options) {
       for (; cursor < end; cursor++) {
         const i = cursor % grid,
           j = Math.floor(cursor / grid)
-        const d = captureDirection(i, j, grid)
+        const d = captureDirection(i, j, grid, info.system)
         camera.position.copy(center).addScaledVector(d, 2 * radius)
         camera.up.copy(d.y > 0.99999 ? new T.Vector3(0, 0, -1) : up)
         camera.lookAt(center)
@@ -168,7 +176,11 @@ export function createImpostor(atlas, { matrices, fast = false, castShadow = fal
   geometry.boundingSphere = new T.Sphere(center.clone(), radius * 1.08)
   const material = new T.ShaderMaterial({
     lights: true,
-    defines: fast ? { FAST_VIEW: 1 } : {},
+    defines: {
+      ...((fast || (atlas.system && atlas.system !== 'depth')) && { FAST_VIEW: 1 }),
+      ...(atlas.system === 'billboard' && { SINGLE_VIEW: 1 }),
+      ...(atlas.system === 'ring' && { RING_VIEW: 1 }),
+    },
     uniforms: {
       ...T.UniformsUtils.clone(T.UniformsLib.lights),
       pigment: { value: target.textures[0] },

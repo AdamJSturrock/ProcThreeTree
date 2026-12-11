@@ -7,7 +7,8 @@ import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 const folder = mkdtempSync(join(tmpdir(), 'tree-test-'))
-const entry = process.env.ENTRY || 'test/render.js'
+const entry =
+  process.env.ENTRY || (process.argv.includes('--lods') && 'test/lods.js') || 'test/render.js'
 const bundle = (
   await build({
     entryPoints: [entry],

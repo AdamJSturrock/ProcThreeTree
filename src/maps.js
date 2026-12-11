@@ -104,7 +104,7 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
           serration * 0.3
         lateral = f - 0.147 * x + 0.017 * side
       }
-      if (p.shape === 'lance' || p.shape === 'frond')
+      if (p.shape === 'wattle' || p.shape === 'lance' || p.shape === 'frond')
         outline = 0.9 * pow(lobes, 0.63) * (0.99 + 0.18 * sin(f * PI * 2)) + serration * 0.26
       if (p.shape === 'round') {
         outline = 0.94 * pow(lobes, 0.53) * (1.12 - 0.49 * f) + 0.026 * sin(f * 113 + variant)
@@ -115,6 +115,22 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
       const dist = abs(lateral * 8 - Math.round(lateral * 8))
       const network = abs(sin(lateral * 142 - 31 * x + speck * 0.76 + 1.7 * mottling))
       vein = rib + 0.73 * exp(-dist * 23) * (1 - 0.78 * x) + 0.23 * exp(-network * 9)
+      if (p.shape === 'succulent') {
+        const margin = 0.83 * (1 - f * f) * (0.69 + 0.74 * f) + serration * 0.3
+        alpha = v > 0 && v < 1 && x < margin ? 1 : 0
+        vein = 0.4 * x + 0.48 * exp(-abs(margin - x) * 31)
+      }
+      if (p.shape === 'fern') {
+        const q = (f - 0.16 * x) * 14 + 0.15 * side + 0.09 * sin(14 * x + variant)
+        const extent = pow(lobes, 0.57) * (1.28 - 0.65 * f)
+        const d = abs(q - Math.round(q))
+        alpha =
+          stem ||
+          (v > 0 && v < 1 && (x < 0.036 || (q > 0.32 && x < extent && d < 0.425 - 0.18 * x + serration)))
+            ? 1
+            : 0
+        vein = 0.73 * rib + 0.43 * exp(-d * 24)
+      }
       if (p.shape === 'tulip') {
         // A shallow notch separates the two upper lobes. The lower pair
         // project sideways from the petiole.
@@ -168,6 +184,8 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
       const plume = p.shape === 'brush' || p.shape === 'silk'
       const flame = p.shape === 'flame' || p.shape === 'silk'
       const mixed =
+        p.shape === 'wattle' ||
+        p.shape === 'firebush' ||
         plume ||
         flame ||
         p.shape === 'magnolia' ||
@@ -193,7 +211,23 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
           stem || (across < 0.31 * pow(sin(PI * sat(along)), 0.71) && along > 0 && along < 1) ? 1 : 0
         vein = exp(-across * 82) + 0.49 * exp(-abs(sin(21 * along - 9 * across)) * 8)
       }
-      if (plume && flower) {
+      if (p.shape === 'wattle' && flower) {
+        const row = Math.floor(f * 5)
+        const d = Math.hypot((signed - (row % 2 ? 0.27 : -0.27)) * 2.35, (f * 5 - row - 0.5) * 1.47)
+        alpha = stem || (f > 0 && f < 1 && (x < 0.033 || d < 0.77 + 0.18 * speck)) ? 1 : 0
+        vein = 0.6 * (1 - sat(d)) + 0.28 * grain
+      } else if (p.shape === 'firebush' && flower) {
+        const a = Math.atan2(signed, (f - 0.07) * 1.7)
+        const radius = Math.hypot(signed, (f - 0.07) * 1.7)
+        const delta = a - 0.37 * Math.round(a / 0.37)
+        const len = 1.28 - 0.57 * abs(a) + 0.11 * sin(17 * a + variant)
+        alpha =
+          stem ||
+          (abs(a) < 1.23 && radius < len && abs(delta * radius) < 0.074 + 0.055 * pow(radius / len, 4))
+            ? 1
+            : 0
+        vein = 0.67 * exp(-abs(delta) * 16)
+      } else if (plume && flower) {
         const dy = (f - 0.1) * 1.23
         const radius = Math.hypot(signed, dy)
         const a = Math.atan2(signed, dy)

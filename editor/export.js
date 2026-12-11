@@ -1,3 +1,5 @@
+import { createMeshLOD, planTreeLODs } from '../src/index.js'
+import { OBJExporter } from 'three/addons/exporters/OBJExporter.js'
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
 import * as T from 'three'
 import { zipSync, strToU8 } from 'fflate'
@@ -34,7 +36,7 @@ export function download(data, file) {
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 30000)
 }
-export async function glb(tree) {
+export async function glb(tree, binary = true) {
   // Use ordinary canvas textures for the exporter's channel repacking.
   const group = new T.Group()
   group.name = tree.name
@@ -53,13 +55,19 @@ export async function glb(tree) {
       mat[k] = map
     }
     mat.wireframe = false
-    const copy = new T.Mesh(mesh.geometry, mat)
+    // Standard glTF doesn't execute our bark shader or use the joint attribute.
+    const geometry = new T.BufferGeometry()
+    for (const [key, attr] of Object.entries(mesh.geometry.attributes))
+      if (key !== 'joint') geometry.setAttribute(key, attr)
+    geometry.setIndex(mesh.geometry.index)
+    const copy = new T.Mesh(geometry, mat)
     copy.name = mesh.name
     group.add(copy)
   }
-  return new GLTFExporter().parseAsync(group, { binary: true })
+  const data = await new GLTFExporter().parseAsync(group, { binary })
+  return binary ? data : JSON.stringify(data)
 }
-export async function textures(tree) {
+async function textureEntries(tree) {
   const files = { 'recipe.json': strToU8(JSON.stringify(tree.recipe, null, 2)) }
   for (const [part, maps] of Object.entries(tree.maps))
     for (const [name, texture] of Object.entries(maps)) {
@@ -68,15 +76,16 @@ export async function textures(tree) {
     }
   const height = await png(canvasFrom(tree.maps.bark.orm.image, true, 'height'))
   files['bark-height.png'] = new Uint8Array(await height.arrayBuffer())
-  return zipSync(files, { level: 0 })
+  return files
 }
-export async function atlasFiles(renderer, atlas, recipe) {
+async function atlasEntries(renderer, atlas, recipe) {
   const { grid, tile, size, radius, center, target } = atlas
   const files = {
     'atlas.json': strToU8(
       JSON.stringify(
         {
           version: 1,
+          system: atlas.system,
           grid,
           tile,
           size,
@@ -101,5 +110,85 @@ export async function atlasFiles(renderer, atlas, recipe) {
     const blob = await png(canvasFrom({ data: view, width: size, height: size }, true))
     files[name + '-preview.png'] = new Uint8Array(await blob.arrayBuffer())
   }
-  return zipSync(files, { level: 1 })
+  return files
+}
+
+export async function textures(tree) {
+  return zipSync(await textureEntries(tree), { level: 0 })
+}
+export async function atlasFiles(renderer, atlas, recipe) {
+  return zipSync(await atlasEntries(renderer, atlas, recipe), { level: 1 })
+}
+
+async function objMaterials(tree) {
+  const files = await textureEntries(tree)
+  const alpha = await png(canvasFrom(tree.maps.leaf.albedo.image, true, 'height'))
+  files['leaf-opacity.png'] = new Uint8Array(await alpha.arrayBuffer())
+  files['tree.mtl'] = strToU8(
+    ['bark', 'leaf']
+      .map(
+        (part) =>
+          `newmtl ${part}
+Kd 1 1 1
+map_Kd ${part}-albedo.png
+norm ${part}-normal.png
+${part === 'leaf' ? 'map_d leaf-opacity.png' : ''}
+`,
+      )
+      .join('\n'),
+  )
+  return files
+}
+function objMesh(tree) {
+  const group = new T.Group()
+  for (const mesh of tree.children) if (mesh.geometry.index.count) group.add(mesh.clone(false))
+  return strToU8('mtllib tree.mtl\n' + new OBJExporter().parse(group))
+}
+export async function obj(tree) {
+  return zipSync({ ...(await objMaterials(tree)), 'tree.obj': objMesh(tree) }, { level: 1 })
+}
+
+// Serialize one level at a time. The editor retains the original tree, and
+// each temporary mesh is released before creating the next one.
+export async function lodBundle(renderer, tree, atlas, options = {}, progress = () => {}) {
+  const plan = planTreeLODs(tree, options)
+  const format = options.format ?? 'glb'
+  if (!['glb', 'gltf', 'obj'].includes(format)) throw Error('Unsupported mesh format')
+  const files = format === 'obj' ? await objMaterials(tree) : {}
+  files['recipe.json'] = strToU8(JSON.stringify({ ...tree.recipe, lod: options }, null, 2))
+  for (const level of plan.levels) {
+    if (level.impostor) {
+      if (!atlas || atlas.system !== level.impostor) throw Error('Missing matching atlas')
+      Object.assign(files, await atlasEntries(renderer, atlas, tree.recipe))
+      level.file = 'atlas.json'
+      continue
+    }
+    progress(level.level + 1, plan.count)
+    const model = level.level === 0 ? tree : createMeshLOD(tree, level.factor)
+    try {
+      level.file = 'LOD' + level.level + '.' + format
+      files[level.file] =
+        format === 'obj'
+          ? objMesh(model)
+          : format === 'glb'
+            ? new Uint8Array(await glb(model))
+            : strToU8(await glb(model, false))
+    } finally {
+      if (model !== tree) model.dispose()
+    }
+  }
+  files['lod.json'] = strToU8(
+    JSON.stringify(
+      {
+        version: 1,
+        units: 'percent-screen-height',
+        format,
+        bounds: [...tree.bounds.min, ...tree.bounds.max],
+        ...plan,
+      },
+      null,
+      2,
+    ),
+  )
+  return zipSync(files, { level: format === 'glb' ? 0 : 1 })
 }

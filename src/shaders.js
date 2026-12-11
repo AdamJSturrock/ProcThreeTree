@@ -64,7 +64,7 @@ flat varying mat3 rotation;
 flat varying vec3 eyeCenter;
 flat varying float extent;
 mat3 basis(vec3 d){
- vec3 right=d.y>.99999?vec3(1,0,0):normalize(cross(vec3(0,1,0),d));
+ vec3 right=abs(d.y)>.99999?vec3(1,0,0):normalize(cross(vec3(0,1,0),d));
  return mat3(right,cross(d,right),d);
 }`
 export const viewVertex =
@@ -108,9 +108,16 @@ vec3 normalSum=vec3(0),colorSum=vec3(0);
 float depthSum=0.,coverage=0.,roughSum=0.;
 void tap(vec2 id,float weight,vec3 ray){
  if(weight<.001)return;
+ #ifdef SINGLE_VIEW
+ vec3 d=towardEye;
+ #elif defined(RING_VIEW)
+ float angle=6.28318530718*(id.x+grid*id.y)/(grid*grid);
+ vec3 d=vec3(sin(angle),0.,cos(angle));
+ #else
  vec2 k=id/(grid-1.);
  vec2 h=vec2(k.x+k.y-1.,k.x-k.y);
  vec3 d=normalize(vec3(h.x,max(0.,1.-abs(h.x)-abs(h.y)),h.y));
+ #endif
  mat3 frame=transpose(basis(d));
  vec3 q=frame*point,v=frame*ray;
  vec2 uv=coord(id,q.xy);
@@ -127,10 +134,14 @@ void tap(vec2 id,float weight,vec3 ray){
  if(c.a<.04)return;
  s/=c.a;
  float w=c.a*weight;
+ #ifdef SINGLE_VIEW
+ normalSum+=basis(towardEye)*unfold(s.rg)*w;
+ #else
  normalSum+=unfold(s.rg)*w;
+ depthSum+=clamp((1.-2.*s.b-q.z)/denom,-1.,1.)*w;
+ #endif
  vec3 albedo=c.rgb/c.a;
  colorSum+=albedo*albedo*w;
- depthSum+=clamp((1.-2.*s.b-q.z)/denom,-1.,1.)*w;
  roughSum+=s.a*w;coverage+=w;
 }
 void main(){
@@ -138,7 +149,13 @@ void main(){
  d/=dot(abs(d),vec3(1));
  vec2 p=(.5+.5*vec2(d.x+d.z,d.x-d.z))*(grid-1.);
  vec3 ray=isOrthographic?towardEye:normalize(transpose(rotation)*(-eyeCenter)-point*extent);
- #ifdef FAST_VIEW
+ #ifdef SINGLE_VIEW
+ tap(vec2(0),1.,ray);
+ #elif defined(RING_VIEW)
+ float theta=atan(towardEye.x,towardEye.z+1e-7);
+ float index=mod(floor(theta*(grid*grid)/6.28318530718+.5),grid*grid);
+ tap(vec2(mod(index,grid),floor(index/grid)),1.,ray);
+ #elif defined(FAST_VIEW)
  tap(floor(p+.5),1.,ray);
  #else
  vec2 a=min(floor(p),vec2(grid-2.)),f=p-a;

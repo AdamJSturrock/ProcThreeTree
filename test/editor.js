@@ -23,8 +23,8 @@ window.addEventListener('load', async () => {
   )
   check(repo.getBoundingClientRect().left > el('mode').getBoundingClientRect().right, 'Header overlap')
   await Promise.all(Array.from(document.images, (img) => img.decode()))
-  check(document.images.length === 66, 'Missing thumbnails')
-  check(new Set(Array.from(document.images, (img) => img.src)).size === 66, 'Duplicate thumbnails')
+  check(document.images.length === 86, 'Missing thumbnails')
+  check(new Set(Array.from(document.images, (img) => img.src)).size === 86, 'Duplicate thumbnails')
   const idle = async () => {
     while (!el('busy').hidden) await new Promise(requestAnimationFrame)
   }
@@ -76,6 +76,10 @@ window.addEventListener('load', async () => {
   check(el('perspective').innerText.includes('Bark'), 'Bark framing failed')
   el('frame').click()
   check(el('inspectBark').innerText.includes('Inspect bark'), 'Bark view did not reset')
+  check(!el('inspectFork').hidden, 'Missing collar camera')
+  el('inspectFork').click()
+  check(el('perspective').innerText.includes('Join'), 'Collar camera failed')
+  el('frame').click()
   document.querySelector('button[title="Inspect Height"]').click()
   check(el('mapName').textContent.startsWith('bark-height'), 'Missing bark height')
   check(el('zoom').open, 'Missing map viewer')
@@ -105,6 +109,40 @@ window.addEventListener('load', async () => {
   await el('atlas').onclick()
   check(new DataView(await blob.arrayBuffer()).getUint16(0, true) === 0x4b50, 'Invalid atlas')
   el('mesh').click()
+  const setting = (title, value) => {
+    const field = document.querySelector('select[aria-label="' + title + '"]')
+    field.value = value
+    field.onchange()
+  }
+  setting('Mesh levels', '4')
+  setting('Final impostor', 'none')
+  check(
+    document.querySelectorAll('[data-level]').length === 4 && el('bill').disabled,
+    'Mesh-only levels',
+  )
+  await document.querySelector('[data-level="2"]').onclick()
+  check(el('status').textContent === 'LOD 2', 'Manual LOD preview')
+  const heightSwitch = document.querySelector('input[aria-label="LOD 1 screen height"]')
+  heightSwitch.value = '76'
+  heightSwitch.onchange()
+  el('save').click()
+  const saved = JSON.parse(await blob.text())
+  check(saved.lod.thresholds[0] === 76 && saved.lod.count === 4, 'Custom switch not saved')
+  el('balance').click()
+  check(el('balance').getAttribute('aria-pressed') === 'true', 'Auto balance inactive')
+  await el('follow').onclick()
+  check(el('follow').getAttribute('aria-pressed') === 'true', 'Camera mode inactive')
+  el('mesh').click()
+  setting('Final impostor', 'billboard')
+  check(
+    !el('bill').disabled && !document.querySelector('select[aria-label="View grid"]'),
+    'Billboard grid',
+  )
+  await el('bill').onclick()
+  check(el('status').textContent === 'Impostor', 'Single view failed')
+  el('mesh').click()
+  setting('Final impostor', 'depth')
+  el('mesh').click()
   el('trees').children[2].click()
   check(el('name').textContent === 'Red Maple', 'Selection failed')
   el('undo').click()
@@ -115,7 +153,10 @@ window.addEventListener('load', async () => {
     el(id).onchange()
   }
   choose('category', 'canopy')
-  check(+el('count').textContent === 10, 'Missing new species')
+  check(+el('count').textContent === 10, 'Missing canopy species')
+  choose('category', 'biomes')
+  check(+el('count').textContent === 20, 'Missing biome species')
+  choose('category', 'canopy')
   el('search').value = 'pohutukawa'
   el('search').oninput()
   check(
@@ -137,10 +178,10 @@ window.addEventListener('load', async () => {
   choose('addTag', 'australia')
   check(+el('count').textContent === 0, 'Conflicting tags should give an empty result')
   document.querySelector('#activeTags .clearFilters').click()
-  check(+el('count').textContent === 66, 'Clear filters')
+  check(+el('count').textContent === 86, 'Clear filters')
   choose('sortSpecies', 'default')
   el('specimenTags').firstElementChild.click()
-  check(+el('count').textContent < 66, 'Specimen tags inactive')
+  check(+el('count').textContent < 86, 'Specimen tags inactive')
   el('activeTags').firstElementChild.click()
   el('category').value = 'latest'
   el('category').onchange()
@@ -152,7 +193,7 @@ window.addEventListener('load', async () => {
   check(el('trees').innerText.includes('Ginkgo'), 'Missing ginkgo')
   el('category').value = 'Conifer'
   el('category').onchange()
-  check(+el('count').textContent === 17, 'Filter failed')
+  check(+el('count').textContent === 21, 'Filter failed')
   el('category').value = 'Flowering'
   el('category').onchange()
   el('search').value = 'delonix regia'

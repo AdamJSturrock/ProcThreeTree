@@ -1,0 +1,209 @@
+import * as T from 'three'
+import { createImpostor, impostorSystems } from './impostor.js'
+
+// Walk the growth grids twice. The planning pass counts exact triangles without
+// allocating geometry. The second pass copies just the retained vertices.
+function grids(tree, factor, emit) {
+  let triangles = 0,
+    vertices = 0,
+    leaves = 0
+  function grid(start, rows, cols, h, w, scale = 1) {
+    emit?.(start, rows, cols, h, w, scale)
+    vertices += (h + 1) * (w + 1)
+    triangles += 2 * h * w
+  }
+  const wood = tree.children[0].geometry.lodGrids
+  const step = Math.sqrt(factor)
+  let start = 0
+  for (let i = 0; i < wood.length; i += 3) {
+    const rows = wood[i],
+      cols = wood[i + 1],
+      level = wood[i + 2]
+    const h = Math.max(level === 0 ? 9 : level === 1 ? 3 : 1, Math.round(rows * step))
+    const w = Math.max(level === 0 ? 8 : level === 1 ? 5 : 3, Math.round(cols * step))
+    grid(start, rows, cols, h, w)
+    start += (rows + 1) * (cols + 1)
+  }
+  const bark = { triangles, vertices }
+  vertices = triangles = 0
+  const total = tree.stats.leaves
+  if (total) {
+    const stride = tree.children[1].geometry.attributes.position.count / total
+    const cols = stride === 294 ? 48 : stride === 873 ? 96 : 2
+    const rows = stride / (cols + 1) - 1
+    const fan = cols > 2
+    const keep = fan ? 1 : Math.min(1, factor ** 0.65 * 1.3)
+    const h = Math.max(1, Math.round(rows * step))
+    const w = fan ? Math.max(6, Math.round(cols * step)) : factor > 0.35 ? 2 : 1
+    const scale = Math.min(1.98, keep ** -0.36)
+    for (let i = 0; i < total; i++) {
+      // Nested subsets preserve both seed layout and atlas quadrant choices.
+      if ((i * 0.61803398875) % 1 >= keep) continue
+      grid(i * stride, rows, cols, h, w, scale)
+      leaves++
+    }
+  }
+  return {
+    bark,
+    leaf: { triangles, vertices },
+    stats: { triangles: bark.triangles + triangles, leaves },
+  }
+}
+
+function writer(source, counts) {
+  const g = new T.BufferGeometry()
+  const attr = Object.entries(source.attributes).map(([key, a]) => {
+    const out = new a.array.constructor(counts.vertices * a.itemSize)
+    g.setAttribute(key, new T.BufferAttribute(out, a.itemSize, a.normalized))
+    return [a.array, out, a.itemSize]
+  })
+  const pos = g.attributes.position.array,
+    src = source.attributes.position.array
+  const Index = counts.vertices < 65535 ? Uint16Array : Uint32Array
+  const idx = new Index(counts.triangles * 3)
+  g.setIndex(new T.BufferAttribute(idx, 1))
+  let cursor = 0,
+    vertex = 0
+  function write(start, rows, cols, h, w, scale) {
+    const anchor = (start + 1) * 3
+    for (let y = 0; y <= h; y++) {
+      const row = start + Math.round((y * rows) / h) * (cols + 1)
+      for (let x = 0; x <= w; x++) {
+        const pick = row + Math.round((x * cols) / w)
+        const id = vertex++
+        for (let j = 0; j < attr.length; j++) {
+          const [input, output, n] = attr[j]
+          for (let k = 0; k < n; k++) output[id * n + k] = input[pick * n + k]
+        }
+        if (scale !== 1)
+          for (let k = 0; k < 3; k++) {
+            const base = src[anchor + k]
+            pos[id * 3 + k] = base + (pos[id * 3 + k] - base) * scale
+          }
+        if (x && y) {
+          const a = id - w - 2
+          idx[cursor++] = a
+          idx[cursor++] = a + 1
+          idx[cursor++] = id
+          idx[cursor++] = a
+          idx[cursor++] = id
+          idx[cursor++] = id - 1
+        }
+      }
+    }
+  }
+  return { g, write, full: () => vertex === counts.vertices }
+}
+
+// The caller owns only the new geometry. All levels share source PBR textures,
+// materials and wind uniforms, including the branch collar shader.
+export function createMeshLOD(tree, factor) {
+  if (!(Number.isFinite(factor) && factor > 0 && factor < 1)) throw RangeError('Invalid mesh detail')
+  const counts = grids(tree, factor)
+  const bark = writer(tree.children[0].geometry, counts.bark)
+  const leaf = writer(tree.children[1].geometry, counts.leaf)
+  grids(tree, factor, (...args) => (bark.full() ? leaf : bark).write(...args))
+  const group = new T.Group()
+  group.name = tree.name
+  group.stats = counts.stats
+  group.recipe = tree.recipe
+  group.maps = tree.maps
+  for (const [i, { g }] of [bark, leaf].entries()) {
+    const copy = tree.children[i].clone(false)
+    copy.geometry = g
+    group.add(copy)
+  }
+  group.dispose = () => {
+    bark.g.dispose()
+    leaf.g.dispose()
+  }
+  return group
+}
+
+export function planTreeLODs(tree, { count = 3, system = 'depth', thresholds, hysteresis = 8 } = {}) {
+  if (!Number.isInteger(count) || count < 1 || count > 6) throw RangeError('Choose 1–6 mesh levels')
+  if (system !== 'none' && !impostorSystems.includes(system)) throw RangeError('Invalid impostor system')
+  if (!Number.isFinite(hysteresis) || hysteresis < 0 || hysteresis > 30)
+    throw RangeError('Invalid hysteresis')
+  const switches = count - 1 + Number(system !== 'none')
+  const complexity = T.MathUtils.clamp((tree.stats.triangles / 100000) ** 0.22, 0.7, 1.35)
+  if (thresholds === undefined) {
+    const near = 58 * complexity,
+      far = system === 'none' ? 9 : 6
+    thresholds = Array.from({ length: switches }, (_, i) =>
+      Math.round(
+        switches === 1
+          ? (count === 1 ? 13 : 35) * complexity
+          : near * (far / near) ** (i / (switches - 1)),
+      ),
+    )
+  }
+  if (
+    !Array.isArray(thresholds) ||
+    thresholds.length !== switches ||
+    thresholds.some((v, i) => !Number.isFinite(v) || v < 1 || v > (i ? thresholds[i - 1] - 1 : 100))
+  )
+    throw RangeError('Use descending screen heights from 100% to 1%, at least 1% apart')
+  const levels = [{ level: 0, factor: 1, ...tree.stats }]
+  const last = T.MathUtils.clamp(0.052 / complexity, 0.025, 0.09)
+  for (let i = 1; i < count; i++) {
+    const factor = last ** (i / Math.max(2, count - 1))
+    levels.push({ level: i, below: thresholds[i - 1], factor, ...grids(tree, factor).stats })
+  }
+  if (system !== 'none')
+    levels.push({ level: count, below: thresholds.at(-1), impostor: system, triangles: 2 })
+  return { count, system, hysteresis, thresholds: [...thresholds], levels }
+}
+
+export function selectTreeLOD(plan, percent, previous = 0) {
+  let i = previous
+  while (i < plan.thresholds.length && percent < plan.thresholds[i]) i++
+  while (i > 0 && percent >= plan.thresholds[i - 1] * (1 + plan.hysteresis / 100)) i--
+  return i
+}
+
+// Screen-height selection uses view-space depth, so zoom and orthographic
+// projections have the same semantics. Call after updating the camera.
+export function createTreeLODChain(tree, atlas, options = {}) {
+  const plan = planTreeLODs(tree, { system: atlas?.system ?? (atlas ? 'depth' : 'none'), ...options })
+  if (plan.system !== 'none' && (!atlas || (atlas.system ?? 'depth') !== plan.system))
+    throw Error('Bake a matching atlas for this LOD chain')
+  const group = new T.Group()
+  const centre = tree.bounds.getCenter(new T.Vector3()),
+    view = new T.Vector3()
+  const height = tree.bounds.max.y - tree.bounds.min.y
+  const source = tree.visible
+  group.plan = plan
+  for (const level of plan.levels) {
+    const mesh = level.impostor
+      ? createImpostor(atlas, { castShadow: options.castShadow })
+      : level.level === 0
+        ? tree
+        : createMeshLOD(tree, level.factor)
+    mesh.visible = level.level === 0
+    group.add(mesh)
+  }
+  group.currentLevel = 0
+  group.showLevel = (i) => {
+    if (!Number.isInteger(i) || !plan.levels[i]) throw RangeError('Invalid LOD level')
+    group.children[group.currentLevel].visible = false
+    group.children[i].visible = true
+    group.currentLevel = i
+    return i
+  }
+  group.update = (camera) => {
+    group.updateWorldMatrix(true, false)
+    camera.updateWorldMatrix(true, false)
+    view.copy(centre).applyMatrix4(group.matrixWorld).applyMatrix4(camera.matrixWorldInverse)
+    const scale = Math.hypot(...group.matrixWorld.elements.slice(4, 7))
+    const depth = camera.isOrthographicCamera ? 1 : Math.max(0.0001, -view.z)
+    const size = (height * scale * 50 * camera.projectionMatrix.elements[5]) / depth
+    return group.showLevel(selectTreeLOD(plan, size, group.currentLevel))
+  }
+  group.dispose = () => {
+    for (const child of group.children.slice(1)) child.dispose()
+    group.clear()
+    tree.visible = source
+  }
+  return group
+}

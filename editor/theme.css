@@ -862,7 +862,13 @@ input[type='color']::-webkit-color-swatch {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 7px;
 }
-#inspectBark {
+.inspection {
+  display: flex;
+  gap: 8px;
+}
+.inspection button {
+  font-size: 12px;
+  padding-inline: 6px;
   width: 100%;
   margin: -4px 0 10px;
   color: var(--accent);
@@ -1232,4 +1238,73 @@ main.clean aside {
   overflow-wrap: anywhere;
   min-width: 0;
   font-size: 12px;
+}
+
+#exportMenu {
+  width: 248px;
+  max-height: calc(100dvh - 68px);
+  overflow: auto;
+}
+.levels {
+  margin-top: 16px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  overflow: hidden;
+  font:
+    12px 'IBM Plex Mono',
+    monospace;
+}
+.levels > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  text-align: right;
+}
+.levels > div:first-child {
+  padding-block: 9px;
+  background: #f5f8f6;
+  color: var(--muted);
+  font:
+    500 11px Inter,
+    sans-serif;
+}
+.levels > div > :first-child {
+  text-align: left;
+}
+.levels > div + div {
+  border-top: 1px solid var(--line);
+}
+.levels button {
+  height: 28px;
+  justify-content: flex-start;
+  padding: 0 6px;
+  font-size: 12px;
+}
+.levels input[type='number'] {
+  width: 48px;
+  height: 28px;
+  padding: 2px 5px;
+  margin-right: 4px;
+  border-radius: 5px;
+  border: 1px solid var(--line);
+  background: #f8faf9;
+  text-align: right;
+  font: inherit;
+}
+.lodActions {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.lodActions button {
+  flex: 1;
+  font-size: 12px;
+  border: 1px solid var(--line);
+}
+.levels [aria-pressed='true'],
+.lodActions [aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--soft);
 }

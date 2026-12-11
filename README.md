@@ -13,7 +13,7 @@
 
 [![TreeGen Studio filtering European conifers by height](docs/filters.webp)](https://samg-coder.github.io/ProcThreeTree/?tags=europe,conifer&sort=height-desc)
 
-**TreeGen Studio** runs in a WebGL2 browser. Start with one of [66 species](docs/studio.md#species-library), change the seed to grow a new specimen, then adjust its branches, bark and foliage. The editor generates the geometry and textures locally. For offline use, extract the ZIP and open `TreeGen.html`.
+**TreeGen Studio** runs in a WebGL2 browser. Start with one of [86 species](docs/studio.md#species-library), change the seed to grow a new specimen, then adjust its branches, bark and foliage. The editor generates the geometry and textures locally. For offline use, extract the ZIP and open `TreeGen.html`.
 
 **ThreeJSTreeGen** is the module behind the editor. Load a saved recipe into your own scene, use a full mesh near the camera and switch to a two-triangle impostor in the distance.
 
@@ -33,13 +33,29 @@ scene.add(tree)
 
 Each call to `next()` returns a species name and a tree seed. [See the query API and guidance for large forests](docs/rendering.md#choose-trees-by-tag).
 
-## Ten new species
+## Twenty new species
 
-[![New species from Pōhutukawa to American Tulip Tree](docs/canopy.webp)](https://samg-coder.github.io/ProcThreeTree/?collection=canopy)
+[![Twenty trees including Tamarack, Golden Wattle, Quiver Tree and Açaí Palm](docs/biomes.webp)](https://samg-coder.github.io/ProcThreeTree/?collection=biomes)
 
-[Explore the ten new trees](https://samg-coder.github.io/ProcThreeTree/?collection=canopy) · [Forest collection](https://samg-coder.github.io/ProcThreeTree/?collection=forest) · [World collection](https://samg-coder.github.io/ProcThreeTree/?collection=latest) · [See all 66 species](docs/studio.md#species-library)
+[Open the new collection](https://samg-coder.github.io/ProcThreeTree/?collection=biomes) · [Browse all 86 species](docs/studio.md#species-library)
 
-Compare the regular tiers of the [Norfolk Island Pine](https://samg-coder.github.io/ProcThreeTree/?species=Norfolk+Island+Pine) with the upward-sweeping branches of the [Paraná Pine](https://samg-coder.github.io/ProcThreeTree/?species=Paran%C3%A1+Pine). Zoom in on the [Himalayan Birch](https://samg-coder.github.io/ProcThreeTree/?view=bark&species=Himalayan+Birch) to see its three trunks and peeling white bark.
+Try the forked [Doum Palm](https://samg-coder.github.io/ProcThreeTree/?species=Doum+Palm) in a dry riverbed or the [Tasmanian Tree Fern](https://samg-coder.github.io/ProcThreeTree/?species=Tasmanian+Tree+Fern) under a rainforest canopy. For boreal scenes, mix the gold of Tamarack with Jack Pine and Siberian Fir.
+
+## Branch collars
+
+[![Same oak fork before and after adding the procedural collar](docs/junction.webp)](https://samg-coder.github.io/ProcThreeTree/?view=join)
+
+*Same English Oak and camera. The previous branch intersection is on the left. On the right, the wood flares out of the trunk and the grain turns into the limb.*
+
+[Inspect the join](https://samg-coder.github.io/ProcThreeTree/?view=join) and orbit around the branch. The generator fits extra rings to the existing trunk triangles and blends normals and bark coordinates across the collar. The wood stays in a single draw call. This is a visual blend with overlapping surfaces, so it does not produce a watertight mesh.
+
+## Levels of detail
+
+[![LOD panel showing the triangle counts and screen-height switches for an English Oak](docs/lods.webp)](https://samg-coder.github.io/ProcThreeTree/?view=lod)
+
+[Open the LOD panel](https://samg-coder.github.io/ProcThreeTree/?view=lod) to generate one to six meshes from the same tree. Choose **Auto balance** or set each switch as a percentage of viewport height. Preview individual levels or use **Follow camera** and zoom out. Finish with a depth-blended impostor, nearest view, a horizon ring, a single billboard or the last mesh.
+
+[Editor controls and export formats](docs/studio.md#preview-and-export) · [Runtime example](docs/rendering.md#screen-size-lods)
 
 ## Procedural bark
 
@@ -58,7 +74,8 @@ Try **River Red Gum** with the **Windswept** growth form, or switch an **English
 | What you need | Editor action | Output |
 | --- | --- | --- |
 | An editable tree | **Save** | JSON recipe with seed and parameters |
-| A static model | **Export → Tree model** | GLB with geometry and materials |
+| A static model | **Export → Tree model** or **Model + materials** | GLB, embedded glTF or zipped OBJ with MTL and maps |
+| A complete LOD set | **Export → LOD bundle** | Mesh files, thresholds, recipe and optional impostor atlas |
 | Textures for another renderer | **Export → PBR textures** | Seven PNGs including bark height, plus the recipe |
 | Trees for a distant forest | **Export → Impostor atlas** | Colour and surface data, previews and metadata |
 | An image with transparency | **Export → Viewport** | PNG |

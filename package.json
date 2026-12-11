@@ -12,7 +12,7 @@
     "dev": "vite",
     "build": "vite build && node editor/standalone.js",
     "test": "node --test test/*.test.js",
-    "test:gpu": "node test/gpu.js",
+    "test:gpu": "node test/gpu.js && node test/gpu.js --lods",
     "test:editor": "node test/gpu.js --editor"
   },
   "peerDependencies": {

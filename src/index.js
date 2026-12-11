@@ -136,3 +136,4 @@ export function createTreeByTag(query, options = {}) {
   const next = createSpeciesPicker(query, options.seed ?? 0)
   return createTree({ ...options, species: next().species })
 }
+export * from './lod.js'

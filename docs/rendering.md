@@ -26,7 +26,7 @@ scene.add(tree)
 
 | Export | Use |
 | --- | --- |
-| `speciesCatalog` | All 66 records with name, botanical name, type, regions, habitats, traits, preset height in metres, leaf shape, bark type and tags. |
+| `speciesCatalog` | All 86 records with name, botanical name, type, regions, habitats, traits, preset height in metres, leaf shape, bark type and tags. |
 | `speciesTags`, `tagGroups` | All available tag strings and their groups for a custom selector. |
 | `findSpecies(query)` | Filter and sort metadata without generating any geometry or maps. A single string or an array is shorthand for required tags. |
 | `createTreeByTag(query, options)` | Build one tree. The seed selects a species and sets the tree seed. The default selection seed is zero. |
@@ -74,6 +74,56 @@ function removeTree() {
 
 `createTree(recipe)` returns the same group. `rules(input)` resolves defaults, clamps numeric parameters to `limits` and validates colours. `grow(recipe)` returns indexed wood and foliage geometries without materials. `generateMaps(recipe, 'bark' | 'leaf')` returns albedo, normal and ORM DataTextures. Dispose manually when using those lower-level functions. `tree.rebuildGeometry({ spread: 0.56 })` reuses materials and requires a new atlas. Create a new tree for seed or material changes.
 
+## Screen-size LODs
+
+Use the settings from an editor recipe or pass them directly. The original two-level `createTreeLOD` API above still uses distance.
+
+```js
+import { createTree, bakeImpostorAsync, createTreeLODChain } from 'threejs-tree-gen'
+
+const tree = createTree(recipe)
+const settings = recipe.lod ?? {
+  count: 3, system: 'depth', grid: 5, tile: 192,
+  thresholds: [55, 18, 6], hysteresis: 8
+}
+const atlas = settings.system === 'none'
+  ? null
+  : await bakeImpostorAsync(renderer, tree, settings)
+const chain = createTreeLODChain(tree, atlas, settings)
+scene.add(chain)
+
+// After moving the camera and before rendering each frame
+chain.update(camera)
+renderer.render(scene, camera)
+
+// When removing the tree
+function release() {
+  scene.remove(chain)
+  chain.dispose()
+  tree.dispose()
+  atlas?.dispose()
+}
+```
+
+Pass an untransformed source tree. Move, rotate and uniformly scale the chain. It takes the original tree as LOD 0. The reduced meshes share its materials and wind uniforms. Rebuild the chain after changing geometry. Disposing the chain releases its generated meshes and impostor, leaving the source tree and shared atlas to the caller.
+
+- `planTreeLODs(tree, settings)` counts triangles and leaves before allocating reduced geometry. `count` selects 1–6 meshes. Leave out `thresholds` for Auto balance. Manual percentages must descend by at least one percentage point per transition, including the optional impostor. `hysteresis` is a relative percentage from 0 to 30.
+- `createMeshLOD(tree, factor)` samples the original ring and blade grids. It keeps the endpoints and texture seams, thins the canopy deterministically and enlarges retained cards. The detail factor is between 0 and 1 and does not directly specify triangle ratio. Dispose the result when done.
+- `chain.showLevel(index)` selects a fixed level until the next update. `chain.currentLevel` gives the active index. The selection uses the projected reference height at the centre of the bounds, supporting perspective and orthographic cameras.
+- To use a ZIP in another loader, read `lod.json` and load the mesh files listed in `levels`. The files are separate assets, with no embedded engine-specific switching logic. Call `selectTreeLOD(manifest, heightPercent, previousIndex)` for the same switching behaviour. For the final atlas use `loadAtlas` below. GLB and glTF embed textures per mesh. OBJ levels refer to shared external files.
+
+### Impostor options
+
+| `system` | Capture and sampling | Suitable camera |
+| --- | --- | --- |
+| `depth` | Hemisphere, three-view depth reprojection | Orbit and elevated views |
+| `nearest` | Same hemisphere, one closest tile | Distant scenes |
+| `ring` | Evenly spaced azimuths around the horizon, one closest tile | Ground level |
+| `billboard` | One frontal tile, camera-facing plane with relit normals | Distant background |
+| `none` | No atlas, meshes only | Any |
+
+Pass the same system to the bake and the chain. A billboard forces a 1 × 1 atlas. At 192 pixels per tile it needs 288 KiB for its two textures. A ring uses all grid² tiles at a single elevation. Older atlas metadata without a system loads as `depth`.
+
 ## Bark at close range
 
 ```js
@@ -87,6 +137,8 @@ const oak = createTree({
 Use `barkResolution: 0` to follow `resolution`. The bark ORM texture stores occlusion, roughness and metallic in RGB. Its alpha channel holds linear 8-bit height, from low (0) to high (255). This reuses the same six GPU textures for the tree. The PBR ZIP separates height into an opaque grayscale PNG and writes opaque ORM files. Height is relative to the surface. Set the displacement scale in the receiving renderer.
 
 The WebGL2 bark material traces up to 13 height samples per close pixel for parallax occlusion and up to five more toward the first directional light for self-shadowing. The effect fades as each pixel covers more of the texture. The surface still uses its normal map and baked cavity occlusion at distance. Only mesh displacement changes the silhouette. The repeated pattern can be visible on large trunks.
+
+[Inspect a fork](https://samg-coder.github.io/ProcThreeTree/?view=join). Eligible primary branches use five extra rings at the socket. For each side the generator samples the corresponding trunk triangle and fits a cubic curve out to the first clear branch ring. The shader blends trunk and limb coordinates across this strip for colour, packed material channels and normal detail. No extra texture set or draw call is needed. Near-parallel forks, very thin limbs and stems with insufficient clearance keep the ordinary overlapping tubes.
 
 GLB exports retain mesh relief and standard PBR materials. The impostor bake captures mesh depth and mapped normals. Neither format runs the close-range height trace.
 
@@ -159,16 +211,16 @@ Use Chromium on PATH or set the `CHROME` environment variable to its executable.
 | --- | --- |
 | `npm test` | Deterministic geometry, materials, atlas allocation and worker behaviour |
 | `ENTRY=test/bark-light.js npm run test:gpu` | Render the same oak under three light directions and check the response |
-| `npm run test:gpu` | PBR channel export, mesh and impostor comparison, depth, lighting, LOD and instancing |
+| `npm run test:gpu` | PBR channel export, mesh and impostor comparison, depth, lighting, LOD, instancing, four atlas layouts and bundle round trips |
 | `npm run build` then `npm run test:editor` | Standalone editor, rapid edits, exports and impostor baking |
 
 For GitHub Pages, set **Settings → Pages → Build and deployment → Source** to **GitHub Actions**. The [workflow](../.github/workflows/pages.yml) runs the unit and editor checks on pull requests and pushes to `main`. Only a successful build on `main` can publish. To redeploy, select **Actions → TreeGen Studio → Run workflow** on `main`. The site includes the Vite entry point, compiled assets and an offline ZIP. After deployment the workflow downloads the public files and checks their SHA-256 hashes against the build. Browser test images stay out of the deployment.
 
 ## Rendering limits
 
-The default oak has 38,277 leaf cards and 211,140 triangles. At four nominal tree heights in a 256² framebuffer, five views gave silhouette intersection-over-union of 0.749–0.903 and mean absolute RGB differences of 13.2–19.5 on the 0–255 scale over overlapping pixels. The fixture also checks an intersecting plane, sun changes, atlas reload, LOD transitions and one 200-triangle draw for 100 instances. These are correctness checks on one specimen. Hardware timing and quality comparisons with SmartImposter remain unmeasured.
+The default oak has 38,277 leaf cards and 216,196 triangles. At four nominal tree heights in a 256² framebuffer, five views gave silhouette intersection-over-union of 0.749–0.903 and mean absolute RGB differences of 13.2–19.5 on the 0–255 scale over overlapping pixels. The fixture also checks an intersecting plane, sun changes, atlas reload, LOD transitions and one 200-triangle draw for 100 instances. These are correctness checks on one specimen. Hardware timing and quality comparisons with SmartImposter remain unmeasured.
 
 - Target WebGLRenderer with standard depth, a Y-up scene and above-ground cameras. WebGPU, reverse/log depth, point-light shadows and receiving scene shadows on the impostor are unsupported.
-- All surfaces are procedural approximations. No scanned assets are included. Branch junctions overlap. Leaf clusters and simplified lighting can look different at close range. Wind is a mesh preview and the atlas captures the rest pose.
+- All surfaces are procedural approximations. No scanned assets are included. The fitted collars overlap the trunk and are not watertight unions. Leaf clusters and simplified lighting can look different at close range. Wind is a mesh preview and the atlas captures the rest pose.
 - Each view stores one depth layer. Hidden surfaces, glancing angles and thin leaves can soften, pop or reveal holes. Keep the mesh near the camera. No hardware ray tracing, reconstruction or BC texture compression is required.
 - The library constructor and the synchronous baking API run on the calling thread. Cache repeated variants. Large atlas readbacks and GLB/ZIP exports can still stall the editor.

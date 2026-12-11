@@ -28,7 +28,7 @@ test('species queries combine required, optional and excluded tags with stable s
   })
   assert.deepEqual(
     trees.map((t) => t.name),
-    ['Coast Redwood', 'Douglas Fir'],
+    ['Coast Redwood', 'Douglas Fir', 'Jack Pine'],
   )
   assert.equal(findSpecies('boreal').length, findSpecies(['BOREAL']).length)
   assert.equal(findSpecies('unknown-tag').length, 0)
@@ -47,7 +47,7 @@ test('a seeded forest picker replays a mixed stand without allocating meshes', (
   }
   assert.throws(() => createSpeciesPicker(['desert', 'wetland']), RangeError)
   assert.throws(() => createTreeByTag('unknown-tag'), RangeError)
-  const tree = createTreeByTag(['australia', 'rainforest'], { seed: 65, resolution: 128 })
+  const tree = createTreeByTag(['australia', 'rainforest', 'broadleaf'], { seed: 65, resolution: 128 })
   assert.equal(tree.name, 'Moreton Bay Fig')
   assert.equal(tree.recipe.seed, 65)
   tree.dispose()

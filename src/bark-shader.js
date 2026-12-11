@@ -42,7 +42,25 @@ if (detail > 0.0 && barkDepth > 0.0 && gl_FrontFacing) {
   #endif
 }
 vec4 barkPacked = textureGrad(aoMap,barkUV,barkDx,barkDy);
-diffuseColor *= textureGrad(map,barkUV,barkDx,barkDy);
+vec4 albedo = textureGrad(map,barkUV,barkDx,barkDy);
+vec4 barkN = textureGrad(normalMap,barkUV,barkDx,barkDy);
+vec2 dx = dFdx(vJoint.xy), dy = dFdy(vJoint.xy);
+vec3 dpdx = dFdx(-vViewPosition), dpdy = dFdy(-vViewPosition);
+if(vJoint.z > 0.0) {
+  float blend = smoothstep(0.,1.,vJoint.z + (barkPacked.a-0.5)*vJoint.z*(1.0-vJoint.z)*2.5);
+  vec2 parentUV = vJoint.xy;
+  albedo = mix(albedo, textureGrad(map,parentUV,dx,dy),blend);
+  barkPacked = mix(barkPacked,textureGrad(aoMap,parentUV,dx,dy),blend);
+  vec3 mapped = textureGrad(normalMap,parentUV,dx,dy).xyz * 2.0 - 1.0;
+  vec3 axis = cross(dpdy,normal)*dx.x + cross(normal,dpdx)*dy.x;
+  if(dot(axis,axis)>1e-20) {
+    vec3 x = normalize(axis);
+    mapped = (mat3(x,cross(normal,x),normal) * mapped) * tbn;
+  }
+  barkN.xyz = mix(barkN.xyz, mapped*0.5+0.5,blend);
+  barkShadow = mix(barkShadow,1.0,blend);
+}
+diffuseColor *= albedo;
 `
 
 export function applyBarkShader(shader, recipe) {
@@ -54,7 +72,7 @@ export function applyBarkShader(shader, recipe) {
   }
   const normal = ShaderChunk.normal_fragment_maps.replaceAll(
     'texture2D( normalMap, vNormalMapUv )',
-    'textureGrad(normalMap,barkUV,barkDx,barkDy)',
+    'barkN',
   )
   const ao = ShaderChunk.aomap_fragment.replace('texture2D( aoMap, vAoMapUv )', 'barkPacked')
   const key = 'getDirectionalLightInfo( directionalLight, directLight );'
@@ -62,8 +80,11 @@ export function applyBarkShader(shader, recipe) {
     key,
     key + '\n#if UNROLLED_LOOP_INDEX == 0\ndirectLight.color *= barkShadow;\n#endif\n',
   )
+  shader.vertexShader =
+    'attribute vec3 joint; varying vec3 vJoint;\n' +
+    shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvJoint = joint;')
   shader.fragmentShader =
-    'uniform float barkDepth;\n' +
+    'varying vec3 vJoint; uniform float barkDepth;\n' +
     shader.fragmentShader
       .replace('#include <normal_fragment_begin>', '')
       .replace('#include <map_fragment>', '#include <normal_fragment_begin>\n' + trace)

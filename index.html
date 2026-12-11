@@ -54,7 +54,10 @@
         ><button id="export" class="primary">@Download Export @ChevronDown</button>
       </div>
       <div id="exportMenu" class="popover" hidden>
-        <button id="glb">@Box Tree model <em>GLB</em></button
+        <button id="bundle">@Layers2 LOD bundle <em>ZIP</em></button
+        ><button id="glb">@Box Tree model <em>GLB</em></button
+        ><button id="gltf">@Box Tree model <em>glTF</em></button
+        ><button id="obj">@Box Model + materials <em>OBJ ZIP</em></button
         ><button id="maps">@Images PBR textures <em>ZIP</em></button
         ><button id="atlas">@Layers2 Impostor atlas <em>ZIP</em></button
         ><button id="snap">@Camera Viewport <em>PNG</em></button>
@@ -63,7 +66,7 @@
     <main>
       <aside id="library">
         <h2>
-          Tree library <small id="count">66</small
+          Tree library <small id="count">86</small
           ><button id="listView" title="Switch to list view">@List</button>
         </h2>
         <div class="search">
@@ -77,13 +80,15 @@
         <div id="groups">
           <select id="category" aria-label="Filter by tree type">
             <option value="">All species</option>
-            <option value="canopy">New species</option>
+            <option value="biomes">New species</option>
+            <option value="canopy">Canopy collection</option>
             <option value="forest">Forest collection</option>
             <option value="latest">World collection</option>
             <option value="global">Global collection</option>
             <option>Broadleaf</option>
             <option>Conifer</option>
             <option>Flowering</option>
+            <option>Fern</option>
             <option>Palm</option></select
           >@ChevronDown
           <button id="favourites" title="Show favourites" aria-label="Show favourites">@Star</button>
@@ -143,8 +148,7 @@
         <div class="tagList" id="specimenTags" aria-label="Species tags"></div>
         <nav>
           <button id="shapeTab">@SlidersHorizontal Shape</button
-          ><button id="matTab">@SwatchBook Material</button
-          ><button id="impTab">@Layers2 Impostor</button>
+          ><button id="matTab">@SwatchBook Material</button><button id="impTab">@Layers2 LODs</button>
         </nav>
         <div id="scroll">
           <div id="seedRow">

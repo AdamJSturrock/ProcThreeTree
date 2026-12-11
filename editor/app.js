@@ -15,12 +15,15 @@ import {
   bakeImpostorAsync,
   createImpostor,
   atlasInfo,
+  planTreeLODs,
+  createTreeLODChain,
+  createMeshLOD,
 } from '../src/index.js'
 import { generator } from './generate.js'
 import { catalog, collections } from './catalog.js'
 import { lights, frame, floor, axes } from './studio.js'
 import { svg } from './icons.js'
-import { glb, textures, atlasFiles, canvasFrom, download, png } from './export.js'
+import { glb, obj, lodBundle, textures, atlasFiles, canvasFrom, download, png } from './export.js'
 
 const $ = (id) => document.getElementById(id)
 document.body.innerHTML = document.body.innerHTML.replace(/@([A-Z]\w+)/g, (_, name) => svg(name))
@@ -51,7 +54,8 @@ controls.maxPolarAngle = Math.PI * 0.504
 const { sun, hemi } = lights(scene),
   ground = floor(scene, sun, renderer)
 const params = new URLSearchParams(location.search)
-const startOnBark = params.get('view') === 'bark'
+let forkView = params.get('view') === 'join'
+const startOnBark = params.get('view') === 'bark' || forkView
 const light = { angle: -48, elevation: startOnBark ? 17 : 48, power: 3.55, sky: 1.59 }
 let tree,
   atlas,
@@ -66,7 +70,10 @@ let tree,
 const bake = { grid: 5, tile: 192, supersample: 2 },
   undo = [],
   redo = []
-let fast = false
+let preview, chain
+const lod = { count: 3, system: 'depth', hysteresis: 8, format: 'glb' }
+const settings = () => ({ ...lod, ...bake })
+const atlasSettings = () => ({ ...bake, system: lod.system })
 const generate = generator()
 let current = Promise.resolve(),
   fitRequested = false
@@ -88,18 +95,24 @@ function stats() {
   if (!tree) return
   const entry = (icon, value, name) =>
     `<span>${svg(icon)}<strong>${value.toLocaleString('en-US')}</strong> ${name}</span>`
+  const level = chain?.currentLevel ?? preview?.level ?? (quad ? lod.count : 0)
+  const isAtlas = !!quad || !!chain?.plan.levels[level].impostor
+  const shown = chain?.children[level] ?? preview ?? tree
+  for (const btn of document.querySelectorAll('[data-level]'))
+    btn.setAttribute('aria-pressed', String(+btn.dataset.level === level))
+  $('follow')?.setAttribute('aria-pressed', String(!!chain))
   $('stats').innerHTML =
-    entry('Triangle', quad ? 2 : tree.stats.triangles, 'tris') +
-    (quad
+    entry('Triangle', isAtlas ? 2 : shown.stats.triangles, 'tris') +
+    (isAtlas
       ? entry('Layers2', atlas.views, 'views') + entry('HardDrive', mb(atlas.bytes), '')
-      : entry('Leaf', tree.stats.leaves, 'leaves') +
-        entry('Boxes', tree.children.filter((c) => c.visible).length, 'draw calls'))
+      : entry('Leaf', shown.stats.leaves, 'leaves') +
+        entry('Boxes', shown.children.filter((c) => c.visible).length, 'draw calls'))
 
-  $('status').textContent = quad ? 'Impostor' : 'Mesh'
-  $('mesh').classList.toggle('active', !quad)
-  $('bill').classList.toggle('active', !!quad)
-  $('wire').disabled = !!quad
-  $('wind').disabled = !!quad
+  $('status').textContent = isAtlas ? 'Impostor' : chain || preview ? 'LOD ' + level : 'Mesh'
+  $('mesh').classList.toggle('active', !isAtlas)
+  $('bill').classList.toggle('active', isAtlas)
+  $('wire').disabled = isAtlas
+  $('wind').disabled = isAtlas
 }
 let baking
 function stopBake() {
@@ -110,6 +123,17 @@ function stopBake() {
 }
 function meshMode(drop = false) {
   stopBake()
+  if (preview) {
+    scene.remove(preview)
+    preview.dispose()
+    preview = null
+  }
+  if (chain) {
+    scene.remove(chain)
+    chain.dispose()
+    chain = null
+    scene.add(tree)
+  }
   if (quad) {
     scene.remove(quad)
     quad.dispose()
@@ -131,12 +155,12 @@ async function ensureAtlas() {
   stopBake()
   const ticket = ++request
   const token = (baking = new AbortController())
-  notify('Baking ' + bake.grid ** 2 + ' views…', true)
+  notify('Baking ' + atlasInfo(atlasSettings()).views + ' views…', true)
   await nextPaint()
   if (ticket !== request) return null
   try {
     const result = await bakeImpostorAsync(renderer, tree, {
-      ...bake,
+      ...atlasSettings(),
       signal: token.signal,
       onProgress(done, total) {
         $('toast').textContent = 'Baking ' + done + ' / ' + total + ' views…'
@@ -156,11 +180,12 @@ async function ensureAtlas() {
   }
 }
 async function billboard() {
-  if (!(await ready()) || quad) return
+  if (!(await ready()) || quad || lod.system === 'none') return
+  meshMode()
   const a = await ensureAtlas()
   if (!a || quad) return
   if (barkView) resetView()
-  quad = createImpostor(a, { fast, castShadow: true })
+  quad = createImpostor(a, { castShadow: true })
   scene.add(quad)
   tree.visible = false
   renderer.shadowMap.needsUpdate = true
@@ -168,21 +193,30 @@ async function billboard() {
   stats()
 }
 function barkButton() {
+  const fork = $('inspectFork')
+  if (fork) {
+    fork.hidden = !tree?.children[0].geometry.userData.forkFocus
+    fork.innerHTML = svg('GitFork') + (forkView && barkView ? 'Frame tree' : 'Inspect join')
+  }
   const button = $('inspectBark')
-  if (button) button.innerHTML = svg('Focus') + (barkView ? 'Frame tree' : 'Inspect bark')
+  if (button) button.innerHTML = svg('Focus') + (barkView && !forkView ? 'Frame tree' : 'Inspect bark')
 }
 function focusBark() {
   if (!tree) return
-  if (quad || baking) meshMode()
-  const focus = tree.getObjectByName('bark').geometry.userData.barkFocus
+  if (quad || baking || preview || chain) meshMode()
+  const { barkFocus, forkFocus } = tree.children[0].geometry.userData
+  if (!forkFocus) forkView = false
+  const focus = forkView ? forkFocus : barkFocus
+  const view = new T.Vector3(0.24, 0.07, 1)
+  if (forkView) {
+    view.fromArray(focus, 4).applyAxisAngle(new T.Vector3(0, 1, 0), -1.08)
+    view.y = 0.08
+  }
   const r = focus[3]
   controls.target.fromArray(focus)
   camera.position
     .copy(controls.target)
-    .addScaledVector(
-      new T.Vector3(0.24, 0.07, 1).normalize(),
-      r * (1 + 3.9 / Math.min(1, camera.aspect)),
-    )
+    .addScaledVector(view.normalize(), r * (1 + 3.9 / Math.min(1, camera.aspect)))
   camera.near = Math.max(0.001, r * 0.02)
   camera.far = tree.recipe.height * 40
   camera.updateProjectionMatrix()
@@ -191,12 +225,13 @@ function focusBark() {
   controls.update()
   barkView = true
   barkButton()
-  $('perspective').querySelector('span').textContent = 'Bark'
+  $('perspective').querySelector('span').textContent = forkView ? 'Join' : 'Bark'
   dirty = true
 }
 function resetView() {
   if (!tree) return
   barkView = false
+  forkView = false
   barkButton()
   controls.target.copy(frame(tree, camera, host.clientWidth / host.clientHeight))
   controls.minDistance = recipe.height * 0.08
@@ -233,13 +268,22 @@ function rebuild(fit = false) {
       // Keep the chosen viewing angle while adjusting surface parameters.
       if (barkView) {
         const focus = tree.getObjectByName('bark').geometry.userData.barkFocus
-        if (fitRequested || focus.some((v, i) => v !== previousFocus?.[i])) focusBark()
+        if (
+          fitRequested ||
+          (forkView && result.changed.includes('geometry')) ||
+          focus.some((v, i) => v !== previousFocus?.[i])
+        )
+          focusBark()
       } else if (fitRequested || previousHeight !== tree.recipe.height) resetView()
       fitRequested = false
       relight()
       stats()
       dirty = true
-      if (tab === 'mat') previews()
+      if (tab === 'mat') {
+        previews()
+        barkButton()
+      }
+      if (tab === 'imp') inspector()
       const elapsed = Math.round(performance.now() - then)
       $('timing').textContent = elapsed + ' ms build'
       $('timing').title = 'Updated ' + (result.changed.join(', ') || 'from cache')
@@ -492,6 +536,7 @@ function choice(parent, title, value, values, set) {
   row.className = 'row field'
   row.textContent = title
   const sel = document.createElement('select')
+  sel.setAttribute('aria-label', title)
   for (const [v, name] of values) sel.add(new Option(name, v, false, v === value))
   sel.onchange = () => set(values[sel.selectedIndex][0])
   row.append(sel)
@@ -562,6 +607,131 @@ function previews() {
     }
   }
 }
+function lodPanel(root) {
+  const box = section(root, 'Level of detail', 'Layers2')
+  const resetPlan = (changes) => {
+    meshMode(changes.system !== undefined)
+    Object.assign(lod, changes)
+    if ('system' in changes || 'count' in changes) delete lod.thresholds
+    inspector()
+  }
+  choice(
+    box,
+    'Mesh levels',
+    lod.count,
+    [1, 2, 3, 4, 5, 6].map((v) => [v, String(v)]),
+    (count) => resetPlan({ count }),
+  )
+  choice(
+    box,
+    'Final impostor',
+    lod.system,
+    [
+      ['depth', 'Depth blend'],
+      ['nearest', 'Nearest view'],
+      ['ring', '360° ring'],
+      ['billboard', 'Single billboard'],
+      ['none', 'Mesh only'],
+    ],
+    (system) => resetPlan({ system }),
+  )
+  const enabled = lod.system !== 'none'
+  $('bill').disabled = $('atlas').disabled = !enabled
+  if (!tree) return
+  const plan = planTreeLODs(tree, lod)
+  const table = document.createElement('div')
+  table.className = 'levels'
+  table.innerHTML = '<div><span>Preview</span><span>Triangles</span><span>Below</span></div>'
+  for (const level of plan.levels) {
+    const row = document.createElement('div')
+    const i = level.level,
+      title = level.impostor ? 'Impostor' : 'LOD ' + i
+    row.innerHTML = `<button data-level="${i}" title="Preview ${title}">${title}</button><span>${level.triangles.toLocaleString('en-US')}</span>`
+    row.querySelector('button').onclick = async () => {
+      if (!(await ready())) return
+      meshMode()
+      if (level.impostor) return billboard()
+      if (!i) return
+      preview = createMeshLOD(tree, level.factor)
+      preview.level = i
+      tree.visible = false
+      scene.add(preview)
+      stats()
+    }
+    if (!i) row.insertAdjacentHTML('beforeend', '<span>Full</span>')
+    else {
+      row.insertAdjacentHTML(
+        'beforeend',
+        `<label><input type="number" aria-label="${title} screen height" min="${(plan.thresholds[i] ?? 0) + 1}" max="${(plan.thresholds[i - 2] ?? 101) - 1}" value="${level.below}">%</label>`,
+      )
+      const input = row.querySelector('input')
+      input.onchange = () => {
+        if (!input.value || !input.checkValidity()) {
+          notify('Choose a screen height between ' + input.min + '% and ' + input.max + '%.')
+          input.value = level.below
+          return
+        }
+        const thresholds = plan.thresholds.slice()
+        thresholds[i - 1] = +input.value
+        resetPlan({ thresholds })
+      }
+    }
+    table.append(row)
+  }
+  box.append(table)
+  if (plan.thresholds.length) {
+    box.insertAdjacentHTML(
+      'beforeend',
+      `<p>Switch when the tree fills less than the listed percentage of the viewport height.</p>
+      <div class="lodActions"><button id="balance" aria-pressed="${!lod.thresholds}">Auto balance</button><button id="follow" aria-pressed="${!!chain}">Follow camera</button></div>`,
+    )
+    $('balance').onclick = () => resetPlan({ thresholds: undefined })
+    $('follow').onclick = async () => {
+      if (chain) {
+        meshMode()
+        return
+      }
+      if (!(await ready())) return
+      meshMode()
+      const a = enabled ? await ensureAtlas() : null
+      if (enabled && !a) return
+      if (barkView) resetView()
+      chain = createTreeLODChain(tree, a, { ...lod, castShadow: true })
+      scene.add(chain)
+      chain.update(camera)
+      dirty = true
+      stats()
+    }
+    choice(
+      box,
+      'Switch buffer',
+      lod.hysteresis,
+      [0, 5, 8, 10, 15, 20, 25, 30].map((n) => [n, n + '%']),
+      (hysteresis) => resetPlan({ hysteresis }),
+    )
+    box.lastChild.title =
+      'Extra screen height required to return to a more detailed level. Prevents flicker near a switch.'
+  }
+  choice(
+    box,
+    'Bundle format',
+    lod.format,
+    [
+      ['glb', 'GLB'],
+      ['gltf', 'glTF'],
+      ['obj', 'OBJ + MTL'],
+    ],
+    (value) => (lod.format = value),
+  )
+  box.insertAdjacentHTML(
+    'beforeend',
+    '<button class="primary" id="saveBundle">' + svg('Download') + ' Export LOD bundle</button>',
+  )
+  $('saveBundle').onclick = () => $('bundle').click()
+  stats()
+  return enabled
+}
+
 function inspector() {
   $('seedRow').hidden = tab !== 'shape'
   const root = $('panel')
@@ -622,9 +792,21 @@ function inspector() {
   } else if (tab === 'mat') {
     const wood = section(root, 'Bark', 'TreePine')
     wood.insertAdjacentHTML('beforeend', '<div class="tiles" data-kind="bark"></div>')
-    wood.insertAdjacentHTML('beforeend', '<button id="inspectBark"></button>')
+    wood.insertAdjacentHTML(
+      'beforeend',
+      '<div class="inspection"><button id="inspectBark"></button><button id="inspectFork"></button></div>',
+    )
     barkButton()
-    $('inspectBark').onclick = () => (barkView ? resetView() : focusBark())
+    $('inspectBark').onclick = () => {
+      if (barkView && !forkView) return resetView()
+      forkView = false
+      focusBark()
+    }
+    $('inspectFork').onclick = () => {
+      if (barkView && forkView) return resetView()
+      forkView = true
+      focusBark()
+    }
     const optionList = (key) => options[key].map((v) => [v, v[0].toUpperCase() + v.slice(1)])
     const change = (key) => (v) => {
       record()
@@ -654,7 +836,9 @@ function inspector() {
     field(foliage, 'Blemishes', 'spots')
     tint(
       foliage,
-      ['flame', 'redbud', 'raceme', 'magnolia', 'floss', 'brush', 'silk'].includes(recipe.shape)
+      ['flame', 'redbud', 'raceme', 'magnolia', 'floss', 'brush', 'silk', 'wattle', 'firebush'].includes(
+        recipe.shape,
+      )
         ? 'Flower colour'
         : 'New growth',
       'tips',
@@ -675,19 +859,21 @@ function inspector() {
     )
     previews()
   } else {
+    if (!lodPanel(root)) return
     const box = section(root, 'Atlas settings', 'Layers2')
     const set = (k, v) => {
       bake[k] = v
       meshMode(true)
       inspector()
     }
-    choice(
-      box,
-      'View grid',
-      bake.grid,
-      [3, 5, 7, 9, 11].map((n) => [n, n + ' × ' + n]),
-      (v) => set('grid', v),
-    )
+    if (lod.system !== 'billboard')
+      choice(
+        box,
+        'View grid',
+        bake.grid,
+        [3, 5, 7, 9, 11].map((n) => [n, n + ' × ' + n]),
+        (v) => set('grid', v),
+      )
     choice(
       box,
       'Tile size',
@@ -705,23 +891,8 @@ function inspector() {
       ],
       (v) => set('supersample', v),
     )
-    choice(
-      box,
-      'Sampling',
-      fast,
-      [
-        [false, 'Depth blend'],
-        [true, 'Nearest'],
-      ],
-      (v) => {
-        fast = v
-        const active = !!quad
-        meshMode()
-        if (active) billboard()
-      },
-    )
     const summary = section(root, 'Estimated cost', 'HardDrive')
-    const { size, bytes, views } = atlasInfo(bake)
+    const { size, bytes, views } = atlasInfo(atlasSettings())
     const over = bytes > 128 * 1048576 || size > renderer.capabilities.maxTextureSize
     summary.insertAdjacentHTML(
       'beforeend',
@@ -823,8 +994,10 @@ for (const [name, dir] of [
   const btn = document.createElement('button')
   btn.textContent = name
   btn.onclick = () => {
-    if (name === 'Inspect bark') focusBark()
-    else resetView()
+    if (name === 'Inspect bark') {
+      forkView = false
+      focusBark()
+    } else resetView()
     $('viewMenu').hidden = true
     if (dir && tree) {
       camera.position
@@ -837,26 +1010,57 @@ for (const [name, dir] of [
   $('viewMenu').append(btn)
 }
 const filename = () => recipe.species.toLowerCase().replaceAll(' ', '-') + '-' + recipe.seed
-$('save').onclick = () => download(JSON.stringify(recipe, null, 2), filename() + '.json')
+$('save').onclick = () =>
+  download(JSON.stringify({ ...recipe, lod: settings() }, null, 2), filename() + '.json')
 $('open').onclick = () => $('file').click()
 $('file').onchange = async (e) => {
   try {
     const json = JSON.parse(await e.target.files[0].text())
     if (!Object.hasOwn(presets, json.species)) throw Error()
-    apply(json)
+    const clean = rules(json)
+    if (json.lod && tree) {
+      const { count, system, thresholds, hysteresis, format, grid, tile, supersample } = json.lod
+      const config = { count, system, thresholds, hysteresis }
+      planTreeLODs(tree, config)
+      if (
+        ![1, 2, 3, 4, 5, 6].includes(count) ||
+        !system ||
+        ![0, 5, 8, 10, 15, 20, 25, 30].includes(hysteresis) ||
+        ![3, 5, 7, 9, 11].includes(grid) ||
+        ![64, 96, 128, 192, 256, 384, 512].includes(tile) ||
+        ![1, 2].includes(supersample) ||
+        !['glb', 'gltf', 'obj'].includes(format)
+      )
+        throw Error()
+      Object.assign(lod, config, { format })
+      Object.assign(bake, { grid, tile, supersample })
+      $('bill').disabled = $('atlas').disabled = system === 'none'
+    }
+    apply(clean)
   } catch {
     notify('Invalid tree recipe')
   } finally {
     e.target.value = ''
   }
 }
-for (const action of ['glb', 'atlas', 'maps', 'snap'])
+for (const action of ['glb', 'gltf', 'obj', 'bundle', 'atlas', 'maps', 'snap'])
   $(action).onclick = async () => {
     $('exportMenu').hidden = true
-    if (!(await ready())) return
+    if (!(await ready()) || document.body.inert) return
+    document.body.inert = true
     try {
       const name = filename()
-      if (action === 'atlas') {
+      if (action === 'bundle') {
+        const a = lod.system === 'none' ? null : await ensureAtlas()
+        if (lod.system !== 'none' && !a) return
+        const files = await lodBundle(renderer, tree, a, settings(), (i, n) =>
+          notify('Exporting mesh ' + i + ' / ' + n + '…', true),
+        )
+        download(files, name + '-lod.zip')
+        notify('LOD bundle exported')
+      } else if (action === 'gltf') download(await glb(tree, false), name + '.gltf')
+      else if (action === 'obj') download(await obj(tree), name + '-obj.zip')
+      else if (action === 'atlas') {
         const a = await ensureAtlas()
         if (!a) return
         download(await atlasFiles(renderer, a, recipe), name + '-atlas.zip')
@@ -868,6 +1072,8 @@ for (const action of ['glb', 'atlas', 'maps', 'snap'])
       }
     } catch (error) {
       notify('Export failed. ' + error.message)
+    } finally {
+      document.body.inert = false
     }
   }
 document.addEventListener('keydown', (e) => {
@@ -912,6 +1118,7 @@ if (speciesSorts.includes(params.get('sort'))) $('sortSpecies').value = params.g
 const initial = matchedSpecies()
 const preferred = selected || (collectionKey === 'global' ? 'Ginkgo' : null)
 recipe = rules({ species: initial.find((item) => item.name === preferred)?.name ?? initial[0]?.name })
+if (params.get('view') === 'lod') tab = 'imp'
 if (startOnBark) {
   tab = 'mat'
   barkView = true
@@ -929,6 +1136,10 @@ function render(t) {
     dirty = true
   }
   if (dirty && tree) {
+    if (chain && chain.currentLevel !== chain.update(camera)) {
+      renderer.shadowMap.needsUpdate = true
+      stats()
+    }
     renderer.render(scene, camera)
     $('gizmo').innerHTML = axes(camera)
     dirty = false
