@@ -115,6 +115,23 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
       const dist = abs(lateral * 8 - Math.round(lateral * 8))
       const network = abs(sin(lateral * 142 - 31 * x + speck * 0.76 + 1.7 * mottling))
       vein = rib + 0.73 * exp(-dist * 23) * (1 - 0.78 * x) + 0.23 * exp(-network * 9)
+      if (p.shape === 'seagrape') {
+        const a = Math.atan2(signed, (f - 0.17) * 1.68)
+        const rad = Math.hypot(signed, (f - 0.17) * 1.68)
+        const rim = 0.78 + 0.54 * cos(a) - 0.045 * cos(3 * a)
+        alpha = stem || (f > 0 && f < 1 && rad < rim) ? 1 : 0
+        vein = rib + 0.78 * exp(-abs(sin(a * 6)) * rad * 19)
+        t = 0.69 * vein
+      }
+      if (p.shape === 'paddle') {
+        const cut = (f - 0.069 * x) * 27 + variant * 0.7 + 0.018 * sin(35 * x)
+        const edge = 0.94 * pow(lobes, 0.38) * (0.83 + 0.27 * f)
+        const tear =
+          abs(cut - Math.round(cut)) < 0.057 && x > 0.28 + 0.51 * cos(Math.round(cut) * 14.9 + variant)
+        alpha =
+          (v > 0 && v < 0.83 && x < 0.058) || (f > 0 && f < 1 && x < edge && (x < 0.17 || !tear)) ? 1 : 0
+        vein = 1.45 * rib + 0.47 * exp(-abs(sin(cut * PI)) * 8)
+      }
       if (p.shape === 'succulent') {
         const margin = 0.83 * (1 - f * f) * (0.69 + 0.74 * f) + serration * 0.3
         alpha = v > 0 && v < 1 && x < margin ? 1 : 0
@@ -183,7 +200,10 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
       // Two quadrants hold flowers, two hold foliage. Keep them in one draw.
       const plume = p.shape === 'brush' || p.shape === 'silk'
       const flame = p.shape === 'flame' || p.shape === 'silk'
+      const fruit = p.shape === 'apple' || p.shape === 'citrus'
       const mixed =
+        fruit ||
+        p.shape === 'rhododendron' ||
         p.shape === 'wattle' ||
         p.shape === 'firebush' ||
         plume ||
@@ -211,7 +231,13 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
           stem || (across < 0.31 * pow(sin(PI * sat(along)), 0.71) && along > 0 && along < 1) ? 1 : 0
         vein = exp(-across * 82) + 0.49 * exp(-abs(sin(21 * along - 9 * across)) * 8)
       }
-      if (p.shape === 'wattle' && flower) {
+      if (fruit && flower) {
+        const dy = (f - 0.54) * 2.19
+        const rad = Math.hypot(signed, dy)
+        const rim = p.shape === 'apple' ? 0.955 - 0.16 * exp(-x * 8) + 0.075 * sin(f * 6) : 0.932
+        alpha = stem || (v > 0 && v < 1 && rad < rim) ? 1 : 0
+        vein = 1.32 * sat(1 - rad * rad) + 0.22 * grain
+      } else if (p.shape === 'wattle' && flower) {
         const row = Math.floor(f * 5)
         const d = Math.hypot((signed - (row % 2 ? 0.27 : -0.27)) * 2.35, (f * 5 - row - 0.5) * 1.47)
         alpha = stem || (f > 0 && f < 1 && (x < 0.033 || d < 0.77 + 0.18 * speck)) ? 1 : 0
@@ -286,6 +312,12 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
       ao = 0.81 + 0.18 * f - 0.19 * freckles
       rough = 0.31 + 0.29 * p.roughness - 0.12 * vein + 0.12 * grain + 0.15 * freckles
       value = 0.82 + 0.18 * f + mottle + 0.226 * vein - 0.25 * freckles
+      if (fruit && flower) {
+        const d = sat(Math.hypot(signed, (f - 0.54) * 2.19))
+        value *= 0.42 + 0.58 * Math.sqrt(1 - d * d)
+        height[i] += 0.5 * Math.sqrt(1 - d * d)
+        rough = 0.44 + 0.07 * grain
+      }
       rust = freckles * 0.84
       for (let c = 0; c < 3; c++) {
         let colour = mix(tint[c], tip[c], t)

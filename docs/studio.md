@@ -6,13 +6,36 @@
 
 Search by common or botanical name, filter by tree type or star a favourite. The grid and list show the same presets. Favourites stay on this device when the browser allows local storage.
 
-Use **Add tag** to combine regions, habitats, tree types, visible traits, bark and foliage. Every selected tag must match. The tags below the current species name are clickable. Select **+** to reveal the remaining tags, remove an active tag with **×**, or choose **Clear filters** to return to all 86 species. Sort by name, preset height or tree type. Filtering leaves the current tree in the viewport until you select another.
+Use **Add tag** to combine regions, habitats, tree types, visible traits, bark and foliage. Every selected tag must match. The tags below the current species name are clickable. Select **+** to reveal the remaining tags, remove an active tag with **×**, or choose **Clear filters** to return to all 100 species. Sort by name, preset height or tree type. Filtering leaves the current tree in the viewport until you select another.
 
 Open [European conifers, tallest first](https://samg-coder.github.io/ProcThreeTree/?tags=europe,conifer&sort=height-desc) for a worked example. Locations and habitats are suggestions for scene design. A species can have several regions and the tags do not describe its entire range.
 
 ### New species
 
-[Browse all 20 additions](https://samg-coder.github.io/ProcThreeTree/?collection=biomes). The gallery follows the table from left to right. Each species link opens its editable preset.
+[Open the 14 new presets](https://samg-coder.github.io/ProcThreeTree/?collection=century). The gallery follows the table by row. In **Material**, use **Fruit colour** for Apple Tree and Sweet Orange. Their fruit uses crossed cutout cards in the same atlas as the leaves.
+
+![Fourteen new tree presets](century.webp)
+
+| Species | Botanical name | Details to inspect |
+| --- | --- | --- |
+| [Great Basin Bristlecone Pine](https://samg-coder.github.io/ProcThreeTree/?collection=century&species=Great+Basin+Bristlecone+Pine) | *Pinus longaeva* | Gnarled trunk and exposed windward snags |
+| [Swiss Stone Pine](https://samg-coder.github.io/ProcThreeTree/?collection=century&species=Swiss+Stone+Pine) | *Pinus cembra* | Dense, tapering crown of alpine pine needles |
+| [Himalayan Rhododendron](https://samg-coder.github.io/ProcThreeTree/?collection=century&species=Himalayan+Rhododendron) | *Rhododendron arboreum* | Scarlet flower heads and narrow leaves |
+| [Mountain Birch](https://samg-coder.github.io/ProcThreeTree/?collection=century&species=Mountain+Birch) | *Betula pubescens subsp. czerepanovii* | Low, leaning clump with pale stems |
+| [Andean Polylepis](https://samg-coder.github.io/ProcThreeTree/?collection=century&species=Andean+Polylepis) | *Polylepis tarapacana* | Multiple twisted leaders with copper-coloured bark |
+| [Silver Tree Fern](https://samg-coder.github.io/ProcThreeTree/?collection=century&species=Silver+Tree+Fern) | *Cyathea dealbata* | Tall fibrous trunk and spreading fronds |
+| [Chilean Wine Palm](https://samg-coder.github.io/ProcThreeTree/?collection=century&species=Chilean+Wine+Palm) | *Jubaea chilensis* | Thick column with a dense feathered crown |
+| [Traveller’s Tree](https://samg-coder.github.io/ProcThreeTree/?collection=century&species=Traveller%E2%80%99s+Tree) | *Ravenala madagascariensis* | Opposing ranks of paddle leaves with split edges |
+| [Sea Grape](https://samg-coder.github.io/ProcThreeTree/?collection=century&species=Sea+Grape) | *Coccoloba uvifera* | Round leaves with strongly coloured veins |
+| [Argan Tree](https://samg-coder.github.io/ProcThreeTree/?collection=century&species=Argan+Tree) | *Sideroxylon spinosum* | Rugged low trunk and broad, open canopy |
+| [Sweet Orange](https://samg-coder.github.io/ProcThreeTree/?collection=century&species=Sweet+Orange) | *Citrus × sinensis* | Rounded crown and orange fruit clusters |
+| [Apple Tree](https://samg-coder.github.io/ProcThreeTree/?collection=century&species=Apple+Tree) | *Malus domestica* | Spreading crown and red fruit clusters |
+| [Ghaf Tree](https://samg-coder.github.io/ProcThreeTree/?collection=century&species=Ghaf+Tree) | *Prosopis cineraria* | Fine compound foliage hanging from a wide crown |
+| [Mexican Weeping Pine](https://samg-coder.github.io/ProcThreeTree/?collection=century&species=Mexican+Weeping+Pine) | *Pinus patula* | High tiers of descending needle sprays |
+
+### Biome collection
+
+[Browse the 20 biome presets](https://samg-coder.github.io/ProcThreeTree/?collection=biomes). The gallery follows the table from left to right. Each species link opens its editable preset.
 
 ![Twenty procedural trees for cold, dry, wet and tropical scenes](biomes.webp)
 
@@ -167,9 +190,33 @@ The furrowed and plate finishes use the same seeded ridges for trunk displacemen
 
 ![Bark colour and normals followed by leaf colour and normals](maps.webp)
 
-**Material** offers seven bark types and 28 foliage profiles. Tune weathering, relief, veins, blemishes and roughness. Each quadrant of the leaf atlas varies shape, colour and wear. Select a map to inspect it and download a PNG. The **Flame**, **Redbud**, **Raceme**, **Magnolia**, **Floss**, **Brush** and **Silk** profiles share the atlas between foliage and flowers. Adjust **Leaf colour** and **Flower colour** independently.
+**Material** offers seven bark types and 33 foliage profiles. Tune weathering, relief, veins, blemishes and roughness. Each quadrant of the leaf atlas varies shape, colour and wear. Select a map to inspect it and download a PNG. The **Flame**, **Redbud**, **Raceme**, **Magnolia**, **Floss**, **Brush** and **Silk** profiles share the atlas between foliage and flowers. Adjust **Leaf colour** and **Flower colour** independently.
 
 **Export → PBR textures** includes the recipe, three maps each for bark and leaves, and a grayscale **bark-height.png**. Bright pixels represent raised bark. Albedo stores colour, normal stores tangent-space detail and ORM packs ambient occlusion, roughness and metallic into red, green and blue. With mipmaps, 2048px bark and 512px foliage use about 68 MiB of GPU memory. Setting both to 2048px uses about 128 MiB before geometry or impostors.
+
+## Path tracing
+
+[Open the path-traced editor](https://samg-coder.github.io/ProcThreeTree/?view=path&species=Great+Basin+Bristlecone+Pine). Choose **Path trace** above the viewport. Use the **Scene** tab or sun icon to open the controls. On a narrow screen, open the inspector first. The preview traces the full tree, including alpha-cutout leaves and bark detail.
+
+![Clear sky with snow, golden hour with sand and blue hour with earth](path.webp)
+
+| Control | What changes |
+| --- | --- |
+| Skybox | Clear sky, Overcast, Golden hour, Blue hour or Softbox studio. Each preset sets the sun elevation, power, radius and sky brightness. |
+| Load panorama | Choose a 2:1 equirectangular Radiance HDR, JPEG or PNG on your device. Loading a panorama switches off the separate sun. Increase **Intensity** to add one. |
+| Ground | Studio matte, Grass, Earth, Sand or Snow. **Off** leaves the sky visible below the horizon. |
+| Ground reflectance | Changes how much light the ground reflects. Try grass and snow with the same camera and sun. |
+| Sky rotation | Turns the sky around the tree. **Sun direction** sets the direct light independently. |
+| Sun radius | Larger angles produce softer shadow edges. |
+| Exposure | Brightens or darkens the image without restarting the render. |
+| Samples | 8–512 paths per pixel. Raise the limit for cleaner shadows. |
+| Bounces | 1–5 indirect scattering steps. More bounces can bring light deeper into the canopy. |
+| Resolution cap | Limits the longest rendered edge to 256–2048 pixels, bounded by the viewport. Start at 256 or 512 on a slower GPU. |
+| Denoise preview | Applies a light edge-aware filter while the image converges. Toggle it without losing samples. |
+
+The editor shows the regular mesh while you move, then progressively refines the image once the camera settles. Changing the camera, geometry, light or environment starts a fresh image. Wind, wireframe, grid and turntable controls are disabled in this mode. Click the **spp** counter after one sample to pause or resume. **Export → Viewport** saves the current scene, including the background and display adjustments. The scene settings and any imported panorama stay local to this editor session. Mesh files, recipes and impostor bakes contain no path-traced lighting.
+
+Rendering speed depends on the GPU, resolution, canopy complexity and bounce count. Early samples can be noisy. If the browser lacks floating-point render targets or the tree is too large, use **Mesh** or reduce the mesh detail and leaf density. [Technical details](rendering.md#progressive-path-tracing)
 
 ## Preview and export
 
@@ -187,7 +234,7 @@ Open **Lighting** and try Daylight, Sunset or Dark. Change the sun angle and sky
 
 ### Export a single asset
 
-**Export → Tree model** writes LOD 0 as a binary GLB or self-contained glTF with standard materials. **Model + materials** writes an OBJ ZIP with an MTL, colour and normal textures, leaf opacity and PBR maps. OBJ support for vertex colours, normals and transparency varies by importer. All three formats retain the curved collar geometry and interpolated normals. The secondary bark projection, parallax, wind, additional foliage lighting and impostor shaders run in the module. Use **Export → Viewport** for a transparent PNG.
+**Export → Tree model** writes LOD 0 as a binary GLB or self-contained glTF with standard materials. **Model + materials** writes an OBJ ZIP with an MTL, colour and normal textures, leaf opacity and PBR maps. OBJ support for vertex colours, normals and transparency varies by importer. All three formats retain the curved collar geometry and interpolated normals. The secondary bark projection, parallax, wind, additional foliage lighting and impostor shaders run in the module. Use **Export → Viewport** in mesh mode for a transparent PNG.
 
 **Export → Impostor atlas** bakes the current tree if needed and downloads a ZIP. It includes `atlas.json`, `colour.rgba`, `surface.rgba` and two PNG previews. Load the [raw atlas in Three.js](rendering.md#rendering-many-trees) to render distant trees without creating their source meshes.
 

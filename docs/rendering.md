@@ -26,7 +26,7 @@ scene.add(tree)
 
 | Export | Use |
 | --- | --- |
-| `speciesCatalog` | All 86 records with name, botanical name, type, regions, habitats, traits, preset height in metres, leaf shape, bark type and tags. |
+| `speciesCatalog` | All 100 records with name, botanical name, type, regions, habitats, traits, preset height in metres, leaf shape, bark type and tags. |
 | `speciesTags`, `tagGroups` | All available tag strings and their groups for a custom selector. |
 | `findSpecies(query)` | Filter and sort metadata without generating any geometry or maps. A single string or an array is shorthand for required tags. |
 | `createTreeByTag(query, options)` | Build one tree. The seed selects a species and sets the tree seed. The default selection seed is zero. |
@@ -201,6 +201,14 @@ The default shader blends three angular neighbours, estimates the hit in each ca
 
 Persistent atlas bytes are `8 * (grid * tile) ** 2`. This excludes the source tree, CPU data, scratch tile, shadow map and driver allocations. The default bake limit is 128 MiB. Configure `maxBytes` for smaller devices. The full tree can be disposed after baking for distant-only use.
 
+## Progressive path tracing
+
+The [editor preview](https://samg-coder.github.io/ProcThreeTree/?view=path) uses the existing WebGL2 context. An inline worker partitions indexed wood and foliage triangles into a bounding volume hierarchy (BVH). Each node stores its bounds and a forward escape address. The fragment shader skips entire subtrees on misses and tests the leaf alpha mask on both camera and shadow rays. Geometry edits rebuild the hierarchy. Lighting, camera and texture edits reuse it.
+
+The shader uses a jittered perspective ray per pixel, a finite directional sun, cosine-weighted diffuse bounces, thin-leaf transmission, mapped normals and a roughness-dependent sun highlight. Environment misses sample a procedural sky or a local equirectangular map. The optional ground is an analytic plane with procedural colour. Shadows and diffuse colour bleed come from traced visibility. This preview approximates leaf scattering and does not implement specular bounce paths, translucent volumes or the close-range raster parallax effect.
+
+The renderer accumulates linear colour and the sample count in an RGBA16F target, submitting strips of pixels between GPU fences. A separate display pass handles exposure, highlight rolloff and optional filtering. The default balanced oak uses about 23 MiB of packed tracing buffers, plus the source geometry, textures, worker memory and accumulation target. The editor limits a trace to 1.5 million triangles and 2 million vertices, subject to the GPU texture size. The regular mesh and impostor views release the tracing buffers.
+
 ## Testing and deployment
 
 ![Mesh, depth-blended impostor and 100 instanced trees](comparison.webp)
@@ -212,6 +220,7 @@ Use Chromium on PATH or set the `CHROME` environment variable to its executable.
 | `npm test` | Deterministic geometry, materials, atlas allocation and worker behaviour |
 | `ENTRY=test/bark-light.js npm run test:gpu` | Render the same oak under three light directions and check the response |
 | `npm run test:gpu` | PBR channel export, mesh and impostor comparison, depth, lighting, LOD, instancing, four atlas layouts and bundle round trips |
+| `npm run build` then `npm run test:trace` | WebGL2 path tracing, sky and ground changes, HDR import, pause, PNG and species switching |
 | `npm run build` then `npm run test:editor` | Standalone editor, rapid edits, exports and impostor baking |
 
 For GitHub Pages, set **Settings → Pages → Build and deployment → Source** to **GitHub Actions**. The [workflow](../.github/workflows/pages.yml) runs the unit and editor checks on pull requests and pushes to `main`. Only a successful build on `main` can publish. To redeploy, select **Actions → TreeGen Studio → Run workflow** on `main`. The site includes the Vite entry point, compiled assets and an offline ZIP. After deployment the workflow downloads the public files and checks their SHA-256 hashes against the build. Browser test images stay out of the deployment.

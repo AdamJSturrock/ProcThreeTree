@@ -8,7 +8,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 const folder = mkdtempSync(join(tmpdir(), 'tree-test-'))
 const entry =
-  process.env.ENTRY || (process.argv.includes('--lods') && 'test/lods.js') || 'test/render.js'
+  process.env.ENTRY ||
+  (process.argv.includes('--trace') && 'test/trace.js') ||
+  (process.argv.includes('--lods') && 'test/lods.js') ||
+  'test/render.js'
 const bundle = (
   await build({
     entryPoints: [entry],
@@ -36,7 +39,13 @@ const server = createServer(async (req, res) => {
     res.end(
       readFileSync('dist/TreeGen.html', 'utf8').replace(
         '<head>',
-        () => '<head><script>' + readFileSync('test/editor.js', 'utf8') + '</script>',
+        () =>
+          '<head><script>' +
+          readFileSync(
+            process.argv.includes('--preview') ? 'test/path-editor.js' : 'test/editor.js',
+            'utf8',
+          ) +
+          '</script>',
       ),
     )
   } else if (req.url === '/test.js') {

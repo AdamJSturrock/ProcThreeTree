@@ -19,6 +19,8 @@ import {
   createTreeLODChain,
   createMeshLOD,
 } from '../src/index.js'
+import { pathPreview } from './trace/preview.js'
+import { skyNames, groundNames } from './trace/renderer.js'
 import { generator } from './generate.js'
 import { catalog, collections } from './catalog.js'
 import { lights, frame, floor, axes } from './studio.js'
@@ -57,6 +59,26 @@ const params = new URLSearchParams(location.search)
 let forkView = params.get('view') === 'join'
 const startOnBark = params.get('view') === 'bark' || forkView
 const light = { angle: -48, elevation: startOnBark ? 17 : 48, power: 3.55, sky: 1.59 }
+const initialLight = { ...light }
+const traceLight = { ...light }
+const path = pathPreview(
+  renderer,
+  camera,
+  traceLight,
+  (label, progress) => {
+    const chip = $('samples')
+    if (chip.textContent !== label) chip.textContent = label
+    chip.style.setProperty('--progress', Math.round(progress * 100) + '%')
+  },
+  (message) => {
+    meshMode()
+    notify(message)
+  },
+)
+$('samples').onclick = () => path.pause()
+$('trace').onclick = async () => {
+  if (await ready()) traceMode()
+}
 let tree,
   atlas,
   quad,
@@ -108,11 +130,18 @@ function stats() {
       : entry('Leaf', shown.stats.leaves, 'leaves') +
         entry('Boxes', shown.children.filter((c) => c.visible).length, 'draw calls'))
 
+  if (path.active)
+    $('stats').innerHTML =
+      entry('Triangle', tree.stats.triangles, 'tris') + entry('Leaf', tree.stats.leaves, 'leaves')
   $('status').textContent = isAtlas ? 'Impostor' : chain || preview ? 'LOD ' + level : 'Mesh'
-  $('mesh').classList.toggle('active', !isAtlas)
+  $('mesh').classList.toggle('active', !isAtlas && !path.active)
+  $('trace').classList.toggle('active', path.active)
+  $('samples').hidden = !path.active
+  if (path.active) $('status').textContent = 'Path trace'
+  $('grid').disabled = $('spin').disabled = path.active
   $('bill').classList.toggle('active', isAtlas)
-  $('wire').disabled = isAtlas
-  $('wind').disabled = isAtlas
+  $('wire').disabled = isAtlas || path.active
+  $('wind').disabled = isAtlas || path.active
 }
 let baking
 function stopBake() {
@@ -121,7 +150,12 @@ function stopBake() {
   baking = null
   if ($('toast').textContent.startsWith('Baking')) $('toast').hidden = true
 }
-function meshMode(drop = false) {
+function meshMode(drop = false, keepTrace = false) {
+  if (!keepTrace && path.active) {
+    path.release()
+    relight()
+    if (tab === 'scene') inspector()
+  }
   stopBake()
   if (preview) {
     scene.remove(preview)
@@ -241,9 +275,10 @@ function resetView() {
   $('perspective').querySelector('span').textContent = 'Perspective'
 }
 function relight() {
-  sun.intensity = light.power
-  hemi.intensity = light.sky
-  if (tree) ground.adjust(tree, light.angle, light.elevation)
+  const lighting = path.active ? traceLight : light
+  sun.intensity = lighting.power
+  hemi.intensity = lighting.sky
+  if (tree) ground.adjust(tree, lighting.angle, lighting.elevation)
   dirty = true
 }
 function rebuild(fit = false) {
@@ -259,11 +294,13 @@ function rebuild(fit = false) {
   current = generate(snapshot)
     .then((result) => {
       if (!result) return
-      if (tree) meshMode(true)
+      if (tree) meshMode(true, true)
       else {
         tree = result.tree
         scene.add(tree)
       }
+      if (path.active || (!previousHeight && params.get('view') === 'path')) path.prepare(tree)
+      if (tab === 'scene') inspector()
       for (const child of tree.children) child.material.wireframe = $('wire').classList.contains('lit')
       // Keep the chosen viewing angle while adjusting surface parameters.
       if (barkView) {
@@ -512,8 +549,14 @@ function field(parent, title, key, step = 0.01, unit = '', source = recipe, boun
       if (done) rebuild()
       else pending = setTimeout(() => rebuild(), 64)
     } else {
-      source[key] = +v
-      relight()
+      source[key] = Math.min(max, Math.max(min, +v))
+      if (source === path.settings && key === 'exposure') {
+        try {
+          path.snapshot()
+        } catch {
+          dirty = true
+        }
+      } else relight()
     }
     show()
   }
@@ -732,11 +775,143 @@ function lodPanel(root) {
   return enabled
 }
 
+function traceMode() {
+  if (!tree) return
+  if (path.active) {
+    $('sceneTab').click()
+    return
+  }
+  meshMode()
+  for (const key of ['spin', 'wire', 'wind']) if ($(key).classList.contains('lit')) $(key).click()
+  path.prepare(tree)
+  relight()
+  if (path.active) {
+    tab = 'scene'
+    $('scroll').scrollTop = 0
+    $('lightPanel').hidden = true
+    stats()
+    inspector()
+    dirty = true
+  }
+}
+function scenePanel(root) {
+  const settings = path.settings
+  const box = section(root, 'Environment', 'Sun')
+  const refresh = () => {
+    dirty = true
+    inspector()
+  }
+  if (!path.active) {
+    box.insertAdjacentHTML(
+      'beforeend',
+      '<p>Trace the full mesh with indirect light, leaf cutouts and soft shadows.</p><button class="primary" id="enablePath">Start path tracing</button>',
+    )
+    $('enablePath').onclick = traceMode
+    return
+  }
+  const skies = skyNames.map((name, i) => [i, name])
+  if (path.custom) skies.push([5, 'Custom panorama'])
+  choice(box, 'Skybox', settings.skyMode, skies, (mode) => {
+    settings.skyMode = mode
+    const [elevation, power, sky, size] = [
+      [48, 3.55, 1.59, 1.5],
+      [60, 0.45, 2.15, 12],
+      [11, 4, 1.38, 1.3],
+      [8, 0.44, 1.2, 4],
+      [48, 0.75, 1.85, 8],
+      [48, 0, 1.72, 1.5],
+    ][mode]
+    Object.assign(traceLight, { elevation, power, sky })
+    settings.sunSize = size
+    relight()
+    refresh()
+  })
+  box.insertAdjacentHTML(
+    'beforeend',
+    '<button id="loadSky">Load panorama <em>HDR / JPG / PNG</em></button><input type="file" hidden id="skyFile" accept=".hdr,.jpg,.jpeg,.png">',
+  )
+  const picker = $('skyFile')
+  $('loadSky').onclick = () => picker.click()
+  picker.onchange = async () => {
+    const file = picker.files[0]
+    if (!file) return
+    try {
+      await path.loadSky(file)
+      traceLight.power = 0
+      traceLight.sky = 1.72
+      relight()
+      if (tab === 'scene') inspector()
+    } catch (e) {
+      notify('Could not open sky. Use a 2:1 HDR, JPG or PNG panorama.')
+    }
+  }
+  choice(
+    box,
+    'Ground',
+    settings.floorMode,
+    groundNames.map((name, i) => [i, name]),
+    (v) => {
+      settings.floorMode = v
+      refresh()
+    },
+  )
+  if (settings.floorMode) field(box, 'Ground reflectance', 'groundPower', 0.01, '×', settings, [0, 1.5])
+  field(box, 'Sky rotation', 'skyRotation', 1, '°', settings, [-180, 180])
+  const lighting = section(root, 'Lighting', 'Sunset')
+  lightFields(lighting, traceLight)
+  field(lighting, 'Sun radius', 'sunSize', 0.1, '°', settings, [0.1, 15])
+  field(lighting, 'Exposure', 'exposure', 0.1, 'EV', settings, [-3, 3])
+  const sampling = section(root, 'Path tracing', 'Layers2')
+  for (const [label, key, values, unit] of [
+    ['Samples', 'samples', [8, 16, 32, 64, 128, 256, 512], ' spp'],
+    ['Bounces', 'bounces', [1, 2, 3, 4, 5], ''],
+    ['Resolution cap', 'resolution', [256, 512, 768, 1024, 1536, 2048], ' px'],
+  ])
+    choice(
+      sampling,
+      label,
+      settings[key],
+      values.map((v) => [v, v + unit]),
+      (v) => {
+        settings[key] = v
+        dirty = true
+      },
+    )
+  choice(
+    sampling,
+    'Denoise preview',
+    settings.denoise,
+    [
+      [true, 'On'],
+      [false, 'Off'],
+    ],
+    (v) => {
+      settings.denoise = v
+      try {
+        path.snapshot()
+      } catch {
+        dirty = true
+      }
+    },
+  )
+  sampling.insertAdjacentHTML(
+    'beforeend',
+    '<p>Each sample adds one ray path per pixel. Hold still to refine. Click the sample counter to pause. Export the current render with Viewport.</p><button id="resetScene">Reset lighting and sampling</button>',
+  )
+  $('resetScene').onclick = () => {
+    path.reset()
+    Object.assign(traceLight, initialLight)
+    relight()
+    inspector()
+  }
+}
+
 function inspector() {
   $('seedRow').hidden = tab !== 'shape'
   const root = $('panel')
   root.replaceChildren()
-  for (const id of ['shape', 'mat', 'imp']) $(id + 'Tab').classList.toggle('active', id === tab)
+  for (const id of ['shape', 'mat', 'imp', 'scene']) $(id + 'Tab').classList.toggle('active', id === tab)
+  if (tab === 'scene') return scenePanel(root)
   if (tab === 'shape') {
     const habit = document.createElement('div')
     habit.id = 'habit'
@@ -836,11 +1011,22 @@ function inspector() {
     field(foliage, 'Blemishes', 'spots')
     tint(
       foliage,
-      ['flame', 'redbud', 'raceme', 'magnolia', 'floss', 'brush', 'silk', 'wattle', 'firebush'].includes(
-        recipe.shape,
-      )
+      [
+        'flame',
+        'redbud',
+        'raceme',
+        'magnolia',
+        'floss',
+        'brush',
+        'silk',
+        'wattle',
+        'firebush',
+        'rhododendron',
+      ].includes(recipe.shape)
         ? 'Flower colour'
-        : 'New growth',
+        : ['apple', 'citrus'].includes(recipe.shape)
+          ? 'Fruit colour'
+          : 'New growth',
       'tips',
     )
     field(foliage, 'Vein strength', 'veins')
@@ -910,7 +1096,7 @@ function inspector() {
     }
   }
 }
-for (const id of ['shape', 'mat', 'imp'])
+for (const id of ['shape', 'mat', 'imp', 'scene'])
   $(id + 'Tab').onclick = () => {
     flush()
     tab = id
@@ -926,19 +1112,22 @@ for (const btn of document.querySelectorAll('[data-env]'))
   btn.onclick = () => {
     const mode = btn.dataset.env
     $('stage').dataset.env = mode
-    for (const b of document.querySelectorAll('[data-env] button[data-env]'))
+    for (const b of document.querySelectorAll('button[data-env]'))
       b.classList.toggle('active', btn === b)
     sun.color.set(mode === 'warm' ? 0xffc187 : 0xfff3d7)
     hemi.color.set(mode === 'warm' ? 0xffe4d9 : 0xe5f5ff)
     relight()
   }
-for (const [key, title, unit, min, max, step] of [
-  ['angle', 'Sun direction', '°', -180, 180, 1],
-  ['elevation', 'Elevation', '°', 5, 90, 1],
-  ['power', 'Intensity', '', 0, 7, 0.1],
-  ['sky', 'Sky light', '', 0, 4, 0.1],
-])
-  field($('lightPanel'), title, key, step, unit, light, [min, max])
+function lightFields(target, source = light) {
+  for (const [key, title, unit, min, max, step] of [
+    ['angle', 'Sun direction', '°', -180, 180, 1],
+    ['elevation', 'Elevation', '°', 5, 90, 1],
+    ['power', 'Intensity', '', 0, 7, 0.1],
+    ['sky', 'Sky light', '', 0, 4, 0.1],
+  ])
+    field(target, title, key, step, unit, source, [min, max])
+}
+lightFields($('lightPanel'))
 function toggle(id, fn) {
   $(id).onclick = () => {
     fn($(id).classList.toggle('lit'))
@@ -974,6 +1163,15 @@ for (const [id, menu] of [
     else target.hidden = true
   }
   btn.onclick = () => {
+    if (id === 'light' && path.active) {
+      $('sceneTab').click()
+      if (window.innerWidth <= 880) $('inspector').classList.add('open')
+      return
+    }
+    if (id === 'light') {
+      target.querySelectorAll('.field').forEach((field) => field.remove())
+      lightFields(target)
+    }
     if (side) target.classList.toggle('open')
     else target.hidden = !target.hidden
   }
@@ -1047,6 +1245,10 @@ for (const action of ['glb', 'gltf', 'obj', 'bundle', 'atlas', 'maps', 'snap'])
   $(action).onclick = async () => {
     $('exportMenu').hidden = true
     if (!(await ready()) || document.body.inert) return
+    if (action === 'snap' && path.active && dirty) {
+      notify('Wait for a full sample from this view.')
+      return
+    }
     document.body.inert = true
     try {
       const name = filename()
@@ -1067,7 +1269,8 @@ for (const action of ['glb', 'gltf', 'obj', 'bundle', 'atlas', 'maps', 'snap'])
       } else if (action === 'glb') download(await glb(tree), name + '.glb')
       else if (action === 'maps') download(await textures(tree), name + '-maps.zip')
       else {
-        renderer.render(scene, camera)
+        if (path.active) path.snapshot()
+        else renderer.render(scene, camera)
         download(await png(renderer.domElement), name + '.png')
       }
     } catch (error) {
@@ -1118,6 +1321,7 @@ if (speciesSorts.includes(params.get('sort'))) $('sortSpecies').value = params.g
 const initial = matchedSpecies()
 const preferred = selected || (collectionKey === 'global' ? 'Ginkgo' : null)
 recipe = rules({ species: initial.find((item) => item.name === preferred)?.name ?? initial[0]?.name })
+if (params.get('view') === 'path') tab = 'scene'
 if (params.get('view') === 'lod') tab = 'imp'
 if (startOnBark) {
   tab = 'mat'
@@ -1140,10 +1344,12 @@ function render(t) {
       renderer.shadowMap.needsUpdate = true
       stats()
     }
+    if (path.active) path.invalidate()
     renderer.render(scene, camera)
     $('gizmo').innerHTML = axes(camera)
     dirty = false
   }
+  if (path.active && $('busy').hidden) path.frame()
   requestAnimationFrame(render)
 }
 render(0)

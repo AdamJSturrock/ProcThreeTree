@@ -13,7 +13,7 @@
 
 [![TreeGen Studio filtering European conifers by height](docs/filters.webp)](https://samg-coder.github.io/ProcThreeTree/?tags=europe,conifer&sort=height-desc)
 
-**TreeGen Studio** runs in a WebGL2 browser. Start with one of [86 species](docs/studio.md#species-library), change the seed to grow a new specimen, then adjust its branches, bark and foliage. The editor generates the geometry and textures locally. For offline use, extract the ZIP and open `TreeGen.html`.
+**TreeGen Studio** runs in a WebGL2 browser. Start with one of [100 species](docs/studio.md#species-library), change the seed to grow a new specimen, then adjust its branches, bark and foliage. The editor generates the geometry and textures locally. For offline use, extract the ZIP and open `TreeGen.html`.
 
 **ThreeJSTreeGen** is the module behind the editor. Load a saved recipe into your own scene, use a full mesh near the camera and switch to a two-triangle impostor in the distance.
 
@@ -33,13 +33,21 @@ scene.add(tree)
 
 Each call to `next()` returns a species name and a tree seed. [See the query API and guidance for large forests](docs/rendering.md#choose-trees-by-tag).
 
-## Twenty new species
+## Path-traced preview
 
-[![Twenty trees including Tamarack, Golden Wattle, Quiver Tree and Açaí Palm](docs/biomes.webp)](https://samg-coder.github.io/ProcThreeTree/?collection=biomes)
+[![A bristlecone pine on snow under a clear sky, on sand at golden hour and on earth at blue hour](docs/path.webp)](https://samg-coder.github.io/ProcThreeTree/?view=path&species=Great+Basin+Bristlecone+Pine)
 
-[Open the new collection](https://samg-coder.github.io/ProcThreeTree/?collection=biomes) · [Browse all 86 species](docs/studio.md#species-library)
+[Open Path trace](https://samg-coder.github.io/ProcThreeTree/?view=path) and choose a skybox and ground in **Scene**. Try snow under a clear sky, sand at golden hour or earth at blue hour. The ground casts reflected light onto the trunk and leaves. Use a built-in sky or drop in an equirectangular panorama with **Load panorama**.
 
-Try the forked [Doum Palm](https://samg-coder.github.io/ProcThreeTree/?species=Doum+Palm) in a dry riverbed or the [Tasmanian Tree Fern](https://samg-coder.github.io/ProcThreeTree/?species=Tasmanian+Tree+Fern) under a rainforest canopy. For boreal scenes, mix the gold of Tamarack with Jack Pine and Siberian Fir.
+Orbit the tree, then hold still as the image refines. Click the sample counter to pause and use **Export → Viewport** to save a PNG. [Lighting and quality controls](docs/studio.md#path-tracing)
+
+## 100 species
+
+[![The fourteen new trees, from Great Basin Bristlecone Pine to Mexican Weeping Pine](docs/century.webp)](https://samg-coder.github.io/ProcThreeTree/?collection=century)
+
+[Browse the latest 14](https://samg-coder.github.io/ProcThreeTree/?collection=century) · [Biome collection](https://samg-coder.github.io/ProcThreeTree/?collection=biomes) · [Full catalogue](docs/studio.md#species-library)
+
+Build a high-elevation scene with [alpine trees](https://samg-coder.github.io/ProcThreeTree/?tags=alpine), fill an [orchard](https://samg-coder.github.io/ProcThreeTree/?tags=orchard) with apples and oranges or try the two opposing rows of paddle leaves on the [Traveller’s Tree](https://samg-coder.github.io/ProcThreeTree/?species=Traveller%E2%80%99s+Tree).
 
 ## Branch collars
 
@@ -78,7 +86,7 @@ Try **River Red Gum** with the **Windswept** growth form, or switch an **English
 | A complete LOD set | **Export → LOD bundle** | Mesh files, thresholds, recipe and optional impostor atlas |
 | Textures for another renderer | **Export → PBR textures** | Seven PNGs including bark height, plus the recipe |
 | Trees for a distant forest | **Export → Impostor atlas** | Colour and surface data, previews and metadata |
-| An image with transparency | **Export → Viewport** | PNG |
+| A rendered image | **Export → Viewport** | Transparent mesh PNG or path-traced scene PNG |
 
 ## Add a tree to Three.js
 

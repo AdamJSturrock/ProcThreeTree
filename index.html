@@ -25,7 +25,8 @@
         ><button id="redo" title="Redo (Ctrl Shift Z)">@Redo2</button>
       </div>
       <div class="segment" id="mode">
-        <button id="mesh" class="active">@Box Mesh</button><button id="bill">@Layers2 Impostor</button>
+        <button id="mesh" class="active">@Box Mesh</button><button id="trace">@Sun Path trace</button
+        ><button id="bill">@Layers2 Impostor</button>
       </div>
       <div class="actions">
         <a
@@ -66,7 +67,7 @@
     <main>
       <aside id="library">
         <h2>
-          Tree library <small id="count">86</small
+          Tree library <small id="count">100</small
           ><button id="listView" title="Switch to list view">@List</button>
         </h2>
         <div class="search">
@@ -80,7 +81,8 @@
         <div id="groups">
           <select id="category" aria-label="Filter by tree type">
             <option value="">All species</option>
-            <option value="biomes">New species</option>
+            <option value="century">New species</option>
+            <option value="biomes">Biome collection</option>
             <option value="canopy">Canopy collection</option>
             <option value="forest">Forest collection</option>
             <option value="latest">World collection</option>
@@ -118,6 +120,7 @@
         </div>
         <div id="viewMenu" class="popover" hidden></div>
         <div id="gizmo"></div>
+        <button id="samples" hidden title="Pause or resume path tracing"></button>
         <div id="lightPanel" class="popover" hidden>
           <h3>Studio lighting</h3>
           <div id="environment">
@@ -148,7 +151,8 @@
         <div class="tagList" id="specimenTags" aria-label="Species tags"></div>
         <nav>
           <button id="shapeTab">@SlidersHorizontal Shape</button
-          ><button id="matTab">@SwatchBook Material</button><button id="impTab">@Layers2 LODs</button>
+          ><button id="matTab">@SwatchBook Material</button><button id="sceneTab">@Sun Scene</button
+          ><button id="impTab">@Layers2 LODs</button>
         </nav>
         <div id="scroll">
           <div id="seedRow">
