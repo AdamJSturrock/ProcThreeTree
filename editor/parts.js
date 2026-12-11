@@ -6,15 +6,17 @@ import { generateMaps, createMaps } from '../src/maps.js'
 // vertex tint must invalidate geometry as well as the corresponding texture.
 const fields = {
   geometry:
-    'species seed habit detail barkType barkScale height radius bend lean flare branches start spread lift twist forks irregularity density leafSize droop shape leaf tips variation weathering',
-  bark: 'seed resolution bark barkType ridges roughness weathering',
+    'species seed habit detail barkType barkScale scars height radius bend lean flare branches start spread lift twist forks irregularity density leafSize droop shape leaf tips variation weathering',
+  bark: 'seed resolution barkResolution bark barkType ridges roughness weathering lichen scars',
   leaf: 'seed resolution shape leaf tips roughness spots veins',
 }
 export const parts = Object.keys(fields)
 export function partKey(part, recipe) {
   return fields[part]
     .split(' ')
-    .map((k) => recipe[k])
+    .map((k) =>
+      part === 'bark' && k === 'resolution' ? recipe.barkResolution || recipe.resolution : recipe[k],
+    )
     .join('|')
 }
 
@@ -29,6 +31,7 @@ export function prepare(part, recipe) {
     const { min, max } = g.boundingBox
     return {
       bounds: [...min, ...max],
+      barkFocus: g.userData.barkFocus,
       index: transfer(g.index.array),
       attribs: Object.entries(g.attributes).map(([name, a]) => [name, transfer(a.array), a.itemSize]),
     }
@@ -44,10 +47,12 @@ export function prepare(part, recipe) {
 }
 
 export function hydrate(part, recipe, data) {
-  if (part !== 'geometry') return createMaps(data, recipe.resolution, part)
-  function unpack({ bounds, index, attribs }) {
+  if (part !== 'geometry')
+    return createMaps(data, (part === 'bark' && recipe.barkResolution) || recipe.resolution, part)
+  function unpack({ bounds, index, attribs, barkFocus }) {
     const g = new T.BufferGeometry()
     for (const [name, array, n] of attribs) g.setAttribute(name, new T.BufferAttribute(array, n))
+    if (barkFocus) g.userData.barkFocus = barkFocus
     g.setIndex(new T.BufferAttribute(index, 1))
     g.boundingBox = new T.Box3(new T.Vector3().fromArray(bounds), new T.Vector3().fromArray(bounds, 3))
     g.boundingSphere = g.boundingBox.getBoundingSphere(new T.Sphere())

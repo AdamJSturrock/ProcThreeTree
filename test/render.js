@@ -9,7 +9,7 @@ import {
   createTreeLOD,
 } from '../src/index.js'
 import { lights, frame } from '../editor/studio.js'
-import { atlasFiles } from '../editor/export.js'
+import { textures, atlasFiles } from '../editor/export.js'
 import { unzipSync, strFromU8 } from 'fflate'
 const post = (name, body) => fetch('/' + name, { method: 'POST', body })
 const makeThumbs = process.env.THUMBS
@@ -44,6 +44,31 @@ async function run() {
     return post('result', 'PASS preset thumbnails')
   }
   const tree = createTree()
+  const bundle = unzipSync(await textures(tree))
+  check(Object.keys(bundle).filter((name) => name.endsWith('.png')).length === 7, 'Missing PBR maps')
+  const { width, height, data } = tree.maps.bark.orm.image
+  const ctx = document.createElement('canvas').getContext('2d')
+  ctx.canvas.width = width
+  ctx.canvas.height = height
+  for (const channel of ['orm', 'height']) {
+    const bitmap = await createImageBitmap(
+      new Blob([bundle['bark-' + channel + '.png']], { type: 'image/png' }),
+    )
+    ctx.drawImage(bitmap, 0, 0)
+    bitmap.close()
+    const pixels = ctx.getImageData(0, 0, width, height).data
+    for (let y = 0; y < height; y += 17)
+      for (let x = 0; x < width; x += 13) {
+        const src = 4 * ((height - 1 - y) * width + x)
+        const dst = 4 * (y * width + x)
+        check(pixels[dst + 3] === 255, 'Unexpected PBR alpha')
+        for (let c = 0; c < 3; c++)
+          check(
+            pixels[dst + c] === data[src + (channel === 'height' ? 3 : c)],
+            'Corrupt bark ' + channel,
+          )
+      }
+  }
   const center = frame(tree, cam),
     original = cam.position.clone()
   const abort = new AbortController()

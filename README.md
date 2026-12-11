@@ -25,6 +25,14 @@
 
 The new collection opens on a golden Ginkgo. Try the Indian Banyan for aerial roots, the Monkey Puzzle for tiers of upturned branches, or the Royal Poinciana for separate flower and leaf colours.
 
+## Procedural bark
+
+[![Previous and current English Oak bark rendered under the same side light](docs/bark-comparison.webp)](https://samg-coder.github.io/ProcThreeTree/?view=bark)
+
+*English Oak under the same side light, with the previous bark on the left and the current bark on the right.*
+
+[Inspect bark up close](https://samg-coder.github.io/ProcThreeTree/?view=bark) and move the sun across the trunk. The grain bends around old branch scars, chipped ridges catch the light and lichen grows in patches. Every detail comes from the seed and material controls. Increase bark resolution independently of the foliage and export the height map for use in another renderer.
+
 ## From specimen to asset
 
 Try **River Red Gum** with the **Windswept** growth form, or switch an **English Oak** to **Old growth**. Keep the seed fixed while adjusting the shape. In **Material**, [compare the six bark finishes](docs/studio.md#inspect-bark-and-foliage) and adjust bark scale, weathering, relief or leaf veins. All surfaces are procedural, with no scanned assets.
@@ -35,7 +43,7 @@ Try **River Red Gum** with the **Windswept** growth form, or switch an **English
 | --- | --- | --- |
 | An editable tree | **Save** | JSON recipe with seed and parameters |
 | A static model | **Export → Tree model** | GLB with geometry and materials |
-| Textures for another renderer | **Export → PBR textures** | Six PNGs and the recipe |
+| Textures for another renderer | **Export → PBR textures** | Seven PNGs including bark height, plus the recipe |
 | Trees for a distant forest | **Export → Impostor atlas** | Colour and surface data, previews and metadata |
 | An image with transparency | **Export → Viewport** | PNG |
 

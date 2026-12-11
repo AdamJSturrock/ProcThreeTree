@@ -858,6 +858,16 @@ input[type='color']::-webkit-color-swatch {
   gap: 10px;
   margin: 0 0 17px;
 }
+.tiles[data-kind='bark'] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+#inspectBark {
+  width: 100%;
+  margin: -4px 0 10px;
+  color: var(--accent);
+  border: 1px solid currentColor;
+}
 .tiles canvas {
   display: block;
   max-width: 100%;

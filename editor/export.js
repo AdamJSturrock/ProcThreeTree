@@ -2,7 +2,7 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
 import * as T from 'three'
 import { zipSync, strToU8 } from 'fflate'
 
-export function canvasFrom({ data, width, height }, flip = false) {
+export function canvasFrom({ data, width, height }, flip = false, channel = '') {
   const canvas = document.createElement('canvas')
   canvas.width = width
   canvas.height = height
@@ -12,6 +12,14 @@ export function canvasFrom({ data, width, height }, flip = false) {
     for (let y = 0; y < height; y++)
       image.data.set(data.subarray(y * width * 4, (y + 1) * width * 4), (height - 1 - y) * width * 4)
   } else image.data.set(data)
+  // Separate the packed height before the canvas premultiplies its pixels.
+  if (channel === 'orm' || channel === 'height') {
+    const bytes = image.data
+    for (let i = 0; i < bytes.length; i += 4) {
+      if (channel === 'height') bytes[i] = bytes[i + 1] = bytes[i + 2] = bytes[i + 3]
+      bytes[i + 3] = 255
+    }
+  }
   ctx.putImageData(image, 0, 0)
   return canvas
 }
@@ -35,7 +43,9 @@ export async function glb(tree) {
     const mat = mesh.material.clone()
     for (const k of ['map', 'normalMap', 'roughnessMap', 'aoMap']) {
       const src = mat[k],
-        map = new T.CanvasTexture(canvasFrom(src.image))
+        map = new T.CanvasTexture(
+          canvasFrom(src.image, false, k === 'aoMap' || k === 'roughnessMap' ? 'orm' : ''),
+        )
       map.flipY = false
       map.wrapS = src.wrapS
       map.wrapT = src.wrapT
@@ -53,9 +63,11 @@ export async function textures(tree) {
   const files = { 'recipe.json': strToU8(JSON.stringify(tree.recipe, null, 2)) }
   for (const [part, maps] of Object.entries(tree.maps))
     for (const [name, texture] of Object.entries(maps)) {
-      const blob = await png(canvasFrom(texture.image, true))
+      const blob = await png(canvasFrom(texture.image, true, name))
       files[part + '-' + name + '.png'] = new Uint8Array(await blob.arrayBuffer())
     }
+  const height = await png(canvasFrom(tree.maps.bark.orm.image, true, 'height'))
+  files['bark-height.png'] = new Uint8Array(await height.arrayBuffer())
   return zipSync(files, { level: 0 })
 }
 export async function atlasFiles(renderer, atlas, recipe) {

@@ -109,8 +109,11 @@ export function grow(input = {}) {
   const bands = p.barkType === 'paper' || p.barkType === 'ringed'
   const surfaceNoise = noiseSource(p.seed + 13)
   const relief =
-    p.barkType === 'furrowed' || p.barkType === 'plate' ? barkField(p.barkType, surfaceNoise) : null
-  let leaves = 0
+    p.barkType === 'furrowed' || p.barkType === 'plate'
+      ? barkField(p.barkType, surfaceNoise, p.scars)
+      : null
+  let leaves = 0,
+    barkFocus
   // Transport the radial frame along each limb, including through vertical bends.
   function limb(origin, delta, radius, segments, sides, level, arch = 0, endRatio = 0) {
     const points = [origin],
@@ -179,6 +182,9 @@ export function grow(input = {}) {
       if (!level && dragon) rad = radius * (1 - 0.39 * t) * (1 - 0.97 * t ** 12)
       if (!level && redwood) rad = radius * (1 - 0.97 * t ** 1.35)
       const flare = level ? 0 : p.flare * Math.exp(-t * (bald ? 11 : 20))
+      // Frame a real ring below the crown, even for leaning and swollen trunks.
+      if (!level && i === Math.round(segments * min(0.16, max(0.085, p.start * 0.6))))
+        barkFocus = [...points[i], rad * (1 + flare)]
       const c = new T.Color()
       for (let s = 0; s <= sides; s++) {
         const a = (s * 2 * PI) / sides
@@ -646,5 +652,7 @@ export function grow(input = {}) {
       const ao = 0.18 + 0.82 * Math.exp(-vox[index(batch.pos, i)] * 1.28)
       for (let k = 0; k < 3; k++) batch.tint[i + k] *= ao
     }
-  return { wood: wood.geometry(), foliage: foliage.geometry(), leaves }
+  const trunkMesh = wood.geometry()
+  trunkMesh.userData.barkFocus = barkFocus
+  return { wood: trunkMesh, foliage: foliage.geometry(), leaves }
 }

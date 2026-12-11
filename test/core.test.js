@@ -211,11 +211,57 @@ test('all six bark finishes produce distinct seeded PBR surfaces', () => {
       const { data } = maps[key].image
       assert.deepEqual(data, copy[key].image.data)
       assert.ok(data.some((v, i) => i % 4 === 0 && v !== data[0]))
-      assert.ok(data.every((v, i) => i % 4 !== 3 || v === 255))
+      if (key === 'orm') {
+        assert.ok(data.every((v, i) => i % 4 !== 2 || v === 0))
+        assert.ok(data.some((v, i) => i % 4 === 3 && v !== data[3]))
+      } else assert.ok(data.every((v, i) => i % 4 !== 3 || v === 255))
       maps[key].dispose()
       copy[key].dispose()
     }
     hashes.add(maps.albedo.image.data.slice(0, 64).join(','))
   }
   assert.equal(hashes.size, 6)
+})
+
+import { barkField } from '../src/bark.js'
+import { noiseSource } from '../src/noise.js'
+
+test('scarred bark repeats at both UV seams, including negative turns', () => {
+  for (const type of options.barkType) {
+    const sample = barkField(type, noiseSource(33), 1)
+    for (let x = 0; x <= 64; x++) {
+      const u = x / 64,
+        v = ((x * 17) % 64) / 64
+      const a = { ...sample(u, v) },
+        b = sample(u - 2, v + 3)
+      for (const key of ['relief', 'scar', 'edge', 'face', 'rings'])
+        assert.ok(Math.abs(a[key] - b[key]) < 1e-9, type + ' ' + key)
+    }
+  }
+})
+
+test('bark size and lichen are independent of foliage and geometry', () => {
+  const spec = rules({ resolution: 128, barkResolution: 256 })
+  assert.equal(partKey('bark', spec), partKey('bark', { ...spec, resolution: 512 }))
+  for (const key of ['barkResolution', 'lichen']) {
+    const other = { ...spec, [key]: 0 }
+    assert.deepEqual(
+      parts.filter((part) => partKey(part, other) !== partKey(part, spec)),
+      ['bark'],
+    )
+  }
+  for (const kind of ['bark', 'leaf']) {
+    const maps = hydrate(kind, spec, prepare(kind, spec).data)
+    assert.equal(maps.orm.image.width, kind === 'bark' ? 256 : 128)
+    assert.ok(maps.albedo.image.data.at(-1) > 0 || kind === 'leaf')
+    if (kind === 'bark')
+      assert.deepEqual(maps.orm.image.data, generateMaps({ resolution: 256 }).orm.image.data)
+    assert.deepEqual(maps.orm.image.data, generateMaps(spec, kind).orm.image.data)
+  }
+  const clean = generateMaps({ ...spec, lichen: 0, scars: 0 })
+  for (const key of ['lichen', 'scars']) {
+    const edited = generateMaps({ ...spec, lichen: 0, scars: 0, [key]: 1 })
+    assert.notDeepEqual(clean.albedo.image.data, edited.albedo.image.data)
+    assert.notDeepEqual(clean.orm.image.data, edited.orm.image.data)
+  }
 })

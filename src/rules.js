@@ -27,13 +27,18 @@ const base = {
   bark: '#816953',
   ridges: 1,
   barkScale: 1,
+  scars: 0.38,
+  lichen: 0.35,
   roughness: 0.82,
   veins: 0.72,
   variation: 0.6,
   resolution: 512,
+  barkResolution: 0,
 }
 export const presets = {
   'English Oak': {
+    bark: '#796955',
+    weathering: 0.62,
     leaf: '#4e752d',
     tips: '#bdda58',
     branches: 21,
@@ -241,6 +246,8 @@ export const presets = {
     tips: '#b5cc48',
     bark: '#9c8061',
     barkType: 'ringed',
+    scars: 0,
+    lichen: 0.16,
     leafSize: 0.34,
     lift: 0.59,
     droop: 0.55,
@@ -537,6 +544,8 @@ export const limits = {
   droop: [0, 1],
   ridges: [0.1, 2],
   barkScale: [0.45, 2.5],
+  scars: [0, 1],
+  lichen: [0, 1],
   roughness: [0.25, 1],
   veins: [0, 1],
   variation: [0, 1],
@@ -562,6 +571,7 @@ export const options = {
   barkType: ['furrowed', 'paper', 'plate', 'mottled', 'ringed', 'fine'],
   habit: ['natural', 'sapling', 'old', 'windswept'],
   resolution: [128, 256, 512, 1024, 2048],
+  barkResolution: [0, 256, 512, 1024, 2048],
 }
 export function rules(input = {}) {
   const species = Object.hasOwn(presets, input.species) ? input.species : 'English Oak'

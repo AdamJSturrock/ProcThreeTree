@@ -45,7 +45,9 @@ controls.dampingFactor = 0.13
 controls.maxPolarAngle = Math.PI * 0.504
 const { sun, hemi } = lights(scene),
   ground = floor(scene, sun, renderer)
-const light = { angle: -48, elevation: 48, power: 3.55, sky: 1.59 }
+const params = new URLSearchParams(location.search)
+const startOnBark = params.get('view') === 'bark'
+const light = { angle: -48, elevation: startOnBark ? 17 : 48, power: 3.55, sky: 1.59 }
 let tree,
   atlas,
   quad,
@@ -53,6 +55,7 @@ let tree,
   wind = false,
   dirty = true,
   tab = 'shape',
+  barkView = false,
   pending,
   request = 0
 const bake = { grid: 5, tile: 192, supersample: 2 },
@@ -151,6 +154,7 @@ async function billboard() {
   if (!(await ready()) || quad) return
   const a = await ensureAtlas()
   if (!a || quad) return
+  if (barkView) resetView()
   quad = createImpostor(a, { fast, castShadow: true })
   scene.add(quad)
   tree.visible = false
@@ -158,8 +162,37 @@ async function billboard() {
   dirty = true
   stats()
 }
+function barkButton() {
+  const button = $('inspectBark')
+  if (button) button.innerHTML = svg('Focus') + (barkView ? 'Frame tree' : 'Inspect bark')
+}
+function focusBark() {
+  if (!tree) return
+  if (quad || baking) meshMode()
+  const focus = tree.getObjectByName('bark').geometry.userData.barkFocus
+  const r = focus[3]
+  controls.target.fromArray(focus)
+  camera.position
+    .copy(controls.target)
+    .addScaledVector(
+      new T.Vector3(0.24, 0.07, 1).normalize(),
+      r * (1 + 3.9 / Math.min(1, camera.aspect)),
+    )
+  camera.near = Math.max(0.001, r * 0.02)
+  camera.far = tree.recipe.height * 40
+  camera.updateProjectionMatrix()
+  controls.minDistance = r * 1.16
+  controls.maxDistance = tree.recipe.height * 32
+  controls.update()
+  barkView = true
+  barkButton()
+  $('perspective').querySelector('span').textContent = 'Bark'
+  dirty = true
+}
 function resetView() {
   if (!tree) return
+  barkView = false
+  barkButton()
   controls.target.copy(frame(tree, camera, host.clientWidth / host.clientHeight))
   controls.minDistance = recipe.height * 0.08
   controls.maxDistance = recipe.height * 32
@@ -179,6 +212,7 @@ function rebuild(fit = false) {
   fitRequested ||= fit
   stopBake()
   const previousHeight = tree?.recipe.height
+  const previousFocus = tree?.getObjectByName('bark').geometry.userData.barkFocus
   const snapshot = { ...recipe }
   busy(true)
   const then = performance.now()
@@ -191,7 +225,11 @@ function rebuild(fit = false) {
         scene.add(tree)
       }
       for (const child of tree.children) child.material.wireframe = $('wire').classList.contains('lit')
-      if (fitRequested || previousHeight !== tree.recipe.height) resetView()
+      // Keep the chosen viewing angle while adjusting surface parameters.
+      if (barkView) {
+        const focus = tree.getObjectByName('bark').geometry.userData.barkFocus
+        if (fitRequested || focus.some((v, i) => v !== previousFocus?.[i])) focusBark()
+      } else if (fitRequested || previousHeight !== tree.recipe.height) resetView()
       fitRequested = false
       relight()
       stats()
@@ -297,7 +335,16 @@ function list() {
     const url = new URL(`./images/${i}.webp`, import.meta.url).href
     btn.innerHTML = `<img draggable="false" alt="" src="${url}"><span>${name}<em>${latin}</em></span>${svg('Check')}`
     btn.onclick = () => {
-      apply({ species: name })
+      apply(
+        barkView
+          ? {
+              species: name,
+              detail: recipe.detail,
+              barkResolution: recipe.barkResolution,
+              resolution: recipe.resolution,
+            }
+          : { species: name },
+      )
       $('library').classList.remove('open')
     }
     box.append(btn)
@@ -394,9 +441,12 @@ function previews() {
       ['albedo', 'Albedo'],
       ['normal', 'Normal'],
       ['orm', 'ORM'],
+      ...(container.dataset.kind === 'bark' ? [['height', 'Height']] : []),
     ]) {
       const cell = document.createElement('button')
-      const image = maps[k].image
+      const texture = k === 'height' ? maps.orm : maps[k]
+      const filenameStem = k === 'height' ? 'bark-height' : texture.name
+      const image = texture.image
       const thumb = document.createElement('canvas')
       thumb.width = thumb.height = 176
       const ctx = thumb.getContext('2d'),
@@ -406,17 +456,23 @@ function previews() {
       for (let y = 0; y < 176; y++)
         for (let x = 0; x < 176; x++) {
           const j = Math.floor(((175 - y + 0.5) * image.height) / 176)
-          dst[y * 176 + x] = src[j * image.width + Math.floor(((x + 0.5) * image.width) / 176)]
+          const pixel = src[j * image.width + Math.floor(((x + 0.5) * image.width) / 176)]
+          dst[y * 176 + x] =
+            k === 'height'
+              ? (pixel >>> 24) * 0x010101 + 0xff000000
+              : k === 'orm'
+                ? pixel | 0xff000000
+                : pixel
         }
       ctx.putImageData(pixels, 0, 0)
       cell.append(thumb, name)
       cell.title = 'Inspect ' + name
       cell.onclick = () => {
-        const preview = canvasFrom(image, true)
+        const preview = canvasFrom(image, true, k)
         $('mapView').replaceChildren(preview)
-        $('mapName').textContent = maps[k].name + ' · ' + preview.width + ' px'
+        $('mapName').textContent = filenameStem + ' · ' + preview.width + ' px'
         $('mapDownload').onclick = async () =>
-          download(await png(preview), filename() + '-' + maps[k].name + '.png')
+          download(await png(preview), filename() + '-' + filenameStem + '.png')
         $('zoom').showModal()
       }
       container.append(cell)
@@ -483,19 +539,31 @@ function inspector() {
   } else if (tab === 'mat') {
     const wood = section(root, 'Bark', 'TreePine')
     wood.insertAdjacentHTML('beforeend', '<div class="tiles" data-kind="bark"></div>')
+    wood.insertAdjacentHTML('beforeend', '<button id="inspectBark"></button>')
+    barkButton()
+    $('inspectBark').onclick = () => (barkView ? resetView() : focusBark())
     const optionList = (key) => options[key].map((v) => [v, v[0].toUpperCase() + v.slice(1)])
     const change = (key) => (v) => {
       record()
       recipe[key] = v
-      if (key === 'shape') inspector()
+      if (key === 'shape' || key === 'barkType') inspector()
       rebuild()
     }
     choice(wood, 'Surface', recipe.barkType, optionList('barkType'), change('barkType'))
     tint(wood, 'Base colour', 'bark')
     field(wood, 'Bark scale', 'barkScale', 0.01, '×')
     field(wood, 'Weathering', 'weathering')
+    field(wood, 'Lichen', 'lichen')
+    if (recipe.barkType !== 'ringed') field(wood, 'Branch scars', 'scars')
     field(wood, 'Bark relief', 'ridges')
     field(wood, 'Roughness', 'roughness')
+    choice(
+      wood,
+      'Bark map size',
+      recipe.barkResolution,
+      options.barkResolution.map((v) => [v, v ? v + ' × ' + v : 'Auto']),
+      change('barkResolution'),
+    )
     const foliage = section(root, 'Foliage', 'Leaf')
     foliage.insertAdjacentHTML('beforeend', '<div class="tiles" data-kind="leaf"></div>')
     choice(foliage, 'Profile', recipe.shape, optionList('shape'), change('shape'))
@@ -629,7 +697,7 @@ toggle('wire', (on) => {
 $('frame').onclick = resetView
 $('full').onclick = () => {
   main.classList.toggle('clean')
-  requestAnimationFrame(resetView)
+  requestAnimationFrame(barkView ? focusBark : resetView)
 }
 for (const [id, menu] of [
   ['export', 'exportMenu'],
@@ -658,6 +726,7 @@ for (const [id, menu] of [
 }
 for (const [name, dir] of [
   ['Perspective'],
+  ['Inspect bark'],
   ['Front', [0, 0, 1]],
   ['Right', [1, 0, 0]],
   ['Above', [0, 1, 0.001]],
@@ -665,7 +734,8 @@ for (const [name, dir] of [
   const btn = document.createElement('button')
   btn.textContent = name
   btn.onclick = () => {
-    resetView()
+    if (name === 'Inspect bark') focusBark()
+    else resetView()
     $('viewMenu').hidden = true
     if (dir && tree) {
       camera.position
@@ -739,13 +809,17 @@ controls.addEventListener(
   'start',
   () => ($('perspective').querySelector('span').textContent = 'Perspective'),
 )
-const params = new URLSearchParams(location.search)
 const selected = params.get('species')
 if (params.get('collection') === 'global') {
   $('category').value = 'global'
   recipe = rules({ species: Object.hasOwn(globalCollection, selected) ? selected : 'Ginkgo' })
 } else if (Object.hasOwn(presets, selected)) {
   recipe = rules({ species: selected })
+}
+if (startOnBark) {
+  tab = 'mat'
+  barkView = true
+  recipe = rules({ ...recipe, detail: 'closeup', barkResolution: 1024 })
 }
 resize()
 rebuild(true)

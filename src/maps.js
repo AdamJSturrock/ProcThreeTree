@@ -9,7 +9,7 @@ const mix = (a, b, k) => a + (b - a) * k
 export function generateMaps(input = {}, kind = 'bark') {
   const p = rules(input),
     wood = kind === 'bark',
-    n = p.resolution,
+    n = (wood && p.barkResolution) || p.resolution,
     field = noiseSource(p.seed + 13)
   const height = new Float32Array(n * n),
     rgba = () => new Uint8ClampedArray(n * n * 4)
@@ -18,7 +18,7 @@ export function generateMaps(input = {}, kind = 'bark') {
     orm = rgba()
   const tint = new T.Color(wood ? p.bark : p.leaf).convertLinearToSRGB().toArray()
   const paint = wood ? paintBark : paintLeaves
-  paint(p, field, tint, { albedo, orm, height })
+  paint(p, field, tint, { albedo, orm, height, n })
   for (let j = 0, i = 0; j < n; j++)
     for (let x = 0; x < n; x++, i++) {
       const dx =
@@ -31,10 +31,33 @@ export function generateMaps(input = {}, kind = 'bark') {
       normal[i * 4 + 2] = 128 + f
       normal[i * 4 + 3] = 255
     }
+  if (wood) bakeCavities(height, orm, n)
   return createMaps({ albedo, normal, orm }, n, kind)
 }
-function paintLeaves(p, { noise }, tint, { albedo, orm, height }) {
-  const n = p.resolution
+// Compare the height with the surrounding surface at three physical scales.
+// The toroidal addressing matches texture wrapping, including the four corners.
+function bakeCavities(height, orm, n) {
+  const mask = n - 1
+  const steps = [1, Math.max(2, n >> 8), Math.max(4, n >> 6)]
+  for (let y = 0, i = 0; y < n; y++) {
+    for (let x = 0; x < n; x++, i++) {
+      const h = height[i]
+      let occlusion = 0
+      for (let k = 0; k < 3; k++) {
+        const d = steps[k]
+        const near =
+          (height[y * n + ((x - d) & mask)] +
+            height[y * n + ((x + d) & mask)] +
+            height[((y - d) & mask) * n + x] +
+            height[((y + d) & mask) * n + x]) *
+          0.25
+        occlusion += sat(((near - h) * n * 0.013) / d) * 0.22
+      }
+      orm[4 * i] *= 1 - occlusion
+    }
+  }
+}
+function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
   const rng = random(p.seed)
   const tip = new T.Color(p.tips).convertLinearToSRGB().toArray()
   for (let j = 0, i = 0; j < n; j++)

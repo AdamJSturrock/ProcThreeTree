@@ -51,21 +51,31 @@ Compare the curved limbs and hanging shoots of Weeping Willow with the flat crow
 
 *Top row — English Oak, Blue Spruce and Silver Birch. Bottom row — River Red Gum, Coconut Palm and European Beech.*
 
-Under **Material → Bark**, set **Surface** first. **Bark scale** changes the size of the pattern on the tree. It updates the UVs and trunk geometry while reusing the maps. **Bark relief** changes the strength of the normal map. **Weathering** adds broken lichen patches and colour near the roots. Try **Close-up** with 1024 × 1024 textures and move the sun across the trunk to see the relief.
+[Open an English Oak in the bark view](https://samg-coder.github.io/ProcThreeTree/?view=bark) or select **Material → Bark → Inspect bark** on any tree. The camera centres on the lower trunk. Orbit around it, then lower the sun to see the shadows inside the furrows. Press **F** to frame the whole tree.
 
-The furrowed and plate finishes use the same seeded ridges for trunk displacement and PBR detail. Smaller chips and pores come from the maps. Other finishes use flatter surfaces with distinct markings. The bark generator changed, so older recipes render with the updated bark.
+| Control | Effect |
+| --- | --- |
+| Surface | Choose furrows, plates, paper, mottling, palm rings or fine grain. |
+| Bark scale | Change the spacing of the pattern and the corresponding trunk ridges while reusing the maps. |
+| Weathering | Fade exposed fibres and vary staining around the roots. |
+| Lichen | Control the coverage of pale-edged colonies. Set it to zero for clean bark. |
+| Branch scars | Increase the number and size of healed sockets. Ringed bark omits these. |
+| Bark relief | Adjust the normal strength and apparent depth of cracks at close range. |
+| Bark map size | Choose **Auto** to follow the shared texture size, or set 256 to 2048 independently. |
+
+The furrowed and plate finishes use the same seeded ridges for trunk displacement and PBR detail. Smaller chips and pores come from the maps. Other finishes use flatter surfaces with distinct markings. Older recipes render with the updated bark.
 
 ![Bark colour and normals followed by leaf colour and normals](maps.webp)
 
 **Material** offers six bark types and 14 foliage profiles. Tune weathering, relief, veins, blemishes and roughness. Each quadrant of the leaf atlas varies shape, colour and wear. Select a map to inspect it and download a PNG. The **Flame** profile dedicates two tiles to compound leaves and two to flowers. Adjust **Leaf colour** and **Flower colour** independently.
 
-**Export → PBR textures** includes the recipe and three maps each for bark and leaves. Albedo stores colour, normal stores tangent-space detail and ORM packs ambient occlusion, roughness and metallic into red, green and blue. At 2048 × 2048, six RGBA8 maps with mipmaps use about 128 MiB of GPU memory before geometry or impostors.
+**Export → PBR textures** includes the recipe, three maps each for bark and leaves, and a grayscale **bark-height.png**. Bright pixels represent raised bark. Albedo stores colour, normal stores tangent-space detail and ORM packs ambient occlusion, roughness and metallic into red, green and blue. With mipmaps, 2048px bark and 512px foliage use about 68 MiB of GPU memory. Setting both to 2048px uses about 128 MiB before geometry or impostors.
 
 ## Preview and export
 
 Open **Lighting** and try Daylight, Sunset or Dark. Change the sun angle and sky intensity to check surface detail. Use **Impostor → Bake & preview** to compare the result with the full mesh. Orbit the camera and move the sun without rebaking. Changing the tree invalidates the bake. Select **Mesh** to return or cancel a bake.
 
-**Export → Tree model** writes a static GLB with standard materials. Wind, additional foliage lighting and impostor shaders run in the module. Use **Export → Viewport** for a transparent PNG.
+**Export → Tree model** writes a static GLB with standard materials. Bark parallax, wind, additional foliage lighting and impostor shaders run in the module. Use **Export → Viewport** for a transparent PNG.
 
 **Export → Impostor atlas** bakes the current tree if needed and downloads a ZIP. It includes `atlas.json`, `colour.rgba`, `surface.rgba` and two PNG previews. Load the [raw atlas in Three.js](rendering.md#rendering-many-trees) to render distant trees without creating their source meshes.
 

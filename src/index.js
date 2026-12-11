@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { applyBarkShader } from './bark-shader.js'
 import { grow } from './grow.js'
 import { rules } from './rules.js'
 import { generateMaps } from './maps.js'
@@ -31,12 +32,15 @@ export class ThreeJSTreeGen extends T.Group {
           'tips',
           'bark',
           'ridges',
+          'scars',
+          'lichen',
           'barkType',
           'weathering',
           'spots',
           'roughness',
           'veins',
           'resolution',
+          'barkResolution',
         ].some((k) => spec[k] !== this.recipe[k])
       )
         throw Error('Material changes require a new tree')
@@ -87,7 +91,8 @@ export class ThreeJSTreeGen extends T.Group {
      transformed.x+=sway*weight*weight*(.15*sin(treeTime*1.72+position.z*.6)+.067*sin(treeTime*2.45+position.y));
      ${isLeaf ? 'transformed.y+=sway*weight*.038*sin(position.z*3.+position.x*4.+treeTime*4.);' : ''}`,
           )
-        if (isLeaf)
+        if (!isLeaf) applyBarkShader(shader, p)
+        else
           shader.fragmentShader = shader.fragmentShader
             .replace(
               '#include <normal_fragment_begin>',

@@ -38,6 +38,22 @@ function removeTree() {
 
 `createTree(recipe)` returns the same group. `rules(input)` resolves defaults, clamps numeric parameters to `limits` and validates colours. `grow(recipe)` returns indexed wood and foliage geometries without materials. `generateMaps(recipe, 'bark' | 'leaf')` returns albedo, normal and ORM DataTextures. Dispose manually when using those lower-level functions. `tree.rebuildGeometry({ spread: 0.56 })` reuses materials and requires a new atlas. Create a new tree for seed or material changes.
 
+## Bark at close range
+
+```js
+const oak = createTree({
+  species: 'English Oak', detail: 'closeup',
+  resolution: 512, barkResolution: 1024,
+  barkScale: 1, ridges: 1.2, weathering: 0.62, scars: 0.45, lichen: 0.3
+})
+```
+
+Use `barkResolution: 0` to follow `resolution`. The bark ORM texture stores occlusion, roughness and metallic in RGB. Its alpha channel holds linear 8-bit height, from low (0) to high (255). This reuses the same six GPU textures for the tree. The PBR ZIP separates height into an opaque grayscale PNG and writes opaque ORM files. Height is relative to the surface. Set the displacement scale in the receiving renderer.
+
+The WebGL2 bark material traces up to 13 height samples per close pixel for parallax occlusion and up to five more toward the first directional light for self-shadowing. The effect fades as each pixel covers more of the texture. The surface still uses its normal map and baked cavity occlusion at distance. Only mesh displacement changes the silhouette. The repeated pattern can be visible on large trunks.
+
+GLB exports retain mesh relief and standard PBR materials. The impostor bake captures mesh depth and mapped normals. Neither format runs the close-range height trace.
+
 ## Keeping edits responsive
 
 The editor runs geometry, bark and foliage generation in separate inline workers with transferable buffers. Each worker keeps one active build and one replaceable pending request. Only the latest revision can update the preview. Material programs, unchanged geometry and unaffected textures are reused. If the browser blocks workers the editor falls back to synchronous computation. The footer measures build time through scene update, excluding final GPU drawing.
@@ -106,7 +122,8 @@ Use Chromium on PATH or set the `CHROME` environment variable to its executable.
 | Command | Coverage |
 | --- | --- |
 | `npm test` | Deterministic geometry, materials, atlas allocation and worker behaviour |
-| `npm run test:gpu` | Mesh and impostor comparison, depth, lighting, LOD and instancing |
+| `ENTRY=test/bark-light.js npm run test:gpu` | Render the same oak under three light directions and check the response |
+| `npm run test:gpu` | PBR channel export, mesh and impostor comparison, depth, lighting, LOD and instancing |
 | `npm run build` then `npm run test:editor` | Standalone editor, rapid edits, exports and impostor baking |
 
 For GitHub Pages, set **Settings → Pages → Build and deployment → Source** to **GitHub Actions**. The [workflow](../.github/workflows/pages.yml) runs the unit and editor checks on pull requests and pushes to `main`. Only a successful build on `main` can publish. To redeploy, select **Actions → TreeGen Studio → Run workflow** on `main`. The site includes the Vite entry point, compiled assets and an offline ZIP. After deployment the workflow downloads the public files and checks their SHA-256 hashes against the build. Browser test images stay out of the deployment.
