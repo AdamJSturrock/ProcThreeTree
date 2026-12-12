@@ -57,6 +57,7 @@ window.addEventListener('load', async () => {
   )
   const age = () => +input('Age').value
   const siteMesh = stats()
+  check(el('closeProjects').querySelector('svg') && el('closeZoom').querySelector('svg'), 'Close icons')
   el('projectMenu').click()
   check(
     el('projects').open && el('recents').querySelector('button')?.textContent.includes('3 yr'),
@@ -121,5 +122,16 @@ window.addEventListener('load', async () => {
     await idle()
     check(!el('growth') && !(await save()).growth, 'Growth leaked to ' + kind)
   }
+  el('projectMenu').click()
+  const key = 'treegen.recent.v1'
+  const copies = JSON.parse(localStorage.getItem(key))
+  const newer = { ...copies[0], id: 'other-tab', time: Date.now() + 1 }
+  localStorage.setItem(key, JSON.stringify([newer, ...copies]))
+  el('recents').querySelector('button[title]').click()
+  const remaining = JSON.parse(localStorage.getItem(key))
+  check(
+    remaining[0].id === newer.id && !remaining.some((entry) => entry.id === copies[0].id),
+    'Cross-tab removal',
+  )
   report('PASS growth playback, site filters, undo, redo, reset, reimport and GLB')
 })

@@ -75,7 +75,9 @@ export function projectsPanel({ snapshot, open, notify, pause }) {
       remove.setAttribute('aria-label', remove.title)
       remove.innerHTML = svg('X')
       remove.onclick = () => {
-        records = records.filter((r) => r !== item)
+        // Preserve edits from other tabs made while the dialog was open.
+        load()
+        records = records.filter((r) => r.id !== item.id || r.time !== item.time)
         write()
         recent()
       }
