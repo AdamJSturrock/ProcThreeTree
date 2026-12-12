@@ -6,6 +6,28 @@ export function lights(scene) {
   scene.add(hemi, sun)
   return { hemi, sun }
 }
+// One shadow map for the key. A cool edge light and ground-coloured
+// hemisphere fill give real-time feedback without tracing secondary rays.
+export function studioLights(scene) {
+  const { sun, hemi } = lights(scene)
+  const rim = new T.DirectionalLight(0xc8e4ff, 1)
+  scene.add(rim)
+  return {
+    sun,
+    update({ power, sky, angle, rimPower, bounce }, mode) {
+      const warm = mode === 'warm'
+      sun.color.set(warm ? 0xffbb79 : 0xfff0d7)
+      sun.intensity = power
+      hemi.color.set(warm ? 0xffe2dc : 0xe1efff)
+      hemi.intensity = sky
+      hemi.groundColor.set(warm ? 0xfcb788 : 0xffdeb0).multiplyScalar(bounce)
+      rim.color.set(warm ? 0xffdbad : 0xc5e2ff)
+      rim.intensity = rimPower
+      rim.position.setFromSphericalCoords(1, Math.PI * 0.39, ((angle + 154) * Math.PI) / 180)
+    },
+  }
+}
+
 export function frame(tree, camera, aspect = 1, span = 0) {
   const box = tree.bounds,
     center = box.getCenter(new T.Vector3()),
@@ -116,7 +138,7 @@ export function floor(scene, sun, renderer) {
     const p = tree.parameters ?? tree.recipe
     const rock = p.asset === 'rock'
     const h = p.height * (rock ? Math.max(1, p.width, p.depth) : 1)
-    sun.shadow.normalBias = rock ? h * 0.001 : 0.028
+    sun.shadow.normalBias = h * (rock ? 0.001 : 0.00155)
     contact.scale.setScalar(h * (rock ? 1.6 : 0.75))
     grid.material.uniforms.fade.value = h * 1.35
     sun.position.setFromSphericalCoords(

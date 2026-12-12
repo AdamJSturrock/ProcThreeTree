@@ -86,6 +86,8 @@ export function surfaces(batch, p) {
           if (t < 0.45 && sin(57 * x + cos(19 * t)) > 0.75 && cos(48 * t + phase) > 0.35)
             shade.multiplyScalar(0.29)
         }
+        if (panel === 1 && p.species === 'Tidy Tips' && t > 0.71 + 0.043 * cos(5 * x))
+          shade.setRGB(light, light, light * 0.94)
         if (panel === 1 && p.species === 'Royal Bluebell')
           shade.lerp(new Color('#d3d6ff'), 0.83 * (1 - t) ** 3)
         vertex(pos, panel, i / cols, t, shade)

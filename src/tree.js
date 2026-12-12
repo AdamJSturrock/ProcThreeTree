@@ -7,6 +7,17 @@ import { applyBarkShader } from './bark-shader.js'
 import { grow } from './grow.js'
 import { rules } from './rules.js'
 import { generateMaps } from './maps.js'
+// Apply the key's shadow visibility before adding transmitted light. Three
+// already turns the normals of double-sided leaves toward the viewer.
+const leafLight = T.ShaderChunk.lights_fragment_begin.replace(
+  /(getDirectionalLightInfo\([\s\S]*?)(RE_Direct\()/,
+  `$1
+  reflectedLight.directDiffuse += directLight.color * mix(diffuseColor.rgb,sqrt(max(vec3(0.),diffuseColor.rgb)),.33)
+    * (.098 * max(0.,-dot(geometryNormal,directLight.direction))
+      + .024 * pow(max(0.,-dot(geometryViewDir,directLight.direction)),4.));
+  $2`,
+)
+
 export class ThreeJSTreeGen extends T.Group {
   constructor(input = {}, prepared = {}) {
     super()
@@ -109,19 +120,10 @@ export class ThreeJSTreeGen extends T.Group {
           )
         if (!isLeaf) applyBarkShader(shader, p)
         else
-          shader.fragmentShader = shader.fragmentShader
-            .replace(
-              '#include <normal_fragment_begin>',
-              '#include <normal_fragment_begin>\nnormal *= faceDirection;',
-            )
-            .replace(
-              '#include <opaque_fragment>',
-              `
-      #if NUM_DIR_LIGHTS > 0
-      outgoingLight+=diffuseColor.rgb*directionalLights[0].color*.045*(1.-max(0.,dot(normal,directionalLights[0].direction)));
-      #endif
-      #include <opaque_fragment>`,
-            )
+          shader.fragmentShader = shader.fragmentShader.replace(
+            '#include <lights_fragment_begin>',
+            leafLight,
+          )
       }
       material.customProgramCacheKey = () => (p.asset === 'rock' ? 'stone' : kind)
       if (p.asset === 'rock' && !isLeaf) material.name = 'stone'

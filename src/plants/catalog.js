@@ -1,3 +1,4 @@
+import { regionTrees, regionRows } from './regions.js'
 import { landscapeRows, landscapeTrees } from './landscapes.js'
 import { woodlandRows, woodlandPresets } from './woodlands.js'
 import { canopyRows, canopyPresets } from './canopy.js'
@@ -74,6 +75,7 @@ export const plantRows = [
   ['Weeping Lovegrass','Eragrostis curvula','Grass','africa south-africa','grassland dry savanna','arching fine tufted'],
   ['Red Hot Poker','Kniphofia uvaria','Flower','africa south-africa','grassland wetland garden','orange yellow spires perennial'],
   ...landscapeRows,
+  ...regionRows,
 ]
 export const plantVariants = {
   tree: ['natural', 'sapling', 'old', 'windswept'],
@@ -85,7 +87,7 @@ Object.values(plantVariants).forEach(Object.freeze)
 Object.freeze(plantVariants)
 export const cardLayouts = Object.freeze({ flat: 1, cross: 2, star: 3, hash: 4 })
 // Keep release order across plant types so old recipe seeds and thumbnail IDs stay stable.
-const trees = { ...canopyPresets, ...woodlandPresets, ...landscapeTrees }
+const trees = { ...canopyPresets, ...woodlandPresets, ...landscapeTrees, ...regionTrees }
 export const plantKind = Object.fromEntries(
   plantRows.filter(([name]) => !trees[name]).map(([name, , type]) => [name, type.toLowerCase()]),
 )
@@ -115,6 +117,16 @@ function shrub(height, spread, branches, leafSize, leaf, tips, shape, bloom, lif
   return { height, spread, branches, leafSize, leaf, tips, shape, bloom, lift }
 }
 export const shrubs = {
+  Salal: shrub(1.04, 0.71, 19, 0.383, '#254931', '#ffe1dd', 'bloom', 'bells', 0.58),
+  'Mountain Laurel': shrub(2.35, 0.57, 17, 0.321, '#244e31', '#ffc5d0', 'bloom', 'flat', 0.71),
+  Lingonberry: shrub(0.25, 0.8, 23, 0.21, '#356129', '#fff2ee', 'bloom', 'bells', 0.39),
+  'Alpine Rose': shrub(0.82, 0.74, 21, 0.255, '#36512b', '#ef3d76', 'bloom', 'cluster', 0.47),
+  'Gum Rockrose': shrub(1.68, 0.57, 22, 0.29, '#52613c', '#fffdf1', 'bloom', 'single', 0.76),
+  'Panicle Hydrangea': shrub(2.47, 0.5, 16, 0.394, '#407034', '#fff6e9', 'bloom', 'panicle', 0.84),
+  'Sweet Bursaria': shrub(2.62, 0.59, 19, 0.173, '#445d34', '#fff7d4', 'bloom', 'panicle', 0.72),
+  'Blue Guarri': shrub(2.15, 0.63, 21, 0.256, '#506d5c', '#91ab79', 'oval', null, 0.63),
+  'Cerrado Powder Puff': shrub(0.78, 0.72, 17, 0.375, '#3b5e30', '#f4333e', 'bloom', 'sphere', 0.67),
+  Chamise: shrub(1.43, 0.61, 27, 0.137, '#45542a', '#fff4d3', 'bloom', 'spire', 0.71),
   Leadplant: shrub(0.83, 0.66, 16, 0.38, '#72816c', '#7541c8', 'bloom', 'spire', 0.85),
   'Western Gorse': shrub(0.76, 0.75, 26, 0.26, '#465823', '#ffbc06', 'bloom', 'cluster', 0.45),
   'Coastal Rosemary': shrub(1.42, 0.62, 23, 0.194, '#627863', '#fffafd', 'bloom', 'single', 0.65),
@@ -150,6 +162,29 @@ function card(height, spread, leaf, tips, form, count, size, core) {
   return { height, spread, leaf, tips, form, count, size, core }
 }
 export const cover = {
+  'California Oatgrass': card(0.67, 0.52, '#698247', '#c4a15e', 'rice', 76, 0.013),
+  'Bottlebrush Grass': card(1.19, 0.45, '#538043', '#a8b369', 'brush', 54, 0.018),
+  'Wavy Hair-grass': card(0.65, 0.68, '#66893e', '#ceaa88', 'mist', 103, 0.007),
+  'Alpine Timothy': card(0.37, 0.56, '#527645', '#64364a', 'spike', 68, 0.016),
+  'Sheep Fescue': card(0.31, 0.69, '#637e53', '#ccb776', 'fine', 133, 0.007),
+  'Amur Silvergrass': card(2.15, 0.44, '#517b36', '#f8f1df', 'fan', 71, 0.025),
+  'Silky Browntop': card(1.26, 0.57, '#88863e', '#edc893', 'paired', 82, 0.014),
+  'Bristle-leaved Redtop': card(0.69, 0.64, '#617748', '#e67894', 'natal', 81, 0.009),
+  'Spear Beardgrass': card(1.47, 0.5, '#788047', '#d5a363', 'awn', 98, 0.012),
+  'Purple Needlegrass': card(0.86, 0.57, '#7a8040', '#896078', 'silk', 107, 0.008),
+  'Common Camas': card(0.66, 0.41, '#446f3a', '#6767ed', 'raceme', 6, 0.056, '#ffd95d'),
+  'Woodland Sunflower': card(1.21, 0.45, '#45652f', '#ffd91a', 'daisy', 11, 0.069, '#9e5319'),
+  'Wood Anemone': card(0.19, 0.75, '#3a6a2a', '#fffdfa', 'anemone', 6, 0.102, '#f8ce31'),
+  'Alpine Aster': card(0.22, 0.68, '#497839', '#9166e2', 'daisy', 29, 0.12, '#f7ae15'),
+  'Long-headed Poppy': card(0.46, 0.55, '#63823d', '#f84a28', 'cup', 4, 0.083, '#614223'),
+  'Blood Iris': card(0.63, 0.52, '#427547', '#6951c9', 'iris', 6, 0.104, '#f4d976'),
+  'Hoary Sunray': card(0.32, 0.66, '#8a977f', '#fffef1', 'gerbera', 39, 0.098, '#edb112'),
+  'Krebs Gazania': card(0.18, 0.79, '#5c813e', '#f36e0a', 'eye', 19, 0.129, '#512b20'),
+  'Sulphur Cosmos': card(0.97, 0.51, '#557533', '#ff8912', 'daisy', 8, 0.069, '#f8c837'),
+  'Tidy Tips': {
+    ...card(0.35, 0.64, '#648143', '#ffd32b', 'tickseed', 8, 0.082, '#ee9c16'),
+    whiteTips: true,
+  },
   'Big Bluestem': card(1.85, 0.38, '#527958', '#924533', 'turkeyFoot', 65, 0.017),
   'Purple Moor Grass': card(1.12, 0.49, '#678542', '#7d4d70', 'moor', 91, 0.012),
   'Beach Spinifex': card(0.51, 0.8, '#95a89c', '#ebd2a2', 'tumble', 62, 0.019),

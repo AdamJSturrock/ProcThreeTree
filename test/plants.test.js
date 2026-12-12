@@ -20,7 +20,7 @@ import { collections } from '../editor/catalog.js'
 import { partKey } from '../editor/parts.js'
 
 test('plant types combine with regions, traits and compatible variants', () => {
-  for (const [kind, count] of Object.entries({ tree: 126, shrub: 30, grass: 26, flower: 28 })) {
+  for (const [kind, count] of Object.entries({ tree: 146, shrub: 40, grass: 36, flower: 38 })) {
     const matches = findSpecies({ kind })
     assert.equal(matches.length, count)
     for (const item of matches) {

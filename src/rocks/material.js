@@ -7,7 +7,7 @@ const edge = (x, k) => clamp(1 - abs(x) * k) ** 2
 
 // Jittered, variable-radius inclusions. A centre moves at most .29
 // from its lattice point, so eight corners cover every sphere (r <= .5).
-function cells(noise, x, y, z, f) {
+function cells(lattice, x, y, z, f) {
   x *= f
   y *= f
   z *= f
@@ -16,10 +16,10 @@ function cells(noise, x, y, z, f) {
     const a = floor(x) + (i & 1),
       b = floor(y) + ((i >> 1) & 1),
       c = floor(z) + (i >> 2)
-    const dx = x - a - 0.29 * noise(a, b, c, 1)
-    const dy = y - b - 0.29 * noise(a + 31, b, c, 1)
-    const dz = z - c - 0.29 * noise(a, b - 11, c, 1)
-    const r = 0.35 + 0.15 * noise(a, b, c + 71, 1)
+    const dx = x - a - 0.29 * lattice(a, b, c)
+    const dy = y - b - 0.29 * lattice(a + 31, b, c)
+    const dz = z - c - 0.29 * lattice(a, b - 11, c)
+    const r = 0.35 + 0.15 * lattice(a, b, c + 71)
     best = max(best, 1 - (dx * dx + dy * dy + dz * dz) / (r * r))
   }
   return best
@@ -27,7 +27,7 @@ function cells(noise, x, y, z, f) {
 
 // All relief and optical variation travels with the asset as standard maps.
 export function paintStone(p, _field, tint, { n, albedo, orm, height }) {
-  const { sample, noise } = stoneField(p)
+  const { sample, noise, lattice } = stoneField(p)
   const d = new Vector3(),
     s = {},
     mineral = rgb(p.mineral)
@@ -97,7 +97,7 @@ export function paintStone(p, _field, tint, { n, albedo, orm, height }) {
         }
         case 'lava':
         case 'pumice': {
-          const hole = cells(noise, x + warp * 0.17, y, z, p.pattern === 'lava' ? 8.1 : 14)
+          const hole = cells(lattice, x + warp * 0.17, y, z, p.pattern === 'lava' ? 8.1 : 14)
           const rim = clamp(1 - abs(hole - 0.2) * 5)
           cavity =
             p.pores * (hole * 0.92 + clamp((grain - 0.29) * 3.7) * 0.56 + 0.36 * pit + 0.32 * cavity)
@@ -112,8 +112,8 @@ export function paintStone(p, _field, tint, { n, albedo, orm, height }) {
           texture = -0.054 * edge(dust, 4)
           break
         case 'clasts': {
-          const large = cells(noise, x + warp * 0.53, y * 1.51 + chips * 0.006, z + wash * 0.017, 3.9)
-          const small = cells(noise, x + warp, y * 1.19, z, 11.6)
+          const large = cells(lattice, x + warp * 0.53, y * 1.51 + chips * 0.006, z + wash * 0.017, 3.9)
+          const small = cells(lattice, x + warp, y * 1.19, z, 11.6)
           const clast = large > 0.04 ? large : small * 0.76
           const pebble = clamp((clast + chips * 0.115 - 0.1) * 8)
           const type = noise(x + 1.32, y, z, 4.78) + 0.22 * wash

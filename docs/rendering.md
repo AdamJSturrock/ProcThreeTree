@@ -30,9 +30,9 @@ scene.add(tree)
 
 | Export | Use |
 | --- | --- |
-| `assetCatalog`, `findAssets(query)` | All 230 presets, including ISO timestamps `createdAt` and `updatedAt`. Sort by `created`, `created-desc`, `updated` or `updated-desc`. |
+| `assetCatalog`, `findAssets(query)` | All 280 presets, including ISO timestamps `createdAt` and `updatedAt`. Sort by `created`, `created-desc`, `updated` or `updated-desc`. |
 | `rockCatalog`, `findRocks(query)`, `createRock(input)` | [Rock metadata, filters and generation](rocks.md). |
-| `speciesCatalog` | All 210 plant records with name, botanical name, kind, isTree, variants, type, regions, habitats, traits, preset height in metres, leaf shape, bark type and tags. |
+| `speciesCatalog` | All 260 plant records with name, botanical name, kind, isTree, variants, type, regions, habitats, traits, preset height in metres, leaf shape, bark type and tags. |
 | `speciesTags`, `tagGroups` | All available tag strings and their groups for a custom selector. |
 | `findSpecies(query)` | Filter and sort metadata without generating any geometry or maps. A single string or an array is shorthand for required tags. |
 | `createTreeByTag(query, options)` | Build one tree. The seed selects a species and sets the tree seed. The default selection seed is zero. |
@@ -207,13 +207,25 @@ The default shader blends three angular neighbours, estimates the hit in each ca
 
 Persistent atlas bytes are `8 * (grid * tile) ** 2`. This excludes the source tree, CPU data, scratch tile, shadow map and driver allocations. The default bake limit is 128 MiB. Configure `maxBytes` for smaller devices. The full tree can be disposed after baking for distant-only use.
 
+## Interactive generation
+
+The editor reuses worker output for recently replaced geometry and material maps. The cache holds up to 48 MiB of packed arrays, reduced to 16 MiB for coarse pointers and devices reporting at most 4 GiB of memory. This limit excludes active resources and in-flight jobs. Replaced GPU resources are disposed immediately. A first visit or an evicted part still requires generation.
+
 ## Progressive path tracing
 
 The [editor preview](https://samg-coder.github.io/ProcThreeTree/?view=path) uses the existing WebGL2 context. An inline worker partitions indexed wood and foliage triangles into a bounding volume hierarchy (BVH). Each node stores its bounds and a forward escape address. The fragment shader skips entire subtrees on misses and tests the leaf alpha mask on both camera and shadow rays. Geometry edits rebuild the hierarchy. Lighting, camera and texture edits reuse it.
 
-The shader uses a jittered perspective ray per pixel, a finite directional sun, cosine-weighted diffuse bounces, thin-leaf transmission, mapped normals and a roughness-dependent sun highlight. Environment misses sample a procedural sky or a local equirectangular map. The optional ground is an analytic plane with procedural colour. Shadows and diffuse colour bleed come from traced visibility. This preview approximates leaf scattering and does not implement specular bounce paths, translucent volumes or the close-range raster parallax effect.
+The first camera ray goes through the pixel centre. Subsequent samples use a low-discrepancy sequence with a per-pixel shift. The renderer connects hits to the finite sun, traces diffuse and GGX glossy bounces, and samples the procedural sky or imported environment on misses. Ground reflectance and surface colours affect the returning light. The indirect gain applies once per path.
+
+Thin foliage splits light between reflection, backlighting and forward transmission. Shadow rays multiply coloured transmission through covered leaf texels until a solid blocker or negligible throughput. This is an approximation for thin surfaces. The tracer omits volumetric scattering and the raster bark parallax effect.
 
 The renderer accumulates linear colour and the sample count in an RGBA16F target, submitting strips of pixels between GPU fences. A separate display pass handles exposure, highlight rolloff and optional filtering. The default balanced oak uses about 23 MiB of packed tracing buffers, plus the source geometry, textures, worker memory and accumulation target. The editor limits a trace to 1.5 million triangles and 2 million vertices, subject to the GPU texture size. The regular mesh and impostor views release the tracing buffers.
+
+### Early trace detail
+
+![Matching crops of the same oak after two samples per pixel, old settings on the left and native rendering on the right](trace-detail.webp)
+
+Both images are 1:1 crops from a 960 × 640 viewport after two samples per pixel. The left side uses the 1.3.1 defaults with a 768 px cap. The right side uses 1.4.0 at native resolution. The lighter filter preserves small leaf edges and leaves more visible noise while the image converges. Native rendering also increases the number of rays per pass on larger displays.
 
 ## Tree collision
 

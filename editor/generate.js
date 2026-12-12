@@ -1,9 +1,10 @@
+import { partCache } from './part-cache.js'
 import TreeWorker from './worker.js?worker&inline'
 import { parts, partKey, prepare, hydrate } from './parts.js'
 import { ThreeJSTreeGen } from '../src/index.js'
 
 // One in-flight calculation and one replaceable request per independent part.
-// Keep at most the currently displayed resources and the incoming arrays.
+// Newer edits supersede waiting jobs even if the active job is still running.
 function channel(part) {
   let worker,
     active,
@@ -65,14 +66,21 @@ function channel(part) {
 export function generator() {
   const workers = Object.fromEntries(parts.map((p) => [p, channel(p)]))
   const cache = {}
+  const small = navigator.deviceMemory <= 4 || matchMedia('(pointer: coarse)').matches
+  const recent = partCache((small ? 16 : 48) * 1024 * 1024)
   let revision = 0,
     tree
   return async (recipe) => {
     const id = ++revision
     const keys = Object.fromEntries(parts.map((p) => [p, partKey(p, recipe)]))
     const changed = parts.filter((p) => cache[p]?.key !== keys[p])
-    const incoming = await Promise.all(changed.map((part) => workers[part](keys[part], recipe)))
+    const incoming = await Promise.all(
+      changed.map((part) => recent.get(part + ':' + keys[part]) ?? workers[part](keys[part], recipe)),
+    )
     if (revision !== id) return null
+    // Remove hits only after the revision wins. Superseded requests must
+    // leave the previous resources available to the active edit.
+    for (const part of changed) recent.remove(part + ':' + keys[part])
     const prepared = {}
     for (const part of parts) {
       const i = changed.indexOf(part)
@@ -100,12 +108,13 @@ export function generator() {
     for (const part of changed) {
       const old = cache[part]?.resource
       if (old) {
+        recent.put(part + ':' + cache[part].key, cache[part].data)
         if (part === 'geometry') {
           old.wood.dispose()
           old.foliage.dispose()
         } else for (const t of Object.values(old)) t.dispose()
       }
-      cache[part] = { key: keys[part], resource: prepared[part] }
+      cache[part] = { key: keys[part], resource: prepared[part], data: incoming[changed.indexOf(part)] }
     }
     return { tree, changed }
   }

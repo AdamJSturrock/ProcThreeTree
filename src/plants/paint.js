@@ -619,7 +619,7 @@ function flowerHead({ stroke, dot }, s, rng, { x, y, size, angle, stem, petals, 
         w,
         s.form === 'star' ? 0 : w * 0.45,
         lum,
-        lit(lum, 1.17),
+        s.whiteTips ? [255, 255, 242] : lit(lum, 1.17),
       )
       stroke(x, y, x + dx * 0.87, y + dy * 0.87, 0.0016, 0.0004, lit(lum, 0.52), lit(lum, 1.02))
       if (s.form === 'ice')

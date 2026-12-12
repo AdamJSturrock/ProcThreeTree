@@ -63,7 +63,7 @@ export function pathPreview(renderer, camera, light, report, fail) {
   function progress() {
     const value = tracer.samples
     report(
-      (paused ? 'Paused · ' : '') + value + ' / ' + settings.samples + ' spp',
+      (paused ? 'Paused · ' : '') + value + ' / ' + settings.samples + ' spp · ' + tracer.dimensions,
       tracer.progress / settings.samples,
     )
   }

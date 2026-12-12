@@ -1,3 +1,4 @@
+import { regionCrowns } from './regions.js'
 import { landscapeCrowns } from './landscapes.js'
 // The catalogue, geometry and editor all use these names in insertion order.
 // Crown widths sample branch reach at five heights, from the first limb to
@@ -508,6 +509,7 @@ export const woodlandRows = entries.map(([name, tree]) => [name, ...tree.tags])
 export const woodlandPresets = Object.fromEntries(entries.map(([name, tree]) => [name, tree.recipe]))
 export const woodlandCrowns = {
   ...landscapeCrowns,
+  ...regionCrowns,
   ...Object.fromEntries(entries.map(([name, tree]) => [name, tree.crown])),
 }
 

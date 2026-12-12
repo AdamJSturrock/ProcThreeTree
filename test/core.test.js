@@ -95,7 +95,12 @@ import {
 import { options, ThreeJSTreeGen } from '../src/index.js'
 
 test('catalogue matches the module and all growth forms have distinct skeletons', () => {
-  assert.deepEqual(Object.keys(catalog), [...Object.keys(presets), ...Object.keys(rockPresets)])
+  const species = Object.keys(presets)
+  assert.deepEqual(Object.keys(catalog), [
+    ...species.slice(0, 210),
+    ...Object.keys(rockPresets),
+    ...species.slice(210),
+  ])
   const samples = options.habit.map(
     (habit) => grow({ habit, density: 0 }).wood.attributes.position.array,
   )
@@ -162,7 +167,7 @@ test('four leaf silhouettes stay inside their quadrants and vary with profile', 
 })
 
 test('all collections preserve branch placement when foliage is removed', () => {
-  assert.equal(Object.keys(presets).length, 210)
+  assert.equal(Object.keys(presets).length, 260)
   assert.equal(Object.keys(globalCollection).length, 10)
   assert.equal(Object.keys(latestCollection).length, 10)
   assert.equal(Object.keys(forestCollection).length, 20)

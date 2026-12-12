@@ -1,3 +1,4 @@
+import { regions } from '../src/plants/regions.js'
 import { referenceFrame, relativePose, restorePose } from './framing.js'
 import './theme.css'
 import { setupLibrary } from './library.js'
@@ -37,7 +38,7 @@ import { pathPreview } from './trace/preview.js'
 import { skyNames, groundNames } from './trace/renderer.js'
 import { generator } from './generate.js'
 import { catalog, collections } from './catalog.js'
-import { lights, frame, floor, axes } from './studio.js'
+import { studioLights, frame, floor, axes } from './studio.js'
 import { svg } from './icons.js'
 import { glb, obj, lodBundle, textures, atlasFiles, canvasFrom, download, png } from './export.js'
 
@@ -91,14 +92,14 @@ const controls = new OrbitControls(camera, renderer.domElement)
 controls.enableDamping = true
 controls.dampingFactor = 0.13
 controls.maxPolarAngle = Math.PI * 0.504
-const { sun, hemi } = lights(scene),
-  ground = floor(scene, sun, renderer)
+const studio = studioLights(scene),
+  ground = floor(scene, studio.sun, renderer)
 const params = new URLSearchParams(location.search)
 let forkView = params.get('view') === 'join'
 const startOnBark = params.get('view') === 'bark' || forkView
-const light = { angle: -48, elevation: startOnBark ? 17 : 48, power: 3.55, sky: 1.59 }
-const initialLight = { ...light }
-const traceLight = { ...light }
+const initialLight = { angle: -48, elevation: startOnBark ? 17 : 48, power: 3.55, sky: 1.59 }
+const light = { ...initialLight, sky: 1.88, rimPower: 1.05, bounce: 0.86 }
+const traceLight = { ...initialLight }
 const path = pathPreview(
   renderer,
   camera,
@@ -490,8 +491,7 @@ function resetView() {
 }
 function relight() {
   const lighting = path.active ? traceLight : light
-  sun.intensity = lighting.power
-  hemi.intensity = lighting.sky
+  studio.update({ ...light, ...lighting }, $('stage').dataset.env)
   if (tree) ground.adjust(tree, lighting.angle, lighting.elevation)
   dirty = true
 }
@@ -1191,19 +1191,22 @@ function scenePanel(root) {
   field(box, 'Sky rotation', 'skyRotation', 1, '°', settings, [-180, 180])
   const lighting = section(root, 'Lighting', 'Sunset')
   lightFields(lighting, traceLight)
+  field(lighting, 'Indirect light', 'indirect', 0.05, '×', settings, [0, 2])
+  if (tree.recipe.asset !== 'rock')
+    field(lighting, 'Leaf transmission', 'transmission', 0.01, '', settings, [0, 0.8])
   field(lighting, 'Sun radius', 'sunSize', 0.1, '°', settings, [0.1, 15])
   field(lighting, 'Exposure', 'exposure', 0.1, 'EV', settings, [-3, 3])
   const sampling = section(root, 'Path tracing', 'Layers2')
   for (const [label, key, values, unit] of [
     ['Samples', 'samples', [8, 16, 32, 64, 128, 256, 512], ' spp'],
-    ['Bounces', 'bounces', [1, 2, 3, 4, 5], ''],
-    ['Resolution cap', 'resolution', [256, 512, 768, 1024, 1536, 2048], ' px'],
+    ['Bounces', 'bounces', [1, 2, 3, 4, 5, 6, 8], ''],
+    ['Resolution cap', 'resolution', [0, 256, 512, 768, 1024, 1536, 2048, 3072, 4096], ' px'],
   ])
     choice(
       sampling,
       label,
       settings[key],
-      values.map((v) => [v, v + unit]),
+      values.map((v) => [v, v === 0 ? 'Native' : v + unit]),
       (v) => {
         settings[key] = v
         dirty = true
@@ -1228,7 +1231,7 @@ function scenePanel(root) {
   )
   sampling.insertAdjacentHTML(
     'beforeend',
-    '<p>Each sample adds one ray path per pixel. Hold still to refine. Click the sample counter to pause. Export the current render with Viewport.</p><button id="resetScene">Reset lighting and sampling</button>',
+    '<p>Native uses the full viewport. Lower the resolution cap for faster previews. Denoising fades out by 16 samples. Click the sample counter to pause. Export the current render with Viewport.</p><button id="resetScene">Reset lighting and sampling</button>',
   )
   $('resetScene').onclick = () => {
     path.reset()
@@ -1558,8 +1561,6 @@ for (const btn of document.querySelectorAll('[data-env]'))
     $('stage').dataset.env = mode
     for (const b of document.querySelectorAll('button[data-env]'))
       b.classList.toggle('active', btn === b)
-    sun.color.set(mode === 'warm' ? 0xffc187 : 0xfff3d7)
-    hemi.color.set(mode === 'warm' ? 0xffe4d9 : 0xe5f5ff)
     relight()
   }
 function lightFields(target, source = light) {
@@ -1570,6 +1571,10 @@ function lightFields(target, source = light) {
     ['sky', 'Sky light', '', 0, 4, 0.1],
   ])
     field(target, title, key, step, unit, source, [min, max])
+  if (source === light) {
+    field(target, 'Ground bounce', 'bounce', 0.05, '×', source, [0, 2])
+    field(target, 'Rim light', 'rimPower', 0.05, '', source, [0, 3])
+  }
 }
 lightFields($('lightPanel'))
 function toggle(id, fn) {
@@ -1832,6 +1837,7 @@ controls.addEventListener('start', () => {
   fitOnResize = false
   $('perspective').querySelector('span').textContent = 'Perspective'
 })
+for (const [key, label] of regions) $('regionOptions').append(new Option(label, key))
 const selected = params.get('species')
 const collectionKey = params.get('collection')
 if (Object.hasOwn(collections, collectionKey)) $('category').value = collectionKey
@@ -1918,6 +1924,7 @@ function renderSpecimen() {
     wood.visible = visible
   }
 }
+const lastAxisRotation = new T.Quaternion(0, 0, 0, 0)
 function render(t) {
   if (controls.enabled) controls.update()
   else if (woods.active) woods.update(t)
@@ -1934,7 +1941,10 @@ function render(t) {
     if (path.active) path.invalidate()
     if (woods.active) woods.render()
     else renderSpecimen()
-    $('gizmo').innerHTML = axes(camera)
+    if (!lastAxisRotation.equals(camera.quaternion)) {
+      lastAxisRotation.copy(camera.quaternion)
+      $('gizmo').innerHTML = axes(camera)
+    }
     dirty = false
   }
   if (path.active && $('busy').hidden) path.frame()

@@ -803,6 +803,10 @@ const rows = [
   ],
   ...plantRows,
 ]
+// Rock IDs were issued between the first 210 species and the regional
+// expansion. Preserve those IDs for thumbnails and seeded forest families.
+const rockCatalogStart = 210
+export const rockCatalog = Object.freeze(rockRecords(rockCatalogStart, modelDates))
 const freeze = Object.freeze
 const words = (s) => freeze(s.split(' '))
 export const speciesCatalog = freeze(
@@ -831,7 +835,7 @@ export const speciesCatalog = freeze(
       ]),
     ])
     return freeze({
-      id,
+      id: id < rockCatalogStart ? id : id + rockCatalog.length,
       name,
       createdAt: modelDates[name]?.[0],
       updatedAt: modelDates[name]?.[1],
@@ -937,8 +941,7 @@ export function variantRecipe(item, variant) {
 }
 
 // Keep plant-only queries stable when scene assets are added.
-export const rockCatalog = freeze(rockRecords(speciesCatalog.length, modelDates))
-export const assetCatalog = freeze([...speciesCatalog, ...rockCatalog])
+export const assetCatalog = freeze([...speciesCatalog, ...rockCatalog].sort(orders.default))
 export const assetKind = freeze(Object.fromEntries(assetCatalog.map((s) => [s.name, s.kind])))
 export const assetVariants = freeze({ ...plantVariants, rock: rockVariants })
 export const assetTags = freeze([...new Set(assetCatalog.flatMap((s) => s.tags))].sort())

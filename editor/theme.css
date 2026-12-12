@@ -638,6 +638,8 @@ em {
     monospace;
 }
 #lightPanel {
+  max-height: calc(100% - 100px);
+  overflow-y: auto;
   bottom: 82px;
   width: min(313px, 95%);
   padding: 17px;
@@ -1542,5 +1544,15 @@ body.forest #viewScale {
 @media (max-width: 420px) {
   .top:has(#viewScale:not([hidden])) #perspective span {
     display: none;
+  }
+}
+
+#stage {
+  container-type: inline-size;
+}
+@container (max-width: 800px) {
+  #samples {
+    top: 68px;
+    white-space: nowrap;
   }
 }

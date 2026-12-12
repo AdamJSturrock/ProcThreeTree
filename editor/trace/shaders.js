@@ -7,6 +7,7 @@ precision highp int;
 uniform sampler2D boxes,faces,attributes,barkColor,barkNormal,barkORM,leafColor,leafNormal,leafORM,panorama;
 uniform int nodeCount, bark, vertices, iteration, skyMode, floorMode, bounces;
 uniform float skyPower, sunPower, sunSize, skyRotation, groundPower, epsilon;
+uniform float transmission, indirect;
 uniform vec3 sunDir;
 uniform vec2 resolution;
 uniform mat4 camWorld, invProj;
@@ -76,7 +77,8 @@ vec3 ground(vec3 p){
 vec4 readAt(sampler2D t,int i){return texelFetch(t,ivec2(i&2047,i>>11),0);}
 vec4 attrib(int i){return readAt(attributes,i);}
 struct Hit {float t; int tri; vec3 bary;};
-Hit intersectScene(vec3 o,vec3 d, bool shadow){
+Hit intersectScene(vec3 o,vec3 d, bool shadow,out vec3 visibility){
+  visibility=vec3(1);
   Hit hit=Hit(1.e7,-1,vec3(0));
   if(floorMode!=0 && d.y<-.000001 && o.y>0.){hit.t=-o.y/d.y;hit.tri=-2;}
   vec3 inv=1./mix(d,vec3(1.e-9),lessThan(abs(d),vec3(1.e-9)));
@@ -109,7 +111,14 @@ Hit intersectScene(vec3 o,vec3 d, bool shadow){
       vec3 weights=vec3(1.-u-v,u,v);
       if(int(a.w)>=bark){
         vec2 uv=attrib(2*int(a.w)).xy*weights.x+attrib(2*int(b.w)).xy*u+attrib(2*int(c.w)).xy*v;
-        if(textureLod(leafColor,uv,0.).a<.43)continue;
+        vec4 sampleLeaf=textureLod(leafColor,uv,0.);
+        if(sampleLeaf.a<.43)continue;
+        // Multiply forward transmission along the sun connection. Products
+        // commute, so no sorted hit list or repeated traversal is needed.
+        if(shadow && transmission>0.){
+          visibility*=transmission*.45*sqrt(sampleLeaf.rgb);
+          if(max(visibility.r,max(visibility.g,visibility.b))>.002)continue;
+        }
       }
       hit=Hit(dist,face,weights);
       if(shadow)return hit;
@@ -167,10 +176,19 @@ Surface materialAt(Hit hit,vec3 d,vec3 p){
   if(dot(n,d)>-.001)n=geo;
   return Surface(clamp(albedo*mix(tint.rgb,sqrt(max(tint.rgb,vec3(0.))),.78)*mix(1.,orm.r,.28)*(leaf?1.36:1.16),0.,.98),n,geo,orm.g,leaf);
 }
+// Smith masking for a GGX microfacet distribution. The same distribution
+// is used for the explicit sun connection and indirect glossy paths.
+float masking(float cosine,float a2){
+  return 2.*cosine/(cosine+sqrt(a2+(1.-a2)*cosine*cosine));
+}
+float fresnel(float cosine){
+  return .04+.96*pow(clamp(1.-cosine,0.,1.),5.);
+}
 vec3 radiance(vec3 origin,vec3 dir){
   vec3 total=vec3(0),weight=vec3(1);
-  for(int depth=0;depth<=5;depth++){
-    Hit hit=intersectScene(origin,dir,false);
+  for(int depth=0;depth<=8;depth++){
+    vec3 visibility;
+    Hit hit=intersectScene(origin,dir,false,visibility);
     if(hit.tri==-1){total+=weight*sky(dir,depth==0);break;}
     vec3 p=origin+dir*hit.t;
     Surface m=materialAt(hit,dir,p);
@@ -180,33 +198,58 @@ vec3 radiance(vec3 origin,vec3 dir){
       weight*=1.-fog;
       if(fog>=1.)break;
     }
-    // Next-event sampling of the finite sun. Thin leaves scatter on both sides.
+    // Split thin foliage between reflected light, diffuse backlighting and
+    // the forward component applied to shadow connections. Wood is opaque.
+    float through=m.leaf?transmission:0.;
+    vec3 diffuse=.96*m.albedo*(1.-through);
+    vec3 back=.96*through*.55*mix(m.albedo,sqrt(m.albedo),.52);
+    vec3 offset=m.geometric*epsilon*2.;
+    vec3 v=-dir;
+    float nv=max(.001,dot(m.n,v));
+    float a2=pow(clamp(m.rough,.16,1.),4.);
     vec3 l=around(sunDir,sunSize*sqrt(randomFloat()));
     float nl=dot(m.n,l);
-    float transmission=m.leaf?.31:0.;
-    float diffuse=nl>0.?nl*(1.-transmission):-nl*transmission;
-    vec3 offset=m.geometric*epsilon*2.;
-    if(sunPower>0. && diffuse>0. && l.y>0. && (m.leaf||dot(l,m.geometric)>0.)){
-      vec3 start=p+(dot(l,m.geometric)>0.?offset:-offset);
-      if(intersectScene(start,l,true).tri==-1){
+    bool front=dot(l,m.geometric)>0.;
+    if(sunPower>0. && l.y>0. && (front?nl>0.:through>0. && nl<0.)){
+      vec3 start=p+(front?offset:-offset);
+      Hit blocker=intersectScene(start,l,true,visibility);
+      if(blocker.tri==-1){
         vec3 sun=skyMode==2?vec3(1.,.57,.29):skyMode==3?vec3(.72,.76,1.):vec3(1.,.935,.83);
-        vec3 halfV=normalize(l-dir);
-        float a2=pow(max(.25,m.rough),4.);
-        float nh=max(0.,dot(m.n,halfV));
-        float denom=1.+nh*nh*(a2-1.);
-        float spec=nl>0.?.014*a2/(denom*denom+.0001):0.;
-        total+=weight*sun*(sunPower/PI)*(diffuse*m.albedo+spec*max(0.,nl));
+        vec3 response=back*(-nl);
+        if(front){
+          vec3 h=normalize(l+v);
+          float nh=max(0.,dot(m.n,h));
+          float denom=1.+nh*nh*(a2-1.);
+          float spec=a2*fresnel(dot(v,h))*masking(nv,a2)*masking(nl,a2)/(4.*nv*denom*denom);
+          response=diffuse*nl+spec;
+        }
+        total+=weight*visibility*sun*(sunPower/PI)*response;
       }
     }
-    if(depth>=bounces)break;
-    // Cosine-weighted diffuse sampling cancels the Lambertian cosine / pi.
-    bool pass=randomFloat()<transmission;
-    dir=around(pass?-m.n:m.n,sqrt(randomFloat()));
-    if((dot(m.geometric,dir)<0.)!=pass)dir=reflect(dir,m.geometric);
-    origin=p+(pass?-offset:offset);
-    weight*=m.albedo;
+    if(depth>=bounces || indirect==0.)break;
+    // Apply the user gain once, regardless of how many surfaces the path visits.
+    if(depth==0)weight*=indirect;
+    float glossy=clamp(fresnel(nv)+.06*(1.-m.rough),.05,.48);
+    if(randomFloat()<glossy){
+      float u=randomFloat();
+      vec3 h=around(m.n,sqrt(u*a2/(1.+(a2-1.)*u)));
+      float vh=dot(v,h);
+      dir=reflect(-v,h);
+      float no=max(0.,dot(m.n,dir));
+      if(vh<=0.||no<=0.||dot(dir,m.geometric)<=0.)break;
+      weight*=fresnel(vh)*masking(nv,a2)*masking(no,a2)*vh/
+        max(1.e-7,nv*dot(m.n,h)*glossy);
+      origin=p+offset;
+    }else{
+      float probability=through*.7;
+      bool pass=randomFloat()<probability;
+      dir=around(pass?-m.n:m.n,sqrt(randomFloat()));
+      if((dot(m.geometric,dir)<0.)!=pass)dir=reflect(dir,m.geometric);
+      origin=p+(pass?-offset:offset);
+      weight*=(pass?back/probability:diffuse/(1.-probability))/(1.-glossy);
+    }
     if(depth>=1){
-      float chance=clamp(max(weight.r,max(weight.g,weight.b)),.12,.94);
+      float chance=clamp(max(weight.r,max(weight.g,weight.b)),.12,.95);
       if(randomFloat()>chance)break;
       weight/=chance;
     }
@@ -215,8 +258,13 @@ vec3 radiance(vec3 origin,vec3 dir){
 }
 void main(){
   uvec2 pixel=uvec2(gl_FragCoord.xy);
-  seed=(pixel.x+pixel.y*65537u)^(uint(iteration+1)*2654435769u);
-  vec2 jitter=vec2(randomFloat(),randomFloat())-.5;
+  uint pixelSeed=pixel.x+pixel.y*65537u;
+  seed=pixelSeed;
+  // Start at pixel centres, then use a per-pixel rotated low-discrepancy
+  // sequence for subpixel coverage. Bounce directions use an independent seed.
+  vec2 shift=vec2(randomFloat(),randomFloat());
+  vec2 jitter=iteration==0?vec2(0):fract(shift+vec2(.754877666,.569840296)*float(iteration))-.5;
+  seed=pixelSeed^(uint(iteration+1)*2654435769u);
   vec2 ndc=(gl_FragCoord.xy+jitter)*2./resolution-1.;
   vec4 view=invProj*vec4(ndc,1.,1.);
   vec3 dir=normalize(mat3(camWorld)*view.xyz);
@@ -234,7 +282,7 @@ void main(){
   vec4 value=texture(accumulation,gl_FragCoord.xy/canvasSize);
   vec3 c=value.rgb/max(1.,value.a);
   // Filter the displayed preview only. The linear accumulation remains intact.
-  if(denoise && value.a<96.){
+  if(denoise && value.a<16.){
     vec2 stepUV=1./vec2(textureSize(accumulation,0));
     vec3 sum=c;
     float weight=1.;
@@ -244,7 +292,7 @@ void main(){
       vec4 sampleValue=texture(accumulation,gl_FragCoord.xy/canvasSize+vec2(x,y)*stepUV);
       vec3 colour=sampleValue.rgb/max(1.,sampleValue.a);
       vec3 delta=sqrt(colour)-centre;
-      float w=exp(-dot(delta,delta)*(3.+.37*value.a))*(1.-value.a/96.)*.62;
+      float w=exp(-dot(delta,delta)*(15.+2.*value.a))*(1.-value.a/16.)*.38;
       sum+=colour*w;weight+=w;
     }
     c=sum/weight;

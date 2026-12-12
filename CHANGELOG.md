@@ -1,8 +1,16 @@
-# TreeGen Studio 1.3.1
+# TreeGen Studio 1.4.0
 
-[Open the editor](https://samg-coder.github.io/ProcThreeTree/) · [Editor guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v1.3.1/docs/studio.md) · [Three.js integration](https://github.com/SamG-Coder/ProcThreeTree/blob/v1.3.1/docs/rendering.md)
+[Open the editor](https://samg-coder.github.io/ProcThreeTree/) · [Editor guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v1.4.0/docs/studio.md) · [Three.js integration](https://github.com/SamG-Coder/ProcThreeTree/blob/v1.4.0/docs/rendering.md)
 
-Generate 210 plant species and 20 procedural rocks, grow trees under different site conditions and assemble forests from tagged species. Export meshes, PBR textures, up to six mesh levels and optional relightable impostors.
+Generate 260 plant species and 20 procedural rocks, grow trees under different site conditions and assemble forests from tagged species. Export meshes, PBR textures, up to six mesh levels and optional relightable impostors.
+
+## New in 1.4.0
+
+- [Explore 50 new species](https://samg-coder.github.io/ProcThreeTree/?collection=regions) in ten regional palettes. The library now has 146 trees, 40 shrubs, 36 grasses, 38 wildflowers and 20 rocks.
+- Switch back to recent models faster with a bounded cache for generated geometry and textures. The existing 230 asset IDs stay unchanged.
+- Control the rim light and ground fill in Mesh. Leaf backlighting follows shadow visibility.
+- [Path trace](https://samg-coder.github.io/ProcThreeTree/?view=path) starts at native viewport resolution, 128 samples and four bounces. Early denoising fades out at 16 samples. Lower the resolution cap on slower GPUs.
+- Adjust indirect light and leaf transmission. The tracer now follows glossy reflections, filters sunlight through foliage and supports up to eight bounces.
 
 ## New in 1.3.1
 

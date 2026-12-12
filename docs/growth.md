@@ -2,7 +2,7 @@
 
 [Grow an English Oak](https://samg-coder.github.io/ProcThreeTree/?species=English+Oak&age=10) · [Inspect veteran bark](https://samg-coder.github.io/ProcThreeTree/?species=English+Oak&age=180&view=bark) · [Try a young forest](https://samg-coder.github.io/ProcThreeTree/?view=forest&tags=boreal&age=18)
 
-Switch on **Shape → Tree growth** for any of the 126 trees. Set the age directly, or return to year one and press **Grow**. Choose 1, 5 or 10 years per step. Playback keeps the camera at a fixed scale and waits for the geometry and materials to finish before advancing. **Pause** holds the current year. **Frame plant** fits the result to the viewport.
+Switch on **Shape → Tree growth** for any of the 146 trees. Set the age directly, or return to year one and press **Grow**. Choose 1, 5 or 10 years per step. Playback keeps the camera at a fixed scale and waits for the geometry and materials to finish before advancing. **Pause** holds the current year. **Frame plant** fits the result to the viewport.
 
 ![The same English Oak at years 2, 10, 30 and 130 with bark samples underneath](growth.webp)
 

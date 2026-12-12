@@ -143,5 +143,7 @@ export function stoneField(p) {
     s.macro = macro
     s.radius = radius
   }
-  return { sample, noise }
+  // Integer cell centres need just one sample, with no interpolation.
+  const lattice = (x, y, z) => data[(x + 157 * y + 4751 * z) & 65535]
+  return { sample, noise, lattice }
 }

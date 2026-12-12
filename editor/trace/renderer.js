@@ -10,9 +10,11 @@ export const defaults = {
   skyRotation: 0,
   sunSize: 1.5,
   denoise: true,
-  bounces: 3,
-  samples: 64,
-  resolution: 768,
+  bounces: 4,
+  samples: 128,
+  resolution: 0, // native drawing buffer
+  indirect: 1,
+  transmission: 0.36,
   exposure: 0,
 }
 
@@ -84,7 +86,13 @@ export function createTracer(renderer, tree, data) {
     renderer.getDrawingBufferSize(canvasSize)
     size
       .copy(canvasSize)
-      .multiplyScalar(Math.min(1, settings.resolution / Math.max(canvasSize.x, canvasSize.y)))
+      .multiplyScalar(
+        Math.min(
+          1,
+          (settings.resolution || renderer.capabilities.maxTextureSize) /
+            Math.max(canvasSize.x, canvasSize.y),
+        ),
+      )
       .round()
       .max(new T.Vector2(1, 1))
     target.setSize(size.x, size.y)
@@ -106,6 +114,8 @@ export function createTracer(renderer, tree, data) {
       skyRotation: (settings.skyRotation * Math.PI) / 180,
       groundPower: settings.groundPower,
       bounces: settings.bounces,
+      transmission: settings.transmission,
+      indirect: settings.indirect,
       skyPower: light.sky * 0.58,
       sunPower: light.power,
       sunSize: Math.sin((settings.sunSize * Math.PI) / 180),
@@ -179,6 +189,9 @@ export function createTracer(renderer, tree, data) {
     show,
     get samples() {
       return count
+    },
+    get dimensions() {
+      return size.x + ' × ' + size.y
     },
     get progress() {
       return count + row / size.y

@@ -82,9 +82,13 @@ Select **Trees**, **Shrubs**, **Grasses** or **Wildflowers** in the plant librar
 
 Search by common or botanical name, filter by category or star a favourite. Grid, List and Details use the same filters. Favourites stay on this device when the browser allows local storage.
 
-Use **Add tag** to combine regions, habitats, tree types, visible traits, bark and foliage. Every selected tag must match. The tags below the current species name are clickable. Select **+** to reveal the remaining tags, remove an active tag with **×**, or choose **Clear filters** to return to all 230 assets. Sort by name, preset height, type, category, first region or geometry statistics. Filtering leaves the current tree in the viewport until you select another.
+Use **Add tag** to combine regions, habitats, tree types, visible traits, bark and foliage. Every selected tag must match. The tags below the current species name are clickable. Select **+** to reveal the remaining tags, remove an active tag with **×**, or choose **Clear filters** to return to all 280 assets. Sort by name, preset height, type, category, first region or geometry statistics. Filtering leaves the current tree in the viewport until you select another.
 
 Open [European conifers, tallest first](https://samg-coder.github.io/ProcThreeTree/?tags=europe,conifer&sort=height-desc) for a worked example. Locations and habitats are suggestions for scene design. A species can have several regions and the tags do not describe its entire range.
+
+### Regional palettes
+
+[Browse the 50 regional species](regions.md) or choose a region from **All categories → Regional palettes**. Each region filters the library to two trees, a shrub, a grass and a wildflower. Set the forest species limit to at least five to use all five together.
 
 ### Monterey Cypress
 
@@ -290,6 +294,8 @@ The furrowed and plate finishes use the same seeded ridges for trunk displacemen
 
 ## Path tracing
 
+In **Mesh**, use the lighting button to adjust **Rim light** and **Ground bounce**. The rim separates the silhouette from the background. Ground bounce controls a warm fill from below. Switch to **Path trace** to calculate light transfer between surfaces.
+
 [Open the path-traced editor](https://samg-coder.github.io/ProcThreeTree/?view=path&species=Great+Basin+Bristlecone+Pine). Choose **Path trace** above the viewport. Use the **Scene** tab or sun icon to open the controls. On a narrow screen, open the inspector first. The preview traces the full tree, including alpha-cutout leaves and bark detail.
 
 ![Clear sky with snow, golden hour with sand and blue hour with earth](path.webp)
@@ -303,10 +309,12 @@ The furrowed and plate finishes use the same seeded ridges for trunk displacemen
 | Sky rotation | Turns the sky around the tree. **Sun direction** sets the direct light independently. |
 | Sun radius | Larger angles produce softer shadow edges. |
 | Exposure | Brightens or darkens the image without restarting the render. |
-| Samples | 8–512 paths per pixel. Raise the limit for cleaner shadows. |
-| Bounces | 1–5 indirect scattering steps. More bounces can bring light deeper into the canopy. |
-| Resolution cap | Limits the longest rendered edge to 256–2048 pixels, bounded by the viewport. Start at 256 or 512 on a slower GPU. |
-| Denoise preview | Applies a light edge-aware filter while the image converges. Toggle it without losing samples. |
+| Indirect light | Scales the light returned from secondary paths once. At zero only the direct sun and visible environment remain. |
+| Leaf transmission | Adjusts the proportion of light scattered through thin foliage, including the colour of filtered sunlight. |
+| Samples | 8–512 paths per pixel. The default is 128. Raise the limit for cleaner shadows. |
+| Bounces | Up to eight indirect scattering steps, with four by default. More bounces can bring light deeper into the canopy. |
+| Resolution cap | **Native** follows the viewport drawing buffer by default. Optional caps from 256 to 4096 pixels limit its longest edge. Use 512 or 768 for faster iteration. The sample counter shows the actual trace dimensions. |
+| Denoise preview | Applies a light edge-aware filter that fades to zero at 16 samples. Toggle it without losing samples. |
 
 The editor shows the regular mesh while you move, then progressively refines the image once the camera settles. Changing the camera, geometry, light or environment starts a fresh image. Wind, wireframe, grid and turntable controls are disabled in this mode. Click the **spp** counter after one sample to pause or resume. **Export → Viewport** saves the current scene, including the background and display adjustments. The scene settings and any imported panorama stay local to this editor session. Mesh files, recipes and impostor bakes contain no path-traced lighting.
 

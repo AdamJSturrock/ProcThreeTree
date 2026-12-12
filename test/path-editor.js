@@ -25,6 +25,15 @@ window.addEventListener('load', async () => {
   await el('trace').onclick()
   check(el('sceneTab').classList.contains('active'), 'Scene controls missing')
   check(el('wind').disabled && el('spin').disabled && el('wire').disabled, 'Animation still enabled')
+  check(
+    document.querySelector('select[aria-label="Resolution cap"]').value === '0',
+    'Expected native trace resolution',
+  )
+  check(
+    document.querySelector('input[aria-label="Indirect light"]') &&
+      document.querySelector('input[aria-label="Leaf transmission"]'),
+    'Missing transfer controls',
+  )
   choose('Resolution cap', 256)
   choose('Samples', 8)
   choose('Bounces', 2)
