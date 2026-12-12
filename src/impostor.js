@@ -169,13 +169,14 @@ export async function bakeImpostorAsync(renderer, tree, options = {}) {
   }
 }
 
-// The same textures serve every placement. Translation, rotation and uniform scale are supported.
+// The same textures serve every placement. Transforms may use different scale factors along each axis.
 export function createImpostor(atlas, { matrices, fast = false, castShadow = false } = {}) {
   const { center, radius, target, grid, tile } = atlas
   const geometry = new T.PlaneGeometry(2 * radius, 2 * radius)
   geometry.boundingSphere = new T.Sphere(center.clone(), radius * 1.08)
   const material = new T.ShaderMaterial({
     lights: true,
+    fog: true,
     defines: {
       ...((fast || (atlas.system && atlas.system !== 'depth')) && { FAST_VIEW: 1 }),
       ...(atlas.system === 'billboard' && { SINGLE_VIEW: 1 }),
@@ -183,6 +184,7 @@ export function createImpostor(atlas, { matrices, fast = false, castShadow = fal
     },
     uniforms: {
       ...T.UniformsUtils.clone(T.UniformsLib.lights),
+      ...T.UniformsUtils.clone(T.UniformsLib.fog),
       pigment: { value: target.textures[0] },
       details: { value: target.textures[1] },
       center: { value: center },
@@ -193,11 +195,13 @@ export function createImpostor(atlas, { matrices, fast = false, castShadow = fal
     vertexShader: viewVertex,
     fragmentShader: viewFragment,
   })
+  const packed = matrices instanceof Float32Array
   const mesh = matrices
-    ? new T.InstancedMesh(geometry, material, matrices.length)
+    ? new T.InstancedMesh(geometry, material, packed ? matrices.length / 16 : matrices.length)
     : new T.Mesh(geometry, material)
   if (matrices) {
-    matrices.forEach((m, i) => mesh.setMatrixAt(i, m))
+    if (packed) mesh.instanceMatrix.array = matrices
+    else matrices.forEach((m, i) => mesh.setMatrixAt(i, m))
     mesh.instanceMatrix.needsUpdate = true
   }
   mesh.name = 'Tree impostor'

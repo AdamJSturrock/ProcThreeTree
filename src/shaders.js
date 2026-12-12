@@ -63,6 +63,7 @@ flat varying vec3 towardEye;
 flat varying mat3 rotation;
 flat varying vec3 eyeCenter;
 flat varying float extent;
+flat varying vec3 tint;
 mat3 basis(vec3 d){
  vec3 right=abs(d.y)>.99999?vec3(1,0,0):normalize(cross(vec3(0,1,0),d));
  return mat3(right,cross(d,right),d);
@@ -71,7 +72,14 @@ export const viewVertex =
   common +
   `
 uniform vec3 center;
+#include <fog_pars_vertex>
 void main(){
+ tint=vec3(1.);
+ #if defined(USE_INSTANCING_COLOR) && !defined(DEPTH_ONLY)
+ tint=instanceColor;
+ // A near tree is rendered as a mesh, retaining the atlas for its shadow.
+ if(tint.g==0.){gl_Position=vec4(2.,2.,2.,1.);return;}
+ #endif
  mat4 mv=modelViewMatrix;
  #ifdef USE_INSTANCING
  mv=mv*instanceMatrix;
@@ -80,7 +88,10 @@ void main(){
  float scale=length(mv[0].xyz);
  extent=scale*radius;
  rotation=mat3(mv)/scale;
- towardEye=transpose(rotation)*(isOrthographic?vec3(0,0,1):normalize(-eyeCenter));
+ #ifdef USE_FOG
+ vFogDepth=-eyeCenter.z;
+ #endif
+ towardEye=normalize(inverse(rotation)*(isOrthographic?vec3(0,0,1):-eyeCenter));
  float zoom=isOrthographic?1.:inversesqrt(max(.5,1.-extent*extent/dot(eyeCenter,eyeCenter)));
  point=basis(towardEye)*vec3(position.xy*zoom/radius,0.);
  gl_Position=projectionMatrix*vec4(eyeCenter+rotation*point*extent,1.);
@@ -88,6 +99,7 @@ void main(){
 export const viewFragment =
   common +
   `
+#include <fog_pars_fragment>
 uniform sampler2D pigment,details;
 uniform mat4 projectionMatrix;
 uniform vec3 ambientLightColor;
@@ -148,7 +160,7 @@ void main(){
  vec3 d=normalize(vec3(towardEye.x,max(0.,towardEye.y),towardEye.z)+vec3(0,.00001,0));
  d/=dot(abs(d),vec3(1));
  vec2 p=(.5+.5*vec2(d.x+d.z,d.x-d.z))*(grid-1.);
- vec3 ray=isOrthographic?towardEye:normalize(transpose(rotation)*(-eyeCenter)-point*extent);
+ vec3 ray=isOrthographic?towardEye:normalize(inverse(rotation)*(-eyeCenter)-point*extent);
  #ifdef SINGLE_VIEW
  tap(vec2(0),1.,ray);
  #elif defined(RING_VIEW)
@@ -165,8 +177,8 @@ void main(){
  #endif
  if(coverage<.39) discard;
  #ifndef DEPTH_ONLY
- vec3 V=rotation*ray;
- vec3 n=normalize(rotation*normalSum);
+ vec3 V=normalize(rotation*ray);
+ vec3 n=normalize(transpose(inverse(rotation))*normalSum);
  float rough=clamp(roughSum/coverage,.12,1.);
  vec3 light=ambientLightColor,spec=vec3(0);
  #if NUM_HEMI_LIGHTS > 0
@@ -190,8 +202,9 @@ void main(){
  #ifdef DEPTH_ONLY
  gl_FragColor=vec4(vec3(gl_FragDepth),1.);
  #else
- gl_FragColor=vec4(colorSum/coverage*light*.31831+spec,1.);
+ gl_FragColor=vec4(tint*colorSum/coverage*light*.31831+spec,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
+ #include <fog_fragment>
  #endif
 }`

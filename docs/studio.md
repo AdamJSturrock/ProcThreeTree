@@ -171,10 +171,12 @@ Compare the curved limbs and hanging shoots of Weeping Willow with the flat crow
 
 1. Choose **Shape → Randomise** to vary the seed. Keep a seed you like and switch between **Natural**, **Sapling**, **Old growth** and **Windswept** to compare forms.
 2. Adjust lean, branch spread, irregularity and density. Height sets the growth scale. In code, read `tree.bounds` for the actual dimensions.
-3. Start with **Balanced** and 512 × 512 textures. Switch to **Close-up** for more trunk rings and curved leaves. The default oak retains 38,277 leaves and goes from 211,140 to 384,984 triangles.
+3. Under **Shape → Mesh detail** choose **Mobile · low poly**, **Game**, **Balanced** or **Close-up**. Mobile and Game set the matching LOD preset and preview the reduced base mesh. Balanced and Close-up restore full geometry. Set **Texture size** separately, from 128 to 2048 pixels. A manual **Material → Bark map size** overrides this for bark.
 4. Use **Save** to keep the editable recipe. **Open** restores it. Version 0.1 recipes still load in 0.2, but the generation rules changed. Keep the original GLB or atlas if you need the exact silhouette.
 
 ## Inspect bark and foliage
+
+[Compare all 100 procedural leaf shapes and botanical references](foliage.md). Tree presets include species-specific leaf card proportions, margins and venation. Older saved recipes retain their own colours.
 
 ![Bark close-ups of oak, spruce, birch, gum, palm and beech](bark.webp)
 

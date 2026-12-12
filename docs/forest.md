@@ -9,10 +9,10 @@
 1. Choose **Forest**. Filter the library with tags, search, type, collections or favourites. The check marks show the species in use. Selecting a card opens that individual species in the tree editor.
 2. Use **Grouping** to concentrate relatives in groves. **Variation** controls differences in stature, crown width, foliage colour and orientation. **Variants each** changes how many distinct tree meshes a species can use.
 3. Select **Similar** to vary individual trees while keeping the terrain, clearings and species groups. Seeds 700–799 belong to one family. **New layout** advances to another family.
-4. Choose **Canopy**, **Trail** or **Overview** to frame the scene. The **Geometry** selector changes the shared models for the whole stand. The editor supports up to 240 trees, six species and three variants per species.
+4. Choose **Canopy**, **Trail** or **Overview** to frame the scene. The **Geometry** selector changes the shared models for the whole stand. Set **Trees** by typing an exact count from 1 to 100,000 or use the preset buttons. The editor supports six species and three variants per species.
 5. **Save** stores a compact JSON recipe with the eligible species. **Open** restores the recipe. Changing the library filters replaces the saved pool. **Export → Forest meshlets** downloads geometry, textures and transforms for the trees. **Viewport** saves the rendered view.
 
-The ground, grass, lights and shadows belong to the preview. The archive includes the site parameters and each tree's ground height. A forest uses a single geometry quality at a time. For per-tree switching, see [screen-size LODs](rendering.md#screen-size-lods).
+The ground, grass, lights and shadows belong to the preview. The archive includes the site parameters and each tree's ground height. The selected quality controls the source geometry and meshlet export. For over 240 trees the editor automatically switches distant trees to instanced impostors. Try [10,000 trees](https://samg-coder.github.io/ProcThreeTree/?view=forest&tags=boreal&count=10000) or [100,000 trees](https://samg-coder.github.io/ProcThreeTree/?view=forest&tags=boreal&count=100000). Larger scenes need more memory to open and export.
 
 ## In Three.js
 
@@ -41,7 +41,7 @@ Use a lit, Y-up scene in metres. Pass a tag string, an array of required tags or
 | Option | Default | Range or meaning |
 | --- | --- | --- |
 | seed | 734 | Integer 0–999999. Each block of 100 shares a layout. |
-| count | 96 | 1–4096 placements |
+| count | 96 | 1–100,000 placements |
 | speciesLimit | 4 | 1–100 species, capped by matches and count |
 | species | All matches | Optional array of allowed species names |
 | variants | 2 | 1–8 shared models per species |
@@ -53,6 +53,22 @@ Use a lit, Y-up scene in metres. Pass a tag string, an array of required tags or
 | detail | 0.12 | Geometry factor above 0 and up to 1. Use 1 for the full source geometry. |
 | resolution | 256 | Procedural texture size in pixels per side |
 | meshlets | true | false to skip, or an object with maxVertices and maxTriangles |
+
+### Large stands in WebGL2
+
+Pass a standard Three.js WebGLRenderer to get the same distance switching as the editor. When there are more than 240 trees, each shared model gets a 5 × 5 atlas of 96 px views with colour, normals and depth. The renderer draws a two-triangle impostor per distant tree and promotes up to 80 nearby trees to the selected mesh quality. The shadow pass continues to use the impostors. Transitions use a hard switch and can be visible.
+
+```js
+const grove = createForest('boreal', { count: 10000, seed: 734, renderer })
+scene.add(grove)
+
+function renderFrame() {
+  grove.updateLOD?.(camera)
+  renderer.render(scene, camera)
+}
+```
+
+Without a renderer the library produces regular instanced meshes, which can be expensive to draw at large counts. The meshlet ZIP and `getForestBuffers` keep every placement irrespective of camera position. Impostor atlases used for the forest preview are generated at runtime and excluded from that ZIP.
 
 Generation in the module is synchronous. For large scenes start with a small number of variants and use a worker for model generation. The editor transfers typed arrays from a worker and reuses models as the layout changes. The number of unique variants and the texture size dominate memory use.
 
@@ -75,7 +91,7 @@ stand.dispose()
 for (const model of models) model.dispose()
 ```
 
-Three.js draws instanced bark and foliage. Larger stands are partitioned into cells for frustum culling. The displayed draw count covers the tree batches in one colour pass before culling. Terrain, grass and shadow passes are additional. Meshlet counts include repeated instances.
+Three.js draws instanced bark and foliage. The mesh-only path partitions larger stands into cells for frustum culling. The automatic LOD path batches all distant instances of a model together and updates near instances as you move. The displayed draw count covers the tree batches in one colour pass before culling. Terrain, grass and shadow passes are additional. Meshlet counts include repeated instances.
 
 ## Renderer-neutral buffers
 

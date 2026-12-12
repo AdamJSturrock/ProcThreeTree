@@ -5,6 +5,8 @@ import { unzipSync, strFromU8 } from 'fflate'
 import { meshletBundle } from '../editor/forest/export.js'
 import {
   planForest,
+  createForestModel,
+  assembleForest,
   createForest,
   findSpecies,
   forestHeight,
@@ -156,4 +158,53 @@ test('game and mobile profiles reduce the first mesh and release all levels', ()
   }
   assert.throws(() => createTreeLODChain(tree, null, { profile: 'unknown' }))
   tree.dispose()
+})
+
+test('100,000 placements preserve the requested count and reject oversized plans', () => {
+  const plan = planForest('boreal', { count: 100000 })
+  assert.equal(plan.instances.length, 100000)
+  assert.ok(
+    plan.instances.every(
+      (p) =>
+        Number.isFinite(p.y) &&
+        Math.hypot(p.x, p.z) <= plan.site.radius &&
+        trailDistance(plan.site, p.x, p.z) > plan.site.trailWidth,
+    ),
+  )
+  assert.throws(() => planForest('boreal', { count: 100001 }), /count/)
+})
+
+test('adaptive draws promote nearby trees and keep the exported transforms stable', () => {
+  const plan = planForest('boreal', { count: 2048, speciesLimit: 1, variants: 1, spacing: 0.6 })
+  const model = createForestModel(plan.models[0], { resolution: 128, detail: 0.023 })
+  const atlas = {
+    center: model.bounds.getCenter(new T.Vector3()),
+    radius: 15,
+    grid: 5,
+    tile: 96,
+    system: 'nearest',
+    target: { textures: [null, null] },
+  }
+  const forest = assembleForest(plan, [model], [atlas])
+  const camera = new T.PerspectiveCamera()
+  const batch = forest.batches[0]
+  const before = batch.matrices.slice()
+  camera.position.set(0, 500, 0)
+  forest.updateLOD(camera)
+  assert.equal(forest.stats.nearTrees, 0)
+  assert.equal(forest.stats.drawCalls, 1)
+  camera.position.set(0, 0, 0)
+  forest.updateLOD(camera)
+  assert.ok(forest.stats.nearTrees > 0 && forest.stats.nearTrees <= 80)
+  assert.equal(forest.stats.drawCalls, 3)
+  for (const id of batch.active) assert.equal(batch.far.instanceColor.getY(id), 0)
+  camera.position.set(0, 500, 0)
+  forest.updateLOD(camera)
+  assert.equal(forest.stats.drawCalls, 1)
+  assert.equal(batch.active.length, 0)
+  assert.deepEqual(batch.matrices, before)
+  for (let i = 0; i < batch.far.count; i++)
+    assert.equal(batch.far.instanceColor.getY(i), batch.colours[i * 4 + 1])
+  forest.dispose()
+  model.dispose()
 })

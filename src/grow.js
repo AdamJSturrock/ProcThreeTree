@@ -2,6 +2,7 @@ import * as T from 'three'
 import { fitJunction, junction } from './junction.js'
 import { noiseSource } from './noise.js'
 import { barkField } from './bark.js'
+import { foliageProfile } from './foliage.js'
 import { random, rules } from './rules.js'
 const V = T.Vector3,
   up = new V(0, 1, 0),
@@ -499,41 +500,44 @@ export function grow(input = {}) {
     end = new V(),
     axis = new V(),
     across = new V()
-  const width = {
-    lance: 0.153,
-    maple: 0.54,
-    frond: 0.045,
-    compound: 0.41,
-    bloom: 0.51,
-    oak: 0.345,
-    needle: 0.42,
-    pine: 0.4,
-    oval: 0.33,
-    fan: 0.59,
-    palmate: 0.59,
-    sword: 0.078,
-    scale: 0.35,
-    flame: 0.49,
-    round: 0.42,
-    redbud: 0.48,
-    raceme: 0.52,
-    pleated: 0.76,
-    star: 0.55,
-    magnolia: 0.36,
-    floss: 0.6,
-    tulip: 0.51,
-    fern: 0.14,
-    wattle: 0.16,
-    firebush: 0.29,
-    succulent: 0.129,
-    citrus: 0.28,
-    apple: 0.36,
-    paddle: 0.179,
-    seagrape: 0.51,
-    rhododendron: 0.19,
-    brush: 0.24,
-    silk: 0.41,
-  }[p.shape]
+  const profile = foliageProfile(p)
+  const width =
+    profile.width ??
+    {
+      lance: 0.153,
+      maple: 0.54,
+      frond: 0.045,
+      compound: 0.41,
+      bloom: 0.51,
+      oak: 0.345,
+      needle: 0.42,
+      pine: 0.4,
+      oval: 0.33,
+      fan: 0.59,
+      palmate: 0.59,
+      sword: 0.078,
+      scale: 0.35,
+      flame: 0.49,
+      round: 0.42,
+      redbud: 0.48,
+      raceme: 0.52,
+      pleated: 0.76,
+      star: 0.55,
+      magnolia: 0.36,
+      floss: 0.6,
+      tulip: 0.51,
+      fern: 0.14,
+      wattle: 0.16,
+      firebush: 0.29,
+      succulent: 0.129,
+      citrus: 0.28,
+      apple: 0.36,
+      paddle: 0.179,
+      seagrape: 0.51,
+      rhododendron: 0.19,
+      brush: 0.24,
+      silk: 0.41,
+    }[p.shape]
   const fruit = p.shape === 'apple' || p.shape === 'citrus'
   const plumes =
     p.shape === 'rhododendron' ||
@@ -557,7 +561,7 @@ export function grow(input = {}) {
         const a = 3.04 * (i / ribs - 0.5),
           x = sin(a),
           y = cos(a)
-        const ridge = sin(a * (21 + variant))
+        const ridge = sin(a * ((profile.fingers ?? 21) + variant))
         const fold = 0.024 * ridge * ridge + 0.18 * x * x
         pt.copy(base)
           .addScaledVector(dir, size * t * (0.11 + y * 0.76))
@@ -567,7 +571,7 @@ export function grow(input = {}) {
         smoothNormal
           .copy(normal)
           .addScaledVector(up, 0.46 * t)
-          .addScaledVector(side, 0.33 * x + 0.36 * sin(a * 2 * (21 + variant)))
+          .addScaledVector(side, 0.33 * x + 0.36 * sin(a * 2 * ((profile.fingers ?? 21) + variant)))
           .normalize()
         color.setScalar(shade * tint * (0.67 + t * 0.46))
         foliage.vertex(
@@ -585,6 +589,7 @@ export function grow(input = {}) {
     }
     leaves++
   }
+  const bloom = p.shape === 'bloom'
   function blade(base, dir, side, size, cluster, tint, w = width, blossom = false) {
     end.copy(base).addScaledVector(dir, size * 0.58)
     const n = smoothNormal
@@ -599,12 +604,22 @@ export function grow(input = {}) {
     color.copy(leafColor).lerp(tipColor, ratio)
     for (const c of ['r', 'g', 'b'])
       color[c] =
-        p.shape === 'flame' || p.shape === 'magnolia' || p.shape === 'floss' || mixedFlowers || plumes
+        bloom ||
+        p.shape === 'flame' ||
+        p.shape === 'magnolia' ||
+        p.shape === 'floss' ||
+        mixedFlowers ||
+        plumes
           ? shade * (1 + (ratio - 0.3) * 0.45)
           : min(4.2, color[c] / max(0.012, leafColor[c] * 0.7 + tipColor[c] * 0.3)) * shade
     const b = foliage.count
     const curl = j() * 0.12 + 0.085
     let variant = mixedFlowers || plumes ? (blossom ? 2 : 0) + (leaves % 2) : leaves % 4
+    if (bloom) {
+      const flower = leafRand() < (profile.bloom ?? 0.7)
+      variant = (flower ? 2 : 0) + (leaves % 2)
+      if (flower) w = 0.52
+    }
     if (p.shape === 'flame' || p.shape === 'magnolia' || p.shape === 'floss') {
       // Blossoms concentrate on outer, sunlit shoots.
       const flower =
@@ -1012,7 +1027,7 @@ export function grow(input = {}) {
             .addScaledVector(up, 0.26 - p.droop * (1.3 - t) + j() * 0.17)
             .normalize()
           const length = scale * p.leafSize * (0.98 + 2.8 * pow(sin(t * PI), 0.68)) * (1 + j() * 0.16)
-          blade(base, dir, radial(a).addScaledVector(up, 0.16), length, origin, 0.78 + 0.35 * u, 0.058)
+          blade(base, dir, radial(a).addScaledVector(up, 0.16), length, origin, 0.78 + 0.35 * u, width)
         }
       continue
     }

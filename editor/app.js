@@ -177,6 +177,19 @@ function stopBake() {
   baking = null
   if ($('toast').textContent.startsWith('Baking')) $('toast').hidden = true
 }
+function showMesh(level) {
+  if (!tree || path.active || barkView) return
+  if (!level && lod.profile === 'full') return
+  level ??= planTreeLODs(tree, lod).levels[0]
+  if (level.factor === 1) return
+  preview = createMeshLOD(tree, level.factor)
+  preview.level = level.level
+  tree.visible = false
+  scene.add(preview)
+  renderer.shadowMap.needsUpdate = true
+  dirty = true
+  stats()
+}
 function meshMode(drop = false, keepTrace = false) {
   if (woods.active) {
     woods.exit()
@@ -346,6 +359,7 @@ function rebuild(fit = false) {
       } else if (fitRequested || previousHeight !== tree.recipe.height) resetView()
       fitRequested = false
       relight()
+      showMesh()
       stats()
       dirty = true
       if (tab === 'mat') {
@@ -379,8 +393,10 @@ function history() {
   $('undo').disabled = !undo.length
   $('redo').disabled = !redo.length
 }
+const snapshotEdit = () => ({ recipe: { ...recipe }, profile: lod.profile })
 function record() {
-  if (JSON.stringify(undo.at(-1)) !== JSON.stringify(recipe)) undo.push({ ...recipe })
+  const edit = snapshotEdit()
+  if (JSON.stringify(undo.at(-1)) !== JSON.stringify(edit)) undo.push(edit)
   if (undo.length > 60) undo.shift()
   redo.length = 0
   history()
@@ -397,13 +413,18 @@ function apply(next, save = true) {
 }
 function step(from, to) {
   if (!from.length) return
-  to.push({ ...recipe })
-  apply(from.pop(), false)
+  to.push(snapshotEdit())
+  const edit = from.pop()
+  lod.profile = edit.profile
+  apply(edit.recipe, false)
 }
 $('undo').onclick = () => step(undo, redo)
 $('redo').onclick = () => step(redo, undo)
 $('reset').onclick = () => apply({ species: recipe.species })
-$('mesh').onclick = () => meshMode()
+$('mesh').onclick = () => {
+  meshMode()
+  showMesh()
+}
 $('bill').onclick = billboard
 $('shuffle').onclick = () => apply({ ...recipe, seed: Math.floor(Math.random() * 1000000) })
 $('seed').onchange = (e) => apply({ ...recipe, seed: +e.target.value })
@@ -662,27 +683,39 @@ function previews() {
     }
   }
 }
+const reducedProfiles = [
+  ['mobile', 'Mobile · low poly'],
+  ['game', 'Game'],
+]
+function selectDetail(value) {
+  record()
+  const reduced = reducedProfiles.some(([id]) => id === value)
+  lod.profile = reduced ? value : 'full'
+  if (!reduced && value !== 'full' && recipe.detail !== value) {
+    recipe.detail = value
+    rebuild()
+  } else {
+    meshMode()
+    if (barkView) resetView()
+    showMesh()
+  }
+  inspector()
+}
 function lodPanel(root) {
   const box = section(root, 'Level of detail', 'Layers2')
   const resetPlan = (changes) => {
     meshMode(changes.system !== undefined)
     Object.assign(lod, changes)
     if ('system' in changes || 'count' in changes) delete lod.thresholds
+    showMesh()
     inspector()
   }
   choice(
     box,
     'Geometry preset',
     lod.profile,
-    [
-      ['full', 'Full detail'],
-      ['game', 'Game'],
-      ['mobile', 'Mobile · low poly'],
-    ],
-    (profile) => {
-      resetPlan({ profile })
-      if (profile !== 'full') document.querySelector('[data-level="0"]')?.click()
-    },
+    [['full', 'Full detail'], ...reducedProfiles],
+    selectDetail,
   )
   choice(
     box,
@@ -720,12 +753,7 @@ function lodPanel(root) {
       if (!(await ready())) return
       meshMode()
       if (level.impostor) return billboard()
-      if (level.factor === 1) return
-      preview = createMeshLOD(tree, level.factor)
-      preview.level = i
-      tree.visible = false
-      scene.add(preview)
-      stats()
+      showMesh(level)
     }
     if (!i) row.insertAdjacentHTML('beforeend', '<span>Base</span>')
     else {
@@ -758,6 +786,7 @@ function lodPanel(root) {
     $('follow').onclick = async () => {
       if (chain) {
         meshMode()
+        showMesh()
         return
       }
       if (!(await ready())) return
@@ -960,14 +989,18 @@ function inspector() {
     choice(
       habit,
       'Mesh detail',
-      recipe.detail,
-      [
-        ['balanced', 'Balanced'],
-        ['closeup', 'Close-up'],
-      ],
+      lod.profile === 'full' ? recipe.detail : lod.profile,
+      [...reducedProfiles, ['balanced', 'Balanced'], ['closeup', 'Close-up']],
+      selectDetail,
+    )
+    choice(
+      habit,
+      'Texture size',
+      recipe.resolution,
+      options.resolution.map((v) => [v, v + ' × ' + v]),
       (v) => {
         record()
-        recipe.detail = v
+        recipe.resolution = v
         rebuild()
       },
     )
@@ -1039,6 +1072,7 @@ function inspector() {
       foliage,
       [
         'flame',
+        'bloom',
         'redbud',
         'raceme',
         'magnolia',
@@ -1244,13 +1278,13 @@ const woods = forestController({
   redraw: () => (dirty = true),
   filters: () => ({ tags: [...activeTags], species: matchedSpecies().map((item) => item.name) }),
 })
-async function enterForest(file, initialSeed) {
+async function enterForest(file, initialSeed, initialCount) {
   if (!(await ready())) return
   meshMode(true)
   if (barkView) resetView()
   for (const key of ['spin', 'wind']) if ($(key).classList.contains('lit')) $(key).click()
   $('lightPanel').hidden = $('viewMenu').hidden = true
-  woods.enter(file, initialSeed)
+  woods.enter(file, initialSeed, initialCount)
 }
 $('forest').onclick = () => {
   if (!woods.active) return enterForest()
@@ -1429,6 +1463,4 @@ function render(t) {
   requestAnimationFrame(render)
 }
 render(0)
-if (params.get('view') === 'forest') enterForest(null, params.get('seed'))
-else if (tab === 'imp' && lod.profile !== 'full')
-  ready().then(() => document.querySelector('[data-level="0"]')?.click())
+if (params.get('view') === 'forest') enterForest(null, params.get('seed'), params.get('count'))

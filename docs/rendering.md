@@ -228,7 +228,7 @@ For GitHub Pages, set **Settings → Pages → Build and deployment → Source**
 
 ## Rendering limits
 
-The default oak has 38,277 leaf cards and 216,196 triangles. At four nominal tree heights in a 256² framebuffer, five views gave silhouette intersection-over-union of 0.749–0.903 and mean absolute RGB differences of 13.2–19.5 on the 0–255 scale over overlapping pixels. The fixture also checks an intersecting plane, sun changes, atlas reload, LOD transitions and one 200-triangle draw for 100 instances. These are correctness checks on one specimen. Hardware timing and quality comparisons with SmartImposter remain unmeasured.
+The default oak has 38,277 leaf cards and 216,196 triangles. At four nominal tree heights in a 256² framebuffer, five views gave silhouette intersection-over-union of 0.750–0.903 and mean absolute RGB differences of 13.0–19.2 on the 0–255 scale over overlapping pixels. The fixture also checks an intersecting plane, sun changes, atlas reload, LOD transitions and one 200-triangle draw for 100 instances. These are correctness checks on one specimen. Hardware timing and quality comparisons with SmartImposter remain unmeasured.
 
 - Target WebGLRenderer with standard depth, a Y-up scene and above-ground cameras. WebGPU, reverse/log depth, point-light shadows and receiving scene shadows on the impostor are unsupported.
 - All surfaces are procedural approximations. No scanned assets are included. The fitted collars overlap the trunk and are not watertight unions. Leaf clusters and simplified lighting can look different at close range. Wind is a mesh preview and the atlas captures the rest pose.

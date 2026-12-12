@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { noiseSource } from './noise.js'
+import { foliageProfile, leaflet, needles } from './foliage.js'
 import { paintBark } from './bark.js'
 import { random, rules } from './rules.js'
 const { abs, sin, cos, pow, floor, PI, exp } = Math
@@ -58,6 +59,9 @@ function bakeCavities(height, orm, n) {
   }
 }
 function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
+  const profile = foliageProfile(p),
+    sample = {}
+  const { form, ribs = 8, teeth = 0, bend = 0 } = profile
   const rng = random(p.seed)
   const tip = new T.Color(p.tips).convertLinearToSRGB().toArray()
   for (let j = 0, i = 0; j < n; j++)
@@ -78,7 +82,8 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         mottling = noise(u, v, 64, 51)
       u = (u * 2) % 1
       v = (((v * 2) % 1) - 0.021) / 0.958
-      const signed = 2 * u - 1 + 0.064 * sin(v * PI) * sin(v * 4 + variant * 3)
+      const signed =
+        2 * u - 1 + sin(v * PI) * (0.035 * sin(v * 4 + variant * 3) + bend * (variant % 2 ? 1 : -1))
       const x = abs(signed),
         side = Math.sign(signed)
       const serration =
@@ -93,6 +98,44 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         0.034 * sin(8 * f + variant) * x +
         0.012 * side
       let vein = 0
+      if (form) {
+        const tooth = teeth
+          ? 0.026 * cos(f * PI * 2 * teeth + 0.44 * side + variant) +
+            0.012 * cos(f * PI * 4 * teeth + variant)
+          : 0
+        const arch = pow(lobes, 0.64)
+        switch (form) {
+          case 'triangle':
+            outline = 0.93 * pow(lobes, 0.245) * (1.36 - 1.24 * f)
+            break
+          case 'diamond':
+            outline = 0.92 * pow(lobes, 0.71) * (1.47 - 0.99 * f)
+            break
+          case 'pointed':
+            outline = 0.91 * arch * (1.27 - 0.69 * f)
+            break
+          case 'ovate':
+            outline = 0.91 * arch * (1.29 - 0.61 * f)
+            break
+          case 'obovate':
+          case 'mucronate':
+            outline = 0.87 * pow(lobes, form === 'mucronate' ? 0.56 : 0.48) * (0.59 + 0.75 * f)
+            break
+          case 'oblong':
+            outline = 0.87 * pow(lobes, 0.45)
+            break
+          case 'lance':
+            outline = 0.83 * pow(lobes, 0.72) * (1.28 - 0.63 * f)
+            break
+          case 'strap':
+            outline = 0.8 * pow(lobes, 0.24) * (1.16 - 0.43 * f)
+            break
+          default:
+            outline = 0.9 * arch
+        }
+        outline = Math.min(0.94 - bend * sin(PI * f), outline + tooth + 0.004 * (speck - 0.5))
+        lateral = f - x * (0.22 + 0.075 * variant) - 0.086 * x * x + 0.012 * side
+      }
       if (p.shape === 'oak') {
         const scallop = cos(
           (f - 0.115 * x) * PI * (9.4 + variant * 0.59) + 0.53 * side + 0.18 * sin(23 * f),
@@ -102,23 +145,35 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
             pow(lobes, 0.49) *
             (0.72 + 0.53 * f) +
           serration * 0.3
+        if (profile.pointed) {
+          const wave = (f - 0.19 * x) * PI * 8.6 + 0.43 * side + 0.2 * variant
+          outline =
+            (0.58 + 0.32 * pow(0.5 + 0.5 * cos(wave), 1.7) + 0.084 * cos(3 * wave)) * pow(lobes, 0.44)
+        }
         lateral = f - 0.147 * x + 0.017 * side
       }
-      if (p.shape === 'wattle' || p.shape === 'lance' || p.shape === 'frond')
+      if (!form && (p.shape === 'wattle' || p.shape === 'lance' || p.shape === 'frond'))
         outline = 0.9 * pow(lobes, 0.63) * (0.99 + 0.18 * sin(f * PI * 2)) + serration * 0.26
       if (p.shape === 'round') {
-        outline = 0.94 * pow(lobes, 0.53) * (1.12 - 0.49 * f) + 0.026 * sin(f * 113 + variant)
+        outline =
+          0.94 * pow(lobes, 0.53) * (1.12 - 0.49 * f) + 0.023 * sin(f * (teeth || 18) * PI * 2 + variant)
+        if (form === 'notched')
+          outline =
+            0.89 * pow(lobes, 0.4) * (0.64 + 0.71 * f) + 0.022 * sin(f * teeth * PI * 2 + variant)
       }
-      const stem = x < 0.021 && v >= 0 && v < 0.49
+      const stem = x < 0.029 && v >= 0 && v < 0.49
       alpha = (f > 0 && f < 1 && x < outline) || stem ? 1 : 0
-      const rib = exp(-x * 84)
-      const dist = abs(lateral * 8 - Math.round(lateral * 8))
+      if (form === 'notched' && f > 0.965 - 0.093 * exp(-x * 11)) alpha = 0
+      const rib = exp(-x * 66)
+      const dist = abs(lateral * ribs - Math.round(lateral * ribs))
       const network = abs(sin(lateral * 142 - 31 * x + speck * 0.76 + 1.7 * mottling))
       vein = rib + 0.73 * exp(-dist * 23) * (1 - 0.78 * x) + 0.23 * exp(-network * 9)
+      if (form === 'strap' || p.shape === 'frond')
+        vein = rib + 0.43 * exp(-abs(sin(x * (1 + 0.5 * f) * ribs * PI)) * 7)
       if (p.shape === 'seagrape') {
-        const a = Math.atan2(signed, (f - 0.17) * 1.68)
-        const rad = Math.hypot(signed, (f - 0.17) * 1.68)
-        const rim = 0.78 + 0.54 * cos(a) - 0.045 * cos(3 * a)
+        const a = Math.atan2(signed, (f - 0.209) * 1.68)
+        const rad = Math.hypot(signed, (f - 0.209) * 1.68)
+        const rim = 0.737 + 0.524 * cos(a) - 0.054 * cos(3 * a)
         alpha = stem || (f > 0 && f < 1 && rad < rim) ? 1 : 0
         vein = rib + 0.78 * exp(-abs(sin(a * 6)) * rad * 19)
         t = 0.69 * vein
@@ -138,12 +193,14 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         vein = 0.4 * x + 0.48 * exp(-abs(margin - x) * 31)
       }
       if (p.shape === 'fern') {
-        const q = (f - 0.16 * x) * 14 + 0.15 * side + 0.09 * sin(14 * x + variant)
-        const extent = pow(lobes, 0.57) * (1.28 - 0.65 * f)
+        const q = (f - 0.16 * x) * (profile.pairs ?? 14) + 0.15 * side + 0.09 * sin(14 * x + variant)
+        const extent = pow(lobes, 0.57) * (1.25 - 0.67 * f)
         const d = abs(q - Math.round(q))
         alpha =
           stem ||
-          (v > 0 && v < 1 && (x < 0.036 || (q > 0.32 && x < extent && d < 0.425 - 0.18 * x + serration)))
+          (v > 0 &&
+            v < 1 &&
+            (x < 0.036 || (q > 0.32 && x < extent && d < 0.405 - 0.16 * x + 0.058 * sin(56 * x + q))))
             ? 1
             : 0
         vein = 0.73 * rib + 0.43 * exp(-d * 24)
@@ -160,9 +217,10 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         // Radiating folds split into separate tapered fingers at the rim.
         const a = Math.atan2(signed, (v - 0.16) * 1.3)
         const radius = Math.hypot(signed, (v - 0.16) * 1.3)
-        const phase = a * (21 + variant) + 0.08 * sin(27 * radius)
+        const phase = a * ((profile.fingers ?? 21) + variant) + 0.08 * sin(27 * radius)
         const split = abs(sin(phase))
-        const rim = 0.97 + 0.035 * sin(13 * a + variant) - 0.3 * pow(split, 13) - 0.065 * split
+        const rim =
+          0.941 + 0.024 * sin(13 * a + variant) - (profile.split ?? 0.3) * pow(split, 13) - 0.065 * split
         alpha = stem || (abs(a) < 1.47 && radius < rim) ? 1 : 0
         vein = 0.57 * split + 0.34 * exp(-abs(sin(phase * 4)) * 7)
         t = 0.28 * split + 0.14 * radius
@@ -177,22 +235,31 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         vein = 0.56 * exp(-abs(sin(angle * 29)) * 7) + 0.32 * exp(-abs(sin(angle * 58)) * 6)
         t = 0.19 * radius
       }
-      if (p.shape === 'palmate' || (p.shape === 'floss' && variant < 2)) {
-        // Five leaflets spring from a single point near the base.
+      if (
+        p.shape === 'palmate' ||
+        ((p.shape === 'floss' || (p.shape === 'bloom' && profile.fingers)) && variant < 2)
+      ) {
+        // Leaflets spring from a single point near the base.
         const angle = Math.atan2(signed, (f - 0.19) * 1.54)
-        const finger = Math.max(-2, Math.min(2, Math.round(angle / 0.64)))
-        const delta = angle - finger * 0.64
-        const length = 1.18 - 0.144 * abs(finger)
+        const half = ((profile.fingers ?? 5) - 1) / 2
+        const interval = 1.26 / half
+        const finger = Math.max(-half, Math.min(half, Math.round(angle / interval)))
+        const delta = angle - finger * interval
+        const length = 1.18 - (0.288 * abs(finger)) / half
         const radius = Math.hypot(signed, (f - 0.19) * 1.54)
         const along = (radius * cos(delta)) / length
         const across = radius * abs(sin(delta))
-        const maxWidth = 0.171 * pow(sin(PI * sat(along)), 1.23) * (0.86 + along * 0.22)
+        const maxWidth =
+          0.18 * (2 / half) ** 0.65 * pow(sin(PI * sat(along)), 0.89) * (0.86 + along * 0.22)
         alpha = stem || (along > 0 && along < 1 && across < maxWidth) ? 1 : 0
         vein = exp(-across * 94) + 0.36 * exp(-abs(sin(26 * along - across * 15)) * 8)
       }
       if (p.shape === 'sword' || p.shape === 'scale') {
         const sword = p.shape === 'sword'
-        outline = sword ? 0.79 * pow(1 - f, 0.72) : 0.94 * (1 - f) * (1 + f * 0.54)
+        outline = sword
+          ? 0.82 * pow(1 - f, form === 'strap' ? 0.34 : 0.63)
+          : 0.91 * (1 - f) * (1 + f * 0.54)
+        if (teeth) outline += serration * 0.54
         alpha = v > 0 && v < 1 && x < outline ? 1 : 0
         vein = 0.54 * rib + 0.27 * exp(-abs(sin(x * 39 + 0.9 * f)) * 5)
         t = 0.18 * f
@@ -202,6 +269,7 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
       const flame = p.shape === 'flame' || p.shape === 'silk'
       const fruit = p.shape === 'apple' || p.shape === 'citrus'
       const mixed =
+        p.shape === 'bloom' ||
         fruit ||
         p.shape === 'rhododendron' ||
         p.shape === 'wattle' ||
@@ -216,8 +284,9 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
       if (!flower && p.shape === 'redbud') {
         const a = Math.atan2(signed, (f - 0.24) * 1.27)
         const rad = Math.hypot(signed, (f - 0.24) * 1.27)
-        const rim = 0.57 + 0.36 * cos(a) - 0.12 * cos(3 * a) + 0.14 * exp(-x * 13)
-        alpha = stem || (f > 0 && f < 1 && rad < rim) ? 1 : 0
+        const rim = 0.68 + 0.38 * cos(a) - 0.19 * cos(3 * a) + 0.077 * exp(-x * 16)
+        const sinus = 0.035 + 0.203 * exp(-x * 6)
+        alpha = stem || (f > sinus && f < 1 && rad < rim) ? 1 : 0
         vein = rib + 0.68 * exp(-abs(sin(5 * a)) * rad * 30) + 0.2 * exp(-network * 9)
       }
       if (!flower && p.shape === 'raceme') {
@@ -266,40 +335,58 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
             ? 1
             : 0
         vein = 0.5 * (1 - strand)
-      } else if (p.shape === 'maple' || p.shape === 'star' || p.shape === 'bloom' || flower) {
-        const petal = p.shape === 'bloom' || flower
-        const dy = (f - (petal ? 0.5 : 0.38)) * 1.62,
+      } else if (flower) {
+        const dy = (f - 0.5) * 1.74,
           angle = Math.atan2(signed, dy)
-        const count = p.shape === 'magnolia' ? 8 : petal || p.shape === 'star' ? 5 : 7
-        const ray = cos(angle * count + 0.12 * sin(angle * 5 + variant))
-        const rad = Math.sqrt(signed * signed + dy * dy)
-        const lobe = petal
-          ? 0.68 + 0.145 * ray - 0.042 * cos(10 * angle)
-          : p.shape === 'star'
-            ? (0.46 + 0.51 * pow((1 + ray) * 0.5, 2.3)) * (0.85 + 0.13 * cos(angle)) + serration
-            : (0.58 + 0.37 * pow((1 + ray) * 0.5, 1.8)) * (0.8 + 0.23 * cos(angle)) + serration
-        alpha = (rad < lobe && f < 1 && f > 0) || stem ? 1 : 0
+        const count = p.shape === 'magnolia' ? 8 : 5
+        const wave = angle * count + 0.105 * sin(angle * 5 + variant)
+        const rad = Math.hypot(signed, dy)
+        const rim = 0.693 + 0.132 * cos(wave) - 0.038 * cos(2 * wave)
+        alpha = stem || (f > 0 && f < 1 && rad < rim) ? 1 : 0
         vein =
-          0.68 * exp(-abs(sin(angle * count * 0.5)) * rad * 45) +
-          0.25 * exp(-abs(sin(26 * angle + f * 13)) * 9)
-        if (petal) t = 0.31 * sat(rad * 1.45)
+          0.48 * exp(-abs(sin(wave * 0.5)) * rad * 39) +
+          0.23 * exp(-abs(sin(angle * count * 4)) * rad * 8)
+        t = 0.31 * sat(rad * 1.45)
+      } else if (p.shape === 'maple' || p.shape === 'star') {
+        const star = p.shape === 'star'
+        const count = profile.lobes ?? 5,
+          depth = profile.depth ?? 0.52
+        const dy = (f - 0.386) * 1.63,
+          angle = Math.atan2(signed, dy)
+        const radial = Math.hypot(signed, dy)
+        const a = angle * count + 0.081 * sin(3 * angle + variant)
+        const sector = abs(a / (2 * PI) - Math.round(a / (2 * PI))) * 2
+        const wave = 1 - sector
+        const tip = 1 - depth + depth * pow(wave, star ? 1.65 : 1.19)
+        const heel = star
+          ? 0.87 + 0.08 * cos(angle)
+          : 0.81 + 0.148 * cos(angle) - 0.16 * pow(Math.max(0, -cos(angle)), 4)
+        const lobule = star ? 0 : (0.119 * cos(3 * a) + 0.035 * cos(6 * a)) * wave * (1 - wave) * 3.65
+        const tooth =
+          (profile.tooth ?? 0.023) * (sin(45 * angle + variant) + 0.48 * sin(91 * angle + side))
+        const edge = (tip + lobule) * heel + tooth
+        alpha = stem || (f > 0 && f < 1 && radial < edge) ? 1 : 0
+        const line = abs(sin(a * 0.5)) * radial
+        const branch = abs(sin(radial * 26 - 6 * line))
+        vein = 0.89 * exp(-line * 32) + 0.46 * exp(-branch * 11) + 0.17 * exp(-network * 8)
       }
-      if (p.shape === 'needle' || p.shape === 'pine' || p.shape === 'compound' || (flame && !flower)) {
-        const compound = p.shape === 'compound' || flame
-        const count = compound ? 6 : p.shape === 'pine' ? 15 : 21
-        const b =
-          (v - x * (compound ? 0.24 : 0.36) - 0.025 * sin(21 * x + variant + v * 7) + side * 0.014) *
-          count
-        const len = (0.93 - 0.54 * v) * (0.96 + 0.087 * sin(Math.round(b) * 13 + variant))
-        const d = abs(b - Math.round(b))
-        const cut = compound ? 0.432 * pow(sin(PI * sat(x / len)), 0.46) : 0.285 - 0.08 * x
-        alpha =
-          stem || (x < 0.026 && v > 0 && v < 0.94) || (x < len && b > 0.43 && d < cut && v < 1) ? 1 : 0
-        vein = 0.66 * exp(-d * 36) + 0.38 * rib
+      if (
+        p.shape === 'needle' ||
+        p.shape === 'pine' ||
+        p.shape === 'compound' ||
+        (!flower && (flame || profile.pinnae))
+      ) {
+        if (p.shape === 'needle' || p.shape === 'pine') needles(profile, x, v, side, variant, sample)
+        else leaflet(profile, x, v, side, variant, sample)
+        alpha = sample.alpha ? 1 : 0
+        vein = sample.vein
       }
+      // A transparent texel at every edge keeps neighbouring atlas tiles
+      // out of the alpha test at all supported source resolutions.
+      if (u < 2 / n || u > 1 - 2 / n || v <= 0 || v >= 1) alpha = 0
       const freckles =
         smooth(sat((0.47 * mottled + 0.38 * mottling + 0.15 * speck - 0.69) * 12)) * p.spots
-      const edge = sat((x - outline + 0.085) * 11) * 0.14
+      const edge = sat((x - outline + 0.065) * 14) * 0.08
       vein *= p.veins
       const mottle =
         0.136 * (mottled - 0.5) + 0.092 * (mottling - 0.5) + 0.053 * (speck - 0.5) + 0.048 * grain
@@ -307,7 +394,7 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         0.093 * (1 - x) + 0.059 * vein + 0.165 * mottle - 0.031 * freckles + 0.01 * sin(45 * x + f * 15)
       t = sat(t + 0.36 * v + 0.24 * vein + 0.07 * variant + 0.43 * mottle + edge)
       if (mixed) {
-        t = flower ? 0.94 + 0.06 * t : 0.11 * t
+        t = flower ? 0.96 + 0.04 * t : 0.055 * t
       }
       ao = 0.81 + 0.18 * f - 0.19 * freckles
       rough = 0.31 + 0.29 * p.roughness - 0.12 * vein + 0.12 * grain + 0.15 * freckles
@@ -321,6 +408,8 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
       rust = freckles * 0.84
       for (let c = 0; c < 3; c++) {
         let colour = mix(tint[c], tip[c], t)
+        if (p.shape === 'bloom' && flower)
+          colour = mix(colour, 1, 0.06 + 0.26 * sat(0.5 + sin(v * 8) * 0.5))
         if (plume && flower)
           colour = mix(colour, 1, (p.shape === 'silk' ? 0.75 : 0.27) * sat(1 - 1.53 * f))
         colour = mix(colour, c === 0 ? 0.47 : c === 1 ? 0.25 : 0.106, rust)

@@ -8,7 +8,7 @@ const fields = {
   geometry:
     'species seed habit detail barkType barkScale scars height radius bend lean flare branches start spread lift twist forks irregularity density leafSize droop shape leaf tips variation weathering',
   bark: 'seed resolution barkResolution bark barkType ridges roughness weathering lichen scars',
-  leaf: 'seed resolution shape leaf tips roughness spots veins',
+  leaf: 'species seed resolution shape leaf tips roughness spots veins',
 }
 export const parts = Object.keys(fields)
 export function partKey(part, recipe) {

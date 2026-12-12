@@ -20,10 +20,31 @@ function floorTexture(rng) {
   return map
 }
 
+// Stamp each base only into nearby samples. Cost stays linear in the
+// number of trees plus the fixed terrain resolution.
+function contactDistances(site, instances, position, segments) {
+  const distances = new Float32Array(position.count).fill(site.spacing ** 2)
+  const step = (site.radius * 6) / segments
+  const reach = site.spacing / step
+  for (const { x, z } of instances) {
+    const cx = x / step + segments / 2,
+      cz = z / step + segments / 2
+    for (let row = Math.ceil(cz - reach); row <= cz + reach; row++) {
+      for (let col = Math.ceil(cx - reach); col <= cx + reach; col++) {
+        const i = row * (segments + 1) + col
+        distances[i] = Math.min(distances[i], (position.getX(i) - x) ** 2 + (position.getZ(i) - z) ** 2)
+      }
+    }
+  }
+  return distances
+}
+
 function terrain({ site, instances }, rng) {
   const { radius, spacing, trailWidth } = site
-  const geometry = new T.PlaneGeometry(radius * 6, radius * 6, 260, 260).rotateX(-Math.PI / 2)
+  const segments = 260
+  const geometry = new T.PlaneGeometry(radius * 6, radius * 6, segments, segments).rotateX(-Math.PI / 2)
   const { position } = geometry.attributes
+  const distances = contactDistances(site, instances, position, segments)
   const colours = new T.BufferAttribute(new Float32Array(position.count * 3), 3)
   const green = new T.Color(0x778444),
     gold = new T.Color(0xb4a96c),
@@ -33,10 +54,7 @@ function terrain({ site, instances }, rng) {
     const x = position.getX(i),
       z = position.getZ(i)
     position.setY(i, forestHeight(site, x, z) - 0.032)
-    let distSq = spacing ** 2
-    if (x * x + z * z < (radius + spacing) ** 2)
-      for (const p of instances) distSq = Math.min(distSq, (x - p.x) ** 2 + (z - p.z) ** 2)
-    const d = distSq / spacing ** 2
+    const d = distances[i] / spacing ** 2
     const shade = 0.54 + 0.46 * Math.min(1, d * 3) - 0.38 * Math.exp(-d * 55)
     const path = trailDistance(site, x, z)
     const patch = 0.38 + 0.24 * Math.sin(x * 0.65 + Math.cos(z * 0.71)) + 0.15 * Math.cos(x + z * 0.37)
@@ -149,7 +167,10 @@ export function forestView(forest, camera, mode) {
       x = trailCentre(site, z)
     camera.fov = 68
     camera.position.set(x, forestHeight(site, x, z) + 1.65, z)
-    target.set(trailCentre(site, 0), camera.position.y + 0.1 * r, 0)
+    const lookAhead = Math.min(0.8 * r, site.spacing * 5)
+    const goal = z - lookAhead,
+      tx = trailCentre(site, goal)
+    target.set(tx, forestHeight(site, tx, goal) + 1.65 + lookAhead * 0.125, goal)
   }
   if (mode === 'overview' || (mode === 'canopy' && forest.stats.trees < 8)) {
     const size = forest.bounds.getBoundingSphere(new T.Sphere())

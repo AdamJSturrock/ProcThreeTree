@@ -1,6 +1,6 @@
-import { forestDefaults, planForest } from '../../src/forest/plan.js'
-import { assembleForest } from '../../src/forest/render.js'
-import { speciesTags } from '../../src/catalog.js'
+import { forestDefaults, forestSettings, maxForestTrees } from '../../src/forest/plan.js'
+import { assembleForest, forestMeshLimit } from '../../src/forest/render.js'
+import { speciesTags, findSpecies } from '../../src/catalog.js'
 import { forestScene, forestView } from './landscape.js'
 import { modelCache } from './cache.js'
 import { meshletBundle } from './export.js'
@@ -11,7 +11,7 @@ import './style.css'
 
 const $ = (id) => document.getElementById(id)
 const fields = [
-  ['Trees', 'count', 1, 1, 240],
+  ['Trees', 'count', 1, 1, maxForestTrees],
   ['Species limit', 'speciesLimit', 1, 1, 6],
   ['Variants each', 'variants', 1, 1, 3],
   ['Grouping', 'grouping', 0.01, 0, 1],
@@ -75,20 +75,24 @@ export function forestController({
     controls.update()
     redraw()
   }
-  function showStats(time) {
+  function updateCounts() {
     const entry = (icon, n, label) =>
       `<span>${svg(icon)}<strong>${n.toLocaleString('en-US')}</strong> ${label}</span>`
-    const { trees, triangles, drawCalls, meshlets } = forest.stats
+    const { trees, triangles, drawCalls } = forest.stats
     $('stats').innerHTML =
       entry('Trees', trees, 'trees') +
       entry('Triangle', triangles, 'tris') +
       entry('Boxes', drawCalls, 'draws')
+  }
+  function showStats(time) {
+    updateCounts()
+    const { meshlets } = forest.stats
     $('timing').textContent = Math.round(time) + ' ms build'
     $('timing').title = meshlets.toLocaleString() + ' instanced meshlets'
     $('status').textContent = 'Forest'
     $('forestInfo').textContent =
       new Set(forest.plan.instances.map((item) => item.model)).size +
-      ' shared models · ' +
+      (forest.updateLOD ? ' models · Auto LOD · ' : ' shared models · ') +
       Math.round(forest.plan.site.radius * 2) +
       ' m across'
   }
@@ -116,12 +120,22 @@ export function forestController({
               btn.dataset.biome ? tags.length === 1 && tags[0] === btn.dataset.biome : !tags.length,
             ),
           )
-        const plan = planForest(tags, { ...config, species: savedPool ?? species })
+        const plan = await cache.plan(tags, { ...config, species: savedPool ?? species })
+        if (id !== revision) return
         const models = await cache.load(
           plan,
           quality[preset],
           (i, n) => ($('busy').textContent = 'Growing model ' + i + ' / ' + n),
         )
+        if (id !== revision) return
+        const atlases =
+          plan.instances.length > forestMeshLimit
+            ? await cache.bake(
+                renderer,
+                models,
+                (i, n) => ($('busy').textContent = 'Baking distant trees ' + i + ' / ' + n),
+              )
+            : null
         if (id !== revision) return
         const previous = forest?.plan
         // Within a seed family, wind, tint and tree size can change without
@@ -138,7 +152,7 @@ export function forestController({
           forest.dispose()
         } else disposeScene()
         cache.retain(models)
-        forest = assembleForest(plan, models)
+        forest = assembleForest(plan, models, atlases)
         scene ??= forestScene(forest)
         scene.add(forest)
         if (
@@ -174,11 +188,32 @@ export function forestController({
     root.replaceChildren()
     seed.value = config.seed
     const layout = section(root, 'Distribution', 'Waypoints')
-    for (const [label, key, step, min, max] of fields)
+    for (const [label, key, step, min, max] of fields) {
       slider(layout, label, key, step, '', config, [min, max], (v) => {
         config[key] = v
-        schedule()
+        schedule(key === 'count' ? 250 : 120)
       })
+      if (key === 'count') {
+        const row = layout.lastElementChild
+        row.classList.add('treeCount')
+        const number = row.querySelector('input[type=number]')
+        number.id = 'forestCount'
+        number.title = 'Enter an exact tree count from 1 to 100,000'
+        const presets = document.createElement('div')
+        presets.className = 'countPresets'
+        for (const n of [100, 1000, 10000, 50000, maxForestTrees]) {
+          const button = document.createElement('button')
+          button.textContent = n >= 1000 ? n / 1000 + 'k' : n
+          button.title = n.toLocaleString('en-US') + ' trees'
+          button.onclick = () => {
+            number.value = n
+            number.onchange()
+          }
+          presets.append(button)
+        }
+        layout.append(presets)
+      }
+    }
     choice(
       layout,
       'Path',
@@ -197,7 +232,7 @@ export function forestController({
       'Geometry',
       preset,
       [
-        ['mobile', 'Low poly'],
+        ['mobile', 'Mobile · low poly'],
         ['game', 'Game'],
         ['high', 'High detail'],
       ],
@@ -246,6 +281,7 @@ export function forestController({
       const offset = Math.max(0, controls.getDistance() - 1.65 * r)
       scene.fog.near = 0.75 * r + offset
       scene.fog.far = 3.45 * r + offset
+      if (forest.updateLOD?.(camera)) updateCounts()
       renderer.render(scene, camera)
     },
     get name() {
@@ -256,7 +292,7 @@ export function forestController({
       savedPool = undefined
       schedule()
     },
-    enter(file, initialSeed) {
+    enter(file, initialSeed, initialCount) {
       if (file) {
         const { version, tags, species, preset: qualityName } = file
         if (
@@ -267,14 +303,18 @@ export function forestController({
           !Object.hasOwn(quality, qualityName)
         )
           throw Error('Invalid forest recipe')
-        const plan = planForest(tags, { ...file.config, species })
-        if (fields.some(([, key, , min, max]) => plan.config[key] < min || plan.config[key] > max))
+        if (!findSpecies(tags).some((item) => species.includes(item.name)))
+          throw Error('Invalid forest species')
+        const settings = forestSettings(file.config)
+        if (fields.some(([, key, , min, max]) => settings[key] < min || settings[key] > max))
           throw Error('Forest settings outside editor range')
-        Object.assign(config, plan.config)
+        Object.assign(config, settings)
         preset = qualityName
         setTags(tags)
         savedPool = species
       } else if (initialSeed != null && /^\d{1,6}$/.test(initialSeed)) config.seed = +initialSeed
+      if (!file && /^\d+$/.test(initialCount) && +initialCount >= 1 && +initialCount <= maxForestTrees)
+        config.count = +initialCount
       cache ??= modelCache()
       document.body.classList.add('forest')
       $('forest').classList.add('active')

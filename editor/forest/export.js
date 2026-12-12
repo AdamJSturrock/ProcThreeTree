@@ -12,7 +12,7 @@ export function meshletBundle(forest) {
       files[file] = new Uint8Array(value.buffer, value.byteOffset, value.byteLength)
       return { file, type: value.constructor.name, length: value.length, byteLength: value.byteLength }
     },
-    2,
+    forest.plan.instances.length > 4096 ? 0 : 2,
   )
   files['scene.json'] = strToU8(manifest)
   return zipSync(files, { level: 0 })

@@ -17,6 +17,8 @@
 
 **ThreeJSTreeGen** is the module behind the editor. Load a saved recipe into your own scene, use a full mesh near the camera and switch to a two-triangle impostor in the distance.
 
+Set **Shape → Mesh detail** to **Mobile · low poly**, **Game**, **Balanced** or **Close-up**. Choose the texture size directly below it. [Compare all 100 leaf profiles and their botanical references](docs/foliage.md).
+
 ## Generate a forest
 
 [Open Forest](https://samg-coder.github.io/ProcThreeTree/?view=forest&tags=boreal&seed=734&theme=dark) and combine library tags to choose a species pool. **Similar** keeps the same groves and trail while changing individual trees. **New layout** changes the distribution. Use the sun or moon in the toolbar to switch themes.
@@ -29,7 +31,7 @@ scene.add(forest)
 const { models, batches } = getForestBuffers(forest)
 ```
 
-The editor uses Three.js instancing and exports renderer-neutral meshlet buffers, PBR textures and transforms. [Forest controls, custom terrain and WebGPU buffer layouts](docs/forest.md)
+Type a tree count or choose a preset up to [100,000 trees](https://samg-coder.github.io/ProcThreeTree/?view=forest&tags=boreal&count=100000&theme=dark). Above 240 trees, the editor automatically uses impostors for distant trees. The export keeps the complete layout, renderer-neutral meshlet buffers, PBR textures and transforms. [Forest controls, custom terrain and WebGPU buffer layouts](docs/forest.md)
 
 ## Find species for a scene
 

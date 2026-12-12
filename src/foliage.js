@@ -1,0 +1,192 @@
+import { presets } from './rules.js'
+
+// Width is the half-width of a blade card relative to its length. The
+// profile only follows a species while the user retains its native shape.
+const simple = (width, form, ribs, teeth = 0, bend = 0) => ({ width, form, ribs, teeth, bend })
+const spray = (width, pairs, rise, tuft = 1) => ({ width, pairs, rise, tuft })
+const pinnate = (width, pairs, pinnae = 0, terminal = true) => ({ width, pairs, pinnae, terminal })
+const fan = (width, fingers, split) => ({ width, fingers, split })
+export const foliageProfiles = {
+  'Silver Birch': simple(0.4, 'diamond', 7, 19),
+  'Himalayan Birch': simple(0.37, 'ovate', 10, 27),
+  'Mountain Birch': simple(0.45, 'round', 7, 16),
+  Lombardy: simple(0.49, 'triangle', 6, 22),
+  'Quaking Aspen': simple(0.49, 'round', 6, 22),
+  'European Beech': simple(0.36, 'ellipse', 8, 8),
+  'European Hornbeam': simple(0.3, 'pointed', 13, 30),
+  'Black Alder': simple(0.41, 'notched', 7, 20),
+  'Lenga Beech': simple(0.38, 'round', 6, 12),
+  'Cork Oak': simple(0.31, 'ellipse', 7, 7),
+  'Indian Banyan': simple(0.38, 'ovate', 6),
+  'Moreton Bay Fig': simple(0.28, 'ellipse', 12),
+  'Brazil Nut Tree': simple(0.23, 'oblong', 15),
+  'Red Mangrove': simple(0.28, 'obovate', 8),
+  'Loop-root Mangrove': simple(0.32, 'mucronate', 9),
+  'Argan Tree': simple(0.23, 'obovate', 6),
+  'Southern Magnolia': simple(0.28, 'ellipse', 10),
+  'Himalayan Rhododendron': simple(0.18, 'obovate', 14),
+  'Chilean Firebush': simple(0.25, 'pointed', 7),
+  Pōhutukawa: simple(0.24, 'oblong', 10),
+  'Apple Tree': simple(0.34, 'ovate', 10, 25),
+  'Sweet Orange': simple(0.29, 'ellipse', 9, 6),
+  'Weeping Willow': simple(0.1, 'pointed', 18, 35, 0.08),
+  'River Red Gum': simple(0.093, 'lance', 24, 0, 0.27),
+  'Rainbow Eucalyptus': simple(0.16, 'pointed', 18, 0, 0.12),
+  'Snow Gum': simple(0.125, 'lance', 16, 0, 0.21),
+  'Golden Wattle': simple(0.12, 'obovate', 19, 0, 0.24),
+  'Mediterranean Olive': simple(0.135, 'ellipse', 9, 0, 0.05),
+  Kauri: simple(0.18, 'strap', 11),
+  'Coconut Palm': simple(0.048, 'strap', 8, 0, 0.11),
+  'Canary Island Date Palm': simple(0.052, 'lance', 9, 0, 0.04),
+  'Cuban Royal Palm': simple(0.045, 'strap', 9, 0, 0.09),
+  'Açaí Palm': simple(0.041, 'strap', 7, 0, 0.14),
+  'Date Palm': simple(0.048, 'lance', 8, 0, 0.07),
+  'Chilean Wine Palm': simple(0.056, 'strap', 10),
+  "Dragon's Blood Tree": simple(0.065, 'sword', 9),
+  'Joshua Tree': simple(0.063, 'sword', 8, 31),
+  'Cabbage Tree': simple(0.057, 'strap', 11, 0, 0.06),
+  'Monkey Puzzle': simple(0.24, 'scale', 6),
+  'Paraná Pine': simple(0.15, 'scale', 9),
+  'English Oak': { width: 0.35, rounded: true },
+  'Northern Red Oak': { width: 0.37, pointed: true },
+  'Red Maple': { width: 0.54, lobes: 5, depth: 0.47, tooth: 0.041 },
+  'Japanese Maple': { width: 0.63, lobes: 7, depth: 0.78, tooth: 0.028 },
+  'Sugar Maple': { width: 0.6, lobes: 5, depth: 0.52, tooth: 0.011 },
+  'American Sycamore': { width: 0.61, lobes: 5, depth: 0.34, tooth: 0.023 },
+  Sweetgum: { width: 0.57, lobes: 5, depth: 0.71, tooth: 0.023 },
+  'Golden Ash': pinnate(0.36, 5),
+  Marula: pinnate(0.41, 4),
+  Tualang: pinnate(0.34, 5, 0, false),
+  'Andean Polylepis': pinnate(0.51, 1),
+  'Desert Ironwood': pinnate(0.39, 4, 0, false),
+  'Blue Palo Verde': pinnate(0.39, 3, 3, false),
+  'Flat-top Acacia': pinnate(0.42, 5, 8, false),
+  'Fever Tree': pinnate(0.39, 4, 9, false),
+  Guanacaste: pinnate(0.46, 8, 11, false),
+  'Ghaf Tree': pinnate(0.44, 3, 11, false),
+  'Royal Poinciana': pinnate(0.42, 9, 13, false),
+  'Persian Silk Tree': pinnate(0.43, 7, 12, false),
+  'Cherry Bloom': { ...simple(0.31, 'pointed', 9, 25), bloom: 0.72 },
+  Jacaranda: { ...pinnate(0.42, 8, 13, false), bloom: 0.65 },
+  'Golden Trumpet Tree': { fingers: 5, width: 0.54, bloom: 0.72 },
+  'Blue Spruce': spray(0.39, 15, 0.22),
+  'Black Spruce': spray(0.36, 17, 0.24),
+  'Norway Spruce': spray(0.38, 16, 0.27),
+  'Douglas Fir': spray(0.4, 13, 0.22),
+  'Siberian Fir': spray(0.36, 15, 0.15),
+  'Bald Cypress': spray(0.31, 14, 0.14),
+  'Coast Redwood': spray(0.32, 15, 0.11),
+  'Italian Cypress': { width: 0.26, scales: true },
+  'Norfolk Island Pine': spray(0.31, 14, 0.34),
+  'European Larch': spray(0.37, 5, 0.26, 6),
+  Tamarack: spray(0.36, 6, 0.23, 5),
+  'Atlas Cedar': spray(0.34, 5, 0.29, 6),
+  'Deodar Cedar': spray(0.4, 5, 0.33, 6),
+  'Scots Pine': spray(0.38, 8, 0.45, 2),
+  'Italian Stone Pine': spray(0.42, 9, 0.54, 2),
+  'Eastern White Pine': spray(0.37, 5, 0.47, 5),
+  'Japanese Black Pine': spray(0.42, 8, 0.51, 2),
+  'Jack Pine': spray(0.34, 9, 0.32, 2),
+  'Great Basin Bristlecone Pine': spray(0.31, 6, 0.26, 5),
+  'Swiss Stone Pine': spray(0.39, 5, 0.43, 5),
+  'Mexican Weeping Pine': spray(0.31, 7, 0.61, 3),
+  'Bismarck Palm': fan(0.76, 23, 0.21),
+  'California Fan Palm': fan(0.79, 25, 0.35),
+  'Windmill Palm': fan(0.76, 21, 0.48),
+  'Doum Palm': fan(0.81, 19, 0.44),
+  'African Baobab': { width: 0.58, fingers: 7 },
+  'Grandidier’s Baobab': { width: 0.59, fingers: 9 },
+  Kapok: { width: 0.57, fingers: 7 },
+  'Silk Floss Tree': { width: 0.58, fingers: 5 },
+  'Tasmanian Tree Fern': { width: 0.16, pairs: 13 },
+  'Silver Tree Fern': { width: 0.14, pairs: 16 },
+  'American Tulip Tree': { width: 0.55 },
+  'Eastern Redbud': { width: 0.52 },
+  'Golden Chain Tree': { width: 0.51 },
+  'Sea Grape': { width: 0.55 },
+  Ginkgo: { width: 0.62 },
+  'Traveller’s Tree': { width: 0.18 },
+  'Quiver Tree': { width: 0.119 },
+}
+const custom = {}
+export function foliageProfile({ species, shape }) {
+  return (presets[species]?.shape ?? 'oak') === shape ? (foliageProfiles[species] ?? custom) : custom
+}
+
+const { abs, cos, exp, max, min, PI, pow, round, sin } = Math
+const clamp = (x) => max(0, min(1, x))
+
+// The paired leaflet and needle functions operate in card space. Test the
+// closest row on the central rachis, then resolve the veins within it.
+export function leaflet(profile, x, v, side, variant, out) {
+  const { pairs = 6, pinnae = 0, terminal = true } = profile
+  const last = terminal ? 0.69 : 0.745
+  const start = pairs === 1 ? 0.37 : 0.13
+  const step = pairs === 1 ? 0.46 : (last - start) / (pairs - 1)
+  const row = (v - start - x * (pairs === 1 ? 0.28 : 0.141) - 0.015 * x * x) / step + 0.045 * side
+  const id = min(pairs - 1, max(0, round(row)))
+  const length =
+    (0.91 - 0.28 * (id / max(1, pairs - 1)) ** 2) * (0.96 + 0.037 * sin(id * 29 + variant + side))
+  const t = clamp((x - 0.01) / length)
+  const secondary = t * pinnae + 0.14 * side
+  const d = abs(row - id)
+  const width = (pinnae ? 0.45 : 0.42) * pow(sin(t * PI), pinnae ? 0.34 : 0.61)
+  const serration = pinnae ? 1 - 0.67 * pow(abs(sin(PI * secondary)), 6) : 1
+  const tipStart = pairs === 1 ? 0.48 : last
+  const tip = clamp((v - tipStart) / (0.97 - tipStart))
+  const mid = terminal && x < (0.156 + (pairs === 1 ? 0.218 : 0)) * pow(sin(tip * PI), 0.65)
+  const stalk = x < 0.028 && v > 0 && v < (terminal ? 0.82 : last + 0.026)
+  out.alpha = stalk || mid || (x < length && d < width * serration)
+  out.vein =
+    mid || stalk ? exp(-x * 47) : 0.78 * exp(-d * 24) + 0.35 * exp(-abs(sin(PI * secondary + 3 * d)) * 8)
+}
+
+// Fan needles away from successive attachment points. Paired pine needles
+// share a base, while fir and redwood shoots carry individual flat needles.
+export function needles(profile, x, v, side, variant, out) {
+  if (profile.scales) {
+    // Overlapping scales follow the branchlets on a cypress spray.
+    const phase = (v - 0.37 * x) * 7 + side * 0.26
+    const row = round(phase)
+    const reach = (0.76 + 0.09 * cos(row * 16 + variant)) * (1 - 0.036 * row)
+    const overlap = abs(sin((x * 16 + v * 19) * PI))
+    const width = (0.34 + 0.088 * overlap) * clamp((reach - x) * 4)
+    out.alpha =
+      (x < 0.095 * (1 - v * 0.64) && v < 0.97) || (row >= 1 && row <= 5 && abs(phase - row) < width)
+    out.vein = 0.44 * overlap + 0.32 * exp(-abs(phase - row) * 12)
+    return
+  }
+  const { pairs = 15, tuft = 1, rise = 0.32 } = profile
+  const stem = 1 - rise * 0.96
+  const pitch = (stem - 0.065) / pairs
+  const row =
+    (v - 0.065 - rise * x - 0.038 * x * x * side - 0.027 * x * (1 - x) * sin(7 * v + variant)) / pitch +
+    0.16 * side
+  const cap = clamp((v - stem + pitch) / (1 - stem + pitch))
+  // Young needles continue the terminal bud instead of ending in a cut stem.
+  const angle = Math.atan2(x, cap)
+  const fan = angle * (tuft === 1 ? 21 : 26) + 0.56 * sin(5 * angle + variant + side) + 0.31 * cap
+  const spike = round(fan / PI)
+  const end = 0.82 + 0.125 * cos(4.9 * spike + variant + side) - 0.19 * x
+  const crown =
+    cap > 0 && angle < 0.64 && cap < end && abs(sin(fan)) * cap < 0.59 * clamp((end - cap) * 7)
+  let alpha = crown || (x < 0.037 * (1 - 0.64 * cap) && v >= 0 && v < 0.961),
+    vein = 0
+  for (let j = 0; j < tuft; j++) {
+    const k = (j + 0.5) / tuft - 0.5
+    const local = row + k * x * (tuft > 2 ? 2.05 : 1.05) + 0.19 * sin(v * 15 + side + variant) * x
+    const id = round(local)
+    if (id < 0 || id >= pairs) continue
+    const jitter = sin(13.53 * id + 22.7 * j + variant + side)
+    const length = (0.792 + 0.158 * jitter) * (0.66 + 0.34 * sin((PI * (id + 0.5)) / pairs))
+    if (x > length) continue
+    const d = abs(local - id + 0.26 * jitter * x + 0.105 * sin(5.7 * id + variant))
+    const width = (tuft === 1 ? 0.37 : tuft === 2 ? 0.237 : 0.12) * clamp((length - x) * 8 + 0.03)
+    if (d < width) {
+      alpha = true
+      vein = max(vein, 0.59 * (1 - d / width))
+    }
+  }
+  out.alpha = alpha
+  out.vein = vein + 0.42 * exp(-x * 54)
+}

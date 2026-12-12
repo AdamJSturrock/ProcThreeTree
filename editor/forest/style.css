@@ -110,3 +110,26 @@ body.forest :is(.history, #perspective, #grid, #wire, #light) {
     display: none;
   }
 }
+#forestPanel .treeCount {
+  grid-template-columns: minmax(55px, 0.7fr) minmax(60px, 1.2fr) 78px;
+}
+.countPresets {
+  display: flex;
+  gap: 4px;
+  margin: 6px 0 12px;
+}
+.countPresets button {
+  flex: 1;
+  min-height: 24px;
+  padding: 0;
+  background: var(--well);
+  font-size: 11px;
+  color: var(--ink);
+}
+.countPresets button:hover {
+  color: var(--accent);
+  background: var(--soft);
+}
+#mix > div {
+  grid-template-columns: 1.8fr 1fr 46px;
+}

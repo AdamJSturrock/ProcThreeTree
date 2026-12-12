@@ -1,23 +1,27 @@
 import * as T from 'three'
+import { distanceBatch, distanceUpdates } from './distance.js'
+import { bakeImpostor } from '../impostor.js'
 import { planForest } from './plan.js'
 import { createForestModel } from './model.js'
 
-function partition(plan) {
+function partition(plan, adaptive) {
   // Keep a bounded number of draws for small stands. A larger forest is
   // split into spatial cells so Three.js can cull distant groups together.
-  const divisions = Math.ceil(Math.sqrt(plan.instances.length / 160))
+  const divisions = adaptive ? 1 : Math.ceil(Math.sqrt(plan.instances.length / 160))
   const cell = (value) =>
     Math.min(divisions - 1, Math.floor((value / plan.site.radius + 1) * 0.5 * divisions))
   const batches = new Map()
   for (const instance of plan.instances) {
-    const key = [instance.model, cell(instance.x), cell(instance.z)].join('/')
+    const key = adaptive
+      ? instance.model
+      : [instance.model, cell(instance.x), cell(instance.z)].join('/')
     if (!batches.has(key)) batches.set(key, [])
     batches.get(key).push(instance)
   }
   return batches.values()
 }
 
-function batchFor(tree, instances) {
+function batchFor(tree, instances, atlas) {
   const matrices = new Float32Array(instances.length * 16)
   const colours = new Float32Array(instances.length * 4)
   const matrix = new T.Matrix4(),
@@ -31,6 +35,8 @@ function batchFor(tree, instances) {
     colours.set(item.tint, 4 * i)
     colours[4 * i + 3] = 1
   }
+  const data = { model: instances[0].model, matrices, colours }
+  if (atlas) return { ...data, ...distanceBatch(tree, atlas, matrices, colours) }
   const draws = []
   for (const { geometry, material, name } of tree.children) {
     if (!geometry.index.count) continue
@@ -45,12 +51,12 @@ function batchFor(tree, instances) {
     mesh.computeBoundingBox()
     draws.push(mesh)
   }
-  return { model: instances[0].model, matrices, colours, draws }
+  return { ...data, draws }
 }
 
 // Assemble borrowed models, allowing an application to cache geometry across
 // many different layouts. Only the per-cell instances belong to the group.
-export function assembleForest(plan, models) {
+export function assembleForest(plan, models, atlases) {
   const forest = new T.Group()
   forest.name = 'Forest'
   forest.plan = plan
@@ -63,18 +69,22 @@ export function assembleForest(plan, models) {
     drawCalls: 0,
     meshlets: 0,
   })
-  for (const instances of partition(plan)) {
+  for (const instances of partition(plan, atlases)) {
     const tree = models[instances[0].model]
-    const batch = batchFor(tree, instances)
+    const batch = batchFor(tree, instances, atlases?.[instances[0].model])
+    if (atlases && !batch.far) throw Error('Missing forest atlas')
     forest.batches.push(batch)
     for (const mesh of batch.draws) {
       forest.add(mesh)
+      if (!mesh.visible) continue
       forest.bounds.union(mesh.boundingBox)
       stats.drawCalls++
       stats.triangles += (mesh.count * mesh.geometry.index.count) / 3
-      stats.meshlets += ((mesh.geometry.meshlets?.descriptors.length ?? 0) * mesh.count) / 4
     }
+    for (const part of tree.children)
+      stats.meshlets += ((part.geometry.meshlets?.descriptors.length ?? 0) * instances.length) / 4
   }
+  if (atlases) forest.updateLOD = distanceUpdates(forest)
   forest.updateWind = (time, strength) => models.forEach((tree) => tree?.updateWind(time, strength))
   forest.dispose = () => {
     for (const mesh of forest.children) mesh.dispose()
@@ -83,14 +93,24 @@ export function assembleForest(plan, models) {
   return forest
 }
 
+export const forestAtlasOptions = Object.freeze({ system: 'nearest', grid: 5, tile: 96, supersample: 1 })
+export const forestMeshLimit = 240
 export function createForest(query = {}, options = {}) {
   const plan = planForest(query, options)
   const models = []
-  const release = () => models.forEach((tree) => tree.dispose())
+  const atlases = options.renderer && plan.config.count > forestMeshLimit ? [] : null
+  const release = () => {
+    atlases?.forEach((atlas) => atlas.dispose())
+    models.forEach((tree) => tree.dispose())
+  }
   try {
     for (const id of new Set(plan.instances.map((item) => item.model)))
       models[id] = createForestModel(plan.models[id], options)
-    const forest = assembleForest(plan, models)
+    if (atlases)
+      models.forEach(
+        (tree, id) => (atlases[id] = bakeImpostor(options.renderer, tree, forestAtlasOptions)),
+      )
+    const forest = assembleForest(plan, models, atlases)
     const disposeInstances = forest.dispose
     forest.dispose = () => {
       disposeInstances()

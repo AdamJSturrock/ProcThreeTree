@@ -64,18 +64,41 @@ window.addEventListener('load', async () => {
   await el('file').onchange({ target: { files: [recipe] } })
   await idle()
   check(el('mix').textContent === mix, 'Forest import')
+  check(+el('forestCount').max === 100000, 'Tree count limit')
+  slider('Trees', 10000)
+  await idle()
+  check(
+    el('stats').textContent.includes('10,000') && el('forestInfo').textContent.includes('Auto LOD'),
+    'Large preview',
+  )
+  el('save').click()
+  check(JSON.parse(await blob.text()).config.count === 10000, 'Large recipe count')
   document.querySelector('[data-forest-view="trail"]').click()
+  await new Promise(requestAnimationFrame)
+  await new Promise(requestAnimationFrame)
+  check(!el('stats').textContent.includes('20,000 tris'), 'Nearby meshes missing')
   el('mesh').click()
   check(
     el('status').textContent === 'Mesh' && !document.body.classList.contains('forest'),
     'Failed to exit forest',
   )
+  el('shapeTab').click()
+  const shape = () => document.querySelector('select[aria-label="Mesh detail"]')
+  shape().value = 'game'
+  shape().onchange()
+  check(el('status').textContent === 'LOD 0', 'Shape Game preview')
   el('impTab').click()
   const profile = document.querySelector('select[aria-label="Geometry preset"]')
+  check(profile.value === 'game', 'Shape profile missing in LOD panel')
   profile.value = 'mobile'
   profile.onchange()
   await new Promise(requestAnimationFrame)
   check(el('status').textContent === 'LOD 0', 'Mobile mesh preview')
+  el('shapeTab').click()
+  check(shape().value === 'mobile', 'Mobile missing from Shape tab')
+  el('shuffle').click()
+  await idle()
+  check(el('status').textContent === 'LOD 0', 'Mobile lost after regeneration')
   el('save').click()
   check(JSON.parse(await blob.text()).lod.profile === 'mobile', 'Mobile profile save')
   report('PASS forest, cache, export, import, dark theme and low-poly LOD preview')

@@ -12,9 +12,10 @@ export const forestDefaults = Object.freeze({
   relief: 0.42,
   trail: true,
 })
+export const maxForestTrees = 100000
 const ranges = {
   seed: [0, 999999],
-  count: [1, 4096],
+  count: [1, maxForestTrees],
   speciesLimit: [1, 100],
   variants: [1, 8],
   spacing: [0.6, 2],
@@ -22,7 +23,7 @@ const ranges = {
   variation: [0, 1],
   relief: [0, 1],
 }
-function settings(input) {
+export function forestSettings(input) {
   const config = {}
   for (const [key, defaultValue] of Object.entries(forestDefaults)) {
     const value = input[key] === undefined ? defaultValue : input[key]
@@ -110,19 +111,26 @@ function makeSite(species, config, rng) {
 // Only the neighbouring grid cells can affect the capped separation score.
 function scatter(site, config, groupCount, rng) {
   const { spacing, radius } = site
-  const grid = new Map()
-  const key = (x, z) => x + z * 1024
+  // A dense grid with linked point indices avoids allocating buckets and
+  // hashing keys for the millions of candidate checks in large forests.
   const cellSize = 1.25 * spacing
+  const edge = Math.ceil(radius / cellSize) + 1
+  const stride = edge * 2 + 1
+  const heads = new Int32Array(stride * stride).fill(-1)
+  const next = new Int32Array(config.count)
+  const cell = ({ x, z }) => Math.floor(x / cellSize) + edge + stride * (Math.floor(z / cellSize) + edge)
   function clearance(point) {
-    const x = Math.floor(point.x / cellSize),
-      z = Math.floor(point.z / cellSize)
-    let closest = cellSize
-    for (let u = x - 1; u <= x + 1; u++)
-      for (let v = z - 1; v <= z + 1; v++) {
-        const cell = grid.get(key(u, v))
-        if (cell) for (const other of cell) closest = Math.min(closest, distance(other, point))
+    const index = cell(point)
+    let closest = cellSize ** 2
+    for (let row = index - stride; row <= index + stride; row += stride) {
+      for (let k = row - 1; k <= row + 1; k++) {
+        for (let id = heads[k]; id !== -1; id = next[id]) {
+          const other = points[id]
+          closest = Math.min(closest, (other.x - point.x) ** 2 + (other.z - point.z) ** 2)
+        }
       }
-    return closest / spacing
+    }
+    return Math.sqrt(closest) / spacing
   }
   const points = []
   for (let i = 0; i < config.count; i++) {
@@ -159,9 +167,9 @@ function scatter(site, config, groupCount, rng) {
       if (attempt >= 12 && best) break
     }
     if (!best) throw Error('Could not place all trees with the requested spacing')
-    const index = key(Math.floor(best.x / cellSize), Math.floor(best.z / cellSize))
-    if (!grid.has(index)) grid.set(index, [])
-    grid.get(index).push(best)
+    const index = cell(best)
+    next[i] = heads[index]
+    heads[index] = i
     points.push(best)
   }
   return points
@@ -171,7 +179,7 @@ function nearestGroup(groups, point) {
   let best,
     nearest = Infinity
   for (const group of groups) {
-    const d = distance(group, point)
+    const d = (group.x - point.x) ** 2 + (group.z - point.z) ** 2
     if (d < nearest) {
       nearest = d
       best = group
@@ -214,7 +222,7 @@ function populate(points, groups, config, site, rng) {
 }
 
 export function planForest(query = {}, options = {}) {
-  const config = settings(options)
+  const config = forestSettings(options)
   const family = Math.floor(config.seed / 100)
   const rng = random(family + 38177)
   const species = palette(query, options.species, Math.min(config.count, config.speciesLimit), rng)

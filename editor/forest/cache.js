@@ -1,3 +1,7 @@
+import Planner from './planner.js?worker&inline'
+import { planForest } from '../../src/forest/plan.js'
+import { bakeImpostor } from '../../src/impostor.js'
+import { forestAtlasOptions } from '../../src/forest/render.js'
 import ForestWorker from './worker.js?worker&inline'
 import { createForestModel } from '../../src/forest/model.js'
 import { ThreeJSTreeGen } from '../../src/tree.js'
@@ -17,6 +21,60 @@ export function modelCache() {
     revision = 0,
     pending = Promise.resolve()
   const cache = new Map()
+  const atlases = new Map()
+  let stopPlanning
+  function plan(tags, options) {
+    if (options.count <= 4096 || local) return planForest(tags, options)
+    return new Promise((resolve, reject) => {
+      let worker
+      function finish() {
+        worker?.terminate()
+        stopPlanning = null
+      }
+      function fallback() {
+        finish()
+        try {
+          resolve(planForest(tags, options))
+        } catch (error) {
+          reject(error)
+        }
+      }
+      try {
+        worker = new Planner()
+        stopPlanning = () => {
+          finish()
+          resolve(null)
+        }
+        worker.onerror = (e) => {
+          e.preventDefault()
+          fallback()
+        }
+        worker.onmessage = ({ data }) => {
+          finish()
+          if (data.error) reject(Error(data.error))
+          else resolve(data.plan)
+        }
+        worker.postMessage({ tags, options })
+      } catch {
+        fallback()
+      }
+    })
+  }
+  async function bake(renderer, models, progress) {
+    const id = revision,
+      result = []
+    for (const [index, tree] of models.entries()) {
+      if (!tree) continue
+      if (!atlases.has(tree)) {
+        progress(index + 1, models.length)
+        await new Promise(requestAnimationFrame)
+        if (id !== revision) return
+        atlases.set(tree, bakeImpostor(renderer, tree, forestAtlasOptions))
+      }
+      result[index] = atlases.get(tree)
+    }
+    return result
+  }
   function generate(input, options) {
     return new Promise((resolve, reject) => {
       function fallback() {
@@ -54,12 +112,17 @@ export function modelCache() {
   function trim(keep) {
     for (const [key, tree] of cache)
       if (!keep.has(tree)) {
+        atlases.get(tree)?.dispose()
+        atlases.delete(tree)
         tree.dispose()
         cache.delete(key)
       }
   }
   return {
+    plan,
+    bake,
     cancel() {
+      stopPlanning?.()
       revision++
     },
     load(plan, options, progress) {
@@ -85,6 +148,7 @@ export function modelCache() {
       trim(new Set(models))
     },
     dispose() {
+      stopPlanning?.()
       revision++
       worker?.terminate()
       trim(new Set())
