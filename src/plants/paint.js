@@ -115,7 +115,32 @@ function panicle({ stroke, dot }, form, rng, x, y, dir, len, c) {
   }
 }
 function plume({ stroke, dot }, flower, rng, x, y, dir, len, c) {
-  if (['rice', 'millet', 'weeping', 'hakone'].includes(flower))
+  if (flower === 'tumble') {
+    // The female beach spinifex head is a radiating ball of bracts.
+    for (let k = 0; k < 27; k++) {
+      const a = k * 2.4
+      const r = 0.056 + 0.046 * rng()
+      stroke(x, y, x + cos(a) * r, y + sin(a) * r, 0.004, 0.0004, lit(c, 0.68), c)
+    }
+    return
+  }
+  if (flower === 'turkeyFoot' || flower === 'paired') {
+    const paired = flower === 'paired'
+    for (const angle of paired ? [-0.22, 0.22] : [-0.55, 0, 0.55]) {
+      const dx = (dir + angle) * len,
+        dy = len * (0.83 + 0.22 * rng())
+      stroke(x, y, x + dx, y + dy, 0.003, 0.001, c)
+      for (let k = 1; k <= 9; k++) {
+        const u = x + (dx * k) / 9,
+          v = y + (dy * k) / 9
+        const side = k % 2 ? 1 : -1
+        stroke(u, v, u + 0.014 * side + dx * 0.17, v + 0.029, 0.0033, 0.0007, c)
+        if (paired) stroke(u, v, u + 0.021 * side + dx * 0.22, v + 0.068, 0.0012, 0.0002, lit(c, 1.24))
+      }
+    }
+    return
+  }
+  if (['rice', 'millet', 'weeping', 'hakone', 'moor', 'floating'].includes(flower))
     return panicle({ stroke, dot }, flower, rng, x, y, dir, len, c)
   if (flower === 'awn') {
     stroke(x, y, x + dir * len, y + len, 0.004, 0.001, c)
@@ -204,6 +229,23 @@ function grass(brush, p, s, rng, base, tip) {
   for (let i = 0; i < count; i++) {
     const d = rng() * 2 - 1
     const x = 0.5 + 0.1 * d + 0.07 * (rng() - 0.5)
+    if (s.form === 'sasa' || s.form === 'floating') {
+      const bamboo = s.form === 'sasa'
+      const u = 0.5 + (bamboo ? 0.19 : 0.3) * d + 0.26 * sweep
+      const v = (bamboo ? 0.46 : 0.21) + rng() * 0.23
+      stroke(x, 0.01, u, v, 0.006, 0.003, base)
+      for (let k = 0; k < 5; k++) {
+        const t = (k + 2) / 6
+        const dx = (k % 2 ? 1 : -1) * (0.1 + 0.1 * rng())
+        const dy = (bamboo ? 0.11 : 0.05) + 0.07 * rng()
+        const a = x + (u - x) * t,
+          b = 0.01 + (v - 0.01) * t
+        const shade = lit(base, 0.7 + 0.63 * rng())
+        if (bamboo) blade(stroke, a, b, dx, dy, 0.05, s.size, lit(tip, 0.95))
+        blade(stroke, a, b, dx, dy, 0.05, s.size * (bamboo ? 0.85 : 1), shade)
+      }
+      continue
+    }
     if (basket || reed) {
       const u = 0.5 + d * (basket ? 0.28 : 0.22) + sweep * 0.4,
         v = (basket ? 0.28 : 0.52) + rng() * (basket ? 0.31 : 0.22)
@@ -244,7 +286,7 @@ function grass(brush, p, s, rng, base, tip) {
       )
       continue
     }
-    if (cascade || hummock) {
+    if (cascade || hummock || s.form === 'tumble') {
       const u = abs(d)
       const top = (hummock ? 0.57 : 0.71) * (1 - 0.76 * u * u) * (0.68 + 0.37 * rng())
       blade(
@@ -278,10 +320,10 @@ function grass(brush, p, s, rng, base, tip) {
       r = width
     }
   }
-  if ((reed || basket || cascade || hummock || hakone) && !seed) return
+  if (s.form === 'sasa' || ((reed || basket || cascade || hummock || hakone) && !seed)) return
   const stalks = Math.round(
     p.density *
-      (['millet', 'plume', 'rice', 'weeping'].includes(s.form)
+      (['millet', 'plume', 'rice', 'weeping', 'floating', 'tumble'].includes(s.form)
         ? 6
         : mist
           ? 27
@@ -326,7 +368,7 @@ function flowers(brush, p, s, rng, base, tip) {
   const iris = s.form === 'iris' || bells || torch,
     fireweed = s.form === 'raceme',
     heliconia = s.form === 'bract'
-  const rosette = s.form === 'eye' || s.form === 'wool' || trout
+  const rosette = ['eye', 'wool', 'gerbera', 'ice', 'primrose', 'woodPoppy'].includes(s.form) || trout
   const count = Math.max(
     1,
     Math.round(
@@ -349,7 +391,8 @@ function flowers(brush, p, s, rng, base, tip) {
     const petals = lit(tip, 1 + (rng() - 0.5) * 0.4 * p.variation)
     const size = s.size * (0.75 + 0.45 * rng())
     const angle = rng() * PI
-    const fine = ['fringe', 'umbel', 'cup', 'anemone'].includes(s.form) || p.species === 'Garden Cosmos'
+    const fine =
+      ['fringe', 'umbel', 'cup', 'anemone', 'tickseed'].includes(s.form) || p.species === 'Garden Cosmos'
     if (trout) {
       for (const sign of [-1, 1])
         blade(stroke, root, 0.01, sign * (0.14 + rng() * 0.103), 0.19, 0.085, 0.054, stem)
@@ -550,7 +593,7 @@ function flowerHead({ stroke, dot }, s, rng, { x, y, size, angle, stem, petals, 
       dot(x + dx, h, 0.009 + 0.007 * rng(), lit(petals, 0.81 + 0.26 * rng()))
     }
   } else {
-    const cup = ['cup', 'lily', 'fiveSpot'].includes(s.form),
+    const cup = ['cup', 'lily', 'fiveSpot', 'woodPoppy'].includes(s.form),
       cone = s.form === 'cone'
     const tilt = 0.44 + 0.53 * rng()
     for (let k = 0; k < s.count; k++) {
@@ -579,6 +622,8 @@ function flowerHead({ stroke, dot }, s, rng, { x, y, size, angle, stem, petals, 
         lit(lum, 1.17),
       )
       stroke(x, y, x + dx * 0.87, y + dy * 0.87, 0.0016, 0.0004, lit(lum, 0.52), lit(lum, 1.02))
+      if (s.form === 'ice')
+        stroke(x, y, x + dx * 0.46, y + dy * 0.46, size * 0.06, w * 1.4, [255, 240, 226], lum)
       if (s.form === 'fiveSpot') dot(x + dx * 0.5, y + dy * 0.5, size * 0.106, [88, 12, 55])
       if (s.form === 'eye') stroke(x, y, x + dx * 0.44, y + dy * 0.44, 0.003, 0.009, core)
       if (s.form === 'lily')

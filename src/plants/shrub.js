@@ -102,6 +102,31 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
           floweringSpray(kind, tip, angle, unit, light, blade, j)
         continue
       }
+      if (kind === 'lantern') {
+        if (m < 3 || leafRand() > 0.32 * p.density * (sparse ? 0.48 : 1)) continue
+        // Pendant pink filaments above a shorter, yellow fertile half.
+        const down = radial(angle).multiplyScalar(0.23).sub(up).normalize()
+        for (let n = 0; n < 24; n++) {
+          const t = n / 24
+          const point = tip.clone().addScaledVector(down, unit * (0.44 + 2.5 * t))
+          const dir = radial(n * 2.4 + angle)
+            .addScaledVector(down, 0.46)
+            .normalize()
+          const side = dir.clone().cross(down).normalize()
+          blade(
+            point,
+            dir,
+            side,
+            unit * (t < 0.62 ? 0.96 : 0.64),
+            tip,
+            light * 1.4,
+            0.29,
+            true,
+            t < 0.62 ? 0 : 1,
+          )
+        }
+        continue
+      }
       if (kind === 'rays') {
         if (m >= 2 && leafRand() < 0.55 * p.density * (sparse ? 0.48 : 1)) {
           // Hold a single composite head above the silvery mound.

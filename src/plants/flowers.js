@@ -12,6 +12,12 @@ const turn = Math.PI * (3 - Math.sqrt(5))
 // Half-width, tip elevation and midrib arch in units of bloom radius.
 // Iris falls and pea-shaped lupine florets vary within a single whorl.
 const petalProfiles = {
+  tickseed: [0.29, 0.045, 0.1],
+  tormentil: [0.56, 0.26, -0.025],
+  ice: [0.042, 0.22, 0.04],
+  gerbera: [0.085, 0.015, 0.083],
+  woodPoppy: [0.66, 0.57, -0.12],
+  primrose: [0.49, 0.27, 0.056],
   fiveSpot: [0.65, 0.89, -0.26],
   anemone: [0.54, 0.35, -0.12],
   cup: [0.69, 0.7, -0.14],
@@ -22,7 +28,19 @@ const petalProfiles = {
   raceme: [0.46, -0.04, 0.095],
   umbel: [0.43, -0.04, 0.095],
 }
-const centres = { cone: 0.37, cup: 0.15, lily: 0.15, eye: 0.31, daisy: 0.31 }
+const centres = {
+  tickseed: 0.28,
+  tormentil: 0.19,
+  ice: 0.165,
+  gerbera: 0.3,
+  woodPoppy: 0.18,
+  primrose: 0.16,
+  cone: 0.37,
+  cup: 0.15,
+  lily: 0.15,
+  eye: 0.31,
+  daisy: 0.31,
+}
 
 function blossom(brush, base, axis, r, colour, plant, mini = false) {
   const { bead, tube, blade } = brush
@@ -37,6 +55,7 @@ function blossom(brush, base, axis, r, colour, plant, mini = false) {
     susan = plant.p.species === 'Black-eyed Susan',
     poppy = plant.p.species === 'Common Poppy'
   const rays = form === 'spire' ? 3 : form === 'umbel' ? 5 : s.count
+  const layered = form === 'ice' || form === 'gerbera'
   const disc = susan ? 0.335 : (centres[form] ?? 0.245)
   const [halfWidth, tipElevation, midrib] = petalProfiles[form] ?? [
     2.3 / rays,
@@ -54,6 +73,11 @@ function blossom(brush, base, axis, r, colour, plant, mini = false) {
       rise = r * tipElevation,
       length = reach,
       arch = midrib * r
+    if (layered) {
+      const tier = i % 3
+      length *= 1 - tier * 0.17
+      rise += r * tier * (form === 'ice' ? 0.17 : 0.081)
+    }
     if (iris) {
       width = r * (inner ? 0.135 : 0.385)
       length = reach * (inner ? 0.37 : 1)
@@ -75,8 +99,8 @@ function blossom(brush, base, axis, r, colour, plant, mini = false) {
       fold: cup ? 0.51 : 0.21,
       ripple: cup ? 0.21 : 0.095,
       phase: a,
-      rows: mini ? 5 : 12,
-      cols: mini ? 4 : 8,
+      rows: mini || layered ? 5 : 12,
+      cols: layered ? 3 : mini ? 4 : 8,
     }
     blade(base, axis, dir, length, width, rise + (0.13 * rng() - 0.06) * r, arch, shade, options)
     if (fringe)
@@ -225,7 +249,13 @@ function foliage(brush, stem, plant, index) {
   const fan = ['iris', 'bells', 'torch'].includes(form),
     broad = form === 'bract',
     marsh = form === 'marsh' || form === 'fiveSpot'
-  const basal = fan || form === 'anemone' || form === 'marsh' || form === 'eye' || form === 'wool'
+  const basal =
+    ['gerbera', 'woodPoppy'].includes(form) ||
+    fan ||
+    form === 'anemone' ||
+    form === 'marsh' ||
+    form === 'eye' ||
+    form === 'wool'
   const fine = ['fringe', 'cup', 'umbel', 'anemone'].includes(form) || p.species === 'Garden Cosmos'
   if (form === 'trout') {
     for (const sign of [-1, 1])
@@ -261,7 +291,45 @@ function foliage(brush, stem, plant, index) {
       )
     const length = (0.14 + 0.093 * rng()) * (1 - 0.62 * t)
     const c = tint(leaf, (0.64 + 0.7 * rng()) * (0.88 + 0.36 * t))
-    if (fan || broad) {
+    if (form === 'ice') {
+      for (const angle of [a, a + PI])
+        brush.blade(root, up, radial(angle), length, 0.032, 0.069, 0.032, c, { fold: 0.9, shape: 0.45 })
+    } else if (form === 'primrose') {
+      brush.blade(root, up, side, length, 0.071, 0.021, 0.013, c, { shape: 0.48, fold: 0.16 })
+    } else if (form === 'tormentil' || form === 'tickseed') {
+      const joint = shifted(root, side, length * 0.53).addScaledVector(up, 0.058)
+      brush.tube(root, joint, 0.003, 0.002, leaf)
+      for (const angle of [-0.84, 0, 0.84])
+        brush.blade(
+          joint,
+          up,
+          radial(a + angle),
+          length * 0.62,
+          form === 'tormentil' ? 0.034 : 0.014,
+          0.032,
+          0.012,
+          c,
+          { rows: 7, cols: 4, ripple: 0.27 },
+        )
+    } else if (form === 'gerbera' || form === 'woodPoppy') {
+      const end = shifted(root, side, length * 1.32).addScaledVector(up, 0.13)
+      brush.tube(root, end, 0.005, 0.002, leaf)
+      for (const step of [0.33, 0.63, 0.92]) {
+        const joint = root.clone().lerp(end, step)
+        for (const sign of [-1, 1])
+          brush.blade(
+            joint,
+            up,
+            radial(a + sign * (1.27 - step * 0.68)),
+            0.105,
+            form === 'gerbera' ? 0.038 : 0.055,
+            0.042,
+            0.012,
+            c,
+            { rows: 6, cols: 4, ripple: 0.25 },
+          )
+      }
+    } else if (fan || broad) {
       brush.blade(
         root,
         up,
@@ -348,7 +416,8 @@ export function growFlowers(p, batch, rng) {
   for (let i = 0; i < count; i++) {
     const dir = radial(i * turn + phase + 0.23 * rng())
     const spread = Math.sqrt((i + 0.2) / count) * p.spread
-    const stature = form === 'wool' ? 0.62 : clustered ? 0.6 : 0.86
+    const stature =
+      form === 'ice' || form === 'primrose' ? 0.55 : form === 'wool' ? 0.62 : clustered ? 0.6 : 0.86
     const height = stature * (0.82 + 0.32 * rng()) - 0.14 * spread
     const curve = (rng() - 0.5) * 0.093 * p.variation
     const bend = radial(i * turn + phase + PI / 2)

@@ -16,10 +16,11 @@ import {
   planForest,
   rules,
 } from '../src/index.js'
+import { collections } from '../editor/catalog.js'
 import { partKey } from '../editor/parts.js'
 
 test('plant types combine with regions, traits and compatible variants', () => {
-  for (const [kind, count] of Object.entries({ tree: 120, shrub: 24, grass: 20, flower: 22 })) {
+  for (const [kind, count] of Object.entries({ tree: 126, shrub: 30, grass: 26, flower: 28 })) {
     const matches = findSpecies({ kind })
     assert.equal(matches.length, count)
     for (const item of matches) {
@@ -39,7 +40,7 @@ test('plant types combine with regions, traits and compatible variants', () => {
   )
   assert.equal(findSpecies({ kind: 'grass', variant: 'peak' }).length, 0)
   const plant = createTreeByTag(
-    { kind: 'flower', tags: ['australia'], variant: 'buds' },
+    { kind: 'flower', tags: ['australia', 'blue'], variant: 'buds' },
     { resolution: 128 },
   )
   assert.equal(plant.recipe.species, 'Royal Bluebell')
@@ -162,5 +163,38 @@ test('understorey regions mix three plant types in a seeded forest without shift
       new Set(matches.map((s) => s.name)),
       region,
     )
+  }
+})
+
+test('landscape palettes retain legacy IDs and support mixed forest generation', () => {
+  assert.equal(speciesCatalog[185].name, 'Red Hot Poker')
+  const added = speciesCatalog.slice(186, 210)
+  assert.deepEqual(
+    Object.keys(collections.landscapes),
+    added.map((item) => item.name),
+  )
+  for (const item of added)
+    assert.equal(
+      speciesCatalog.filter((other) => other.botanicalName === item.botanicalName).length,
+      1,
+      item.botanicalName,
+    )
+  for (const [key, habitat, region] of [
+    ['prairieMix', 'prairie', 'north-america'],
+    ['heathMix', 'heathland', 'europe'],
+    ['duneMix', 'dunes', 'australia'],
+    ['savannaMix', 'savanna', 'africa'],
+    ['montaneMix', 'montane', 'japan'],
+    ['floodplainMix', 'floodplain', 'south-america'],
+  ]) {
+    const species = Object.keys(collections[key])
+    const matches = findSpecies({ tags: [habitat, region] }).filter((s) => species.includes(s.name))
+    assert.deepEqual(
+      matches.map((s) => s.kind),
+      ['tree', 'shrub', 'grass', 'flower'],
+      key,
+    )
+    const plan = planForest(habitat, { species, count: 100, seed: 734, speciesLimit: 4 })
+    assert.deepEqual(new Set(plan.models.map((m) => m.species)), new Set(species), key)
   }
 })

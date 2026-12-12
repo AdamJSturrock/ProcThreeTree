@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { specimenDetail } from '../editor/detail.js'
 import {
   createTree,
   presets,
@@ -37,7 +38,7 @@ async function run() {
         const [low, high] = makeThumbs.split('-').map(Number)
         if (id < low || id > high) continue
       }
-      const tree = createTree({ species, resolution: 256 })
+      const tree = createTree({ species, detail: specimenDetail(species), resolution: 256 })
       scene.add(tree)
       frame(tree, cam)
       read()

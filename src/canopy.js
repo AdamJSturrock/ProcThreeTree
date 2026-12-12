@@ -277,7 +277,7 @@ function spray({ tube, blade, bead }, p, profile, { base, dir, side, axis, len, 
     'Siberian Fir',
     'Douglas Fir',
   ].includes(p.species)
-  const end = conifer ? 0.92 : terminal ? 0.68 : 0.81
+  const end = profile.bifoliate ? 0.35 : conifer ? 0.92 : terminal ? 0.68 : 0.81
   const bud = p.shape === 'pine' || p.species.endsWith('Spruce') || p.species === 'Douglas Fir'
   const twig = bud ? green.clone().lerp(new Color('#7b492a'), 0.75) : green
   const tip = offset(base, dir, end * len)
@@ -375,9 +375,11 @@ function spray({ tube, blade, bead }, p, profile, { base, dir, side, axis, len, 
             )
           }
       } else {
-        const half = fern
-          ? (len * 0.35) / pairs
-          : Math.min(0.103 * len, (len * (profile.leafletWidth ?? 0.32)) / pairs)
+        const half = profile.bifoliate
+          ? 0.246 * len
+          : fern
+            ? (len * 0.35) / pairs
+            : Math.min(0.103 * len, (len * (profile.leafletWidth ?? 0.32)) / pairs)
         blade(root, axis, ray, length, half, span * 0.14 * sin(i + phase), 0.08 * span, green, {
           rows: fern ? 6 : 9,
           cols: 4,

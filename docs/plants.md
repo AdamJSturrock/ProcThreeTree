@@ -8,16 +8,18 @@
 
 [Explore five regional sets of shrubs, grasses and wildflowers](understorey.md)
 
+[Browse six new habitats with all four plant types](landscapes.md)
+
 ## Choose a plant
 
 Use **Plant library → All plants** to select a type, then choose a growth variant. Add regional, habitat and trait tags to narrow the selection. For example, **Shrubs** with **Australia** and **Yellow** finds Hairpin Banksia. Click a thumbnail to apply the selection. **Shape** changes the current specimen, while **Forest** uses the filtered pool.
 
 | Type | Species | Growth variants |
 | --- | ---: | --- |
-| Tree | 120 | Natural, sapling, old, windswept |
-| Shrub | 24 | Natural, compact, spreading, sparse, hedge |
-| Grass | 20 | Natural, short, lush, dry, seeded, windswept |
-| Flower | 22 | Natural, buds, peak, sparse, faded, windswept |
+| Tree | 126 | Natural, sapling, old, windswept |
+| Shrub | 30 | Natural, compact, spreading, sparse, hedge |
+| Grass | 26 | Natural, short, lush, dry, seeded, windswept |
+| Flower | 28 | Natural, buds, peak, sparse, faded, windswept |
 
 Shrubs grow multiple woody stems from the base. The preset controls stem spacing, leaf profile and flower arrangement. Try switching a shrub from **Compact** to **Spreading** with the same seed. For an elongated planting, choose **Hedge**.
 

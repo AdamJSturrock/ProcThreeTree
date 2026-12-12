@@ -210,6 +210,8 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
             pow(lobes, 0.49) *
             (0.72 + 0.53 * f) +
           serration * 0.3
+        // Bur oak has deep central sinuses below a broad terminal lobe.
+        if (profile.waist) outline *= 0.82 + 0.27 * f - 0.54 * exp(-((f - 0.49) ** 2) * 155)
         if (profile.pointed) {
           const wave = (f - 0.19 * x) * PI * 8.6 + 0.43 * side + 0.2 * variant
           outline =
@@ -379,6 +381,11 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
             ? 1
             : 0
         vein = 0.67 * exp(-abs(delta) * 16)
+      } else if (plume && flower && p.species === 'Coast Banksia') {
+        const edge = 0.77 + 0.09 * sin(f * 139 + variant) + 0.054 * grain
+        alpha =
+          stem || (f > 0.1 && f < 1 && x < edge * pow(sat(sin(((f - 0.1) * PI) / 0.9)), 0.16)) ? 1 : 0
+        vein = 0.4 + 0.23 * cos(f * 163 + 3 * x) + 0.26 * (1 - x)
       } else if (plume && flower) {
         const dy = (f - 0.1) * 1.23
         const radius = Math.hypot(signed, dy)
@@ -410,6 +417,9 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         const lip = 0.048 * cos(signed * PI * 2.6 + variant)
         alpha = v > 0 && v < 0.955 + lip && x < neck ? 1 : 0
         vein = 0.39 * rib + 0.17 * cos(signed * 11)
+      } else if (flower && p.shape === 'bloom' && p.species === 'Sickle Bush') {
+        alpha = v > 0 && v < 1 && x < 0.68 * pow(lobes, 0.54) + 0.12 * speck ? 1 : 0
+        vein = 0.43 * rib
       } else if (flower && p.shape === 'bloom' && p.species === 'Magellan Fuchsia') {
         const rim = variant === 2 ? 0.9 * pow(sin(PI * f), 0.78) : 0.92 * pow(sin(PI * f), 0.46)
         alpha = v > 0 && v < 1 && x < rim ? 1 : 0
@@ -510,6 +520,7 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         if (p.shape === 'bloom' && flower)
           colour = mix(colour, 1, 0.06 + 0.26 * sat(0.5 + sin(v * 8) * 0.5))
         if (p.shape === 'bloom' && flower) {
+          if (p.species === 'Sickle Bush') colour = variant === 3 ? [1, 0.73, 0.096][c] : tip[c]
           if (p.species === 'Japanese Pieris' && variant === 3) colour = tint[c]
           if (p.species === 'Brittlebush') {
             if (variant === 3) colour = tint[c]

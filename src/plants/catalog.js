@@ -1,3 +1,4 @@
+import { landscapeRows, landscapeTrees } from './landscapes.js'
 import { woodlandRows, woodlandPresets } from './woodlands.js'
 import { canopyRows, canopyPresets } from './canopy.js'
 
@@ -72,6 +73,7 @@ export const plantRows = [
   ['Cape Honeysuckle','Tecomaria capensis','Shrub','africa south-africa','subtropical woodland scrub garden','orange flowering arching'],
   ['Weeping Lovegrass','Eragrostis curvula','Grass','africa south-africa','grassland dry savanna','arching fine tufted'],
   ['Red Hot Poker','Kniphofia uvaria','Flower','africa south-africa','grassland wetland garden','orange yellow spires perennial'],
+  ...landscapeRows,
 ]
 export const plantVariants = {
   tree: ['natural', 'sapling', 'old', 'windswept'],
@@ -83,7 +85,7 @@ Object.values(plantVariants).forEach(Object.freeze)
 Object.freeze(plantVariants)
 export const cardLayouts = Object.freeze({ flat: 1, cross: 2, star: 3, hash: 4 })
 // Keep release order across plant types so old recipe seeds and thumbnail IDs stay stable.
-const trees = { ...canopyPresets, ...woodlandPresets }
+const trees = { ...canopyPresets, ...woodlandPresets, ...landscapeTrees }
 export const plantKind = Object.fromEntries(
   plantRows.filter(([name]) => !trees[name]).map(([name, , type]) => [name, type.toLowerCase()]),
 )
@@ -113,6 +115,12 @@ function shrub(height, spread, branches, leafSize, leaf, tips, shape, bloom, lif
   return { height, spread, branches, leafSize, leaf, tips, shape, bloom, lift }
 }
 export const shrubs = {
+  Leadplant: shrub(0.83, 0.66, 16, 0.38, '#72816c', '#7541c8', 'bloom', 'spire', 0.85),
+  'Western Gorse': shrub(0.76, 0.75, 26, 0.26, '#465823', '#ffbc06', 'bloom', 'cluster', 0.45),
+  'Coastal Rosemary': shrub(1.42, 0.62, 23, 0.194, '#627863', '#fffafd', 'bloom', 'single', 0.65),
+  'Sickle Bush': shrub(3.4, 0.67, 14, 0.388, '#456327', '#f6b8d4', 'bloom', 'lantern', 0.71),
+  'Japanese Kerria': shrub(1.75, 0.68, 17, 0.285, '#548432', '#ffbd0a', 'bloom', 'single', 0.68),
+  'Red Sesbania': shrub(2.55, 0.54, 15, 0.39, '#35643d', '#ff4218', 'bloom', 'panicle', 0.84),
   'Blue Blossom': shrub(2.2, 0.58, 21, 0.22, '#315429', '#899ae8', 'bloom', 'panicle'),
   'Hairpin Banksia': shrub(0.72, 0.8, 24, 0.39, '#456736', '#efa52e', 'bloom', 'candle', 0.44),
   'Common Box': shrub(1.35, 0.53, 24, 0.18, '#315120', '#93b759', 'oval', null),
@@ -142,6 +150,18 @@ function card(height, spread, leaf, tips, form, count, size, core) {
   return { height, spread, leaf, tips, form, count, size, core }
 }
 export const cover = {
+  'Big Bluestem': card(1.85, 0.38, '#527958', '#924533', 'turkeyFoot', 65, 0.017),
+  'Purple Moor Grass': card(1.12, 0.49, '#678542', '#7d4d70', 'moor', 91, 0.012),
+  'Beach Spinifex': card(0.51, 0.8, '#95a89c', '#ebd2a2', 'tumble', 62, 0.019),
+  'Common Thatching Grass': card(1.22, 0.55, '#949449', '#e9bb76', 'paired', 76, 0.011),
+  'Kuma Bamboo': card(1.16, 0.65, '#386432', '#e5d4a0', 'sasa', 17, 0.041),
+  'Water Paspalum': card(0.62, 0.78, '#4f852c', '#a7b769', 'floating', 22, 0.019),
+  'Prairie Coreopsis': card(0.58, 0.54, '#49733c', '#ffd625', 'tickseed', 8, 0.077, '#b47616'),
+  Tormentil: card(0.24, 0.79, '#426928', '#ffd310', 'tormentil', 4, 0.063, '#ee8a0c'),
+  Pigface: card(0.16, 0.8, '#50967c', '#e234b2', 'ice', 108, 0.148, '#f6ca29'),
+  'Barberton Daisy': card(0.48, 0.6, '#436d32', '#ed4321', 'gerbera', 42, 0.103, '#542409'),
+  'Japanese Wood Poppy': card(0.33, 0.69, '#48753d', '#ffcc11', 'woodPoppy', 4, 0.102, '#f19314'),
+  'Floating Water Primrose': card(0.22, 0.8, '#3b7433', '#ffe22b', 'primrose', 5, 0.089, '#e59d10'),
   'Blue Fescue': card(0.36, 0.74, '#76989d', '#d4cd97', 'fine', 116, 0.009),
   'Mexican Feather Grass': card(0.78, 0.62, '#94a048', '#f3dda3', 'silk', 112, 0.007),
   'Kangaroo Grass': card(1.14, 0.56, '#869143', '#af5a2e', 'forked', 66, 0.016),

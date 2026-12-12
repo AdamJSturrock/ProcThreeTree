@@ -23,7 +23,13 @@ window.addEventListener('load', async () => {
   el('filterToggle').click()
   el('plantKind').value = 'flower'
   el('plantKind').onchange()
-  check(el('trees').children.length === 22, 'Mobile filter')
+  check(el('trees').children.length === 28, 'Mobile filter')
+  el('category').value = 'landscapes'
+  el('category').onchange()
+  check(
+    el('trees').children.length === 6 && el('trees').scrollWidth <= el('trees').clientWidth,
+    'Mobile landscapes',
+  )
   el('libraryClose').click()
   el('showControls').click()
   check(!drawer.offsetWidth && el('scroll').clientWidth > 0, 'Mobile inspector')

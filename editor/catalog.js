@@ -15,6 +15,13 @@ export const canopyCollection = collection(56, 66)
 export const biomeCollection = collection(66, 86)
 export const centuryCollection = collection(86, 100)
 export const collections = {
+  landscapes: collection(186, 210),
+  prairieMix: collection(186, 190),
+  heathMix: collection(190, 194),
+  duneMix: collection(194, 198),
+  savannaMix: collection(198, 202),
+  montaneMix: collection(202, 206),
+  floodplainMix: collection(206, 210),
   understorey: collection(171, 186),
   woodlands: collection(156, 171),
   habitats: collection(131, 156),

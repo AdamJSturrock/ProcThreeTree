@@ -769,6 +769,20 @@ export function grow(input = {}) {
   }
   // Crossed sprays of long stamens sit above the leaves at the shoot tip.
   function plume(tip, cluster, tint) {
+    if (p.species === 'Coast Banksia' && p.shape === 'brush') {
+      // One upright cylindrical spike per flowering shoot. Keep the
+      // silhouette on crossed cards at distance, and a single close-up axis.
+      if (leafRand() > p.density * 0.24) return
+      const dir = radial(leafRand() * 2 * PI)
+        .multiplyScalar(0.26)
+        .add(up)
+        .normalize()
+      const size = scale * p.leafSize * (1.05 + 0.16 * j())
+      const side = dir.clone().cross(radial(0)).normalize()
+      for (let k = 0; k < (p.detail === 'closeup' ? 1 : 2); k++)
+        blade(tip, dir, side.clone().applyAxisAngle(dir, (k * PI) / 2), size, cluster, tint, 0.29, true)
+      return
+    }
     const count = Math.round(p.density * (p.shape === 'silk' ? 3 : 5))
     const phase = leafRand() * 2 * PI
     for (let k = 0; k < count; k++) {

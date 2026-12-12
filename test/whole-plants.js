@@ -13,6 +13,7 @@ async function run() {
     'Sweet Orange',
     'Cherry Bloom',
     'Golden Wattle',
+    'Coast Banksia',
   ]
   const results = []
   for (const [id, species] of plants.entries()) {

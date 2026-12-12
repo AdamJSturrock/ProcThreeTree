@@ -54,6 +54,8 @@ Use the sun or moon button in the toolbar to switch themes. The editor follows t
 
 ## Species library
 
+Choose **Wild landscapes · 24** under **All categories** to see the newest species. The **Landscape palettes** group lets you isolate four presets for one region. Select **Forest** to use that selection as the species pool. [Compare the six palettes and open example scenes](landscapes.md).
+
 Click the **TreeGen Studio** logo or title to return to the default editor, clearing the current view and filters. Save any edits you want to keep first.
 
 [Open Understorey](https://samg-coder.github.io/ProcThreeTree/?collection=understorey) to browse five regional trios of shrubs, grasses and wildflowers. [See the gallery and botanical references](understorey.md).
@@ -68,7 +70,7 @@ Select **Trees**, **Shrubs**, **Grasses** or **Wildflowers** in the plant librar
 
 Search by common or botanical name, filter by category or star a favourite. Grid, List and Details use the same filters. Favourites stay on this device when the browser allows local storage.
 
-Use **Add tag** to combine regions, habitats, tree types, visible traits, bark and foliage. Every selected tag must match. The tags below the current species name are clickable. Select **+** to reveal the remaining tags, remove an active tag with **×**, or choose **Clear filters** to return to all 186 species. Sort by name, preset height, type, category, first region or geometry statistics. Filtering leaves the current tree in the viewport until you select another.
+Use **Add tag** to combine regions, habitats, tree types, visible traits, bark and foliage. Every selected tag must match. The tags below the current species name are clickable. Select **+** to reveal the remaining tags, remove an active tag with **×**, or choose **Clear filters** to return to all 210 species. Sort by name, preset height, type, category, first region or geometry statistics. Filtering leaves the current tree in the viewport until you select another.
 
 Open [European conifers, tallest first](https://samg-coder.github.io/ProcThreeTree/?tags=europe,conifer&sort=height-desc) for a worked example. Locations and habitats are suggestions for scene design. A species can have several regions and the tags do not describe its entire range.
 

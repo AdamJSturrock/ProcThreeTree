@@ -1,8 +1,15 @@
-# TreeGen Studio 1.1.0
+# TreeGen Studio 1.2.0
 
-[Open the editor](https://samg-coder.github.io/ProcThreeTree/) · [Editor guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v1.1.0/docs/studio.md) · [Three.js integration](https://github.com/SamG-Coder/ProcThreeTree/blob/v1.1.0/docs/rendering.md)
+[Open the editor](https://samg-coder.github.io/ProcThreeTree/) · [Editor guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v1.2.0/docs/studio.md) · [Three.js integration](https://github.com/SamG-Coder/ProcThreeTree/blob/v1.2.0/docs/rendering.md)
 
-Generate 186 procedural plant species, grow trees under different site conditions and assemble forests from tagged species. Export meshes, PBR textures, up to six mesh levels and optional relightable impostors.
+Generate 210 procedural plant species, grow trees under different site conditions and assemble forests from tagged species. Export meshes, PBR textures, up to six mesh levels and optional relightable impostors.
+
+## New in 1.2.0
+
+- [Browse 24 new species](https://samg-coder.github.io/ProcThreeTree/?collection=landscapes) across six regions. The catalogue now includes 126 trees, 30 shrubs, 26 grasses and 28 wildflowers. Existing species keep their IDs.
+- Choose a **Landscape palette** in the category menu to generate mixed prairie, heathland, dune, savanna, montane or floodplain scenes.
+- Inspect Coast Banksia spikes, paired Mopane leaflets and six new 3D wildflowers. Grass cards include paired seed heads, radiating spinifex heads and bamboo leaves with pale margins.
+- Compare the new presets by their default, Game and Mobile triangle counts. [View the gallery and references](https://github.com/SamG-Coder/ProcThreeTree/blob/v1.2.0/docs/landscapes.md).
 
 ## New in 1.1.0
 
@@ -25,10 +32,10 @@ Generate 186 procedural plant species, grow trees under different site condition
 
 ## Downloads
 
-Extract **TreeGen.zip** and open **TreeGen.html** in a WebGL2 browser. For the library, download **threejs-tree-gen-1.1.0.tgz** and run the following command from your app.
+Extract **TreeGen.zip** and open **TreeGen.html** in a WebGL2 browser. For the library, download **threejs-tree-gen-1.2.0.tgz** and run the following command from your app.
 
 ```sh
-npm install three@0.187.0 ./threejs-tree-gen-1.1.0.tgz
+npm install three@0.187.0 ./threejs-tree-gen-1.2.0.tgz
 ```
 
 **SHA256SUMS** covers both downloads and the deployed editor. The ZIP contains the same HTML as the site's index.html.

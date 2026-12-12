@@ -7,6 +7,18 @@ const spray = (width, pairs, rise, tuft = 1) => ({ width, pairs, rise, tuft })
 const pinnate = (width, pairs, pinnae = 0, terminal = true) => ({ width, pairs, pinnae, terminal })
 const fan = (width, fingers, split) => ({ width, fingers, split })
 export const foliageProfiles = {
+  'Bur Oak': { width: 0.335, ribs: 6, waist: true },
+  'Maritime Pine': spray(0.47, 7, 0.59, 2),
+  'Coast Banksia': simple(0.152, 'obovate', 17),
+  Mopane: { ...pinnate(0.58, 1, 0, false), bifoliate: true, rise: 0.47 },
+  'Japanese Larch': spray(0.4, 6, 0.21, 5),
+  'Humboldt Willow': simple(0.071, 'lance', 17, 26, 0.162),
+  Leadplant: { ...pinnate(0.31, 11), compound: true },
+  'Western Gorse': simple(0.079, 'lance', 3),
+  'Coastal Rosemary': simple(0.079, 'strap', 7),
+  'Sickle Bush': { ...pinnate(0.42, 6, 7), compound: true },
+  'Japanese Kerria': simple(0.31, 'pointed', 9, 24),
+  'Red Sesbania': { ...pinnate(0.32, 11, 0, false), compound: true },
   'American Elm': simple(0.318, 'elm', 15, 23),
   'Black Walnut': pinnate(0.32, 9, 0, false),
   'Eastern Cottonwood': simple(0.526, 'triangle', 7, 14),
@@ -174,12 +186,14 @@ export function leaflet(profile, x, v, side, variant, out) {
   const t = clamp((x - 0.01) / length)
   const secondary = t * pinnae + 0.14 * side
   const d = abs(row - id)
-  const width = (pinnae ? 0.45 : 0.42) * pow(sin(t * PI), pinnae ? 0.34 : 0.61)
+  const width =
+    (profile.bifoliate ? 0.66 : pinnae ? 0.45 : 0.42) * pow(sin(t * PI), pinnae ? 0.34 : 0.61)
   const serration = pinnae ? 1 - 0.67 * pow(abs(sin(PI * secondary)), 6) : 1
   const tipStart = pairs === 1 ? 0.48 : last
   const tip = clamp((v - tipStart) / (0.97 - tipStart))
   const mid = terminal && x < (0.156 + (pairs === 1 ? 0.218 : 0)) * pow(sin(tip * PI), 0.65)
-  const stalk = x < 0.028 && v > 0 && v < (terminal ? 0.82 : last + 0.026)
+  const stalk =
+    x < 0.028 && v > 0 && v < (profile.bifoliate ? start + 0.02 : terminal ? 0.82 : last + 0.026)
   out.alpha = stalk || mid || (x < length && d < width * serration)
   out.vein =
     mid || stalk ? exp(-x * 47) : 0.78 * exp(-d * 24) + 0.35 * exp(-abs(sin(PI * secondary + 3 * d)) * 8)

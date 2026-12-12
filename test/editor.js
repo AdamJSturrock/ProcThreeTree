@@ -31,8 +31,8 @@ window.addEventListener('load', async () => {
   )
   check(repo.getBoundingClientRect().left > el('mode').getBoundingClientRect().right, 'Header overlap')
   await Promise.all(Array.from(document.images, (img) => img.decode()))
-  check(document.images.length === 186, 'Missing thumbnails')
-  check(new Set(Array.from(document.images, (img) => img.src)).size === 186, 'Duplicate thumbnails')
+  check(document.images.length === 210, 'Missing thumbnails')
+  check(new Set(Array.from(document.images, (img) => img.src)).size === 210, 'Duplicate thumbnails')
   const idle = async () => {
     while (!el('busy').hidden) await new Promise(requestAnimationFrame)
   }
@@ -89,7 +89,7 @@ window.addEventListener('load', async () => {
     Number(cell.textContent.replace(/\D/g, '')),
   )
   check(
-    mobileCounts.length === 186 &&
+    mobileCounts.length === 210 &&
       mobileCounts.every((n, i) => n > 0 && (!i || n >= mobileCounts[i - 1])),
     'Mobile stats',
   )
@@ -239,6 +239,12 @@ window.addEventListener('load', async () => {
   }
   choose('category', 'canopy')
   check(+el('count').textContent === 10, 'Missing canopy species')
+  choose('category', 'landscapes')
+  check(+el('count').textContent === 24, 'Landscape collection')
+  for (const palette of ['prairie', 'heath', 'dune', 'savanna', 'montane', 'floodplain']) {
+    choose('category', palette + 'Mix')
+    check(+el('count').textContent === 4, palette + ' palette')
+  }
   choose('category', 'century')
   check(+el('count').textContent === 14, 'Latest species count')
   choose('category', 'biomes')
@@ -265,10 +271,10 @@ window.addEventListener('load', async () => {
   choose('addTag', 'australia')
   check(+el('count').textContent === 0, 'Conflicting tags should give an empty result')
   document.querySelector('#activeTags .clearFilters').click()
-  check(+el('count').textContent === 186, 'Clear filters')
+  check(+el('count').textContent === 210, 'Clear filters')
   choose('sortSpecies', 'default')
   el('specimenTags').firstElementChild.click()
-  check(+el('count').textContent < 186, 'Specimen tags inactive')
+  check(+el('count').textContent < 210, 'Specimen tags inactive')
   el('activeTags').firstElementChild.click()
   choose('category', 'woodlands')
   check(
@@ -285,9 +291,9 @@ window.addEventListener('load', async () => {
   check(el('trees').innerText.includes('Ginkgo'), 'Missing ginkgo')
   el('category').value = 'Conifer'
   el('category').onchange()
-  check(+el('count').textContent === 30, 'Filter failed')
+  check(+el('count').textContent === 32, 'Filter failed')
   choose('plantKind', 'grass')
-  check(el('category').value === '' && +el('count').textContent === 20, 'Stale tree category')
+  check(el('category').value === '' && +el('count').textContent === 26, 'Stale tree category')
   choose('category', 'understorey')
   for (const kind of ['grass', 'flower', 'shrub']) {
     choose('plantKind', kind)
@@ -352,7 +358,10 @@ window.addEventListener('load', async () => {
   choose('plantKind', 'shrub')
   choose('addTag', 'australia')
   choose('plantVariant', 'hedge')
-  check(+el('count').textContent === 2, 'Missing Australian bushes')
+  check(
+    +el('count').textContent === 3 && el('trees').innerText.includes('Coastal Rosemary'),
+    'Missing Australian bushes',
+  )
   el('trees').firstElementChild.click()
   await idle()
   el('save').click()
@@ -360,7 +369,7 @@ window.addEventListener('load', async () => {
   document.querySelector('#activeTags .clearFilters').click()
   choose('plantKind', 'flower')
   choose('plantVariant', 'peak')
-  check(+el('count').textContent === 22, 'Wildflower filter')
+  check(+el('count').textContent === 28, 'Wildflower filter')
   el('trees').firstElementChild.click()
   await idle()
   check(

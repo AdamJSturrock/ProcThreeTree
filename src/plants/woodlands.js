@@ -1,3 +1,4 @@
+import { landscapeCrowns } from './landscapes.js'
 // The catalogue, geometry and editor all use these names in insertion order.
 // Crown widths sample branch reach at five heights, from the first limb to
 // the leader, as a fraction of the user-controlled spread.
@@ -505,7 +506,10 @@ const trees = {
 const entries = Object.entries(trees)
 export const woodlandRows = entries.map(([name, tree]) => [name, ...tree.tags])
 export const woodlandPresets = Object.fromEntries(entries.map(([name, tree]) => [name, tree.recipe]))
-export const woodlandCrowns = Object.fromEntries(entries.map(([name, tree]) => [name, tree.crown]))
+export const woodlandCrowns = {
+  ...landscapeCrowns,
+  ...Object.fromEntries(entries.map(([name, tree]) => [name, tree.crown])),
+}
 
 export function branchReach({ widths }, u) {
   const t = u * (widths.length - 1)
