@@ -1,7 +1,7 @@
 <div align="center">
   <img src="docs/treegen.svg" width="54" alt="">
   <h1>TreeGen Studio</h1>
-  <p>Procedural trees, editable PBR materials and relightable impostors for Three.js.</p>
+  <p>Procedural trees and forests with editable PBR materials, game LODs and relightable impostors for Three.js.</p>
   <p>
     <a href="https://samg-coder.github.io/ProcThreeTree/"><strong>Open the editor</strong></a> &nbsp; · &nbsp;
     <a href="https://samg-coder.github.io/ProcThreeTree/TreeGen.zip">Download offline ZIP</a> &nbsp; · &nbsp;
@@ -11,11 +11,25 @@
   <a href="https://github.com/SamG-Coder/ProcThreeTree/actions/workflows/pages.yml"><img alt="Build and deployment status" src="https://github.com/SamG-Coder/ProcThreeTree/actions/workflows/pages.yml/badge.svg?branch=main"></a>
 </div>
 
-[![TreeGen Studio filtering European conifers by height](docs/filters.webp)](https://samg-coder.github.io/ProcThreeTree/?tags=europe,conifer&sort=height-desc)
+[![Boreal forest in TreeGen Studio’s dark theme](docs/forest-studio.webp)](https://samg-coder.github.io/ProcThreeTree/?view=forest&tags=boreal&seed=734&theme=dark)
 
 **TreeGen Studio** runs in a WebGL2 browser. Start with one of [100 species](docs/studio.md#species-library), change the seed to grow a new specimen, then adjust its branches, bark and foliage. The editor generates the geometry and textures locally. For offline use, extract the ZIP and open `TreeGen.html`.
 
 **ThreeJSTreeGen** is the module behind the editor. Load a saved recipe into your own scene, use a full mesh near the camera and switch to a two-triangle impostor in the distance.
+
+## Generate a forest
+
+[Open Forest](https://samg-coder.github.io/ProcThreeTree/?view=forest&tags=boreal&seed=734&theme=dark) and combine library tags to choose a species pool. **Similar** keeps the same groves and trail while changing individual trees. **New layout** changes the distribution. Use the sun or moon in the toolbar to switch themes.
+
+```js
+import { createForest, getForestBuffers } from 'threejs-tree-gen'
+
+const forest = createForest('boreal', { seed: 734, count: 96, grouping: 0.8 })
+scene.add(forest)
+const { models, batches } = getForestBuffers(forest)
+```
+
+The editor uses Three.js instancing and exports renderer-neutral meshlet buffers, PBR textures and transforms. [Forest controls, custom terrain and WebGPU buffer layouts](docs/forest.md)
 
 ## Find species for a scene
 
@@ -60,6 +74,8 @@ Build a high-elevation scene with [alpine trees](https://samg-coder.github.io/Pr
 ## Levels of detail
 
 [![LOD panel showing the triangle counts and screen-height switches for an English Oak](docs/lods.webp)](https://samg-coder.github.io/ProcThreeTree/?view=lod)
+
+[Try the Mobile preset](https://samg-coder.github.io/ProcThreeTree/?view=lod&profile=mobile&theme=dark). **Game** and **Mobile** reduce the first mesh as well as the distant levels. On the default English Oak, the base mesh goes from 216,196 triangles at full detail to 39,006 for Game or 11,488 for Mobile. Counts vary by species and recipe.
 
 [Open the LOD panel](https://samg-coder.github.io/ProcThreeTree/?view=lod) to generate one to six meshes from the same tree. Choose **Auto balance** or set each switch as a percentage of viewport height. Preview individual levels or use **Follow camera** and zoom out. Finish with a depth-blended impostor, nearest view, a horizon ring, a single billboard or the last mesh.
 

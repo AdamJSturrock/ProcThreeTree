@@ -1,3 +1,5 @@
+import { forestController } from './forest/controller.js'
+import { section, slider, choice } from './controls.js'
 import '@fontsource/ibm-plex-mono/latin-400.css'
 import './theme.css'
 import * as T from 'three'
@@ -29,6 +31,28 @@ import { glb, obj, lodBundle, textures, atlasFiles, canvasFrom, download, png } 
 
 const $ = (id) => document.getElementById(id)
 document.body.innerHTML = document.body.innerHTML.replace(/@([A-Z]\w+)/g, (_, name) => svg(name))
+function setTheme(dark) {
+  document.documentElement.classList.toggle('dark', dark)
+  $('theme').setAttribute('aria-pressed', String(dark))
+  $('theme').title = dark ? 'Use light theme' : 'Use dark theme'
+  $('theme').innerHTML = svg(dark ? 'Sun' : 'Moon')
+}
+let preferredTheme
+try {
+  preferredTheme = localStorage.getItem('tree-theme')
+} catch {}
+setTheme(
+  (new URLSearchParams(location.search).get('theme') ??
+    preferredTheme ??
+    (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark',
+)
+$('theme').onclick = () => {
+  const dark = !document.documentElement.classList.contains('dark')
+  setTheme(dark)
+  try {
+    localStorage.setItem('tree-theme', dark ? 'dark' : 'light')
+  } catch {}
+}
 const host = $('viewport'),
   main = document.querySelector('main')
 let toastTimer
@@ -93,7 +117,7 @@ const bake = { grid: 5, tile: 192, supersample: 2 },
   undo = [],
   redo = []
 let preview, chain
-const lod = { count: 3, system: 'depth', hysteresis: 8, format: 'glb' }
+const lod = { profile: 'full', count: 3, system: 'depth', hysteresis: 8, format: 'glb' }
 const settings = () => ({ ...lod, ...bake })
 const atlasSettings = () => ({ ...bake, system: lod.system })
 const generate = generator()
@@ -121,7 +145,10 @@ function stats() {
   const isAtlas = !!quad || !!chain?.plan.levels[level].impostor
   const shown = chain?.children[level] ?? preview ?? tree
   for (const btn of document.querySelectorAll('[data-level]'))
-    btn.setAttribute('aria-pressed', String(+btn.dataset.level === level))
+    btn.setAttribute(
+      'aria-pressed',
+      String(+btn.dataset.level === level && (!!preview || !!chain || !!quad || lod.profile === 'full')),
+    )
   $('follow')?.setAttribute('aria-pressed', String(!!chain))
   $('stats').innerHTML =
     entry('Triangle', isAtlas ? 2 : shown.stats.triangles, 'tris') +
@@ -151,6 +178,10 @@ function stopBake() {
   if ($('toast').textContent.startsWith('Baking')) $('toast').hidden = true
 }
 function meshMode(drop = false, keepTrace = false) {
+  if (woods.active) {
+    woods.exit()
+    resetView()
+  }
   if (!keepTrace && path.active) {
     path.release()
     relight()
@@ -263,6 +294,7 @@ function focusBark() {
   dirty = true
 }
 function resetView() {
+  if (woods.active) return woods.frame()
   if (!tree) return
   barkView = false
   forkView = false
@@ -354,6 +386,7 @@ function record() {
   history()
 }
 function apply(next, save = true) {
+  if (woods.active) meshMode()
   const clean = rules(next)
   if (save) record()
   recipe = clean
@@ -397,11 +430,16 @@ for (const [label, values] of Object.entries(tagGroups)) {
   $('addTag').append(group)
 }
 function filterChanged() {
+  woods.filtersChanged()
   $('trees').scrollTop = 0
   list()
 }
 function clearFilters() {
+  setTags([])
+}
+function setTags(tags) {
   activeTags.clear()
+  for (const tag of tags) activeTags.add(tag)
   $('category').value = ''
   $('search').value = ''
   $('favourites').classList.remove('selected')
@@ -443,7 +481,7 @@ function matchedSpecies() {
 }
 $('favourites').onclick = () => {
   $('favourites').classList.toggle('selected')
-  list()
+  filterChanged()
 }
 $('listView').onclick = () => {
   const compact = $('trees').classList.toggle('compact')
@@ -495,7 +533,11 @@ function list() {
   for (const { name, botanicalName: latin, id: i, tags, height } of matchedSpecies()) {
     const btn = document.createElement('button')
     btn.title = name + ' · ' + height + ' m\n' + tags.map(titleCase).join(' · ')
-    btn.className = 'tree' + (recipe.species === name ? ' selected' : '')
+    const selected = woods.active
+      ? woods.forest?.plan.models.some((m) => m.species === name)
+      : recipe.species === name
+    btn.className = 'tree' + (selected ? ' selected' : '')
+    if (woods.active) btn.title += '\nOpen individual tree'
     const url = new URL(`./images/${i}.webp`, import.meta.url).href
     btn.innerHTML = `<img draggable="false" alt="" src="${url}"><span>${name}<em>${latin}</em></span>${svg('Check')}`
     btn.onclick = () => {
@@ -523,67 +565,37 @@ function list() {
       '</p>'
 }
 $('search').oninput = filterChanged
-function section(parent, name, icon) {
-  const box = document.createElement('details')
-  box.open = true
-  box.innerHTML = `<summary>${svg(icon)}${name}${svg('ChevronDown')}</summary>`
-  parent.append(box)
-  return box
-}
 function field(parent, title, key, step = 0.01, unit = '', source = recipe, bounds = limits[key]) {
-  const box = document.createElement('div')
-  box.className = 'field'
-  const [min, max] = bounds
-  box.innerHTML = `<label class="row">${title}<div><input type="number" min="${min}" max="${max}" step="${step}"><em>${unit}</em></div></label><input aria-label="${title}" type="range" min="${min}" max="${max}" step="${step}">`
-  const [num, range] = box.querySelectorAll('input')
-  const show = () => {
-    num.value = source[key].toFixed(step < 0.1 ? 2 : step < 1 ? 1 : 0)
-    range.value = source[key]
-    range.style.setProperty('--pct', (100 * (source[key] - min)) / (max - min) + '%')
-  }
-  function set(v, done) {
-    if (source === recipe) {
-      if (done && +v !== recipe[key] && !pending) record()
-      recipe[key] = Math.min(max, Math.max(min, Math.round(v / step) * step))
-      clearTimeout(pending)
-      if (done) rebuild()
-      else pending = setTimeout(() => rebuild(), 64)
-    } else {
-      source[key] = Math.min(max, Math.max(min, +v))
-      if (source === path.settings && key === 'exposure') {
-        try {
-          path.snapshot()
-        } catch {
-          dirty = true
-        }
-      } else relight()
-    }
-    show()
-  }
-  range.onpointerdown = () => {
-    if (source === recipe) record()
-  }
-  range.onkeydown = (e) => {
-    if (!e.repeat && source === recipe) record()
-  }
-  range.oninput = () => set(range.value, false)
-  range.onchange = () => {
-    if (source === recipe) flush()
-  }
-  num.onchange = () => set(num.value, true)
-  parent.append(box)
-  show()
-}
-function choice(parent, title, value, values, set) {
-  const row = document.createElement('label')
-  row.className = 'row field'
-  row.textContent = title
-  const sel = document.createElement('select')
-  sel.setAttribute('aria-label', title)
-  for (const [v, name] of values) sel.add(new Option(name, v, false, v === value))
-  sel.onchange = () => set(values[sel.selectedIndex][0])
-  row.append(sel)
-  parent.append(row)
+  const editing = source === recipe
+  slider(
+    parent,
+    title,
+    key,
+    step,
+    unit,
+    source,
+    bounds,
+    (v, done) => {
+      if (source === recipe) {
+        if (done && +v !== recipe[key] && !pending) record()
+        recipe[key] = v
+        clearTimeout(pending)
+        if (done) rebuild()
+        else pending = setTimeout(() => rebuild(), 64)
+      } else {
+        source[key] = v
+        if (source === path.settings && key === 'exposure') {
+          try {
+            path.snapshot()
+          } catch {
+            dirty = true
+          }
+        } else relight()
+      }
+    },
+    editing ? record : null,
+    editing ? flush : null,
+  )
 }
 function tint(parent, title, key) {
   const label = document.createElement('label')
@@ -660,6 +672,20 @@ function lodPanel(root) {
   }
   choice(
     box,
+    'Geometry preset',
+    lod.profile,
+    [
+      ['full', 'Full detail'],
+      ['game', 'Game'],
+      ['mobile', 'Mobile · low poly'],
+    ],
+    (profile) => {
+      resetPlan({ profile })
+      if (profile !== 'full') document.querySelector('[data-level="0"]')?.click()
+    },
+  )
+  choice(
+    box,
     'Mesh levels',
     lod.count,
     [1, 2, 3, 4, 5, 6].map((v) => [v, String(v)]),
@@ -694,14 +720,14 @@ function lodPanel(root) {
       if (!(await ready())) return
       meshMode()
       if (level.impostor) return billboard()
-      if (!i) return
+      if (level.factor === 1) return
       preview = createMeshLOD(tree, level.factor)
       preview.level = i
       tree.visible = false
       scene.add(preview)
       stats()
     }
-    if (!i) row.insertAdjacentHTML('beforeend', '<span>Full</span>')
+    if (!i) row.insertAdjacentHTML('beforeend', '<span>Base</span>')
     else {
       row.insertAdjacentHTML(
         'beforeend',
@@ -1136,7 +1162,7 @@ function toggle(id, fn) {
 }
 toggle('wind', (on) => {
   wind = on
-  if (!on && tree) tree.updateWind(0, 0)
+  if (!on && tree) (woods.forest ?? tree).updateWind(0, 0)
 })
 toggle('spin', (on) => (controls.autoRotate = on))
 toggle('grid', (on) => (ground.grid.visible = on))
@@ -1207,18 +1233,57 @@ for (const [name, dir] of [
   }
   $('viewMenu').append(btn)
 }
-const filename = () => recipe.species.toLowerCase().replaceAll(' ', '-') + '-' + recipe.seed
+const woods = forestController({
+  camera,
+  controls,
+  renderer,
+  setTags,
+  list,
+  busy,
+  notify,
+  redraw: () => (dirty = true),
+  filters: () => ({ tags: [...activeTags], species: matchedSpecies().map((item) => item.name) }),
+})
+async function enterForest(file, initialSeed) {
+  if (!(await ready())) return
+  meshMode(true)
+  if (barkView) resetView()
+  for (const key of ['spin', 'wind']) if ($(key).classList.contains('lit')) $(key).click()
+  $('lightPanel').hidden = $('viewMenu').hidden = true
+  woods.enter(file, initialSeed)
+}
+$('forest').onclick = () => {
+  if (!woods.active) return enterForest()
+}
+const filename = () =>
+  woods.active ? woods.name : recipe.species.toLowerCase().replaceAll(' ', '-') + '-' + recipe.seed
 $('save').onclick = () =>
-  download(JSON.stringify({ ...recipe, lod: settings() }, null, 2), filename() + '.json')
+  woods.active
+    ? woods.save()
+    : download(JSON.stringify({ ...recipe, lod: settings() }, null, 2), filename() + '.json')
 $('open').onclick = () => $('file').click()
 $('file').onchange = async (e) => {
   try {
     const json = JSON.parse(await e.target.files[0].text())
+    if (json.kind === 'treegen-forest') {
+      await enterForest(json)
+      return
+    }
     if (!Object.hasOwn(presets, json.species)) throw Error()
     const clean = rules(json)
     if (json.lod && tree) {
-      const { count, system, thresholds, hysteresis, format, grid, tile, supersample } = json.lod
-      const config = { count, system, thresholds, hysteresis }
+      const {
+        profile = 'full',
+        count,
+        system,
+        thresholds,
+        hysteresis,
+        format,
+        grid,
+        tile,
+        supersample,
+      } = json.lod
+      const config = { profile, count, system, thresholds, hysteresis }
       planTreeLODs(tree, config)
       if (
         ![1, 2, 3, 4, 5, 6].includes(count) ||
@@ -1236,7 +1301,7 @@ $('file').onchange = async (e) => {
     }
     apply(clean)
   } catch {
-    notify('Invalid tree recipe')
+    notify('Invalid tree or forest recipe')
   } finally {
     e.target.value = ''
   }
@@ -1244,7 +1309,8 @@ $('file').onchange = async (e) => {
 for (const action of ['glb', 'gltf', 'obj', 'bundle', 'atlas', 'maps', 'snap'])
   $(action).onclick = async () => {
     $('exportMenu').hidden = true
-    if (!(await ready()) || document.body.inert) return
+    if (!(await ready()) || document.body.inert || (woods.active && (action !== 'snap' || !woods.scene)))
+      return
     if (action === 'snap' && path.active && dirty) {
       notify('Wait for a full sample from this view.')
       return
@@ -1252,7 +1318,16 @@ for (const action of ['glb', 'gltf', 'obj', 'bundle', 'atlas', 'maps', 'snap'])
     document.body.inert = true
     try {
       const name = filename()
-      if (action === 'bundle') {
+      if (['glb', 'gltf', 'obj'].includes(action)) {
+        const base = planTreeLODs(tree, lod).levels[0]
+        const model = base.factor === 1 ? tree : createMeshLOD(tree, base.factor)
+        try {
+          if (action === 'obj') download(await obj(model), name + '-obj.zip')
+          else download(await glb(model, action === 'glb'), name + '.' + action)
+        } finally {
+          if (model !== tree) model.dispose()
+        }
+      } else if (action === 'bundle') {
         const a = lod.system === 'none' ? null : await ensureAtlas()
         if (lod.system !== 'none' && !a) return
         const files = await lodBundle(renderer, tree, a, settings(), (i, n) =>
@@ -1260,16 +1335,14 @@ for (const action of ['glb', 'gltf', 'obj', 'bundle', 'atlas', 'maps', 'snap'])
         )
         download(files, name + '-lod.zip')
         notify('LOD bundle exported')
-      } else if (action === 'gltf') download(await glb(tree, false), name + '.gltf')
-      else if (action === 'obj') download(await obj(tree), name + '-obj.zip')
-      else if (action === 'atlas') {
+      } else if (action === 'atlas') {
         const a = await ensureAtlas()
         if (!a) return
         download(await atlasFiles(renderer, a, recipe), name + '-atlas.zip')
-      } else if (action === 'glb') download(await glb(tree), name + '.glb')
-      else if (action === 'maps') download(await textures(tree), name + '-maps.zip')
+      } else if (action === 'maps') download(await textures(tree), name + '-maps.zip')
       else {
         if (path.active) path.snapshot()
+        else if (woods.active) woods.render()
         else renderer.render(scene, camera)
         download(await png(renderer.domElement), name + '.png')
       }
@@ -1282,7 +1355,7 @@ for (const action of ['glb', 'gltf', 'obj', 'bundle', 'atlas', 'maps', 'snap'])
 document.addEventListener('keydown', (e) => {
   if (e.target.matches('input,select') || $('zoom').open) return
   if (e.key.toLowerCase() === 'f' && !e.ctrlKey && !e.metaKey) resetView()
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+  if (!woods.active && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
     e.preventDefault()
     $(e.shiftKey ? 'redo' : 'undo').click()
   }
@@ -1323,6 +1396,7 @@ const preferred = selected || (collectionKey === 'global' ? 'Ginkgo' : null)
 recipe = rules({ species: initial.find((item) => item.name === preferred)?.name ?? initial[0]?.name })
 if (params.get('view') === 'path') tab = 'scene'
 if (params.get('view') === 'lod') tab = 'imp'
+if (['mobile', 'game'].includes(params.get('profile'))) lod.profile = params.get('profile')
 if (startOnBark) {
   tab = 'mat'
   barkView = true
@@ -1336,7 +1410,8 @@ history()
 function render(t) {
   controls.update()
   if (tree && wind && !quad) {
-    tree.updateWind(t * 0.001, 0.78)
+    const target = woods.forest ?? tree
+    target.updateWind(t * 0.001, 0.78)
     dirty = true
   }
   if (dirty && tree) {
@@ -1345,7 +1420,8 @@ function render(t) {
       stats()
     }
     if (path.active) path.invalidate()
-    renderer.render(scene, camera)
+    if (woods.active) woods.render()
+    else renderer.render(scene, camera)
     $('gizmo').innerHTML = axes(camera)
     dirty = false
   }
@@ -1353,3 +1429,6 @@ function render(t) {
   requestAnimationFrame(render)
 }
 render(0)
+if (params.get('view') === 'forest') enterForest(null, params.get('seed'))
+else if (tab === 'imp' && lod.profile !== 'full')
+  ready().then(() => document.querySelector('[data-level="0"]')?.click())

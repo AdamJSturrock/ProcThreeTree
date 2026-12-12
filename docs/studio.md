@@ -2,6 +2,12 @@
 
 [Open the editor](https://samg-coder.github.io/ProcThreeTree/) · [Download for offline use](https://samg-coder.github.io/ProcThreeTree/TreeGen.zip) · [Integration guide](rendering.md) · [Overview](../README.md)
 
+## Theme and forests
+
+Use the sun or moon button in the toolbar to switch themes. The editor follows the system setting until you choose a theme, then remembers that choice locally. The theme changes the workspace. Lighting and the environment are controlled separately.
+
+[Forest mode](forest.md) uses the current library filters to grow groups of related trees. Save a recipe, export the meshlet buffers or frame a view from the trail.
+
 ## Species library
 
 Search by common or botanical name, filter by tree type or star a favourite. The grid and list show the same presets. Favourites stay on this device when the browser allows local storage.
@@ -226,7 +232,7 @@ Open **Lighting** and try Daylight, Sunset or Dark. Change the sun angle and sky
 
 ### Build a set of levels
 
-1. Open [LODs](https://samg-coder.github.io/ProcThreeTree/?view=lod). **Mesh levels** includes LOD 0, the full tree. Pick one to six. **Final impostor** is optional and adds one extra level.
+1. Open [LODs](https://samg-coder.github.io/ProcThreeTree/?view=lod). Pick **Full detail**, **Game** or **Mobile · low poly** under **Geometry preset**. The preset determines the base mesh in both single-model and bundle exports. **Mesh levels** includes LOD 0. Pick one to six. **Final impostor** is optional and adds one extra level.
 2. Choose **Depth blend** for moving cameras, **Nearest view** for one sample direction, **360° ring** for a camera near the ground or **Single billboard** for a distant tree that always faces the camera. The ring and billboard are unsuitable for overhead views. **Mesh only** skips baking entirely.
 3. Click any level to preview its geometry. **Below** is the projected tree height as a percentage of the viewport. For example, 20% on a 1080p screen means 216 pixels. Enter descending values or click **Auto balance** to derive switches from the tree's triangle count and number of levels. Editing a value keeps it fixed across tree changes.
 4. Enable **Follow camera** and zoom out. **Switch buffer** adds hysteresis to avoid repeated swaps near a boundary. With a 20% switch and an 8% buffer, the higher level returns at 21.6%. Switching is discrete.

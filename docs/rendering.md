@@ -36,7 +36,7 @@ All `tags` must match. At least one of `anyTags` must match when supplied. Any m
 
 An empty query matches all species. An empty result gives `[]` from `findSpecies` and a `RangeError` from either generator. The same ordered candidates and forest seed produce the same sequence. Save the recipes to preserve a stand when the catalogue changes. The picker chooses trees only. Your scene controls their positions, spacing and relative abundance.
 
-For a large forest, generate a small pool of variants. Bake one atlas per variant and reuse it across [many instance transforms](#rendering-many-trees). Creating a unique mesh and texture set for every tree can exhaust GPU memory.
+For automatic placement, [generate a forest from tags](forest.md) and use the instanced group or its meshlet buffers. For a large forest, generate a small pool of variants. Bake one atlas per variant and reuse it across [many instance transforms](#rendering-many-trees). Creating a unique mesh and texture set for every tree can exhaust GPU memory.
 
 ## Mesh and distance switching
 
@@ -105,7 +105,7 @@ function release() {
 }
 ```
 
-Pass an untransformed source tree. Move, rotate and uniformly scale the chain. It takes the original tree as LOD 0. The reduced meshes share its materials and wind uniforms. Rebuild the chain after changing geometry. Disposing the chain releases its generated meshes and impostor, leaving the source tree and shared atlas to the caller.
+Pass an untransformed source tree. Move, rotate and uniformly scale the chain. The default profile uses the original tree as LOD 0. Set `profile: 'game'` or `profile: 'mobile'` to generate a reduced base mesh. The latter removes fine shoots and reduces the cross-section of branches. Use `planTreeLODs` to check actual counts before generating the chain. The reduced meshes share its materials and wind uniforms. Rebuild the chain after changing geometry. Disposing the chain releases its generated meshes and impostor, leaving the source tree and shared atlas to the caller.
 
 - `planTreeLODs(tree, settings)` counts triangles and leaves before allocating reduced geometry. `count` selects 1–6 meshes. Leave out `thresholds` for Auto balance. Manual percentages must descend by at least one percentage point per transition, including the optional impostor. `hysteresis` is a relative percentage from 0 to 30.
 - `createMeshLOD(tree, factor)` samples the original ring and blade grids. It keeps the endpoints and texture seams, thins the canopy deterministically and enlarges retained cards. The detail factor is between 0 and 1 and does not directly specify triangle ratio. Dispose the result when done.
@@ -222,6 +222,7 @@ Use Chromium on PATH or set the `CHROME` environment variable to its executable.
 | `npm run test:gpu` | PBR channel export, mesh and impostor comparison, depth, lighting, LOD, instancing, four atlas layouts and bundle round trips |
 | `npm run build` then `npm run test:trace` | WebGL2 path tracing, sky and ground changes, HDR import, pause, PNG and species switching |
 | `npm run build` then `npm run test:editor` | Standalone editor, rapid edits, exports and impostor baking |
+| `npm run build` then `npm run test:forest` | Forest filters, model reuse, meshlet ZIP, recipe loading, theme and Mobile preview |
 
 For GitHub Pages, set **Settings → Pages → Build and deployment → Source** to **GitHub Actions**. The [workflow](../.github/workflows/pages.yml) runs the unit and editor checks on pull requests and pushes to `main`. Only a successful build on `main` can publish. To redeploy, select **Actions → TreeGen Studio → Run workflow** on `main`. The site includes the Vite entry point, compiled assets and an offline ZIP. After deployment the workflow downloads the public files and checks their SHA-256 hashes against the build. Browser test images stay out of the deployment.
 

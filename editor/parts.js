@@ -20,27 +20,33 @@ export function partKey(part, recipe) {
     .join('|')
 }
 
+export function packGeometry(g, transfer) {
+  g.computeBoundingBox()
+  const { min, max } = g.boundingBox
+  return {
+    meshlets:
+      g.meshlets && Object.fromEntries(Object.entries(g.meshlets).map(([key, a]) => [key, transfer(a)])),
+    bounds: [...min, ...max],
+    lodGrids: g.lodGrids && transfer(g.lodGrids),
+    forkFocus: g.userData.forkFocus,
+    barkFocus: g.userData.barkFocus,
+    index: transfer(g.index.array),
+    attribs: Object.entries(g.attributes).map(([name, a]) => [name, transfer(a.array), a.itemSize]),
+  }
+}
+
 export function prepare(part, recipe) {
   const buffers = []
   const transfer = (a) => {
     buffers.push(a.buffer)
     return a
   }
-  function pack(g) {
-    g.computeBoundingBox()
-    const { min, max } = g.boundingBox
-    return {
-      bounds: [...min, ...max],
-      lodGrids: g.lodGrids && transfer(g.lodGrids),
-      forkFocus: g.userData.forkFocus,
-      barkFocus: g.userData.barkFocus,
-      index: transfer(g.index.array),
-      attribs: Object.entries(g.attributes).map(([name, a]) => [name, transfer(a.array), a.itemSize]),
-    }
-  }
   if (part === 'geometry') {
     const { wood, foliage, leaves } = grow(recipe)
-    return { data: { wood: pack(wood), foliage: pack(foliage), leaves }, buffers }
+    return {
+      data: { wood: packGeometry(wood, transfer), foliage: packGeometry(foliage, transfer), leaves },
+      buffers,
+    }
   }
   const maps = generateMaps(recipe, part)
   const data = {}
@@ -51,9 +57,10 @@ export function prepare(part, recipe) {
 export function hydrate(part, recipe, data) {
   if (part !== 'geometry')
     return createMaps(data, (part === 'bark' && recipe.barkResolution) || recipe.resolution, part)
-  function unpack({ bounds, index, attribs, barkFocus, forkFocus, lodGrids }) {
+  function unpack({ bounds, index, attribs, meshlets, barkFocus, forkFocus, lodGrids }) {
     const g = new T.BufferGeometry()
     for (const [name, array, n] of attribs) g.setAttribute(name, new T.BufferAttribute(array, n))
+    if (meshlets) g.meshlets = meshlets
     if (lodGrids) g.lodGrids = lodGrids
     if (forkFocus) g.userData.forkFocus = forkFocus
     if (barkFocus) g.userData.barkFocus = barkFocus

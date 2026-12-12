@@ -83,6 +83,23 @@ async function run() {
   }
   const files = unzipSync(await lodBundle(renderer, tree, null, { count: 1, system: 'none' }))
   check(files['LOD0.glb'] && !files['LOD1.glb'] && !files['atlas.json'], 'Mesh-only export')
+  const oak = createTree({ resolution: 128 })
+  for (const profile of ['game', 'mobile']) {
+    const data = unzipSync(await lodBundle(renderer, oak, null, { profile, count: 3, system: 'none' }))
+    const plan = JSON.parse(strFromU8(data['lod.json']))
+    let previous = oak.stats.triangles
+    for (const level of plan.levels) {
+      const glb = data[level.file]
+      const length = new DataView(glb.buffer, glb.byteOffset).getUint32(12, true)
+      const doc = JSON.parse(strFromU8(glb.subarray(20, 20 + length)))
+      const count = doc.meshes
+        .flatMap((m) => m.primitives)
+        .reduce((n, p) => n + doc.accessors[p.indices].count / 3, 0)
+      check(count === level.triangles && count < previous, profile + ' exported triangle count')
+      previous = count
+    }
+  }
+  oak.dispose()
   tree.dispose()
   await fetch('/result', { method: 'POST', body: 'PASS all impostor modes, mesh levels and bundles' })
 }

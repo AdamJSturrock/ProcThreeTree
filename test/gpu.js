@@ -42,7 +42,11 @@ const server = createServer(async (req, res) => {
         () =>
           '<head><script>' +
           readFileSync(
-            process.argv.includes('--preview') ? 'test/path-editor.js' : 'test/editor.js',
+            process.argv.includes('--forest')
+              ? 'test/forest-editor.js'
+              : process.argv.includes('--preview')
+                ? 'test/path-editor.js'
+                : 'test/editor.js',
             'utf8',
           ) +
           '</script>',

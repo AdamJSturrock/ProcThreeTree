@@ -1,0 +1,159 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import * as T from 'three'
+import { unzipSync, strFromU8 } from 'fflate'
+import { meshletBundle } from '../editor/forest/export.js'
+import {
+  planForest,
+  createForest,
+  findSpecies,
+  forestHeight,
+  trailDistance,
+  buildMeshlets,
+  expandMeshlets,
+  getForestBuffers,
+  createTree,
+  createTreeLODChain,
+} from '../src/index.js'
+
+test('forest respects the full query, spacing, trail and terrain', () => {
+  const query = { tags: ['europe', 'conifer'], excludeTags: ['deciduous'] }
+  const plan = planForest(query, { count: 240 })
+  assert.deepEqual(plan, planForest({ ...query, sort: 'height-desc' }, { count: 240 }))
+  assert.equal(plan.instances.length, 240)
+  const names = findSpecies(query).map((s) => s.name)
+  for (const model of plan.models) assert.ok(names.includes(model.species))
+  for (const [i, p] of plan.instances.entries()) {
+    assert.equal(p.y, forestHeight(plan.site, p.x, p.z))
+    assert.ok(trailDistance(plan.site, p.x, p.z) > plan.site.trailWidth)
+    assert.ok(plan.models[p.model] && p.width > 0 && p.height > 0 && p.depth > 0)
+    for (let j = 0; j < i; j++) {
+      const other = plan.instances[j]
+      assert.ok(Math.hypot(other.x - p.x, other.z - p.z) >= plan.site.spacing * 0.52)
+    }
+  }
+  assert.throws(() => planForest(['bogus']), /No species/)
+  for (const bad of [
+    { count: 0 },
+    { seed: 0.01 },
+    { grouping: 2 },
+    { trail: 'yes' },
+    { variants: 9 },
+    { spacing: NaN },
+  ])
+    assert.throws(() => planForest({}, bad))
+})
+
+test('related seeds share geometry and layout while varying growth and tint', () => {
+  const plan = (seed) => planForest('boreal', { seed, grouping: 1 })
+  const a = plan(734),
+    b = plan(735),
+    c = plan(834)
+  assert.deepEqual(a, plan(734))
+  const heights = new Set(Array.from({ length: 100 }, (_, i) => plan(700 + i).instances[0].height))
+  assert.equal(heights.size, 100)
+  assert.deepEqual(a.models, b.models)
+  assert.deepEqual(a.site, b.site)
+  assert.notDeepEqual(a.site, c.site)
+  const groups = new Map()
+  for (const [i, p] of a.instances.entries()) {
+    const q = b.instances[i]
+    for (const k of ['x', 'y', 'z', 'group', 'model']) assert.equal(p[k], q[k])
+    assert.notDeepEqual(p.tint, q.tint)
+    assert.ok(Math.abs(p.height - q.height) < 0.03)
+    const species = a.models[p.model].species
+    if (groups.has(p.group)) assert.equal(species, groups.get(p.group))
+    groups.set(p.group, species)
+  }
+  assert.ok(groups.size > 1)
+  const flat = planForest('boreal', { variation: 0, trail: false, relief: 0 })
+  assert.equal(flat.site.trailWidth, 0)
+  for (const p of flat.instances) {
+    assert.ok(p.y === 0 && p.width === 1 && p.height === 1 && p.depth === 1)
+    assert.deepEqual(p.tint, [1, 1, 1])
+  }
+})
+
+function faces(indices) {
+  const out = []
+  for (let i = 0; i < indices.length; i += 3) out.push(indices.slice(i, i + 3).join(','))
+  return out.sort()
+}
+test('meshlet words preserve winding and stay inside local bounds and limits', () => {
+  const g = new T.SphereGeometry(2, 31, 17)
+  const data = buildMeshlets(g, { maxVertices: 16, maxTriangles: 14 })
+  assert.deepEqual(faces(expandMeshlets(data)), faces(g.index.array))
+  const { vertices, descriptors, bounds } = data
+  for (let i = 0; i < descriptors.length; i += 4) {
+    const [start, count, , triangles] = descriptors.subarray(i, i + 4)
+    assert.ok(count <= 16 && triangles <= 14)
+    const centre = new T.Vector3().fromArray(bounds, i)
+    for (const id of vertices.subarray(start, start + count)) {
+      const p = new T.Vector3().fromBufferAttribute(g.attributes.position, id)
+      assert.ok(p.distanceTo(centre) <= bounds[i + 3])
+    }
+  }
+  assert.throws(() => buildMeshlets(g, { maxVertices: 257 }))
+  assert.throws(() => buildMeshlets(g.toNonIndexed()))
+  g.dispose()
+})
+
+test('shared models, per-cell transforms and meshlet archive agree', () => {
+  const forest = createForest('boreal', {
+    count: 200,
+    resolution: 128,
+    variants: 1,
+    speciesLimit: 1,
+    detail: 0.023,
+  })
+  const data = getForestBuffers(forest)
+  assert.equal(data.models.length, 1)
+  assert.equal(data.batches.length, 4)
+  assert.equal(forest.stats.drawCalls, 8)
+  assert.equal(
+    data.batches.reduce((n, b) => n + b.matrices.length / 16, 0),
+    200,
+  )
+  assert.ok(forest.stats.meshlets > 0)
+  for (const [i, part] of data.models[0].meshes.entries()) {
+    assert.equal(part.index, forest.models[0].children[i].geometry.index.array)
+    assert.deepEqual([...expandMeshlets(part.meshlets)], [...part.index])
+    assert.equal(part.textures.albedo.data.length, 128 * 128 * 4)
+  }
+  const files = unzipSync(meshletBundle(forest))
+  const manifest = JSON.parse(strFromU8(files['scene.json']))
+  assert.equal(manifest.plan.instances.length, 200)
+  const triangles = manifest.models[0].meshes[0].meshlets.triangles
+  assert.equal(files[triangles.file].length, triangles.byteLength)
+  assert.deepEqual(
+    new Uint32Array(files[triangles.file].buffer),
+    data.models[0].meshes[0].meshlets.triangles,
+  )
+  let disposed = 0
+  forest.models[0].children[0].geometry.addEventListener('dispose', () => disposed++)
+  forest.dispose()
+  assert.equal(disposed, 1)
+  assert.equal(forest.children.length, 0)
+})
+
+test('game and mobile profiles reduce the first mesh and release all levels', () => {
+  const tree = createTree({ resolution: 128 })
+  for (const profile of ['game', 'mobile']) {
+    const group = createTreeLODChain(tree, null, { profile })
+    assert.equal(tree.visible, false)
+    let triangles = tree.stats.triangles,
+      released = 0
+    for (const [i, mesh] of group.children.entries()) {
+      const actual = mesh.children.reduce((n, m) => n + m.geometry.index.count / 3, 0)
+      assert.equal(actual, group.plan.levels[i].triangles)
+      assert.ok(actual < triangles)
+      triangles = actual
+      mesh.children[0].geometry.addEventListener('dispose', () => released++)
+    }
+    group.dispose()
+    assert.equal(released, 3)
+    assert.equal(tree.visible, true)
+  }
+  assert.throws(() => createTreeLODChain(tree, null, { profile: 'unknown' }))
+  tree.dispose()
+})

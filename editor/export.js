@@ -164,7 +164,7 @@ export async function lodBundle(renderer, tree, atlas, options = {}, progress = 
       continue
     }
     progress(level.level + 1, plan.count)
-    const model = level.level === 0 ? tree : createMeshLOD(tree, level.factor)
+    const model = level.factor === 1 ? tree : createMeshLOD(tree, level.factor)
     try {
       level.file = 'LOD' + level.level + '.' + format
       files[level.file] =

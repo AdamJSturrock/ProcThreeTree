@@ -19,9 +19,16 @@ function grids(tree, factor, emit) {
     const rows = wood[i],
       cols = wood[i + 1],
       level = wood[i + 2]
-    const h = Math.max(level === 0 ? 9 : level === 1 ? 3 : 1, Math.round(rows * step))
-    const w = Math.max(level === 0 ? 8 : level === 1 ? 5 : 3, Math.round(cols * step))
-    grid(start, rows, cols, h, w)
+    // Fine shoots disappear first. Preserve the main branch skeleton and
+    // continue walking the original grid offsets even for omitted twigs.
+    const distant = factor < 0.03
+    if (!distant || level < 3) {
+      const minRows = distant ? [5, 2] : [9, 3]
+      const minSides = distant ? [5, 3] : [8, 5]
+      const h = Math.min(rows, Math.max(minRows[level] ?? 1, Math.round(rows * step)))
+      const w = Math.min(cols, Math.max(minSides[level] ?? 3, Math.round(cols * step)))
+      grid(start, rows, cols, h, w)
+    }
     start += (rows + 1) * (cols + 1)
   }
   const bark = { triangles, vertices }
@@ -120,11 +127,17 @@ export function createMeshLOD(tree, factor) {
   return group
 }
 
-export function planTreeLODs(tree, { count = 3, system = 'depth', thresholds, hysteresis = 8 } = {}) {
+const profiles = { full: [1, null], game: [0.12, 0.012], mobile: [0.028, 0.003] }
+export function planTreeLODs(
+  tree,
+  { profile = 'full', count = 3, system = 'depth', thresholds, hysteresis = 8 } = {},
+) {
   if (!Number.isInteger(count) || count < 1 || count > 6) throw RangeError('Choose 1–6 mesh levels')
   if (system !== 'none' && !impostorSystems.includes(system)) throw RangeError('Invalid impostor system')
   if (!Number.isFinite(hysteresis) || hysteresis < 0 || hysteresis > 30)
     throw RangeError('Invalid hysteresis')
+  if (!Object.hasOwn(profiles, profile)) throw RangeError('Unknown LOD profile')
+  const [first, floor] = profiles[profile]
   const switches = count - 1 + Number(system !== 'none')
   const complexity = T.MathUtils.clamp((tree.stats.triangles / 100000) ** 0.22, 0.7, 1.35)
   if (thresholds === undefined) {
@@ -144,15 +157,15 @@ export function planTreeLODs(tree, { count = 3, system = 'depth', thresholds, hy
     thresholds.some((v, i) => !Number.isFinite(v) || v < 1 || v > (i ? thresholds[i - 1] - 1 : 100))
   )
     throw RangeError('Use descending screen heights from 100% to 1%, at least 1% apart')
-  const levels = [{ level: 0, factor: 1, ...tree.stats }]
-  const last = T.MathUtils.clamp(0.052 / complexity, 0.025, 0.09)
+  const levels = [{ level: 0, factor: first, ...(first === 1 ? tree.stats : grids(tree, first).stats) }]
+  const last = floor ?? T.MathUtils.clamp(0.052 / complexity, 0.025, 0.09)
   for (let i = 1; i < count; i++) {
-    const factor = last ** (i / Math.max(2, count - 1))
+    const factor = first * (last / first) ** (i / Math.max(first === 1 ? 2 : 1, count - 1))
     levels.push({ level: i, below: thresholds[i - 1], factor, ...grids(tree, factor).stats })
   }
   if (system !== 'none')
     levels.push({ level: count, below: thresholds.at(-1), impostor: system, triangles: 2 })
-  return { count, system, hysteresis, thresholds: [...thresholds], levels }
+  return { count, profile, system, hysteresis, thresholds: [...thresholds], levels }
 }
 
 export function selectTreeLOD(plan, percent, previous = 0) {
@@ -177,12 +190,13 @@ export function createTreeLODChain(tree, atlas, options = {}) {
   for (const level of plan.levels) {
     const mesh = level.impostor
       ? createImpostor(atlas, { castShadow: options.castShadow })
-      : level.level === 0
+      : level.factor === 1
         ? tree
         : createMeshLOD(tree, level.factor)
     mesh.visible = level.level === 0
     group.add(mesh)
   }
+  if (group.children[0] !== tree) tree.visible = false
   group.currentLevel = 0
   group.showLevel = (i) => {
     if (!Number.isInteger(i) || !plan.levels[i]) throw RangeError('Invalid LOD level')
@@ -201,7 +215,7 @@ export function createTreeLODChain(tree, atlas, options = {}) {
     return group.showLevel(selectTreeLOD(plan, size, group.currentLevel))
   }
   group.dispose = () => {
-    for (const child of group.children.slice(1)) child.dispose()
+    for (const child of group.children) if (child !== tree) child.dispose()
     group.clear()
     tree.visible = source
   }

@@ -25,10 +25,11 @@
         ><button id="redo" title="Redo (Ctrl Shift Z)">@Redo2</button>
       </div>
       <div class="segment" id="mode">
-        <button id="mesh" class="active">@Box Mesh</button><button id="trace">@Sun Path trace</button
-        ><button id="bill">@Layers2 Impostor</button>
+        <button id="mesh" class="active">@Box Mesh</button><button id="forest">@Trees Forest</button
+        ><button id="trace">@Sun Path trace</button><button id="bill">@Layers2 Impostor</button>
       </div>
       <div class="actions">
+        <button id="theme" aria-label="Dark theme">@Moon</button>
         <a
           id="github"
           href="https://github.com/SamG-Coder/ProcThreeTree"
@@ -55,7 +56,8 @@
         ><button id="export" class="primary">@Download Export @ChevronDown</button>
       </div>
       <div id="exportMenu" class="popover" hidden>
-        <button id="bundle">@Layers2 LOD bundle <em>ZIP</em></button
+        <button id="forestBuffers">@Boxes Forest meshlets <em>ZIP</em></button
+        ><button id="bundle">@Layers2 LOD bundle <em>ZIP</em></button
         ><button id="glb">@Box Tree model <em>GLB</em></button
         ><button id="gltf">@Box Tree model <em>glTF</em></button
         ><button id="obj">@Box Model + materials <em>OBJ ZIP</em></button
@@ -141,6 +143,39 @@
         <div id="busy" hidden>Generating</div>
       </section>
       <aside id="inspector">
+        <div id="forestPanel">
+          <div class="forestIntro">
+            <h1>Forest generator</h1>
+            <p id="forestInfo" aria-live="polite"></p>
+            <div class="forestViews">
+              <button data-forest-view="canopy">Canopy</button>
+              <button data-forest-view="trail">Trail</button>
+              <button data-forest-view="overview">Overview</button>
+            </div>
+          </div>
+          <div class="forestSetup">
+            <label for="forestSeed">Forest seed</label>
+            <div class="forestSeed">
+              <input id="forestSeed" type="number" step="1" min="0" max="999999" />
+              <button id="related" title="Keep the layout and vary individual trees">Similar</button>
+              <button id="newLayout" class="primary" title="Start a new seed family">
+                @Shuffle New layout
+              </button>
+            </div>
+          </div>
+          <div id="forestFields"></div>
+          <div class="speciesMix">
+            <h3>Species mix</h3>
+            <p>Filter the library by tag or start with a habitat.</p>
+            <div class="tagList">
+              <button data-biome="boreal">Boreal</button>
+              <button data-biome="temperate">Temperate</button>
+              <button data-biome="tropical">Tropical</button>
+              <button data-biome="">All</button>
+            </div>
+            <div id="mix"></div>
+          </div>
+        </div>
         <div id="identity">
           <div>
             <h1 id="name">English Oak</h1>

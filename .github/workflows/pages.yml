@@ -29,7 +29,7 @@ jobs:
       - run: npm test
       - run: npm run build
       - name: Exercise the editor in headless Chrome
-        run: npm run test:editor
+        run: npm run test:editor && npm run test:forest
         env:
           CHROME: google-chrome
       - name: Assemble the site and offline edition

@@ -1,0 +1,44 @@
+import { svg } from './icons.js'
+export function section(parent, name, icon) {
+  const box = document.createElement('details')
+  box.open = true
+  box.innerHTML = `<summary>${svg(icon)}${name}${svg('ChevronDown')}</summary>`
+  parent.append(box)
+  return box
+}
+export function slider(parent, title, key, step, unit, source, bounds, change, begin, commit) {
+  const box = document.createElement('div')
+  box.className = 'field'
+  const [min, max] = bounds
+  box.innerHTML = `<label class="row">${title}<div><input type="number" min="${min}" max="${max}" step="${step}"><em>${unit}</em></div></label><input aria-label="${title}" type="range" min="${min}" max="${max}" step="${step}">`
+  const [num, range] = box.querySelectorAll('input')
+  const show = () => {
+    num.value = source[key].toFixed(step < 0.1 ? 2 : step < 1 ? 1 : 0)
+    range.value = source[key]
+    range.style.setProperty('--pct', (100 * (source[key] - min)) / (max - min) + '%')
+  }
+  function set(v, done) {
+    change(Math.max(min, Math.min(max, Math.round(+v / step) * step)), done)
+    show()
+  }
+  range.onpointerdown = begin
+  range.onkeydown = (e) => {
+    if (!e.repeat) begin?.()
+  }
+  range.oninput = () => set(range.value, false)
+  range.onchange = commit
+  num.onchange = () => set(num.value, true)
+  parent.append(box)
+  show()
+}
+export function choice(parent, title, value, values, set) {
+  const row = document.createElement('label')
+  row.className = 'row field'
+  row.textContent = title
+  const sel = document.createElement('select')
+  sel.setAttribute('aria-label', title)
+  for (const [v, name] of values) sel.add(new Option(name, v, false, v === value))
+  sel.onchange = () => set(values[sel.selectedIndex][0])
+  row.append(sel)
+  parent.append(row)
+}

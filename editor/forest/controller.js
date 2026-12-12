@@ -1,0 +1,318 @@
+import { forestDefaults, planForest } from '../../src/forest/plan.js'
+import { assembleForest } from '../../src/forest/render.js'
+import { speciesTags } from '../../src/catalog.js'
+import { forestScene, forestView } from './landscape.js'
+import { modelCache } from './cache.js'
+import { meshletBundle } from './export.js'
+import { download } from '../export.js'
+import { section, slider, choice } from '../controls.js'
+import { svg } from '../icons.js'
+import './style.css'
+
+const $ = (id) => document.getElementById(id)
+const fields = [
+  ['Trees', 'count', 1, 1, 240],
+  ['Species limit', 'speciesLimit', 1, 1, 6],
+  ['Variants each', 'variants', 1, 1, 3],
+  ['Grouping', 'grouping', 0.01, 0, 1],
+  ['Variation', 'variation', 0.01, 0, 1],
+  ['Spacing', 'spacing', 0.01, 0.6, 2],
+  ['Terrain relief', 'relief', 0.01, 0, 1],
+]
+const quality = {
+  mobile: { detail: 0.023, resolution: 128 },
+  game: { detail: 0.12, resolution: 256 },
+  high: { detail: 0.32, resolution: 256 },
+}
+
+function legend(plan) {
+  const counts = new Map()
+  for (const instance of plan.instances) {
+    const { species } = plan.models[instance.model]
+    counts.set(species, (counts.get(species) || 0) + 1)
+  }
+  $('mix').innerHTML = [...counts]
+    .sort((a, b) => b[1] - a[1])
+    .map(
+      ([name, n]) =>
+        `<div><span>${name}</span><i style="--share:${(100 * n) / plan.config.count}%"></i><b>${n}</b></div>`,
+    )
+    .join('')
+}
+
+export function forestController({
+  camera,
+  controls,
+  renderer,
+  filters,
+  setTags,
+  list,
+  notify,
+  busy,
+  redraw,
+}) {
+  let cache,
+    scene,
+    forest,
+    timer,
+    revision = 0,
+    view = 'canopy',
+    preset = 'game',
+    savedPool
+  const config = { ...forestDefaults }
+  const seed = $('forestSeed')
+  function frame(mode = view) {
+    view = mode
+    for (const btn of document.querySelectorAll('[data-forest-view]'))
+      btn.setAttribute('aria-pressed', String(btn.dataset.forestView === mode))
+    if (!forest) return
+    controls.target.copy(forestView(forest, camera, view))
+    controls.minDistance = 0.24
+    controls.maxDistance = Math.max(
+      camera.position.distanceTo(controls.target) * 2,
+      forest.plan.site.radius * 5,
+    )
+    controls.update()
+    redraw()
+  }
+  function showStats(time) {
+    const entry = (icon, n, label) =>
+      `<span>${svg(icon)}<strong>${n.toLocaleString('en-US')}</strong> ${label}</span>`
+    const { trees, triangles, drawCalls, meshlets } = forest.stats
+    $('stats').innerHTML =
+      entry('Trees', trees, 'trees') +
+      entry('Triangle', triangles, 'tris') +
+      entry('Boxes', drawCalls, 'draws')
+    $('timing').textContent = Math.round(time) + ' ms build'
+    $('timing').title = meshlets.toLocaleString() + ' instanced meshlets'
+    $('status').textContent = 'Forest'
+    $('forestInfo').textContent =
+      new Set(forest.plan.instances.map((item) => item.model)).size +
+      ' shared models · ' +
+      Math.round(forest.plan.site.radius * 2) +
+      ' m across'
+  }
+  function disposeScene() {
+    forest?.dispose()
+    scene?.dispose()
+    scene = forest = null
+  }
+  function schedule(delay = 120) {
+    if (!cache) return
+    clearTimeout(timer)
+    const id = ++revision
+    cache.cancel()
+    busy(true)
+    $('busy').textContent = 'Planning forest'
+    $('forestBuffers').disabled = $('save').disabled = $('snap').disabled = true
+    timer = setTimeout(async () => {
+      const start = performance.now()
+      try {
+        const { tags, species } = filters()
+        for (const btn of document.querySelectorAll('[data-biome]'))
+          btn.setAttribute(
+            'aria-pressed',
+            String(
+              btn.dataset.biome ? tags.length === 1 && tags[0] === btn.dataset.biome : !tags.length,
+            ),
+          )
+        const plan = planForest(tags, { ...config, species: savedPool ?? species })
+        const models = await cache.load(
+          plan,
+          quality[preset],
+          (i, n) => ($('busy').textContent = 'Growing model ' + i + ' / ' + n),
+        )
+        if (id !== revision) return
+        const previous = forest?.plan
+        // Within a seed family, wind, tint and tree size can change without
+        // invalidating the trail, grass, contact shade or shadow target.
+        if (
+          previous &&
+          previous.site.phase === plan.site.phase &&
+          previous.site.radius === plan.site.radius &&
+          ['count', 'spacing', 'grouping', 'trail', 'relief', 'speciesLimit'].every(
+            (key) => previous.config[key] === plan.config[key],
+          )
+        ) {
+          scene.remove(forest)
+          forest.dispose()
+        } else disposeScene()
+        cache.retain(models)
+        forest = assembleForest(plan, models)
+        scene ??= forestScene(forest)
+        scene.add(forest)
+        if (
+          !previous ||
+          previous.site.radius !== plan.site.radius ||
+          previous.site.phase !== plan.site.phase ||
+          view === 'trail'
+        )
+          frame()
+        legend(plan)
+        showStats(performance.now() - start)
+        $('forestBuffers').disabled = $('save').disabled = $('snap').disabled = false
+      } catch (error) {
+        if (id !== revision) return
+        disposeScene()
+        cache.retain([])
+        $('mix').textContent = ''
+        $('stats').textContent = $('timing').textContent = ''
+        $('forestInfo').textContent = error.message
+        notify(error.message)
+      } finally {
+        if (id === revision) {
+          list()
+          renderer.shadowMap.needsUpdate = true
+          busy(false)
+          redraw()
+        }
+      }
+    }, delay)
+  }
+  function panel() {
+    const root = $('forestFields')
+    root.replaceChildren()
+    seed.value = config.seed
+    const layout = section(root, 'Distribution', 'Waypoints')
+    for (const [label, key, step, min, max] of fields)
+      slider(layout, label, key, step, '', config, [min, max], (v) => {
+        config[key] = v
+        schedule()
+      })
+    choice(
+      layout,
+      'Path',
+      config.trail,
+      [
+        [true, 'Winding trail'],
+        [false, 'None'],
+      ],
+      (v) => {
+        config.trail = v
+        schedule()
+      },
+    )
+    choice(
+      layout,
+      'Geometry',
+      preset,
+      [
+        ['mobile', 'Low poly'],
+        ['game', 'Game'],
+        ['high', 'High detail'],
+      ],
+      (v) => {
+        preset = v
+        schedule()
+      },
+    )
+  }
+  function changeSeed(value) {
+    config.seed = value
+    seed.value = value
+    schedule()
+  }
+  seed.onchange = () => changeSeed(seed.value && seed.checkValidity() ? +seed.value : config.seed)
+  $('related').onclick = () => changeSeed(config.seed % 100 === 99 ? config.seed - 99 : config.seed + 1)
+  $('newLayout').onclick = () => changeSeed((config.seed + 100) % 1000000)
+  for (const btn of document.querySelectorAll('[data-forest-view]'))
+    btn.onclick = () => frame(btn.dataset.forestView)
+  for (const btn of document.querySelectorAll('[data-biome]'))
+    btn.onclick = () => setTags(btn.dataset.biome ? [btn.dataset.biome] : [])
+  $('forestBuffers').onclick = () => {
+    $('exportMenu').hidden = true
+    try {
+      download(meshletBundle(forest), 'forest-' + config.seed + '-meshlets.zip')
+    } catch (error) {
+      notify(error.message)
+    }
+  }
+  return {
+    get active() {
+      return !!cache
+    },
+    get scene() {
+      return scene
+    },
+    get forest() {
+      return forest
+    },
+    render() {
+      if (!scene) {
+        renderer.clear()
+        return
+      }
+      const r = forest.plan.site.radius
+      const offset = Math.max(0, controls.getDistance() - 1.65 * r)
+      scene.fog.near = 0.75 * r + offset
+      scene.fog.far = 3.45 * r + offset
+      renderer.render(scene, camera)
+    },
+    get name() {
+      return 'forest-' + config.seed
+    },
+    frame,
+    filtersChanged() {
+      savedPool = undefined
+      schedule()
+    },
+    enter(file, initialSeed) {
+      if (file) {
+        const { version, tags, species, preset: qualityName } = file
+        if (
+          version !== 1 ||
+          !Array.isArray(tags) ||
+          !tags.every((t) => speciesTags.includes(t)) ||
+          !Array.isArray(species) ||
+          !Object.hasOwn(quality, qualityName)
+        )
+          throw Error('Invalid forest recipe')
+        const plan = planForest(tags, { ...file.config, species })
+        if (fields.some(([, key, , min, max]) => plan.config[key] < min || plan.config[key] > max))
+          throw Error('Forest settings outside editor range')
+        Object.assign(config, plan.config)
+        preset = qualityName
+        setTags(tags)
+        savedPool = species
+      } else if (initialSeed != null && /^\d{1,6}$/.test(initialSeed)) config.seed = +initialSeed
+      cache ??= modelCache()
+      document.body.classList.add('forest')
+      $('forest').classList.add('active')
+      $('mesh').classList.remove('active')
+      $('status').textContent = 'Forest'
+      $('stats').textContent = $('timing').textContent = ''
+      panel()
+      frame('canopy')
+      schedule(0)
+    },
+    save() {
+      const { tags, species } = filters()
+      const file = {
+        kind: 'treegen-forest',
+        version: 1,
+        tags,
+        species: savedPool ?? species,
+        config,
+        preset,
+      }
+      download(JSON.stringify(file, null, 2), this.name + '.json')
+    },
+    exit() {
+      ++revision
+      clearTimeout(timer)
+      cache.dispose()
+      cache = savedPool = null
+      disposeScene()
+      document.body.classList.remove('forest')
+      $('forest').classList.remove('active')
+      $('forestInfo').textContent = $('mix').textContent = ''
+      $('save').disabled = $('snap').disabled = false
+      $('busy').textContent = 'Generating'
+      $('timing').textContent = ''
+      $('timing').title = ''
+      busy(false)
+      camera.fov = 28
+      list()
+    },
+  }
+}
