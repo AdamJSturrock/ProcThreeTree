@@ -1,0 +1,425 @@
+.workspace {
+  position: relative;
+}
+#workspaceButton {
+  gap: 6px;
+  padding-inline: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+#workspaceButton svg:last-child {
+  width: 12px;
+}
+#workspaceMenu {
+  top: calc(100% + 7px);
+  left: 0;
+}
+#workspaceMenu hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 5px 4px;
+}
+#workspaceMenu .lucide-check {
+  margin-left: auto;
+  color: var(--accent);
+}
+#workspaceMenu [aria-pressed='false'] .lucide-check {
+  display: none;
+}
+#workspaceMenu button {
+  font-size: 12px;
+  min-height: 35px;
+}
+main {
+  isolation: isolate;
+  min-width: 0;
+}
+main aside {
+  position: relative;
+  min-width: 0;
+}
+#library h2.panelBar,
+#inspector h2.panelBar {
+  height: 45px;
+  padding: 0 10px 0 12px;
+  gap: 6px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 620;
+  letter-spacing: -0.2px;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--base) 75%, var(--well));
+  user-select: none;
+  cursor: grab;
+  touch-action: none;
+}
+.panelBar button {
+  margin: 0;
+  border-radius: 5px;
+  width: 27px;
+  min-height: 28px;
+  padding: 0;
+}
+.panelBar button:first-of-type {
+  margin-left: auto;
+}
+.panelBar button + button {
+  margin-left: -5px;
+}
+.panelBar svg {
+  width: 15px;
+  height: 15px;
+}
+.panelBar > svg {
+  color: var(--muted);
+  opacity: 0.7;
+}
+.panelBar small {
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+#inspector {
+  container: inspector / inline-size;
+}
+#identity {
+  min-height: 68px;
+  gap: 10px;
+}
+#identity h1,
+.forestIntro h1 {
+  font-size: 19px;
+  letter-spacing: -0.6px;
+}
+#identity #star {
+  flex-shrink: 0;
+}
+#inspector nav {
+  flex: none;
+}
+#inspector #seedRow {
+  margin-top: 15px;
+}
+#inspector #scroll {
+  scrollbar-gutter: stable;
+}
+@container inspector (max-width:355px) {
+  #inspector nav button svg {
+    display: none;
+  }
+  #inspector nav {
+    gap: 5px;
+  }
+  #inspector :is(#identity, #seedRow, #habit, nav, #resetbar, #specimenTags, details) {
+    --pad: 14px;
+  }
+  #inspector .row {
+    font-size: 12px;
+  }
+}
+#inspector .resizeGrip,
+#library .resizeGrip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 10px;
+  z-index: 3;
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+}
+aside[data-side='left'] .resizeGrip,
+aside.isFloating .resizeGrip {
+  right: -5px;
+}
+aside[data-side='right']:not(.isFloating) .resizeGrip {
+  left: -5px;
+}
+.resizeGrip::after,
+.resizeGrip::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  background: var(--accent);
+  width: 2px;
+  transform: translateX(-50%);
+  opacity: 0;
+}
+.resizeGrip::before {
+  border-radius: 4px;
+  width: 3px;
+  height: 42px;
+  margin: auto;
+  background: var(--muted);
+  opacity: 0.48;
+}
+.resizeGrip:is(:hover, :active, :focus-visible)::after {
+  opacity: 1;
+}
+#inspector .resizeGrip.corner,
+#library .resizeGrip.corner {
+  cursor: nwse-resize;
+  width: 23px;
+  height: 23px;
+  bottom: 0;
+  top: auto;
+  right: 0;
+}
+.resizeGrip.corner::before {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: repeating-linear-gradient(135deg, transparent 0 3px, var(--muted) 3px 4px);
+  clip-path: polygon(95% 30%, 95% 95%, 30% 95%);
+}
+.resizeGrip.corner::after {
+  display: none;
+}
+main[data-drag] {
+  user-select: none;
+}
+main[data-drag='move'] .panelBar {
+  cursor: grabbing;
+}
+#dockTarget {
+  position: absolute;
+  inset: 8px auto 8px 8px;
+  z-index: 5;
+  width: min(250px, 24%);
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--soft) 83%, transparent);
+  border: 2px solid var(--accent);
+  border-radius: 10px;
+  font-weight: 600;
+  pointer-events: none;
+}
+#dockTarget[data-side='right'] {
+  left: auto;
+  right: 8px;
+}
+.reopen {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  transform: translateY(-50%);
+  z-index: 2;
+  color: var(--muted);
+  background: var(--base);
+  border: 1px solid var(--line);
+  border-radius: 0 8px 8px 0;
+  width: 30px;
+  height: 46px;
+}
+.reopen[data-side='right'] {
+  left: auto;
+  right: 0;
+  border-radius: 8px 0 0 8px;
+}
+main.clean .reopen {
+  display: none;
+}
+@media (min-width: 881px) {
+  main:not(.clean) {
+    grid-template-columns: var(--dock-left) minmax(0, 1fr) var(--dock-right);
+  }
+  main:not(.clean) #stage {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  main aside {
+    grid-row: 1;
+  }
+  main aside.isClosed {
+    display: none;
+  }
+  main aside[data-side='left'] {
+    grid-column: 1;
+  }
+  main aside[data-side='right'] {
+    grid-column: 3;
+  }
+  main #library,
+  main #inspector {
+    border: 0;
+  }
+  main aside[data-side='left'] {
+    box-shadow: 1px 0 var(--line);
+  }
+  main aside[data-side='right'] {
+    box-shadow: -1px 0 var(--line);
+  }
+  main #library.isFloating,
+  main #inspector.isFloating {
+    grid-column: auto;
+    grid-row: auto;
+    position: absolute;
+    z-index: 4;
+    left: var(--x);
+    top: var(--y);
+    width: var(--panel-width);
+    height: var(--panel-height);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow:
+      0 16px 55px #06181038,
+      0 3px 8px #07161022;
+  }
+  main #library.isFloating.front,
+  main #inspector.isFloating.front {
+    z-index: 5;
+  }
+  .isFloating .panelBar {
+    border-radius: 11px 11px 0 0;
+    background: var(--well);
+  }
+  .isFloating :is(.libraryBody, #forestPanel, #resetbar) {
+    border-radius: 0 0 11px 11px;
+  }
+  #stage {
+    container: stage / inline-size;
+  }
+}
+@container stage (max-width:440px) {
+  #tools {
+    gap: 1px;
+    padding: 4px;
+  }
+  #tools button {
+    width: 29px;
+  }
+  #tools i {
+    margin: 0 2px;
+  }
+  #gizmo {
+    right: 8px;
+    width: 48px;
+  }
+  .top {
+    left: 10px;
+  }
+  #flyHelp {
+    display: none;
+  }
+}
+@media (max-width: 1480px) {
+  #workspaceButton span {
+    display: none;
+  }
+}
+@media (min-width: 881px) and (max-width: 1390px) {
+  header .brand {
+    width: auto;
+  }
+  header {
+    gap: 9px;
+  }
+  .history {
+    padding-left: 7px;
+  }
+}
+@media (max-width: 880px) {
+  .workspace,
+  .panelBar button:first-of-type {
+    display: none;
+  }
+  main aside#library,
+  main aside#inspector {
+    width: var(--panel-width);
+    position: absolute;
+  }
+  #library h2.panelBar,
+  #inspector h2.panelBar {
+    height: 48px;
+    font-size: 14px;
+  }
+  .panelBar button:last-child {
+    margin-left: auto;
+    min-height: 40px;
+    width: 40px;
+  }
+  .panelBar button svg {
+    width: 19px;
+    height: 19px;
+  }
+  #library .resizeGrip,
+  #inspector .resizeGrip {
+    width: 18px;
+  }
+  aside[data-side='left'] .resizeGrip {
+    right: -10px;
+  }
+  aside[data-side='right'] .resizeGrip {
+    left: -10px;
+  }
+  #inspector summary {
+    min-height: 44px;
+  }
+}
+@media (max-height: 610px) {
+  #inspector {
+    overflow-y: auto;
+  }
+  #inspector #scroll {
+    overflow: visible;
+    flex: none;
+  }
+  #inspector .panelBar {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+  #inspector #forestPanel {
+    flex: none;
+    overflow: visible;
+  }
+  #inspector #resetbar {
+    flex: none;
+  }
+}
+
+#habit .inspection {
+  margin-top: 12px;
+}
+#habit .inspection button {
+  margin: 0;
+}
+#library .panelBar,
+#inspector .panelBar {
+  flex: none;
+}
+#library .panelBar > button,
+#inspector .panelBar > button {
+  flex-shrink: 0;
+}
+@media (min-width: 881px) and (max-width: 1050px) {
+  #workspaceButton svg:last-child {
+    display: none;
+  }
+  .history button {
+    width: 26px;
+  }
+  .history {
+    padding-left: 5px;
+  }
+}
+@media (min-width: 1250px) and (max-width: 1550px) {
+  header .brand {
+    width: auto;
+  }
+  #workspaceButton span {
+    display: inline;
+  }
+}
+@media (max-width: 880px) {
+  .top button.mobile {
+    min-height: 40px;
+    min-width: 40px;
+  }
+  .resizeGrip::before {
+    height: 58px;
+    width: 4px;
+  }
+}

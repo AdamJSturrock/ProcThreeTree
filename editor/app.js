@@ -1,3 +1,7 @@
+import './theme.css'
+import { setupLibrary } from './library.js'
+import { setupWorkspace } from './workspace.js'
+import { specimenDetail as defaultDetail } from './detail.js'
 import { defaults, linkedProject, maxProjectSize, plantProject, readProject } from './projects.js'
 import { projectsPanel } from './recovery.js'
 import { growthPanel, growthFromURL } from './growth.js'
@@ -5,7 +9,6 @@ import { isFlowerMesh, isTreeMesh, fruitShape, floweringShape } from '../src/pla
 import { forestController } from './forest/controller.js'
 import { section, slider, choice, cardOptions } from './controls.js'
 import '@fontsource/ibm-plex-mono/latin-400.css'
-import './theme.css'
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import {
@@ -14,7 +17,6 @@ import {
   tagGroups,
   speciesCatalog,
   speciesTags,
-  speciesSorts,
   rules,
   presets,
   plantKind,
@@ -421,9 +423,11 @@ function focusPlant() {
   $('perspective').querySelector('span').textContent = focusName(plantFocus)
   dirty = true
 }
+let fitOnResize = true
 function resetView() {
   if (woods.active) return woods.frame()
   if (!tree) return
+  fitOnResize = true
   barkView = false
   plantFocus = false
   renderer.shadowMap.needsUpdate = true
@@ -536,18 +540,7 @@ function record() {
   redo.length = 0
   history()
 }
-// Standalone specimens favour visible 3D organs. Forests, saved recipes
-// and explicit geometry choices keep their own performance settings.
-function specimenDetail(name) {
-  if (lod.profile !== 'full') return 'balanced'
-  const shape = presets[name]?.shape
-  if (
-    plantKind[name] === 'flower' ||
-    (plantKind[name] === 'tree' && (floweringShape(shape) || fruitShape(shape)))
-  )
-    return 'closeup'
-  return 'balanced'
-}
+const specimenDetail = (name) => defaultDetail(name, lod.profile)
 function apply(next, save = true) {
   timeline?.pause()
   if (woods.active) meshMode()
@@ -640,7 +633,7 @@ function setTags(tags, variant = '', kind = '') {
   $('favourites').classList.remove('selected')
   filterChanged()
 }
-$('category').onchange = $('sortSpecies').onchange = filterChanged
+$('category').onchange = filterChanged
 $('addTag').onchange = () => {
   if ($('addTag').value) activeTags.add($('addTag').value)
   $('addTag').value = ''
@@ -664,27 +657,25 @@ function matchedSpecies() {
   const filter = $('category').value
   const collection = Object.hasOwn(collections, filter) ? collections[filter] : null
   const starred = $('favourites').classList.contains('selected')
-  return findSpecies({
-    kind: $('plantKind').value,
-    variant: $('plantVariant').value,
-    tags: [...activeTags],
-    search: $('search').value,
-    sort: $('sortSpecies').value,
-  }).filter(
-    ({ name, type }) =>
-      (!starred || favourites.has(name)) &&
-      (collection ? Object.hasOwn(collection, name) : !filter || type === filter),
+  return library.sort(
+    findSpecies({
+      kind: $('plantKind').value,
+      variant: $('plantVariant').value,
+      tags: [...activeTags],
+      search: $('search').value,
+    }).filter(
+      ({ name, type }) =>
+        (!starred || favourites.has(name)) &&
+        (collection ? Object.hasOwn(collection, name) : !filter || type === filter),
+    ),
   )
 }
 $('favourites').onclick = () => {
   $('favourites').classList.toggle('selected')
   filterChanged()
 }
-$('listView').onclick = () => {
-  const compact = $('trees').classList.toggle('compact')
-  $('listView').innerHTML = svg(compact ? 'LayoutGrid' : 'List')
-  $('listView').title = compact ? 'Switch to grid view' : 'Switch to list view'
-}
+const library = setupLibrary(list, params.get('sort'))
+setupWorkspace(main, library)
 function list() {
   $('name').textContent = recipe.species
   $('latin').textContent = catalog[recipe.species][0]
@@ -743,6 +734,8 @@ function list() {
     if (woods.active) btn.title += '\nOpen individual plant'
     const url = new URL(`./images/${i}.webp`, import.meta.url).href
     btn.innerHTML = `<img draggable="false" alt="" src="${url}"><span>${name}<em>${latin}</em></span>${svg('Check')}`
+    btn.setAttribute('aria-pressed', String(!!selected))
+    library.decorate(btn, item)
     btn.onclick = () => {
       apply({
         species: name,
@@ -1547,8 +1540,10 @@ for (const [id, menu] of [
       target.querySelectorAll('.field').forEach((field) => field.remove())
       lightFields(target)
     }
-    if (side) target.classList.toggle('open')
-    else target.hidden = !target.hidden
+    if (side) {
+      main.classList.remove('clean')
+      target.classList.toggle('open')
+    } else target.hidden = !target.hidden
   }
   document.addEventListener('pointerdown', (e) => {
     if (!target.contains(e.target) && !btn.contains(e.target)) close()
@@ -1573,6 +1568,7 @@ for (const [name, dir] of [
     } else resetView()
     $('viewMenu').hidden = true
     if (dir && tree) {
+      fitOnResize = false
       camera.position
         .copy(controls.target)
         .addScaledVector(new T.Vector3(...dir), controls.getDistance())
@@ -1717,18 +1713,37 @@ function resize() {
   const w = host.clientWidth,
     h = host.clientHeight
   if (!w || !h) return
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
+  const ratio = Math.min(devicePixelRatio, 2)
+  if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio)
   renderer.setSize(w, h, false)
+  const changed = camera.aspect !== w / h
   camera.aspect = w / h
   camera.updateProjectionMatrix()
+  // Only reframe an untouched overview. Preserve manual zoom and inspection views.
+  if (
+    changed &&
+    tree &&
+    fitOnResize &&
+    !woods.active &&
+    !path.active &&
+    !barkView &&
+    !plantFocus &&
+    !timeline?.playing &&
+    !controls.autoRotate &&
+    !chain &&
+    !quad
+  ) {
+    controls.target.copy(frame(tree, camera, camera.aspect))
+    controls.update()
+  }
   dirty = true
 }
 new ResizeObserver(resize).observe(host)
 controls.addEventListener('change', () => (dirty = true))
-controls.addEventListener(
-  'start',
-  () => ($('perspective').querySelector('span').textContent = 'Perspective'),
-)
+controls.addEventListener('start', () => {
+  fitOnResize = false
+  $('perspective').querySelector('span').textContent = 'Perspective'
+})
 const selected = params.get('species')
 const collectionKey = params.get('collection')
 if (Object.hasOwn(collections, collectionKey)) $('category').value = collectionKey
@@ -1739,7 +1754,6 @@ for (const value of (params.get('tags') || '').split(',')) {
     .replace(/[\s_]+/g, '-')
   if (speciesTags.includes(tag)) activeTags.add(tag)
 }
-if (speciesSorts.includes(params.get('sort'))) $('sortSpecies').value = params.get('sort')
 if (Object.hasOwn(plantVariants, params.get('kind'))) $('plantKind').value = params.get('kind')
 syncVariants(params.get('variant'))
 const initialPlanes = Object.hasOwn(cardLayouts, params.get('planes')) ? params.get('planes') : undefined

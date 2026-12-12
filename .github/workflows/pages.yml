@@ -27,6 +27,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - run: npm run library:stats -- --check
       - run: npm run build
       - name: Assemble the site and offline edition
         id: site

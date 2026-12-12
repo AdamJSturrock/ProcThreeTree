@@ -1,0 +1,36 @@
+const report = (body) => fetch('/result', { method: 'POST', body })
+window.onerror = (message) => report('FAIL ' + message)
+window.onunhandledrejection = (e) => report('FAIL ' + String(e.reason))
+window.addEventListener('load', async () => {
+  const el = (id) => document.getElementById(id)
+  const check = (v, msg) => {
+    if (!v) throw Error(msg)
+  }
+  while (!el('busy').hidden) await new Promise(requestAnimationFrame)
+  check(innerWidth <= 880 && el('showTrees').offsetWidth, 'Missing mobile controls')
+  el('showTrees').click()
+  el('detailView').click()
+  el('sortSpecies').value = 'mobile-desc'
+  el('sortSpecies').onchange()
+  check(el('trees').firstChild.innerText.includes('Norfolk Island Pine'), 'Mobile sort')
+  check(el('trees').scrollWidth <= el('trees').clientWidth, 'Horizontal overflow')
+  const drawer = el('library')
+  const w = drawer.offsetWidth
+  drawer
+    .querySelector('[role=separator]')
+    .dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }))
+  check(drawer.offsetWidth < w, 'Drawer resize')
+  el('filterToggle').click()
+  el('plantKind').value = 'flower'
+  el('plantKind').onchange()
+  check(el('trees').children.length === 22, 'Mobile filter')
+  el('libraryClose').click()
+  el('showControls').click()
+  check(!drawer.offsetWidth && el('scroll').clientWidth > 0, 'Mobile inspector')
+  el('inspectorClose').click()
+  check(
+    el('stage').clientWidth === innerWidth && !el('inspector').offsetWidth,
+    'Viewport was not restored',
+  )
+  report('PASS mobile library, detailed stats, sorting, filters, resizing and inspector')
+})

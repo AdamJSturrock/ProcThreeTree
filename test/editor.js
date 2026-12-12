@@ -68,6 +68,53 @@ window.addEventListener('load', async () => {
       'Mismatched filter edges',
     )
   }
+  const sorted = (key) => el('detailHead').querySelector('[data-key="' + key + '"]')
+  el('detailView').click()
+  check(el('trees').firstChild.innerText.includes('216,196'), 'Missing preset geometry')
+  sorted('type').click()
+  check(el('sortSpecies').value === 'type', 'Category sort')
+  sorted('triangles').click()
+  const firstTris = () => Number(el('trees').querySelector('.triangles').textContent.replace(/\D/g, ''))
+  const low = firstTris()
+  sorted('triangles').click()
+  check(low < firstTris() && el('sortSpecies').value === 'triangles-desc', 'Triangle order')
+  el('workspaceButton').click()
+  el('compareLayout').click()
+  check(
+    rect('library').width >= 620 && !rect('inspector').width && rect('stage').width >= 300,
+    'Compare workspace',
+  )
+  sorted('mobile').click()
+  const mobileCounts = Array.from(el('trees').querySelectorAll('.mobile'), (cell) =>
+    Number(cell.textContent.replace(/\D/g, '')),
+  )
+  check(
+    mobileCounts.length === 186 &&
+      mobileCounts.every((n, i) => n > 0 && (!i || n >= mobileCounts[i - 1])),
+    'Mobile stats',
+  )
+  el('inspectorOpen').click()
+  el('libraryFloat').click()
+  check(el('library').classList.contains('isFloating'), 'Floating library')
+  el('libraryFloat').click()
+  el('swapLayout').click()
+  check(rect('library').left > rect('inspector').right, 'Swap workspace')
+  el('resetLayout').click()
+  const width = rect('library').width
+  el('library')
+    .querySelector('[role=separator]')
+    .dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }))
+  check(rect('library').width > width, 'Keyboard resizing')
+  el('resetLayout').click()
+  el('sortSpecies').value = 'default'
+  el('sortSpecies').onchange()
+  el('listView').click()
+  check(el('trees').classList.contains('compact'), 'Compact view')
+  el('gridView').click()
+  check(
+    requests.length === 3 && el('trees').firstChild.innerText.includes('English Oak'),
+    'Layout regenerated plant',
+  )
   const old = URL.createObjectURL
   let blob
   URL.createObjectURL = (b) => {

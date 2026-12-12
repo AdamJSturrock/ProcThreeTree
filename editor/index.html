@@ -24,6 +24,18 @@
         <button id="undo" title="Undo (Ctrl Z)">@Undo2</button
         ><button id="redo" title="Redo (Ctrl Shift Z)">@Redo2</button>
       </div>
+      <div class="workspace">
+        <button id="workspaceButton" aria-label="Workspace layout" aria-expanded="false" aria-controls="workspaceMenu" title="Workspace layout">@PanelsTopLeft <span>Workspace</span> @ChevronDown</button>
+        <div class="popover" id="workspaceMenu" hidden>
+          <button id="toggleLibrary">@PanelLeft Plant library @Check</button>
+          <button id="toggleInspector">@PanelRight Inspector @Check</button>
+          <hr />
+          <button id="compareLayout">@TableProperties Compare species</button>
+          <button id="swapLayout">@ArrowLeftRight Swap sides</button>
+          <button id="focusLayout">@Maximize Focus viewport <em>H</em></button>
+          <button id="resetLayout">@RotateCcw Reset layout</button>
+        </div>
+      </div>
       <div class="segment" id="mode">
         <button id="mesh" class="active">@Box Mesh</button><button id="forest">@Trees Forest</button
         ><button id="trace">@Sun Path trace</button><button id="bill">@Layers2 Impostor</button>
@@ -68,17 +80,18 @@
     </header>
     <main>
       <aside id="library">
-        <h2>
-          Plant library <small id="count">…</small
-          ><button id="listView" title="Switch to list view">@List</button>
-        </h2>
+        <h2 class="panelBar">@GripVertical Plant library <small id="count">…</small></h2>
+        <div class="libraryBody">
+        <div class="librarySearch">
         <div class="search">
           @Search<input
             type="search"
             id="search"
-            placeholder="Search species or tags…"
+            placeholder="Search plants…"
             aria-label="Search species"
           />
+        </div>
+          <button id="filterToggle" title="Show or hide filters" aria-label="Filters" aria-expanded="true" aria-controls="filters">@Funnel</button>
         </div>
         <div id="filters">
           <label class="picker"
@@ -129,18 +142,19 @@
           >
           <label class="picker"
             ><select id="sortSpecies" aria-label="Sort species">
-              <option value="default">Default order</option>
-              <option value="name">Name A–Z</option>
-              <option value="name-desc">Name Z–A</option>
-              <option value="height">Shortest first</option>
-              <option value="height-desc">Tallest first</option>
-              <option value="kind">Plant type</option>
-              <option value="type">Category</option></select
+              <option value="default">Sort by…</option></select
             >@ChevronDown</label
           >
         </div>
         <div id="activeTags" class="tagList" aria-label="Active filters"></div>
+        <div id="libraryViews" role="group" aria-label="Library view">
+          <button id="gridView" data-view="grid">@LayoutGrid Grid</button>
+          <button id="listView" data-view="list">@List List</button>
+          <button id="detailView" data-view="details">@TableProperties Details</button>
+        </div>
+        <div id="detailHead" hidden></div>
         <div id="trees"></div>
+        </div>
       </aside>
       <section id="stage">
         <div id="viewport"></div>
@@ -184,6 +198,7 @@
         <div id="busy" hidden>Generating</div>
       </section>
       <aside id="inspector">
+        <h2 class="panelBar">@GripVertical Inspector</h2>
         <div id="forestPanel">
           <div class="forestIntro">
             <h1>Forest generator</h1>

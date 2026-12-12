@@ -1,8 +1,15 @@
-# TreeGen Studio 1.0.1
+# TreeGen Studio 1.1.0
 
-[Open the editor](https://samg-coder.github.io/ProcThreeTree/) · [Editor guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v1.0.1/docs/studio.md) · [Three.js integration](https://github.com/SamG-Coder/ProcThreeTree/blob/v1.0.1/docs/rendering.md)
+[Open the editor](https://samg-coder.github.io/ProcThreeTree/) · [Editor guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v1.1.0/docs/studio.md) · [Three.js integration](https://github.com/SamG-Coder/ProcThreeTree/blob/v1.1.0/docs/rendering.md)
 
 Generate 186 procedural plant species, grow trees under different site conditions and assemble forests from tagged species. Export meshes, PBR textures, up to six mesh levels and optional relightable impostors.
+
+## New in 1.1.0
+
+- Float, resize, dock, collapse and swap the plant library and inspector. The editor remembers your layout on the device.
+- Choose **Workspace → Compare species** or **Plant library → Details** to compare presets and sort by category, region, botanical name, height, foliage or default, Game and Mobile triangle counts.
+- Resize mobile drawers by touch, swipe the title bar out to dismiss them and use the filter button to make more room for results.
+- Geometry counts use the default presets. Sorting and layout changes avoid regenerating meshes. The status bar continues to report the current model.
 
 ## Fixed in 1.0.1
 
@@ -18,10 +25,10 @@ Generate 186 procedural plant species, grow trees under different site condition
 
 ## Downloads
 
-Extract **TreeGen.zip** and open **TreeGen.html** in a WebGL2 browser. For the library, download **threejs-tree-gen-1.0.1.tgz** and run the following command from your app.
+Extract **TreeGen.zip** and open **TreeGen.html** in a WebGL2 browser. For the library, download **threejs-tree-gen-1.1.0.tgz** and run the following command from your app.
 
 ```sh
-npm install three@0.187.0 ./threejs-tree-gen-1.0.1.tgz
+npm install three@0.187.0 ./threejs-tree-gen-1.1.0.tgz
 ```
 
 **SHA256SUMS** covers both downloads and the deployed editor. The ZIP contains the same HTML as the site's index.html.

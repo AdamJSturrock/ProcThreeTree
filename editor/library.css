@@ -1,0 +1,360 @@
+#library {
+  container: library / inline-size;
+  overflow: visible;
+}
+.libraryBody {
+  min-height: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  overscroll-behavior: contain;
+  --pad: clamp(12px, 5cqw, 20px);
+}
+.librarySearch {
+  display: flex;
+  gap: 8px;
+  margin: 14px var(--pad) 0;
+}
+.librarySearch .search {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+#filterToggle {
+  width: 37px;
+  height: 37px;
+  padding: 0;
+  border: 1px solid var(--line);
+}
+#filterToggle[aria-expanded='true'] {
+  background: var(--soft);
+  color: var(--accent);
+  border-color: transparent;
+}
+#filters {
+  margin: 12px var(--pad);
+  gap: 9px 10px;
+}
+#library.foldFilters #filters > :nth-child(-n + 3) {
+  display: none;
+}
+#libraryViews {
+  display: flex;
+  gap: 2px;
+  border-radius: 8px;
+  background: var(--well);
+  padding: 3px;
+  flex-shrink: 0;
+  margin: 0 var(--pad) 12px;
+}
+#libraryViews button {
+  flex: 1;
+  border-radius: 6px;
+  min-height: 29px;
+  padding: 0 3px;
+  font-size: 11.5px;
+  gap: 5px;
+  color: var(--muted);
+}
+#libraryViews button[aria-pressed='true'] {
+  background: var(--base);
+  color: var(--accent);
+  box-shadow: 0 1px 4px #0916121a;
+}
+#libraryViews svg {
+  width: 14px;
+  height: 14px;
+}
+#trees:not(.compact, .details) {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(111px, 30cqw)), 1fr));
+  gap: 9px;
+}
+#trees:not(.compact, .details) .tree {
+  height: clamp(126px, 48cqw, 185px);
+  font-size: clamp(11px, 4.1cqw, 13px);
+  border-radius: 8px;
+}
+#trees.compact .tree {
+  height: auto;
+  min-height: 62px;
+  padding-right: 22px;
+}
+#trees.compact .tree img {
+  width: 48px;
+  height: 52px;
+}
+#trees.compact .tree em {
+  font-size: 11px;
+  color: var(--muted);
+}
+#trees .tree.selected svg {
+  color: light-dark(white, #133a2a);
+}
+#detailHead,
+#trees.details .tree {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 0 var(--pad);
+  align-items: center;
+  column-gap: 3px;
+}
+#detailHead {
+  flex: none;
+  border-block: 1px solid var(--line);
+  background: color-mix(in srgb, var(--well) 54%, var(--base));
+}
+#detailHead button {
+  gap: 2px;
+  font-size: 10.5px;
+  min-height: 32px;
+  padding: 0;
+  border-radius: 0;
+  justify-content: flex-start;
+  color: var(--muted);
+}
+#detailHead button[aria-pressed='true'] {
+  color: var(--accent);
+}
+#detailHead button svg {
+  width: 11px;
+  height: 11px;
+}
+#detailHead button:nth-child(n + 5) {
+  display: none;
+}
+#trees.details {
+  display: block;
+  padding: 0;
+  margin: 0;
+  scrollbar-gutter: stable;
+}
+#trees.details .tree {
+  grid-template-rows: auto auto auto;
+  padding-block: 11px;
+  height: auto;
+  font-size: 12px;
+  text-align: left;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  row-gap: 6px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#trees.details .tree:hover {
+  background: var(--well);
+}
+#trees.details .tree.selected {
+  background: var(--soft);
+  box-shadow: inset 3px 0 var(--accent);
+}
+#trees.details .tree img {
+  grid-column: 1;
+  grid-row: 1;
+  height: 54px;
+  width: 100%;
+  transform: none;
+}
+#trees.details .tree span {
+  grid-column: 2/-1;
+  text-wrap: initial;
+  padding: 0 10px 0 0;
+  font-size: 13px;
+  font-weight: 620;
+}
+#trees.details .tree em,
+#trees.details small {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 430;
+}
+#trees.details .classification {
+  grid-column: 1/-1;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 11px;
+}
+#trees.details .classification small {
+  margin: 0 0 0 auto;
+}
+#trees.details .cell {
+  font:
+    500 clamp(10px, 3.7cqw, 12px) 'IBM Plex Mono',
+    monospace;
+  white-space: nowrap;
+}
+#trees.details .cell small {
+  font:
+    450 10px 'Inter Variable',
+    sans-serif;
+  margin: 0 0 3px;
+}
+#trees.details .tree svg {
+  right: 6px;
+  top: 8px;
+  width: 13px;
+  height: 13px;
+  padding: 2px;
+}
+#trees.details .tree:focus-visible {
+  outline-offset: -3px;
+}
+#detailHead::before {
+  content: 'Preset statistics';
+  grid-column: 1/-1;
+  padding-top: 7px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 550;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+@container library (min-width: 430px) {
+  #filters {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  #groups {
+    grid-column: 3/-1;
+  }
+  #filters > :nth-last-child(-n + 2) {
+    grid-column: span 2;
+  }
+  #trees:not(.compact, .details) {
+    grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  }
+  #trees:not(.compact, .details) .tree {
+    height: 166px;
+  }
+  #trees.details .tree span {
+    grid-column: 2/4;
+  }
+  #trees.details .classification {
+    grid-column: 4;
+    grid-row: 1;
+    display: block;
+    padding-right: 6px;
+  }
+  #trees.details .classification small {
+    margin-top: 4px;
+  }
+}
+@container library (min-width: 620px) {
+  #detailHead,
+  #trees.details .tree {
+    grid-template-columns: 46px minmax(134px, 1.6fr) minmax(100px, 1.2fr) 0.72fr 0.78fr 0.75fr 0.75fr;
+    padding-inline: 12px;
+    column-gap: 6px;
+  }
+  #detailHead {
+    padding-right: 20px;
+  }
+  #detailHead::before {
+    content: 'Preset';
+    grid-column: 1;
+    padding: 0;
+    font-size: 9px;
+  }
+  #detailHead button:nth-child(n + 5) {
+    display: flex;
+  }
+  #detailHead button:nth-child(n + 3) {
+    justify-content: flex-end;
+  }
+  #trees.details .tree {
+    grid-template-rows: auto;
+    min-height: 78px;
+  }
+  #trees.details .tree span {
+    grid-column: 2;
+    font-size: 12px;
+    padding: 0;
+  }
+  #trees.details .classification {
+    grid-column: 3;
+  }
+  #trees.details .tree .cell {
+    text-align: right;
+    font-size: 11px;
+  }
+  #trees.details .cell small,
+  #trees.details .tree svg {
+    display: none;
+  }
+}
+@media (max-width: 880px) {
+  #libraryViews button,
+  #detailHead button {
+    min-height: 38px;
+  }
+  .librarySearch .search,
+  #filterToggle,
+  #filters select,
+  #groups button {
+    height: 40px;
+  }
+  #filters .picker > svg {
+    bottom: 13px;
+  }
+}
+/* Keep the plants reachable in a short drawer without nested scrolling. */
+@media (max-height: 610px) {
+  .libraryBody {
+    --pad: 12px;
+  }
+  #library .librarySearch,
+  #library #filters {
+    margin-block: 7px;
+  }
+  #libraryViews {
+    margin-bottom: 7px;
+  }
+  #library.foldFilters .libraryBody {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 36%;
+    grid-auto-rows: max-content;
+    align-content: start;
+  }
+  #library.foldFilters .librarySearch {
+    margin-right: 6px;
+  }
+  #library.foldFilters #filters {
+    display: block;
+    margin-left: 0;
+  }
+  #library.foldFilters #filters > :nth-child(4) {
+    display: none;
+  }
+  #library.foldFilters :is(#activeTags, #libraryViews, #detailHead, #trees) {
+    grid-column: 1/-1;
+  }
+  #library #filters select,
+  .librarySearch .search,
+  #filterToggle {
+    height: 36px;
+    min-height: 36px;
+  }
+  #library #filters .picker > svg {
+    bottom: 11px;
+  }
+  #library #trees {
+    overflow: visible;
+    flex: none;
+  }
+  #library #detailHead {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+  #detailHead::before {
+    display: none;
+  }
+  #detailHead button {
+    min-height: 31px;
+  }
+}

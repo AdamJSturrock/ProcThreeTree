@@ -1,6 +1,6 @@
 {
   "name": "threejs-tree-gen",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "license": "MIT",
   "type": "module",
   "exports": "./src/index.js",
@@ -18,7 +18,8 @@
     "test:forest": "node test/gpu.js --editor --forest",
     "test:exports": "node test/gpu.js --roundtrip && node test/gpu.js --whole-plants",
     "test:growth": "node test/gpu.js --editor --growth",
-    "test:editor": "node test/gpu.js --editor && npm run test:growth",
+    "test:editor": "node test/gpu.js --editor && npm run test:growth && node test/gpu.js --editor --mobile",
+    "library:stats": "node scripts/library-stats.js",
     "release:pack": "node scripts/release.js"
   },
   "peerDependencies": {

@@ -236,11 +236,12 @@ Use Chromium on PATH or set the `CHROME` environment variable to its executable.
 
 | Command | Coverage |
 | --- | --- |
+| `npm run library:stats` | Refresh preset geometry counts after changing a generator or species. CI checks the committed index with `-- --check`. |
 | `npm test` | Deterministic geometry, materials, atlas allocation and worker behaviour |
 | `ENTRY=test/bark-light.js npm run test:gpu` | Render the same oak under three light directions and check the response |
 | `npm run test:gpu` | PBR channel export, mesh and impostor comparison, depth, lighting, LOD, instancing, four atlas layouts and bundle round trips |
 | `npm run build` then `npm run test:trace` | WebGL2 path tracing, sky and ground changes, HDR import, pause, PNG and species switching |
-| `npm run build` then `npm run test:editor` | Standalone editor, rapid edits, exports and impostor baking |
+| `npm run build` then `npm run test:editor` | Desktop workspace, mobile drawers, library sorting, rapid edits, exports and impostor baking |
 | `npm run build` then `npm run test:forest` | Forest filters, model reuse, meshlet ZIP, recipe loading, theme and Mobile preview |
 | `npm run build` then `npm run test:exports` | Round-trip mesh exports and whole-plant geometry |
 | `npm run build` then `npm run release:pack` | Package smoke test, offline ZIP and SHA-256 checksums in `dist/site/` |

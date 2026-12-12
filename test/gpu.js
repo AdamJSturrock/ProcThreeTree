@@ -44,13 +44,15 @@ const server = createServer(async (req, res) => {
         () =>
           '<head><script>' +
           readFileSync(
-            process.argv.includes('--forest')
-              ? 'test/forest-editor.js'
-              : process.argv.includes('--growth')
-                ? 'test/growth-editor.js'
-                : process.argv.includes('--preview')
-                  ? 'test/path-editor.js'
-                  : 'test/editor.js',
+            process.argv.includes('--mobile')
+              ? 'test/mobile-editor.js'
+              : process.argv.includes('--forest')
+                ? 'test/forest-editor.js'
+                : process.argv.includes('--growth')
+                  ? 'test/growth-editor.js'
+                  : process.argv.includes('--preview')
+                    ? 'test/path-editor.js'
+                    : 'test/editor.js',
             'utf8',
           ) +
           '</script>',
@@ -70,7 +72,7 @@ const server = createServer(async (req, res) => {
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
 const args = [
   '--headless',
-  '--window-size=1440,900',
+  process.argv.includes('--mobile') ? '--window-size=390,844' : '--window-size=1440,900',
   '--disable-dev-shm-usage',
   '--enable-unsafe-swiftshader',
   '--use-angle=swiftshader',
