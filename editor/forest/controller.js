@@ -1,18 +1,18 @@
 import { forestDefaults, forestSettings, maxForestTrees } from '../../src/forest/plan.js'
-import { assembleForest, forestMeshLimit } from '../../src/forest/render.js'
+import { assembleForest, needsForestAtlas, groundCoverOnly } from '../../src/forest/render.js'
 import { speciesTags, findSpecies } from '../../src/catalog.js'
 import { forestScene, forestView } from './landscape.js'
 import { forestNavigation } from './navigation.js'
 import { modelCache } from './cache.js'
 import { meshletBundle } from './export.js'
 import { download } from '../export.js'
-import { section, slider, choice } from '../controls.js'
+import { section, slider, choice, cardOptions } from '../controls.js'
 import { svg } from '../icons.js'
 import './style.css'
 
 const $ = (id) => document.getElementById(id)
 const fields = [
-  ['Trees', 'count', 1, 1, maxForestTrees],
+  ['Plants', 'count', 1, 1, maxForestTrees],
   ['Species limit', 'speciesLimit', 1, 1, 6],
   ['Variants each', 'variants', 1, 1, 3],
   ['Grouping', 'grouping', 0.01, 0, 1],
@@ -61,6 +61,8 @@ export function forestController({
     preset = 'game',
     savedPool
   const config = { ...forestDefaults }
+  const planes = new URLSearchParams(location.search).get('planes')
+  if (cardOptions.some(([key]) => key === planes)) config.planes = planes
   const navigation = forestNavigation(camera, controls, renderer.domElement, redraw)
   const seed = $('forestSeed')
   function frame(mode = view) {
@@ -83,7 +85,7 @@ export function forestController({
       `<span>${svg(icon)}<strong>${n.toLocaleString('en-US')}</strong> ${label}</span>`
     const { trees, triangles, drawCalls } = forest.stats
     $('stats').innerHTML =
-      entry('Trees', trees, 'trees') +
+      entry('Trees', trees, 'plants') +
       entry('Triangle', triangles, 'tris') +
       entry('Boxes', drawCalls, 'draws')
   }
@@ -115,12 +117,15 @@ export function forestController({
     timer = setTimeout(async () => {
       const start = performance.now()
       try {
-        const { tags, species } = filters()
+        const { tags, species, variant, kind } = filters()
+        config.variant = variant
         for (const btn of document.querySelectorAll('[data-biome]'))
           btn.setAttribute(
             'aria-pressed',
             String(
-              btn.dataset.biome ? tags.length === 1 && tags[0] === btn.dataset.biome : !tags.length,
+              btn.dataset.biome
+                ? tags.length === 1 && tags[0] === btn.dataset.biome
+                : !tags.length && !kind && !variant,
             ),
           )
         const plan = await cache.plan(tags, { ...config, species: savedPool ?? species })
@@ -131,14 +136,13 @@ export function forestController({
           (i, n) => ($('busy').textContent = 'Growing model ' + i + ' / ' + n),
         )
         if (id !== revision) return
-        const atlases =
-          plan.instances.length > forestMeshLimit
-            ? await cache.bake(
-                renderer,
-                models,
-                (i, n) => ($('busy').textContent = 'Baking distant trees ' + i + ' / ' + n),
-              )
-            : null
+        const atlases = needsForestAtlas(plan)
+          ? await cache.bake(
+              renderer,
+              models,
+              (i, n) => ($('busy').textContent = 'Baking distant plants ' + i + ' / ' + n),
+            )
+          : null
         if (id !== revision) return
         const previous = forest?.plan
         // Within a seed family, wind, tint and tree size can change without
@@ -146,6 +150,7 @@ export function forestController({
         if (
           previous &&
           previous.site.phase === plan.site.phase &&
+          groundCoverOnly(previous) === groundCoverOnly(plan) &&
           previous.site.radius === plan.site.radius &&
           ['count', 'spacing', 'grouping', 'trail', 'relief', 'speciesLimit'].every(
             (key) => previous.config[key] === plan.config[key],
@@ -191,6 +196,10 @@ export function forestController({
     root.replaceChildren()
     seed.value = config.seed
     const layout = section(root, 'Distribution', 'Waypoints')
+    choice(layout, 'Ground cards', config.planes, [['', 'Species default'], ...cardOptions], (v) => {
+      config.planes = v
+      schedule()
+    })
     for (const [label, key, step, min, max] of fields) {
       slider(layout, label, key, step, '', config, [min, max], (v) => {
         config[key] = v
@@ -207,7 +216,7 @@ export function forestController({
         for (const n of [100, 1000, 10000, 50000, maxForestTrees]) {
           const button = document.createElement('button')
           button.textContent = n >= 1000 ? n / 1000 + 'k' : n
-          button.title = n.toLocaleString('en-US') + ' trees'
+          button.title = n.toLocaleString('en-US') + ' plants'
           button.onclick = () => {
             number.value = n
             number.onchange()
@@ -314,7 +323,7 @@ export function forestController({
           throw Error('Forest settings outside editor range')
         Object.assign(config, settings)
         preset = qualityName
-        setTags(tags)
+        setTags(tags, settings.variant, file.plantKind)
         savedPool = species
       } else if (initialSeed != null && /^\d{1,6}$/.test(initialSeed)) config.seed = +initialSeed
       if (!file && /^\d+$/.test(initialCount) && +initialCount >= 1 && +initialCount <= maxForestTrees)
@@ -332,9 +341,10 @@ export function forestController({
       schedule(0)
     },
     save() {
-      const { tags, species } = filters()
+      const { tags, species, kind } = filters()
       const file = {
         kind: 'treegen-forest',
+        plantKind: kind,
         version: 1,
         tags,
         species: savedPool ?? species,

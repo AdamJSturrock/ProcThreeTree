@@ -1,0 +1,123 @@
+import { Vector3 } from 'three'
+import { shrubs } from './catalog.js'
+
+const radial = (a) => new Vector3(Math.cos(a), 0, Math.sin(a))
+const up = new Vector3(0, 1, 0)
+
+// Several woody canes emerge from the same root collar. The outer canes
+// spread and arch, while the inner ones fill in the top of the mound.
+export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRand }) {
+  const h = p.height,
+    profile = shrubs[p.species],
+    kind = profile.bloom
+  const u = (i + 0.45) / p.branches
+  const hedge = p.variant === 'hedge'
+  const box = p.species === 'Common Box' && !hedge
+  const mound = box || kind === 'single' || kind === 'flat' || kind === 'panicle'
+  const spread = p.spread * (p.variant === 'compact' ? 0.7 : p.variant === 'spreading' ? 1.26 : 1)
+  const radialDistance = Math.sqrt(u) * h * spread
+  const origin = radial(a).multiplyScalar(radialDistance * (hedge ? 0.53 : 0.28))
+  origin.y = -0.008 * h
+  origin.x += p.lean * h * 0.12
+  if (hedge) origin.z *= 0.46
+  const step = radial(a).multiplyScalar(radialDistance * (0.58 + p.irregularity * r() * 0.17))
+  step.y = h * (0.72 - (1 - p.lift) * u * 0.94 + 0.064 * r()) - origin.y
+  if (mound) step.y = h * (0.74 - 0.41 * u + 0.035 * r())
+  if (hedge) {
+    step.x = 1.56 * radialDistance * Math.cos(a)
+    step.z = 0.41 * radialDistance * Math.sin(a)
+    step.y = h * (0.68 + 0.04 * r()) - origin.y
+  }
+  const radius = p.radius * (0.3 + 0.18 * r())
+  if (u > 0.24)
+    limb(at(trunk, 0.16), origin.clone().sub(at(trunk, 0.16)), radius * 1.3, 4, 5, 1, 0.03, 0.6)
+  const cane = limb(origin, step, radius, 10, 7, 1, -0.046)
+  for (let k = 0; k < p.forks; k++) {
+    const v = (k + 0.72 + 0.2 * r()) / p.forks
+    const start = at(cane, p.start + (1 - p.start) * v)
+    const angle = a + (k % 2 ? 1 : -1) * (1.38 - 0.83 * v + 0.43 * r())
+    const branch = radial(angle).multiplyScalar(h * spread * (0.67 - 0.5 * v + 0.15 * r()))
+    if (hedge) branch.z *= 0.46
+    branch.y = h * (0.012 + 0.23 * p.lift + 0.074 * r() - 0.115 * u + 0.08 * v)
+    if (box) {
+      // Clip the lateral tips to a rounded envelope, retaining the stem structure.
+      const y = 0.5 + 0.39 * Math.cos(Math.PI * u) + 0.105 * (v - 0.5)
+      const reach = spread * 0.86 * Math.sqrt(1 - ((y - 0.5) / 0.5) ** 2)
+      const end = radial(a + (k % 2 ? 1 : -1) * (0.21 + 0.32 * u)).multiplyScalar(h * reach)
+      end.y = y * h
+      branch.copy(end).sub(start)
+    }
+    const fork = limb(start, branch, radius * (0.56 - 0.35 * v), 6, 5, 2, 0.11)
+    for (let m = 0; m < 5; m++) {
+      const base = at(fork, 0.18 + 0.18 * m)
+      const twig = radial(angle + m * 2.4).multiplyScalar(h * (0.092 + 0.048 * r()))
+      twig.y = h * (0.066 + 0.082 * p.lift + 0.076 * r() - 0.063 * u)
+      if (box) twig.multiplyScalar(0.58)
+      if (hedge) twig.z *= 0.55
+      const shoot = limb(base, twig, Math.max(0.0004, radius * 0.14), 3, 3, 3, 0.04)
+      const light = 0.68 + 0.3 * v + 0.15 * r()
+      const sparse = p.variant === 'sparse'
+      spray(shoot, base, light, (sparse ? 0.43 : 1) * (kind === 'globe' ? 0.6 : 1.26))
+      if (m === 0) spray(fork, start, light, 0.97)
+      if (!kind || p.shape !== 'bloom' || !p.density) continue
+      const odds =
+        kind === 'protea'
+          ? 0.1
+          : kind === 'candle'
+            ? 0.085
+            : kind === 'single'
+              ? 0.87
+              : kind === 'spire'
+                ? 0.88
+                : 0.26
+      if (leafRand() > odds * (0.34 + v) * p.density * (sparse ? 0.48 : 1)) continue
+      const tip = shoot.at(-1)
+      const scale =
+        h *
+        p.leafSize *
+        0.1 *
+        (kind === 'single' ? 1.56 : kind === 'spire' ? 1.84 : kind === 'panicle' ? 1.32 : 1)
+      // Flower heads use the second atlas row. Spiral florets make domes,
+      // upright spikes, flat cymes and rings of bracts on the same stems.
+      const spike = ['spire', 'panicle', 'candle'].includes(kind)
+      const count = {
+        spire: 13,
+        panicle: 14,
+        candle: 34,
+        globe: 23,
+        flat: 13,
+        protea: 26,
+        single: 3,
+        cluster: 5,
+      }[kind]
+      for (let f = 0; f < count; f++) {
+        const t = (f + 0.5) / count,
+          bearing = f * 2.4 + a + j() * 0.18
+        const direction = radial(bearing),
+          point = tip.clone()
+        let size = 0.92
+        if (spike) {
+          point.y += scale * t * (kind === 'candle' ? 3.3 : 2.1)
+          size = kind === 'candle' ? 1.04 : kind === 'spire' ? 0.62 : 1.45 - 0.68 * t
+          direction.y = 0.34
+        } else if (kind === 'protea') {
+          point.addScaledVector(direction, 0.95 * scale * t)
+          direction.y = 2.1 - 1.6 * t
+          size = 1.58
+        } else {
+          direction.y = kind === 'flat' ? 2 : 1.5 - t * 1.4
+          if (kind !== 'single') {
+            point.addScaledVector(direction, scale * Math.sqrt(t) * (kind === 'globe' ? 1.37 : 0.96))
+            point.y += scale * (kind === 'flat' ? 0.25 : 1.16 * (1 - t))
+          }
+          size = kind === 'globe' ? 0.98 : kind === 'flat' ? 0.76 : kind === 'single' ? 1.42 : 1.24
+        }
+        const dir = direction.normalize()
+        const side = radial(bearing + Math.PI / 2).applyAxisAngle(dir, 0.46 * j())
+        const length = scale * size * (1 + 0.19 * j())
+        point.addScaledVector(up, 0.08 * scale)
+        blade(point, dir, side, length, tip, light * 1.24, kind === 'protea' ? 0.27 : 0.55, true)
+      }
+    }
+  }
+}

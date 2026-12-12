@@ -49,7 +49,7 @@ window.addEventListener('load', async () => {
   check(original === bg(), 'Theme reset failed')
   tag('boreal')
   await el('forest').onclick()
-  slider('Trees', 16)
+  slider('Plants', 16)
   slider('Species limit', 2)
   slider('Variants each', 1)
   await idle()
@@ -108,7 +108,7 @@ window.addEventListener('load', async () => {
   await idle()
   check(el('mix').textContent === mix, 'Forest import')
   check(+el('forestCount').max === 100000, 'Tree count limit')
-  slider('Trees', 10000)
+  slider('Plants', 10000)
   await idle()
   check(
     el('stats').textContent.includes('10,000') && el('forestInfo').textContent.includes('Auto LOD'),
@@ -120,6 +120,32 @@ window.addEventListener('load', async () => {
   await new Promise(requestAnimationFrame)
   await new Promise(requestAnimationFrame)
   check(!el('stats').textContent.includes('20,000 tris'), 'Nearby meshes missing')
+  document.querySelector('#activeTags .clearFilters').click()
+  for (const [id, value] of [
+    ['plantKind', 'grass'],
+    ['plantVariant', 'dry'],
+  ]) {
+    el(id).value = value
+    el(id).onchange()
+  }
+  const layout = document.querySelector('select[aria-label="Ground cards"]')
+  layout.value = 'hash'
+  layout.onchange()
+  slider('Plants', 1000)
+  await idle()
+  check(el('stats').textContent.includes('8,000 tris'), 'Grass card budget')
+  el('save').click()
+  const savedPatch = blob
+  const config = JSON.parse(await blob.text()).config
+  check(config.variant === 'dry' && config.planes === 'hash', 'Groundcover settings')
+  await el('file').onchange({ target: { files: [savedPatch] } })
+  await idle()
+  check(
+    el('plantKind').value === 'grass' &&
+      el('plantVariant').value === 'dry' &&
+      el('stats').textContent.includes('8,000 tris'),
+    'Groundcover import',
+  )
   el('mesh').click()
   check(
     el('status').textContent === 'Mesh' && !document.body.classList.contains('forest'),

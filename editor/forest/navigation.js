@@ -61,7 +61,7 @@ export function forestNavigation(camera, orbit, canvas, redraw) {
   }
   function follow() {
     const p = camera.position
-    p.y = Math.max(p.y, forestHeight(site, p.x, p.z) + 0.65)
+    p.y = Math.max(p.y, forestHeight(site, p.x, p.z) + Math.min(0.65, site.spacing * 0.55))
     camera.getWorldDirection(forward)
     orbit.target.copy(p).addScaledVector(forward, focusDistance)
     redraw()

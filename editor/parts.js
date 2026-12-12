@@ -6,13 +6,15 @@ import { generateMaps, createMaps } from '../src/maps.js'
 // vertex tint must invalidate geometry as well as the corresponding texture.
 const fields = {
   geometry:
-    'species seed habit coastalExposure windAngle detail barkType barkScale scars height radius bend lean flare branches start spread lift twist forks irregularity density leafSize droop shape leaf tips variation weathering',
+    'species seed habit variant planes coastalExposure windAngle detail barkType barkScale scars height radius bend lean flare branches start spread lift twist forks irregularity density leafSize droop shape leaf tips variation weathering',
   bark: 'seed resolution barkResolution bark barkType ridges roughness weathering lichen scars',
   leaf: 'species seed resolution shape leaf tips roughness spots veins',
 }
 export const parts = Object.keys(fields)
 export function partKey(part, recipe) {
-  return fields[part]
+  if (part === 'bark' && recipe.planes) return 'cutout'
+  const keys = fields[part] + (part === 'leaf' && recipe.planes ? ' variant density variation' : '')
+  return keys
     .split(' ')
     .map((k) =>
       part === 'bark' && k === 'resolution' ? recipe.barkResolution || recipe.resolution : recipe[k],
@@ -55,8 +57,7 @@ export function prepare(part, recipe) {
 }
 
 export function hydrate(part, recipe, data) {
-  if (part !== 'geometry')
-    return createMaps(data, (part === 'bark' && recipe.barkResolution) || recipe.resolution, part)
+  if (part !== 'geometry') return createMaps(data, Math.sqrt(data.albedo.length / 4), part)
   function unpack({ bounds, index, attribs, meshlets, barkFocus, forkFocus, lodGrids }) {
     const g = new T.BufferGeometry()
     for (const [name, array, n] of attribs) g.setAttribute(name, new T.BufferAttribute(array, n))

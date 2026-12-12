@@ -69,11 +69,14 @@ export async function glb(tree, binary = true) {
 }
 async function textureEntries(tree) {
   const files = { 'recipe.json': strToU8(JSON.stringify(tree.recipe, null, 2)) }
-  for (const [part, maps] of Object.entries(tree.maps))
+  for (const [part, maps] of Object.entries(tree.maps)) {
+    if (tree.recipe.planes && part === 'bark') continue
     for (const [name, texture] of Object.entries(maps)) {
       const blob = await png(canvasFrom(texture.image, true, name))
       files[part + '-' + name + '.png'] = new Uint8Array(await blob.arrayBuffer())
     }
+  }
+  if (tree.recipe.planes) return files
   const height = await png(canvasFrom(tree.maps.bark.orm.image, true, 'height'))
   files['bark-height.png'] = new Uint8Array(await height.arrayBuffer())
   return files
@@ -125,7 +128,7 @@ async function objMaterials(tree) {
   const alpha = await png(canvasFrom(tree.maps.leaf.albedo.image, true, 'height'))
   files['leaf-opacity.png'] = new Uint8Array(await alpha.arrayBuffer())
   files['tree.mtl'] = strToU8(
-    ['bark', 'leaf']
+    (tree.recipe.planes ? ['leaf'] : ['bark', 'leaf'])
       .map(
         (part) =>
           `newmtl ${part}

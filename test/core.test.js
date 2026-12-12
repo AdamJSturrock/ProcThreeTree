@@ -36,7 +36,7 @@ test('all species produce finite indexed meshes and valid materials', () => {
       assert.ok(g.index.array.every((i) => i < g.attributes.position.count))
       for (const attr of Object.values(g.attributes)) assert.ok(attr.array.every(Number.isFinite))
     }
-    assert.equal(tree.maps.bark.albedo.image.width, 128)
+    assert.equal(tree.maps.bark.albedo.image.width, tree.recipe.planes ? 1 : 128)
     tree.dispose()
   }
 })
@@ -161,7 +161,7 @@ test('four leaf silhouettes stay inside their quadrants and vary with profile', 
 })
 
 test('all collections preserve branch placement when foliage is removed', () => {
-  assert.equal(Object.keys(presets).length, 101)
+  assert.equal(Object.keys(presets).length, 131)
   assert.equal(Object.keys(globalCollection).length, 10)
   assert.equal(Object.keys(latestCollection).length, 10)
   assert.equal(Object.keys(forestCollection).length, 20)

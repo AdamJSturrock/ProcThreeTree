@@ -1,13 +1,17 @@
+import { isCard } from '../plants/catalog.js'
 import * as T from 'three'
 import { distanceBatch, distanceUpdates } from './distance.js'
 import { bakeImpostor } from '../impostor.js'
 import { planForest } from './plan.js'
 import { createForestModel } from './model.js'
 
+export const groundCoverOnly = (plan) => plan.models.every((m) => isCard(m.species))
 function partition(plan, adaptive) {
   // Keep a bounded number of draws for small stands. A larger forest is
   // split into spatial cells so Three.js can cull distant groups together.
-  const divisions = adaptive ? 1 : Math.ceil(Math.sqrt(plan.instances.length / 160))
+  const divisions = adaptive
+    ? 1
+    : Math.ceil(Math.sqrt(plan.instances.length / (groundCoverOnly(plan) ? 4096 : 160)))
   const cell = (value) =>
     Math.min(divisions - 1, Math.floor((value / plan.site.radius + 1) * 0.5 * divisions))
   const batches = new Map()
@@ -95,10 +99,11 @@ export function assembleForest(plan, models, atlases) {
 
 export const forestAtlasOptions = Object.freeze({ system: 'depth', grid: 5, tile: 128, supersample: 1 })
 export const forestMeshLimit = 240
+export const needsForestAtlas = (plan) => plan.config.count > forestMeshLimit && !groundCoverOnly(plan)
 export function createForest(query = {}, options = {}) {
   const plan = planForest(query, options)
   const models = []
-  const atlases = options.renderer && plan.config.count > forestMeshLimit ? [] : null
+  const atlases = options.renderer && needsForestAtlas(plan) ? [] : null
   const release = () => {
     atlases?.forEach((atlas) => atlas.dispose())
     models.forEach((tree) => tree.dispose())

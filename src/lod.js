@@ -34,7 +34,13 @@ function grids(tree, factor, emit) {
   const bark = { triangles, vertices }
   vertices = triangles = 0
   const total = tree.stats.leaves
-  if (total) {
+  if (tree.recipe.planes) {
+    // A single card is already two triangles. Retain the cross at range
+    // before dropping to a single plane in the lowest mobile level.
+    const keep = Math.min(total, factor < 0.009 ? 1 : factor < 0.09 ? 2 : total)
+    for (let i = 0; i < keep; i++) grid(i * 4, 1, 1, 1, 1)
+    leaves = keep
+  } else if (total) {
     const stride = tree.children[1].geometry.attributes.position.count / total
     const cols = stride === 294 ? 48 : stride === 873 ? 96 : 2
     const rows = stride / (cols + 1) - 1

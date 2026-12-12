@@ -13,7 +13,7 @@ export function slider(parent, title, key, step, unit, source, bounds, change, b
   box.innerHTML = `<label class="row">${title}<div><input type="number" min="${min}" max="${max}" step="${step}"><em>${unit}</em></div></label><input aria-label="${title}" type="range" min="${min}" max="${max}" step="${step}">`
   const [num, range] = box.querySelectorAll('input')
   const show = () => {
-    num.value = source[key].toFixed(step < 0.1 ? 2 : step < 1 ? 1 : 0)
+    num.value = source[key].toFixed(step < 0.01 ? 3 : step < 0.1 ? 2 : step < 1 ? 1 : 0)
     range.value = source[key]
     range.style.setProperty('--pct', (100 * (source[key] - min)) / (max - min) + '%')
   }
@@ -42,3 +42,10 @@ export function choice(parent, title, value, values, set) {
   row.append(sel)
   parent.append(row)
 }
+
+export const cardOptions = [
+  ['flat', 'Flat · 2 tris'],
+  ['cross', 'X cross · 4 tris'],
+  ['star', 'Star · 6 tris'],
+  ['hash', 'Hash # · 8 tris'],
+]

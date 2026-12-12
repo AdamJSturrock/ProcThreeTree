@@ -25,6 +25,8 @@ export class ThreeJSTreeGen extends T.Group {
           'seed',
           'species',
           'shape',
+          'variant',
+          ...(this.recipe.planes ? ['density', 'variation'] : []),
           'leaf',
           'tips',
           'bark',
@@ -84,7 +86,7 @@ export class ThreeJSTreeGen extends T.Group {
             '#include <begin_vertex>',
             `
      #include <begin_vertex>
-     float weight=clamp(position.y/treeHeight,0.,1.);
+     float weight=clamp(position.y/treeHeight,0.,1.)*min(1.,treeHeight*.55);
      transformed.x+=sway*weight*weight*(.15*sin(treeTime*1.72+position.z*.6)+.067*sin(treeTime*2.45+position.y));
      ${isLeaf ? 'transformed.y+=sway*weight*.038*sin(position.z*3.+position.x*4.+treeTime*4.);' : ''}`,
           )
@@ -128,5 +130,6 @@ export function createTree(input) {
 
 export function createTreeByTag(query, options = {}) {
   const next = createSpeciesPicker(query, options.seed ?? 0)
-  return createTree({ ...options, species: next().species })
+  const { species, habit, variant } = next()
+  return createTree({ habit, variant, ...options, species })
 }

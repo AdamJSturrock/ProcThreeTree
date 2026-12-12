@@ -1,3 +1,6 @@
+import { growCards } from './plants/cards.js'
+import { shrubs, isCard } from './plants/catalog.js'
+import { shrubStem } from './plants/shrub.js'
 import * as T from 'three'
 import { montereyBranch } from './monterey.js'
 import { fitJunction, junction } from './junction.js'
@@ -95,10 +98,18 @@ function specimen(recipe) {
     p.lift *= 0.68
     p.irregularity *= 1.3
   }
+  if (shrubs[p.species]) {
+    if (p.variant === 'compact') p.height *= 0.79
+    if (p.variant === 'spreading') p.height *= 0.84
+    if (p.species === 'Bigleaf Hydrangea') p.leafSize *= 1.85
+    if (p.species === 'King Protea') p.leafSize *= 1.42
+  }
   return p
 }
 export function grow(input = {}) {
-  const p = specimen(rules(input)),
+  const recipe = rules(input)
+  if (isCard(recipe.species)) return growCards(recipe, new Batch(1), new Batch(16), random(recipe.seed))
+  const p = specimen(recipe),
     rng = random(p.seed),
     r = () => rng() * 2 - 1,
     leafRand = random(p.seed + 893),
@@ -390,6 +401,7 @@ export function grow(input = {}) {
     poinciana = p.species === 'Royal Poinciana' || p.species === 'Golden Trumpet Tree',
     bald = p.species === 'Bald Cypress',
     beech = p.species === 'European Hornbeam' || p.species === 'European Beech'
+  const bush = shrubs[p.species]
   const coast = p.species === 'Monterey Cypress' ? radial((p.windAngle * PI) / 180) : null
   let stemHeight = 0.97
   if (grandidier) stemHeight = 0.804
@@ -414,7 +426,8 @@ export function grow(input = {}) {
   if (dragon) stemHeight = 0.61
   if (poinciana) stemHeight = 0.76
   if (coast) stemHeight = 0.9 - 0.29 * p.coastalExposure
-  const leader = new V(h * p.lean, h * stemHeight, 0)
+  if (bush) stemHeight = 0.028
+  const leader = new V(h * p.lean * (bush ? 0.14 : 1), h * stemHeight, 0)
   if (coast) leader.addScaledVector(coast, h * 0.24 * p.coastalExposure)
   const trunk = limb(new V(), leader, p.radius, 36, 32, 0)
   for (let a = 0; a < (palm ? 5 : 9); a++) {
@@ -561,7 +574,8 @@ export function grow(input = {}) {
     p.shape === 'firebush' ||
     p.shape === 'silk' ||
     p.shape === 'brush'
-  const mixedFlowers = fruit || p.shape === 'redbud' || p.shape === 'raceme'
+  const mixedFlowers =
+    (bush && p.shape === 'bloom') || fruit || p.shape === 'redbud' || p.shape === 'raceme'
   // Large fan leaves need curved ribs even in Balanced mode. Sample the
   // pleated tile as a radial grid with a short petiole at its centre.
   const curvedFans = fanPalm && p.shape === 'pleated'
@@ -631,7 +645,7 @@ export function grow(input = {}) {
     const b = foliage.count
     const curl = j() * 0.12 + 0.085
     let variant = mixedFlowers || plumes ? (blossom ? 2 : 0) + (leaves % 2) : leaves % 4
-    if (bloom) {
+    if (bloom && !bush) {
       const flower = leafRand() < (profile.bloom ?? 0.7)
       variant = (flower ? 2 : 0) + (leaves % 2)
       if (flower) w = 0.52
@@ -690,7 +704,18 @@ export function grow(input = {}) {
         .addScaledVector(tangent, willow ? 1.15 : 0.47)
         .normalize()
       across.set(-sin(a), 0, cos(a)).applyAxisAngle(axis, j() * 0.97)
-      const size = p.leafSize * scale * (1 + j() * 0.31) * (spruce || pine ? 1.36 : 1)
+      const size =
+        p.leafSize *
+        scale *
+        (bush
+          ? p.species === 'Mānuka'
+            ? 2.6
+            : p.species === 'Common Heather' || p.species === 'Rosemary'
+              ? 2.25
+              : 1.56
+          : 1) *
+        (1 + j() * 0.31) *
+        (spruce || pine ? 1.36 : 1)
       blade(sprayBase, axis, across, size, cluster, localTint)
     }
   }
@@ -938,6 +963,10 @@ export function grow(input = {}) {
   for (let i = 0; i < p.branches; i++) {
     const u = (i + 0.5 + r() * 0.32) / p.branches,
       a = i * 2.39996 + offset + r() * 0.44
+    if (bush) {
+      shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRand })
+      continue
+    }
     if (coast) {
       montereyBranch(p, trunk, coast, a, u, { at, limb, spray, r, rows })
       continue

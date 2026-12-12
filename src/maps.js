@@ -1,3 +1,5 @@
+import { isCard } from './plants/catalog.js'
+import { paintCover } from './plants/paint.js'
 import * as T from 'three'
 import { noiseSource } from './noise.js'
 import { foliageProfile, leaflet, needles } from './foliage.js'
@@ -12,13 +14,24 @@ export function generateMaps(input = {}, kind = 'bark') {
     wood = kind === 'bark',
     n = (wood && p.barkResolution) || p.resolution,
     field = noiseSource(p.seed + 13)
+  // Keep a stable two-material API without synthesising unused bark for cutouts.
+  if (wood && p.planes)
+    return createMaps(
+      {
+        albedo: new Uint8Array([255, 255, 255, 255]),
+        normal: new Uint8Array([128, 128, 255, 255]),
+        orm: new Uint8Array([255, 255, 0, 255]),
+      },
+      1,
+      kind,
+    )
   const height = new Float32Array(n * n),
     rgba = () => new Uint8ClampedArray(n * n * 4)
   const albedo = rgba(),
     normal = rgba(),
     orm = rgba()
   const tint = new T.Color(wood ? p.bark : p.leaf).convertLinearToSRGB().toArray()
-  const paint = wood ? paintBark : paintLeaves
+  const paint = wood ? paintBark : isCard(p.species) ? paintCover : paintLeaves
   paint(p, field, tint, { albedo, orm, height, n })
   for (let j = 0, i = 0; j < n; j++)
     for (let x = 0; x < n; x++, i++) {

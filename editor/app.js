@@ -1,5 +1,5 @@
 import { forestController } from './forest/controller.js'
-import { section, slider, choice } from './controls.js'
+import { section, slider, choice, cardOptions } from './controls.js'
 import '@fontsource/ibm-plex-mono/latin-400.css'
 import './theme.css'
 import * as T from 'three'
@@ -13,7 +13,12 @@ import {
   speciesSorts,
   rules,
   presets,
-  limits,
+  plantKind,
+  plantVariants,
+  plantLimits,
+  isCard,
+  cardLayouts,
+  variantRecipe,
   bakeImpostorAsync,
   createImpostor,
   atlasInfo,
@@ -154,12 +159,13 @@ function stats() {
     entry('Triangle', isAtlas ? 2 : shown.stats.triangles, 'tris') +
     (isAtlas
       ? entry('Layers2', atlas.views, 'views') + entry('HardDrive', mb(atlas.bytes), '')
-      : entry('Leaf', shown.stats.leaves, 'leaves') +
+      : entry('Leaf', shown.stats.leaves, recipe.planes ? 'planes' : 'leaves') +
         entry('Boxes', shown.children.filter((c) => c.visible).length, 'draw calls'))
 
   if (path.active)
     $('stats').innerHTML =
-      entry('Triangle', tree.stats.triangles, 'tris') + entry('Leaf', tree.stats.leaves, 'leaves')
+      entry('Triangle', tree.stats.triangles, 'tris') +
+      entry('Leaf', tree.stats.leaves, recipe.planes ? 'planes' : 'leaves')
   $('status').textContent = isAtlas ? 'Impostor' : chain || preview ? 'LOD ' + level : 'Mesh'
   $('mesh').classList.toggle('active', !isAtlas && !path.active)
   $('trace').classList.toggle('active', path.active)
@@ -283,6 +289,7 @@ function focusBark() {
   if (!tree) return
   if (quad || baking || preview || chain) meshMode()
   const { barkFocus, forkFocus } = tree.children[0].geometry.userData
+  if (!barkFocus) return resetView()
   if (!forkFocus) forkView = false
   const focus = forkView ? forkFocus : barkFocus
   const view = new T.Vector3(0.24, 0.07, 1)
@@ -348,6 +355,7 @@ function rebuild(fit = false) {
       if (tab === 'scene') inspector()
       for (const child of tree.children) child.material.wireframe = $('wire').classList.contains('lit')
       // Keep the chosen viewing angle while adjusting surface parameters.
+      if (barkView && !tree.children[0].geometry.userData.barkFocus) resetView()
       if (barkView) {
         const focus = tree.getObjectByName('bark').geometry.userData.barkFocus
         if (
@@ -458,7 +466,24 @@ function filterChanged() {
 function clearFilters() {
   setTags([])
 }
-function setTags(tags) {
+function syncVariants(value = $('plantVariant').value) {
+  const choices = plantVariants[$('plantKind').value] ?? [
+    ...new Set(Object.values(plantVariants).flat()),
+  ]
+  $('plantVariant').replaceChildren(
+    new Option('All variants', ''),
+    ...choices.map((v) => new Option(titleCase(v), v)),
+  )
+  if (choices.includes(value)) $('plantVariant').value = value
+}
+$('plantKind').onchange = () => {
+  syncVariants()
+  filterChanged()
+}
+$('plantVariant').onchange = filterChanged
+function setTags(tags, variant = '', kind = '') {
+  $('plantKind').value = Object.hasOwn(plantVariants, kind) ? kind : ''
+  syncVariants(variant)
   activeTags.clear()
   for (const tag of tags) activeTags.add(tag)
   $('category').value = ''
@@ -491,6 +516,8 @@ function matchedSpecies() {
   const collection = Object.hasOwn(collections, filter) ? collections[filter] : null
   const starred = $('favourites').classList.contains('selected')
   return findSpecies({
+    kind: $('plantKind').value,
+    variant: $('plantVariant').value,
     tags: [...activeTags],
     search: $('search').value,
     sort: $('sortSpecies').value,
@@ -519,9 +546,12 @@ function list() {
   const box = $('trees')
   const currentSpecies = speciesCatalog.find((s) => s.name === recipe.species)
   const visibleTags = [
-    currentSpecies.type.toLowerCase(),
-    currentSpecies.regions[0],
-    currentSpecies.habitats[0],
+    ...new Set([
+      currentSpecies.kind,
+      currentSpecies.type.toLowerCase(),
+      currentSpecies.regions[0],
+      currentSpecies.habitats[0],
+    ]),
   ]
   const extraTags = currentSpecies.tags.filter((t) => !visibleTags.includes(t))
   const container = $('specimenTags')
@@ -540,6 +570,8 @@ function list() {
   $('activeTags').replaceChildren(...Array.from(activeTags, (t) => tagChip(t, true)))
   if (
     activeTags.size ||
+    $('plantKind').value ||
+    $('plantVariant').value ||
     $('category').value ||
     $('search').value ||
     $('favourites').classList.contains('selected')
@@ -551,27 +583,29 @@ function list() {
     $('activeTags').append(clear)
   }
   box.replaceChildren()
-  for (const { name, botanicalName: latin, id: i, tags, height } of matchedSpecies()) {
+  for (const item of matchedSpecies()) {
+    const { name, botanicalName: latin, id: i, tags, height } = item
     const btn = document.createElement('button')
     btn.title = name + ' · ' + height + ' m\n' + tags.map(titleCase).join(' · ')
     const selected = woods.active
       ? woods.forest?.plan.models.some((m) => m.species === name)
       : recipe.species === name
     btn.className = 'tree' + (selected ? ' selected' : '')
-    if (woods.active) btn.title += '\nOpen individual tree'
+    if (woods.active) btn.title += '\nOpen individual plant'
     const url = new URL(`./images/${i}.webp`, import.meta.url).href
     btn.innerHTML = `<img draggable="false" alt="" src="${url}"><span>${name}<em>${latin}</em></span>${svg('Check')}`
     btn.onclick = () => {
-      apply(
-        barkView
-          ? {
-              species: name,
-              detail: recipe.detail,
-              barkResolution: recipe.barkResolution,
-              resolution: recipe.resolution,
-            }
-          : { species: name },
-      )
+      apply({
+        species: name,
+        ...variantRecipe(item, $('plantVariant').value),
+        ...(isCard(name) && { planes: recipe.planes ?? initialPlanes }),
+        ...(barkView &&
+          !isCard(name) && {
+            detail: recipe.detail,
+            barkResolution: recipe.barkResolution,
+            resolution: recipe.resolution,
+          }),
+      })
       $('library').classList.remove('open')
     }
     box.append(btn)
@@ -586,7 +620,15 @@ function list() {
       '</p>'
 }
 $('search').oninput = filterChanged
-function field(parent, title, key, step = 0.01, unit = '', source = recipe, bounds = limits[key]) {
+function field(
+  parent,
+  title,
+  key,
+  step = 0.01,
+  unit = '',
+  source = recipe,
+  bounds = plantLimits(recipe.species, key),
+) {
   const editing = source === recipe
   slider(
     parent,
@@ -968,25 +1010,46 @@ function inspector() {
   root.replaceChildren()
   for (const id of ['shape', 'mat', 'imp', 'scene']) $(id + 'Tab').classList.toggle('active', id === tab)
   if (tab === 'scene') return scenePanel(root)
+  const kind = plantKind[recipe.species] ?? 'tree'
+  const card = isCard(recipe.species)
   if (tab === 'shape') {
     const habit = document.createElement('div')
     habit.id = 'habit'
-    choice(
-      habit,
-      'Growth form',
-      recipe.habit,
-      [
-        ['natural', 'Natural'],
-        ['sapling', 'Sapling'],
-        ['old', 'Old growth'],
-        ['windswept', 'Windswept'],
-      ],
-      (v) => {
-        record()
-        recipe.habit = v
-        rebuild(true)
-      },
-    )
+    if (kind !== 'tree') {
+      choice(
+        habit,
+        'Growth variant',
+        recipe.variant,
+        plantVariants[kind].map((v) => [v, titleCase(v)]),
+        (v) => {
+          record()
+          recipe.variant = v
+          rebuild(true)
+        },
+      )
+      if (card)
+        choice(habit, 'Card layout', recipe.planes, cardOptions, (v) => {
+          record()
+          recipe.planes = v
+          rebuild(true)
+        })
+    } else
+      choice(
+        habit,
+        'Growth form',
+        recipe.habit,
+        [
+          ['natural', 'Natural'],
+          ['sapling', 'Sapling'],
+          ['old', 'Old growth'],
+          ['windswept', 'Windswept'],
+        ],
+        (v) => {
+          record()
+          recipe.habit = v
+          rebuild(true)
+        },
+      )
     choice(
       habit,
       'Mesh detail',
@@ -1006,14 +1069,23 @@ function inspector() {
       },
     )
     root.append(habit)
+    if (card) {
+      const patch = section(root, kind === 'grass' ? 'Grass clump' : 'Flower patch', 'Leaf')
+      field(patch, 'Height', 'height', 0.01, 'm')
+      field(patch, 'Spread', 'spread')
+      field(patch, 'Lean', 'lean')
+      field(patch, 'Density', 'density', 0.01, '', recipe, [0.15, 1.8])
+      field(patch, 'Variation', 'variation')
+      return
+    }
     if (recipe.species === 'Monterey Cypress') {
       const coast = section(root, 'Coastal growth', 'Wind')
       field(coast, 'Exposure', 'coastalExposure')
       field(coast, 'Wind direction', 'windAngle', 1, '°')
     }
-    const trunk = section(root, 'Trunk', 'TreeDeciduous')
-    field(trunk, 'Height', 'height', 0.1, 'm')
-    field(trunk, 'Base radius', 'radius', 0.01, 'm')
+    const trunk = section(root, kind === 'shrub' ? 'Stems' : 'Trunk', 'TreeDeciduous')
+    field(trunk, 'Height', 'height', kind === 'shrub' ? 0.01 : 0.1, 'm')
+    field(trunk, 'Base radius', 'radius', kind === 'shrub' ? 0.001 : 0.01, 'm')
     field(trunk, 'Bend', 'bend')
     field(trunk, 'Lean', 'lean')
     field(trunk, 'Root flare', 'flare')
@@ -1030,6 +1102,16 @@ function inspector() {
     field(leaves, 'Leaf scale', 'leafSize', 0.01)
     field(leaves, 'Droop', 'droop')
   } else if (tab === 'mat') {
+    if (card) {
+      const foliage = section(root, 'Cutout atlas', 'Leaf')
+      foliage.insertAdjacentHTML('beforeend', '<div class="tiles" data-kind="leaf"></div>')
+      tint(foliage, kind === 'grass' ? 'Blade colour' : 'Leaf colour', 'leaf')
+      tint(foliage, kind === 'grass' ? 'Seed heads' : 'Flower colour', 'tips')
+      field(foliage, 'Roughness', 'roughness')
+      field(foliage, 'Variation', 'variation')
+      previews()
+      return
+    }
     const wood = section(root, 'Bark', 'TreePine')
     wood.insertAdjacentHTML('beforeend', '<div class="tiles" data-kind="bark"></div>')
     wood.insertAdjacentHTML(
@@ -1282,7 +1364,12 @@ const woods = forestController({
   busy,
   notify,
   redraw: () => (dirty = true),
-  filters: () => ({ tags: [...activeTags], species: matchedSpecies().map((item) => item.name) }),
+  filters: () => ({
+    kind: $('plantKind').value,
+    variant: $('plantVariant').value,
+    tags: [...activeTags],
+    species: matchedSpecies().map((item) => item.name),
+  }),
 })
 async function enterForest(file, initialSeed, initialCount) {
   if (!(await ready())) return
@@ -1341,7 +1428,7 @@ $('file').onchange = async (e) => {
     }
     apply(clean)
   } catch {
-    notify('Invalid tree or forest recipe')
+    notify('Invalid plant or forest recipe')
   } finally {
     e.target.value = ''
   }
@@ -1431,9 +1518,17 @@ for (const value of (params.get('tags') || '').split(',')) {
   if (speciesTags.includes(tag)) activeTags.add(tag)
 }
 if (speciesSorts.includes(params.get('sort'))) $('sortSpecies').value = params.get('sort')
+if (Object.hasOwn(plantVariants, params.get('kind'))) $('plantKind').value = params.get('kind')
+syncVariants(params.get('variant'))
+const initialPlanes = Object.hasOwn(cardLayouts, params.get('planes')) ? params.get('planes') : undefined
 const initial = matchedSpecies()
 const preferred = selected || (collectionKey === 'global' ? 'Ginkgo' : null)
-recipe = rules({ species: initial.find((item) => item.name === preferred)?.name ?? initial[0]?.name })
+const initialItem = initial.find((item) => item.name === preferred) ?? initial[0]
+recipe = rules({
+  species: initialItem?.name,
+  ...variantRecipe(initialItem, $('plantVariant').value),
+  planes: initialPlanes,
+})
 if (recipe.species === 'Monterey Cypress' && params.has('exposure')) {
   const value = Number(params.get('exposure'))
   if (Number.isFinite(value)) recipe = rules({ ...recipe, coastalExposure: value })
@@ -1441,7 +1536,7 @@ if (recipe.species === 'Monterey Cypress' && params.has('exposure')) {
 if (params.get('view') === 'path') tab = 'scene'
 if (params.get('view') === 'lod') tab = 'imp'
 if (['mobile', 'game'].includes(params.get('profile'))) lod.profile = params.get('profile')
-if (startOnBark) {
+if (startOnBark && !recipe.planes) {
   tab = 'mat'
   barkView = true
   recipe = rules({ ...recipe, detail: 'closeup', barkResolution: 1024 })

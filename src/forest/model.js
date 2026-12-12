@@ -10,7 +10,7 @@ export function createForestModel(input, { detail = 0.12, resolution = 256, mesh
     throw RangeError('Expected forest detail in (0, 1]')
   const p = rules(input)
   const recipe =
-    detail === 1
+    detail === 1 || p.planes
       ? p
       : {
           ...p,
@@ -21,7 +21,7 @@ export function createForestModel(input, { detail = 0.12, resolution = 256, mesh
         }
   const tree = new ThreeJSTreeGen({ ...recipe, resolution })
   try {
-    if (detail < 1) {
+    if (detail < 1 && !p.planes) {
       const reduced = createMeshLOD(tree, detail)
       for (const [i, mesh] of tree.children.entries()) {
         mesh.geometry.dispose()

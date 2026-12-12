@@ -1,3 +1,4 @@
+import { plantRows, plantVariants, plantKind as nonTreeKind, isCard } from './plants/catalog.js'
 import { rules, random } from './rules.js'
 
 // Scene-building tags describe representative locations and looks, not range maps.
@@ -798,6 +799,7 @@ const rows = [
     'coastal mediterranean',
     'evergreen spreading windswept',
   ],
+  ...plantRows,
 ]
 const freeze = Object.freeze
 const words = (s) => freeze(s.split(' '))
@@ -807,37 +809,53 @@ export const speciesCatalog = freeze(
     const regions = words(locations),
       habitats = words(biomes),
       traits = words(features)
+    const kind = nonTreeKind[name] ?? 'tree'
+    const variants = freeze([...plantVariants[kind]])
     const tags = freeze([
       ...new Set([
         type.toLowerCase(),
+        kind,
+        ...(kind === 'shrub'
+          ? ['bush']
+          : kind === 'flower'
+            ? ['wildflower', 'groundcover']
+            : kind === 'grass'
+              ? ['groundcover']
+              : []),
         ...regions,
         ...habitats,
         ...traits,
-        shape + '-leaf',
-        barkType + '-bark',
+        ...(isCard(name) ? ['cutout'] : [shape + '-leaf', barkType + '-bark']),
       ]),
     ])
     return freeze({
       id,
       name,
       botanicalName,
+      kind,
+      isTree: kind === 'tree',
+      variants,
       type,
       regions,
       habitats,
       traits,
       height,
-      shape,
-      barkType,
+      shape: isCard(name) ? 'cutout' : shape,
+      barkType: isCard(name) ? null : barkType,
       tags,
     })
   }),
 )
+export const plantKind = freeze(Object.fromEntries(speciesCatalog.map(({ name, kind }) => [name, kind])))
 const collect = (field) => freeze([...new Set(speciesCatalog.flatMap((item) => item[field]))].sort())
 export const speciesTags = collect('tags')
 export const tagGroups = freeze({
+  Plants: freeze(['tree', 'shrub', 'bush', 'grass', 'flower', 'wildflower', 'groundcover', 'cutout']),
   Regions: collect('regions'),
   Habitats: collect('habitats'),
-  Types: freeze([...new Set(speciesCatalog.map((s) => s.type.toLowerCase()))].sort()),
+  Types: freeze(
+    [...new Set(speciesCatalog.filter((s) => s.isTree).map((s) => s.type.toLowerCase()))].sort(),
+  ),
   Traits: collect('traits'),
   Bark: freeze(speciesTags.filter((t) => t.endsWith('-bark'))),
   Foliage: freeze(speciesTags.filter((t) => t.endsWith('-leaf'))),
@@ -858,6 +876,7 @@ const orders = {
   'name-desc': (a, b) => alphabetic(b, a),
   height: (a, b) => a.height - b.height || alphabetic(a, b),
   'height-desc': (a, b) => b.height - a.height || alphabetic(a, b),
+  kind: (a, b) => a.kind.localeCompare(b.kind) || alphabetic(a, b),
   type: (a, b) => a.type.localeCompare(b.type, 'en') || alphabetic(a, b),
 }
 export const speciesSorts = freeze(Object.keys(orders))
@@ -865,7 +884,7 @@ export const speciesSorts = freeze(Object.keys(orders))
 // Return metadata only. No meshes, textures or Three.js context are needed.
 export function findSpecies(query = {}) {
   if (typeof query === 'string' || Array.isArray(query)) query = { tags: query }
-  const { tags, anyTags, excludeTags, sort = 'default', search = '' } = query
+  const { kind, variant, tags, anyTags, excludeTags, sort = 'default', search = '' } = query
   if (!Object.hasOwn(orders, sort)) throw new RangeError('Unknown species order ' + sort)
   const required = asTags(tags),
     any = asTags(anyTags),
@@ -874,6 +893,8 @@ export function findSpecies(query = {}) {
   const matches = speciesCatalog.filter((item) => {
     const has = (tag) => item.tags.includes(tag)
     return (
+      (!kind || item.kind === normalise(kind) || (kind === 'bush' && item.kind === 'shrub')) &&
+      (!variant || item.variants.includes(variant)) &&
       required.every(has) &&
       (!any.length || any.some(has)) &&
       !excluded.some(has) &&
@@ -890,10 +911,19 @@ export function findSpecies(query = {}) {
 export function createSpeciesPicker(query = {}, seed = 0) {
   if (!Number.isSafeInteger(seed)) throw new TypeError('Expected an integer forest seed')
   const pool = findSpecies(query)
-  if (!pool.length) throw new RangeError('No tree species match this query')
+  if (!pool.length) throw new RangeError('No plant species match this query')
   const rng = random(seed)
-  return () => ({
-    species: pool[Math.floor(rng() * pool.length)].name,
-    seed: Math.floor(rng() * 1000000),
-  })
+  return () => {
+    const item = pool[Math.floor(rng() * pool.length)]
+    return {
+      species: item.name,
+      seed: Math.floor(rng() * 1000000),
+      ...variantRecipe(item, query.variant),
+    }
+  }
+}
+
+export function variantRecipe(item, variant) {
+  if (!variant || !item?.variants.includes(variant)) return {}
+  return item.isTree ? { habit: variant } : { variant }
 }

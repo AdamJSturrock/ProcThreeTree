@@ -1,8 +1,11 @@
-import { findSpecies } from '../catalog.js'
+import { plantVariants, cardLayouts } from '../plants/catalog.js'
+import { findSpecies, variantRecipe, speciesCatalog } from '../catalog.js'
 import { random, rules } from '../rules.js'
 
 export const forestDefaults = Object.freeze({
   seed: 734,
+  variant: '',
+  planes: '',
   count: 96,
   speciesLimit: 4,
   variants: 2,
@@ -16,7 +19,7 @@ export const maxForestTrees = 100000
 const ranges = {
   seed: [0, 999999],
   count: [1, maxForestTrees],
-  speciesLimit: [1, 101],
+  speciesLimit: [1, speciesCatalog.length],
   variants: [1, 8],
   spacing: [0.6, 2],
   grouping: [0, 1],
@@ -27,7 +30,12 @@ export function forestSettings(input) {
   const config = {}
   for (const [key, defaultValue] of Object.entries(forestDefaults)) {
     const value = input[key] === undefined ? defaultValue : input[key]
-    if (key === 'trail') {
+    if (key === 'planes') {
+      if (value !== '' && !Object.hasOwn(cardLayouts, value)) throw RangeError('Invalid card layout')
+    } else if (key === 'variant') {
+      if (value !== '' && !Object.values(plantVariants).some((v) => v.includes(value)))
+        throw RangeError('Invalid variant')
+    } else if (key === 'trail') {
       if (typeof value !== 'boolean') throw TypeError('Expected a boolean trail option')
     } else {
       const [lo, hi] = ranges[key]
@@ -45,10 +53,10 @@ const choose = (items, rng) => items[Math.floor(rng() * items.length)]
 
 // Match every required tag first. Within a broad query favour species with
 // shared habitats and regions, keeping the result independent of UI ordering.
-function palette(query, names, limit, rng) {
+function palette(query, names, limit, rng, variant) {
   const allowed = names && new Set(names)
   const pool = findSpecies(query)
-    .filter((s) => !allowed || allowed.has(s.name))
+    .filter((s) => (!allowed || allowed.has(s.name)) && (!variant || s.variants.includes(variant)))
     .sort((a, b) => a.id - b.id)
   if (!pool.length) throw RangeError('No species match the forest filters')
   const anchor = choose(pool, rng)
@@ -228,10 +236,16 @@ function populate(points, groups, config, site, rng, species) {
 }
 
 export function planForest(query = {}, options = {}) {
-  const config = forestSettings(options)
+  const config = forestSettings({ variant: query?.variant ?? '', ...options })
   const family = Math.floor(config.seed / 100)
   const rng = random(family + 38177)
-  const species = palette(query, options.species, Math.min(config.count, config.speciesLimit), rng)
+  const species = palette(
+    query,
+    options.species,
+    Math.min(config.count, config.speciesLimit),
+    rng,
+    config.variant,
+  )
   const site = makeSite(species, config, rng)
   const groupCount = Math.max(species.length, Math.round(Math.sqrt(config.count) * 0.91))
   const points = scatter(site, config, groupCount, rng)
@@ -247,6 +261,8 @@ export function planForest(query = {}, options = {}) {
     const genes = random(1000003 * family + item.id * 4729 + 983)
     return Array.from({ length: config.variants }, () => ({
       species: item.name,
+      ...variantRecipe(item, config.variant),
+      ...(!item.isTree && item.kind !== 'shrub' && config.planes && { planes: config.planes }),
       seed: Math.floor(genes() * 1000000),
     }))
   })

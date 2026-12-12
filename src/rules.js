@@ -1,3 +1,4 @@
+import { plantPresets, plantKind, plantVariants, cardLayouts } from './plants/catalog.js'
 // Lengths other than height and radius are relative to a 10 m specimen.
 const base = {
   seed: 334,
@@ -2197,6 +2198,7 @@ export const presets = {
     coastalExposure: 0.85,
     windAngle: 0,
   },
+  ...plantPresets,
 }
 export const limits = {
   coastalExposure: [0, 1],
@@ -2228,6 +2230,7 @@ export const limits = {
   variation: [0, 1],
 }
 export const options = {
+  planes: Object.keys(cardLayouts),
   detail: ['balanced', 'closeup'],
   shape: [
     'oak',
@@ -2269,6 +2272,13 @@ export const options = {
   resolution: [128, 256, 512, 1024, 2048],
   barkResolution: [0, 256, 512, 1024, 2048],
 }
+export function plantLimits(species, key) {
+  if (plantKind[species]) {
+    if (key === 'height') return plantKind[species] === 'shrub' ? [0.15, 6] : [0.08, 3]
+    if (key === 'radius') return [0.002, 0.2]
+  }
+  return limits[key]
+}
 export function rules(input = {}) {
   const species = Object.hasOwn(presets, input.species) ? input.species : 'English Oak'
   const r = { ...base, ...presets[species], species }
@@ -2276,8 +2286,11 @@ export function rules(input = {}) {
     if (key === 'species') continue
     const v = input[key]
     if (v === undefined) continue
-    if (Object.hasOwn(limits, key)) {
-      const [lo, hi] = limits[key]
+    if (key === 'variant') {
+      if (!plantVariants[plantKind[species]].includes(v)) throw Error('Invalid plant variant')
+      r.variant = v
+    } else if (Object.hasOwn(limits, key)) {
+      const [lo, hi] = plantLimits(species, key)
       if (!Number.isFinite(v)) throw Error('Invalid ' + key)
       r[key] = Math.max(
         lo,

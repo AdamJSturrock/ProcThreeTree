@@ -26,15 +26,15 @@ scene.add(tree)
 
 | Export | Use |
 | --- | --- |
-| `speciesCatalog` | All 101 records with name, botanical name, type, regions, habitats, traits, preset height in metres, leaf shape, bark type and tags. |
+| `speciesCatalog` | All 131 records with name, botanical name, kind, isTree, variants, type, regions, habitats, traits, preset height in metres, leaf shape, bark type and tags. |
 | `speciesTags`, `tagGroups` | All available tag strings and their groups for a custom selector. |
 | `findSpecies(query)` | Filter and sort metadata without generating any geometry or maps. A single string or an array is shorthand for required tags. |
 | `createTreeByTag(query, options)` | Build one tree. The seed selects a species and sets the tree seed. The default selection seed is zero. |
 | `createSpeciesPicker(query, seed)` | Filter once, then draw a uniformly random matching species and specimen seed per call. Pass the returned `{ species, seed }` directly to `createTree`. |
 
-All `tags` must match. At least one of `anyTags` must match when supplied. Any match in `excludeTags` removes a candidate. Tag matching ignores case and treats spaces and underscores like hyphens. Use `search` for partial common names, botanical names or tags. Searches ignore accents and apostrophes. Sort with `default`, `name`, `name-desc`, `height`, `height-desc` or `type`. Height is the recipe value before growth and foliage. Region and habitat labels are curated for scene building.
+All `tags` must match. At least one of `anyTags` must match when supplied. Any match in `excludeTags` removes a candidate. Tag matching ignores case and treats spaces and underscores like hyphens. Use `search` for partial common names, botanical names or tags. Searches ignore accents and apostrophes. Sort with `default`, `name`, `name-desc`, `height`, `height-desc`, `kind` or `type`. Height is the recipe value before growth and foliage. Region and habitat labels are curated for scene building.
 
-An empty query matches all species. An empty result gives `[]` from `findSpecies` and a `RangeError` from either generator. The same ordered candidates and forest seed produce the same sequence. Save the recipes to preserve a stand when the catalogue changes. The picker chooses trees only. Your scene controls their positions, spacing and relative abundance.
+An empty query matches all species. An empty result gives `[]` from `findSpecies` and a `RangeError` from either generator. The same ordered candidates and forest seed produce the same sequence. Save the recipes to preserve a stand when the catalogue changes. Use `kind` to select trees, shrubs, grass or flowers. A `variant` query filters compatible records and adds the matching growth form to generated recipes. [See the plant guide](plants.md). Your scene controls their positions, spacing and relative abundance.
 
 For automatic placement, [generate a forest from tags](forest.md) and use the instanced group or its meshlet buffers. For a large forest, generate a small pool of variants. Bake one atlas per variant and reuse it across [many instance transforms](#rendering-many-trees). Creating a unique mesh and texture set for every tree can exhaust GPU memory.
 

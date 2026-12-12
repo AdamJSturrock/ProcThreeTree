@@ -1,3 +1,4 @@
+import { groundCoverOnly, forestMeshLimit } from '../../src/forest/render.js'
 import * as T from 'three'
 import { random } from '../../src/rules.js'
 import { forestHeight, trailCentre, trailDistance } from '../../src/forest/plan.js'
@@ -53,7 +54,7 @@ function terrain({ site, instances }, rng) {
   for (let i = 0; i < position.count; i++) {
     const x = position.getX(i),
       z = position.getZ(i)
-    position.setY(i, forestHeight(site, x, z) - 0.032)
+    position.setY(i, forestHeight(site, x, z) - Math.min(0.032, spacing * 0.014))
     const d = distances[i] / spacing ** 2
     const shade = 0.54 + 0.46 * Math.min(1, d * 3) - 0.38 * Math.exp(-d * 55)
     const path = trailDistance(site, x, z)
@@ -138,7 +139,8 @@ export function forestScene(forest) {
   shadow.camera.updateProjectionMatrix()
   scene.background = new T.Color(0xd5e4eb)
   scene.fog = new T.Fog(scene.background, r * 0.75, r * 3.45)
-  const ground = [terrain(plan, rng), meadow(plan, rng)]
+  const ground = [terrain(plan, rng)]
+  if (!groundCoverOnly(forest.plan)) ground.push(meadow(plan, rng))
   for (const mesh of ground) mesh.receiveShadow = true
   scene.add(...ground)
   scene.dispose = () => {
@@ -159,12 +161,12 @@ export function forestView(forest, camera, mode) {
     h = forest.bounds.max.y
   const target = new T.Vector3(0, h * 0.24, 0)
   camera.fov = 48
-  camera.near = 0.045
+  camera.near = groundCoverOnly(forest.plan) ? 0.008 : 0.045
   camera.far = Math.max(300, r * 14 + h * 4)
   camera.position.set(0.24 * r, 0.74 * r + h * 0.35, 1.36 * r)
   // Keep Canopy close enough to fly straight into a large stand. Overview
   // remains a fit-to-bounds shot regardless of the number of trees.
-  if (mode === 'canopy' && forest.updateLOD) {
+  if (mode === 'canopy' && forest.stats.trees > forestMeshLimit) {
     const height = forest.models.reduce((max, tree) => Math.max(max, tree.bounds.max.y), 0)
     const z = 0.68 * r,
       x = trailCentre(site, z)

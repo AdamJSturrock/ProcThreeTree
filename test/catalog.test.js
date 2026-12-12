@@ -65,7 +65,7 @@ test('new species support accent-insensitive search and tagged forest selection'
     )
   }
   for (const [tags, name] of [
-    [['new-zealand', 'flowering'], 'Pōhutukawa'],
+    [['tree', 'new-zealand', 'flowering'], 'Pōhutukawa'],
     [['south-america', 'conifer', 'umbrella'], 'Paraná Pine'],
     [['himalayas', 'white-bark'], 'Himalayan Birch'],
     [['africa', 'green-bark'], 'Fever Tree'],

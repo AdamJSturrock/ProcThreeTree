@@ -1,3 +1,4 @@
+import { cover } from '../src/plants/catalog.js'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { generateMaps, rules, speciesCatalog } from '../src/index.js'
@@ -7,7 +8,7 @@ import { partKey } from '../editor/parts.js'
 test('all four atlas tiles stay populated and separated for every species at 128px', () => {
   for (const { name } of speciesCatalog) {
     const recipe = rules({ species: name, resolution: 128 })
-    assert.ok(foliageProfiles[name], name)
+    assert.ok(foliageProfiles[name] || cover[name], name)
     const maps = generateMaps(recipe, 'leaf')
     const { data, width } = maps.albedo.image,
       cell = width / 2
