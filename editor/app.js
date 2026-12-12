@@ -1,3 +1,4 @@
+import { palettes } from '../src/plants/field.js'
 import { regions } from '../src/plants/regions.js'
 import { referenceFrame, relativePose, restorePose } from './framing.js'
 import './theme.css'
@@ -1842,6 +1843,7 @@ controls.addEventListener('start', () => {
   fitOnResize = false
   $('perspective').querySelector('span').textContent = 'Perspective'
 })
+for (const [key, label] of palettes) $('fieldOptions').append(new Option(label, key))
 for (const [key, label] of regions) $('regionOptions').append(new Option(label, key))
 const selected = params.get('species')
 const collectionKey = params.get('collection')

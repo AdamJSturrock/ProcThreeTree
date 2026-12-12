@@ -78,11 +78,13 @@ Choose **Wildflowers** and select **Inspect bloom** under **Shape** to move the 
 
 Choose **All categories → New habitats · 25** to [browse the latest additions](habitats.md). Switching plant type clears an incompatible tree category and keeps any compatible growth variant.
 
+Open [Field collections](field.md) for 100 plants in ten regional groups. Choose one from the category menu, then narrow it by growth form or habitat. **Fit** keeps the whole specimen in view as you compare a flower with a tree.
+
 Select **Trees**, **Shrubs**, **Grasses** or **Wildflowers** in the plant library. Choose a growth variant to filter compatible species and apply it when you select a thumbnail. [Compare shrubs, grass and flower presets](plants.md) and learn how to switch between card layouts.
 
 Search by common or botanical name, filter by category or star a favourite. Grid, List and Details use the same filters. Favourites stay on this device when the browser allows local storage.
 
-Use **Add tag** to combine regions, habitats, tree types, visible traits, bark and foliage. Every selected tag must match. The tags below the current species name are clickable. Select **+** to reveal the remaining tags, remove an active tag with **×**, or choose **Clear filters** to return to all 280 assets. Sort by name, preset height, type, category, first region or geometry statistics. Filtering leaves the current tree in the viewport until you select another.
+Use **Add tag** to combine regions, habitats, tree types, visible traits, bark and foliage. Every selected tag must match. The tags below the current species name are clickable. Select **+** to reveal the remaining tags, remove an active tag with **×**, or choose **Clear filters** to return to all 380 assets. Sort by name, preset height, type, category, first region or geometry statistics. Filtering leaves the current tree in the viewport until you select another.
 
 Open [European conifers, tallest first](https://samg-coder.github.io/ProcThreeTree/?tags=europe,conifer&sort=height-desc) for a worked example. Locations and habitats are suggestions for scene design. A species can have several regions and the tags do not describe its entire range.
 

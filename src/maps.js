@@ -2,7 +2,7 @@ import { paintStone } from './rocks/material.js'
 import { growthParameters } from './growth.js'
 import { foliageMips } from './foliage-mips.js'
 import { flowerSurface } from './plants/flower-surface.js'
-import { isCard, isTreeMesh, floweringShape, fruitShape } from './plants/catalog.js'
+import { isCard, isTreeMesh, floweringShape, fruitShape, shrubs } from './plants/catalog.js'
 import { paintCover } from './plants/paint.js'
 import * as T from 'three'
 import { noiseSource } from './noise.js'
@@ -112,6 +112,7 @@ export function bladeContours(p, rows) {
 }
 
 function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
+  const berry = p.shape === 'bloom' && !!shrubs[p.species]?.berries
   const fruit = fruitShape(p.shape),
     mixed = fruit || floweringShape(p.shape)
   const profile = foliageProfile(p),
@@ -361,7 +362,7 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
           stem || (across < 0.31 * pow(sin(PI * sat(along)), 0.71) && along > 0 && along < 1) ? 1 : 0
         vein = exp(-across * 82) + 0.49 * exp(-abs(sin(21 * along - 9 * across)) * 8)
       }
-      if (fruit && flower) {
+      if ((fruit || berry) && flower) {
         const dy = (f - 0.54) * 2.19
         const rad = Math.hypot(signed, dy)
         const rim = p.shape === 'apple' ? 0.955 - 0.16 * exp(-x * 8) + 0.075 * sin(f * 6) : 0.932
@@ -443,22 +444,25 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         const dy = (f - 0.5) * 1.74,
           angle = Math.atan2(signed, dy)
         const count =
-          p.species === 'Brittlebush'
+          profile.bracts ??
+          (p.species === 'Brittlebush'
             ? 14
             : p.shape === 'magnolia'
               ? 8
               : p.species === 'Jungle Geranium'
                 ? 4
-                : 5
+                : 5)
         const wave = angle * count + 0.105 * sin(angle * 5 + variant)
         const rad = Math.hypot(signed, dy)
-        const rim = 0.693 + 0.132 * cos(wave) - 0.038 * cos(2 * wave)
+        const rim = profile.bracts
+          ? 0.638 + 0.25 * cos(wave) - (p.species === 'Flowering Dogwood' ? 0.091 * cos(2 * wave) : 0)
+          : 0.693 + 0.132 * cos(wave) - 0.038 * cos(2 * wave)
         alpha = stem || (f > 0 && f < 1 && rad < rim) ? 1 : 0
         vein =
           0.48 * exp(-abs(sin(wave * 0.5)) * rad * 39) +
           0.23 * exp(-abs(sin(angle * count * 4)) * rad * 8)
         t = 0.31 * sat(rad * 1.45)
-      } else if (p.shape === 'maple' || p.shape === 'star') {
+      } else if (p.shape === 'maple' || p.shape === 'star' || (profile.lobes && p.shape === 'bloom')) {
         const star = p.shape === 'star'
         const count = profile.lobes ?? 5,
           depth = profile.depth ?? 0.52
@@ -510,7 +514,7 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
       ao = 0.81 + 0.18 * f - 0.19 * freckles
       rough = 0.31 + 0.29 * p.roughness - 0.12 * vein + 0.12 * grain + 0.15 * freckles
       value = 0.82 + 0.18 * f + mottle + 0.226 * vein - 0.25 * freckles
-      if (fruit && flower) {
+      if ((fruit || berry) && flower) {
         const d = sat(Math.hypot(signed, (f - 0.54) * 2.19))
         value *= 0.42 + 0.58 * Math.sqrt(1 - d * d)
         height[i] += 0.5 * Math.sqrt(1 - d * d)
@@ -522,6 +526,9 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         if (p.shape === 'bloom' && flower)
           colour = mix(colour, 1, 0.06 + 0.26 * sat(0.5 + sin(v * 8) * 0.5))
         if (p.shape === 'bloom' && flower) {
+          if (berry) colour = tip[c] * (variant === 2 ? 0.85 : 1.12)
+          if (profile.bracts && Math.hypot(signed, (f - 0.5) * 1.74) < 0.166)
+            colour = [0.76, 0.72, 0.18][c]
           if (p.species === 'Sickle Bush') colour = variant === 3 ? [1, 0.73, 0.096][c] : tip[c]
           if (p.species === 'Japanese Pieris' && variant === 3) colour = tint[c]
           if (p.species === 'Brittlebush') {

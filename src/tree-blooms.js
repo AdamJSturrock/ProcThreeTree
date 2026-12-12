@@ -113,9 +113,42 @@ export function treeBloom(
     }
     return
   }
+  if (form === 'bloom' && (p.species === 'Flowering Dogwood' || p.species === 'Kousa Dogwood')) {
+    const pointed = p.species === 'Kousa Dogwood'
+    for (let i = 0; i < 4; i++) {
+      const ray = around(phase + (i * PI) / 2)
+      blade(
+        start,
+        dir,
+        ray,
+        len * (pointed ? 0.55 : 0.48),
+        len * (pointed ? 0.14 : 0.183),
+        len * (i % 2 ? 0.098 : 0.041),
+        -len * 0.062,
+        colour,
+        {
+          panel: 1,
+          shape: pointed ? 1.07 : 0.51,
+          flare: pointed ? -0.37 : 0.63,
+          fold: 0.24,
+          notch: pointed ? 0 : 0.102,
+        },
+      )
+    }
+    for (let i = 0; i < 15; i++) {
+      const pt = shift(start, around(i * turn), len * 0.096 * Math.sqrt(i / 15)).addScaledVector(
+        dir,
+        len * (0.083 - i * 0.002),
+      )
+      bead(pt, dir, 0.025 * len, 0.067 * len, new Color(pointed ? '#adbf56' : '#dfc353'), 5, 3)
+    }
+    return
+  }
   const magnolia = form === 'magnolia',
     pea = form === 'raceme' || form === 'redbud' || p.species === 'Desert Ironwood'
-  const trumpet = ['Golden Trumpet Tree', 'Jacaranda'].includes(p.species) || form === 'rhododendron'
+  const trumpet =
+    ['Golden Trumpet Tree', 'Jacaranda', 'Illawarra Flame Tree'].includes(p.species) ||
+    form === 'rhododendron'
   const fire = form === 'firebush'
   const throat = fire ? 0.5 : trumpet ? 0.36 : 0
   const hub = shift(start, dir, len * throat)

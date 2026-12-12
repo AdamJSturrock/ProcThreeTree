@@ -66,7 +66,17 @@ export function surfaces(batch, p) {
     rise,
     arch,
     colour,
-    { panel = 0, shape = 0.72, fold = 0.18, flare = 0, ripple = 0, rows = 8, cols = 4, phase = 0 } = {},
+    {
+      panel = 0,
+      notch = 0,
+      shape = 0.72,
+      fold = 0.18,
+      flare = 0,
+      ripple = 0,
+      rows = 8,
+      cols = 4,
+      phase = 0,
+    } = {},
   ) {
     const across = dir.clone().cross(axis).normalize()
     for (let j = 0; j <= rows; j++) {
@@ -78,6 +88,7 @@ export function surfaces(batch, p) {
         const lift =
           fold * x * x + ripple * (sin(12 * t + phase + 6 * x) + 0.41 * sin(27 * t + 13 * x)) * t
         const pos = shifted(mid, across, x * half).addScaledVector(axis, half * lift)
+        if (notch) pos.addScaledVector(dir, -length * notch * t ** 6 * (1 - x * x))
         const light =
           (0.65 + 0.48 * Math.sqrt(t)) * (1 - 0.11 * abs(x) + 0.045 * sin(x * 12 + phase + t * 6))
         const shade = tint(colour, light)
@@ -86,6 +97,11 @@ export function surfaces(batch, p) {
           if (t < 0.45 && sin(57 * x + cos(19 * t)) > 0.75 && cos(48 * t + phase) > 0.35)
             shade.multiplyScalar(0.29)
         }
+        if (panel === 1 && notch && t > 0.86 && abs(x) < 0.45) shade.multiplyScalar(0.46)
+        if (panel === 1 && p.species === 'Blanketflower' && t < 0.68 + 0.045 * sin(6 * x))
+          shade.setRGB(light * 0.63, light * 0.026, light * 0.008)
+        if (panel === 1 && p.species === 'Flannel Flower' && t > 0.864)
+          shade.multiply(new Color('#afbc77'))
         if (panel === 1 && p.species === 'Tidy Tips' && t > 0.71 + 0.043 * cos(5 * x))
           shade.setRGB(light, light, light * 0.94)
         if (panel === 1 && p.species === 'Royal Bluebell')

@@ -563,6 +563,7 @@ export function grow(input = {}) {
     axis = new V(),
     across = new V()
   const profile = foliageProfile(p)
+  const tipSpray = profile.tipSpray
   const width =
     profile.width ??
     {
@@ -745,7 +746,9 @@ export function grow(input = {}) {
     tangent.copy(line.at(-1)).sub(line[0]).normalize()
     const localTint = tint * (1 + j() * 0.21)
     for (let i = 0; i < count; i++) {
-      const t = 0.045 + (0.955 * (i + leafRand())) / count
+      // Longleaf needles concentrate in terminal tufts, leaving the lower shoot bare.
+      const along = i + leafRand()
+      const t = tipSpray ? 0.68 + (0.32 * along) / count : 0.045 + (0.955 * along) / count
       const s = t * (line.length - 1),
         k = Math.floor(s)
       sprayBase.copy(line[k]).lerp(line[k + 1], s - k)
@@ -1154,11 +1157,13 @@ export function grow(input = {}) {
         }
       continue
     }
-    const tier = kapok
-      ? (Math.floor(u * 4) + 0.4 + 0.15 * r()) / 4
-      : layered
-        ? (Math.floor(u * 6) + 0.46 + r() * 0.14) / 6
-        : u
+    const tier = crownForm?.tiers
+      ? (Math.floor(u * crownForm.tiers) + 0.45 + 0.17 * r()) / crownForm.tiers
+      : kapok
+        ? (Math.floor(u * 4) + 0.4 + 0.15 * r()) / 4
+        : layered
+          ? (Math.floor(u * 6) + 0.46 + r() * 0.14) / 6
+          : u
     const t = grandidier
         ? 0.74 + 0.21 * p.start + u * (0.25 - 0.21 * p.start)
         : p.start + (0.986 - p.start) * tier,
@@ -1414,7 +1419,7 @@ export function grow(input = {}) {
           3,
           willow ? 0.024 : 0.16,
         )
-        spray(shoot, cluster, light, willow ? 1.86 : p.shape === 'redbud' ? 0.32 : 1)
+        spray(shoot, cluster, light, tipSpray ? 0.59 : willow ? 1.86 : p.shape === 'redbud' ? 0.32 : 1)
         if (fruit && leafRand() < p.density * (p.shape === 'citrus' ? 0.26 : 0.19)) {
           const top = at(shoot, 0.63 + 0.3 * leafRand())
           const size = p.leafSize * scale * (1.04 + 0.14 * j())

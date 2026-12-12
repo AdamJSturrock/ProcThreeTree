@@ -31,8 +31,8 @@ window.addEventListener('load', async () => {
   )
   check(repo.getBoundingClientRect().left > el('mode').getBoundingClientRect().right, 'Header overlap')
   await Promise.all(Array.from(document.images, (img) => img.decode()))
-  check(document.images.length === 280, 'Missing thumbnails')
-  check(new Set(Array.from(document.images, (img) => img.src)).size === 280, 'Duplicate thumbnails')
+  check(document.images.length === 380, 'Missing thumbnails')
+  check(new Set(Array.from(document.images, (img) => img.src)).size === 380, 'Duplicate thumbnails')
   const idle = async () => {
     while (!el('busy').hidden) await new Promise(requestAnimationFrame)
   }
@@ -78,7 +78,7 @@ window.addEventListener('load', async () => {
         Date.parse(t.dateTime),
       )
       check(
-        dates.length === 280 &&
+        dates.length === 380 &&
           dates.every(
             (n, i) => Number.isFinite(n) && (!i || (desc ? n <= dates[i - 1] : n >= dates[i - 1])),
           ) &&
@@ -105,7 +105,7 @@ window.addEventListener('load', async () => {
     Number(cell.textContent.replace(/\D/g, '')),
   )
   check(
-    mobileCounts.length === 280 &&
+    mobileCounts.length === 380 &&
       mobileCounts.every((n, i) => n > 0 && (!i || n >= mobileCounts[i - 1])),
     'Mobile stats',
   )
@@ -323,6 +323,13 @@ window.addEventListener('load', async () => {
   check(el('viewScale').offsetWidth > 0 && el('viewScale').value === '4', 'Keep chosen span on trees')
   choose('viewScale', '0')
   check(el('viewScale').value === '0', 'Plant auto fit')
+  choose('category', 'flora')
+  check(+el('count').textContent === 100, 'Field collections')
+  choose('category', 'eastAU')
+  check(
+    +el('count').textContent === 10 && el('trees').innerText.includes('Flannel Flower'),
+    'Eastern Australia',
+  )
   choose('category', 'century')
   check(+el('count').textContent === 14, 'Latest species count')
   choose('category', 'biomes')
@@ -349,10 +356,10 @@ window.addEventListener('load', async () => {
   choose('addTag', 'australia')
   check(+el('count').textContent === 0, 'Conflicting tags should give an empty result')
   document.querySelector('#activeTags .clearFilters').click()
-  check(+el('count').textContent === 280, 'Clear filters')
+  check(+el('count').textContent === 380, 'Clear filters')
   choose('sortSpecies', 'default')
   el('specimenTags').firstElementChild.click()
-  check(+el('count').textContent < 280, 'Specimen tags inactive')
+  check(+el('count').textContent < 380, 'Specimen tags inactive')
   el('activeTags').firstElementChild.click()
   choose('category', 'woodlands')
   check(
@@ -369,9 +376,9 @@ window.addEventListener('load', async () => {
   check(el('trees').innerText.includes('Ginkgo'), 'Missing ginkgo')
   el('category').value = 'Conifer'
   el('category').onchange()
-  check(+el('count').textContent === 38, 'Filter failed')
+  check(+el('count').textContent === 49, 'Filter failed')
   choose('plantKind', 'grass')
-  check(el('category').value === '' && +el('count').textContent === 36, 'Stale tree category')
+  check(el('category').value === '' && +el('count').textContent === 56, 'Stale tree category')
   choose('category', 'understorey')
   for (const kind of ['grass', 'flower', 'shrub']) {
     choose('plantKind', kind)
@@ -437,7 +444,7 @@ window.addEventListener('load', async () => {
   choose('addTag', 'australia')
   choose('plantVariant', 'hedge')
   check(
-    +el('count').textContent === 4 && el('trees').innerText.includes('Sweet Bursaria'),
+    +el('count').textContent === 6 && el('trees').innerText.includes('Sweet Bursaria'),
     'Missing Australian bushes',
   )
   el('trees').firstElementChild.click()
@@ -447,7 +454,7 @@ window.addEventListener('load', async () => {
   document.querySelector('#activeTags .clearFilters').click()
   choose('plantKind', 'flower')
   choose('plantVariant', 'peak')
-  check(+el('count').textContent === 38, 'Wildflower filter')
+  check(+el('count').textContent === 58, 'Wildflower filter')
   el('trees').firstElementChild.click()
   await idle()
   check(

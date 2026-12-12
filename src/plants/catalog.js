@@ -1,3 +1,5 @@
+import { shrub } from './profiles.js'
+import { floraTrees, floraRows, floraCover, floraShrubs } from './field.js'
 import { regionTrees, regionRows } from './regions.js'
 import { landscapeRows, landscapeTrees } from './landscapes.js'
 import { woodlandRows, woodlandPresets } from './woodlands.js'
@@ -76,6 +78,7 @@ export const plantRows = [
   ['Red Hot Poker','Kniphofia uvaria','Flower','africa south-africa','grassland wetland garden','orange yellow spires perennial'],
   ...landscapeRows,
   ...regionRows,
+  ...floraRows,
 ]
 export const plantVariants = {
   tree: ['natural', 'sapling', 'old', 'windswept'],
@@ -87,7 +90,7 @@ Object.values(plantVariants).forEach(Object.freeze)
 Object.freeze(plantVariants)
 export const cardLayouts = Object.freeze({ flat: 1, cross: 2, star: 3, hash: 4 })
 // Keep release order across plant types so old recipe seeds and thumbnail IDs stay stable.
-const trees = { ...canopyPresets, ...woodlandPresets, ...landscapeTrees, ...regionTrees }
+const trees = { ...canopyPresets, ...woodlandPresets, ...landscapeTrees, ...regionTrees, ...floraTrees }
 export const plantKind = Object.fromEntries(
   plantRows.filter(([name]) => !trees[name]).map(([name, , type]) => [name, type.toLowerCase()]),
 )
@@ -111,12 +114,8 @@ export const floweringShape = (s) =>
   ].includes(s)
 export const isCard = (name) => ['grass', 'flower'].includes(plantKind[name])
 
-// Height (m), half-spread relative to height, stem count, leaf length
-// relative to a 10 m specimen, colours, leaf form and inflorescence.
-function shrub(height, spread, branches, leafSize, leaf, tips, shape, bloom, lift = 0.64) {
-  return { height, spread, branches, leafSize, leaf, tips, shape, bloom, lift }
-}
 export const shrubs = {
+  ...floraShrubs,
   Salal: shrub(1.04, 0.71, 19, 0.383, '#254931', '#ffe1dd', 'bloom', 'bells', 0.58),
   'Mountain Laurel': shrub(2.35, 0.57, 17, 0.321, '#244e31', '#ffc5d0', 'bloom', 'flat', 0.71),
   Lingonberry: shrub(0.25, 0.8, 23, 0.21, '#356129', '#fff2ee', 'bloom', 'bells', 0.39),
@@ -162,6 +161,7 @@ function card(height, spread, leaf, tips, form, count, size, core) {
   return { height, spread, leaf, tips, form, count, size, core }
 }
 export const cover = {
+  ...floraCover,
   'California Oatgrass': card(0.67, 0.52, '#698247', '#c4a15e', 'rice', 76, 0.013),
   'Bottlebrush Grass': card(1.19, 0.45, '#538043', '#a8b369', 'brush', 54, 0.018),
   'Wavy Hair-grass': card(0.65, 0.68, '#66893e', '#ceaa88', 'mist', 103, 0.007),
@@ -257,11 +257,11 @@ export const plantPresets = Object.fromEntries(
           shape,
           lift,
           radius: height * 0.022,
-          start: 0.09,
-          forks: 6,
-          twist: 0.66,
+          start: preset.start ?? 0.09,
+          forks: preset.forks ?? 6,
+          twist: preset.twist ?? 0.66,
           density: 1.15,
-          bark: '#71624e',
+          bark: preset.bark ?? '#71624e',
           barkType: 'fine',
           barkScale: 0.55,
         },

@@ -1,3 +1,4 @@
+import { fieldHeads, fieldLeaves } from './field-flowers.js'
 import { bluebells, poker, troutLily } from './inflorescences.js'
 import { frame, surfaces } from './surfaces.js'
 import { Vector3, Color } from 'three'
@@ -12,6 +13,12 @@ const turn = Math.PI * (3 - Math.sqrt(5))
 // Half-width, tip elevation and midrib arch in units of bloom radius.
 // Iris falls and pea-shaped lupine florets vary within a single whorl.
 const petalProfiles = {
+  whorl: [0.44, 0.26, -0.13],
+  rayBand: [0.173, -0.092, 0.122],
+  hat: [0.239, -0.91, 0.043],
+  flannel: [0.143, 0.01, 0.067],
+  goblet: [0.381, 1.19, -0.21],
+  chalice: [0.315, 0.88, -0.192],
   tickseed: [0.29, 0.045, 0.1],
   tormentil: [0.56, 0.26, -0.025],
   ice: [0.042, 0.22, 0.04],
@@ -29,6 +36,12 @@ const petalProfiles = {
   umbel: [0.43, -0.04, 0.095],
 }
 const centres = {
+  whorl: 0.13,
+  rayBand: 0.41,
+  hat: 0.18,
+  flannel: 0.379,
+  goblet: 0.16,
+  chalice: 0.12,
   tickseed: 0.28,
   tormentil: 0.19,
   ice: 0.165,
@@ -138,8 +151,8 @@ function blossom(brush, base, axis, r, colour, plant, mini = false) {
     bead(tip, axis, 0.07 * r, 0.13 * r, tint(colour, 0.71))
     return
   }
-  const h = r * (cone ? 0.37 : susan ? 0.24 : 0.14)
-  const centre = shifted(base, axis, r * 0.074)
+  const h = r * (form === 'hat' ? 0.67 : cone ? 0.37 : susan ? 0.24 : 0.14)
+  const centre = shifted(base, axis, r * (form === 'hat' ? 0.59 : 0.074))
   bead(centre, axis, r * disc, h, poppy ? new Color('#a2973d') : core, mini ? 6 : 16, mini ? 3 : 7)
   if (poppy)
     for (let k = 0; k < 10; k++) {
@@ -154,6 +167,18 @@ function blossom(brush, base, axis, r, colour, plant, mini = false) {
       )
     }
   if (mini) return
+  if (form === 'whorl' || form === 'goblet' || form === 'chalice') {
+    for (let i = 0; i < 6; i++) {
+      const dir = direction((i * PI) / 3)
+      const tip = shifted(base, axis, r * (form === 'whorl' ? 0.24 : 0.64)).addScaledVector(
+        dir,
+        0.11 * r,
+      )
+      tube(base, tip, 0.015 * r, 0.012 * r, core, 5)
+      bead(tip, axis, 0.033 * r, 0.11 * r, core)
+    }
+    return
+  }
   const filaments = lily || poppy || cup || ['marsh', 'anemone', 'fiveSpot'].includes(form)
   const count = lily ? 6 : filaments ? 27 : cone || susan ? 117 : 94
   for (let k = 0; k < count; k++) {
@@ -245,6 +270,7 @@ function cluster(brush, base, r, colour, plant) {
 }
 
 function foliage(brush, stem, plant, index) {
+  if (plant.s.stems) return fieldLeaves(brush, stem, plant, index)
   const { form, leaf, rng, p } = plant
   const fan = ['iris', 'bells', 'torch'].includes(form),
     broad = form === 'bract',
@@ -394,13 +420,13 @@ export function growFlowers(p, batch, rng) {
   const s = cover[p.species],
     form = s.form
   const brush = surfaces(batch, p)
-  const special = { bells: bluebells, torch: poker, trout: troutLily }[form]
+  const special = fieldHeads[form] ?? { bells: bluebells, torch: poker, trout: troutLily }[form]
   const clustered = !!special || ['bract', 'raceme', 'spire', 'umbel', 'lily'].includes(form)
   const count = p.density
     ? Math.max(
         1,
         Math.round(
-          (clustered ? 4 : 7) *
+          (s.stems ?? (clustered ? 4 : 7)) *
             p.density *
             (p.variant === 'sparse' ? 0.5 : p.variant === 'peak' ? 1.55 : 1),
         ),
@@ -417,7 +443,8 @@ export function growFlowers(p, batch, rng) {
     const dir = radial(i * turn + phase + 0.23 * rng())
     const spread = Math.sqrt((i + 0.2) / count) * p.spread
     const stature =
-      form === 'ice' || form === 'primrose' ? 0.55 : form === 'wool' ? 0.62 : clustered ? 0.6 : 0.86
+      s.stature ??
+      (form === 'ice' || form === 'primrose' ? 0.55 : form === 'wool' ? 0.62 : clustered ? 0.6 : 0.86)
     const height = stature * (0.82 + 0.32 * rng()) - 0.14 * spread
     const curve = (rng() - 0.5) * 0.093 * p.variation
     const bend = radial(i * turn + phase + PI / 2)

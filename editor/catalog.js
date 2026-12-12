@@ -1,3 +1,4 @@
+import { palettes } from '../src/plants/field.js'
 import { regions } from '../src/plants/regions.js'
 import { assetCatalog } from '../src/catalog.js'
 
@@ -16,6 +17,8 @@ export const canopyCollection = collection(56, 66)
 export const biomeCollection = collection(66, 86)
 export const centuryCollection = collection(86, 100)
 export const collections = {
+  flora: collection(280, 380),
+  ...Object.fromEntries(palettes.map(([key], i) => [key, collection(280 + 10 * i, 290 + 10 * i)])),
   regions: collection(230, 280),
   ...Object.fromEntries(regions.map(([key], i) => [key, collection(230 + i * 5, 235 + i * 5)])),
   rocks: collection(210, 230),

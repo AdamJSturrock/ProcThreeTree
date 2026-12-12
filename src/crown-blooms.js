@@ -52,13 +52,18 @@ function template(p, batch) {
   }
   const pea = form === 'raceme' || form === 'redbud' || p.species === 'Desert Ironwood'
   const trumpet =
-    p.species === 'Jacaranda' || p.species === 'Golden Trumpet Tree' || form === 'rhododendron'
+    p.species === 'Illawarra Flame Tree' ||
+    p.species === 'Jacaranda' ||
+    p.species === 'Golden Trumpet Tree' ||
+    form === 'rhododendron'
   const fire = form === 'firebush',
     magnolia = form === 'magnolia'
-  const petals = pea ? 3 : fire ? 4 : magnolia ? 7 : 5
+  const dogwood =
+    form === 'bloom' && (p.species === 'Flowering Dogwood' || p.species === 'Kousa Dogwood')
+  const petals = dogwood ? 4 : pea ? 3 : fire ? 4 : magnolia ? 7 : 5
   const throat = fire ? 0.65 : trumpet ? 0.56 : 0.22
   const size = fire ? 0.25 : pea ? 0.4 : 0.49
-  const tipHeight = fire ? 0.78 : trumpet ? 0.8 : pea ? 0.73 : magnolia ? 0.88 : 0.51
+  const tipHeight = dogwood ? 0.33 : fire ? 0.78 : trumpet ? 0.8 : pea ? 0.73 : magnolia ? 0.88 : 0.51
   const center = point(0, 0, throat)
   brush.tube(base, center, 0.018, fire ? 0.058 : 0.043, fire || trumpet ? colour : green, 3)
   const centreColour = colour.clone().lerp(new Color('#ffca56'), 0.25)

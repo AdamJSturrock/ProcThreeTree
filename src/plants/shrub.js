@@ -87,6 +87,7 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
       const twig = radial(angle + m * 2.4).multiplyScalar(h * (0.092 + 0.048 * r()))
       twig.y = h * (0.066 + 0.082 * p.lift + 0.076 * r() - 0.063 * u)
       if (pendant) twig.y *= 1 - (1.75 * m) / 4
+      if (profile.berries && m >= 3) twig.multiplyScalar(1.33)
       if (box) twig.multiplyScalar(0.58)
       if (hedge) twig.z *= 0.55
       const shoot = limb(base, twig, Math.max(0.0004, radius * 0.14), 3, 3, 3, 0.04)
@@ -94,9 +95,73 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
       const sparse = p.variant === 'sparse'
       spray(shoot, base, light, (sparse ? 0.43 : 1) * (kind === 'globe' ? 0.6 : 1.26))
       if (m === 0) spray(fork, start, light, 0.97)
-      if (!kind || p.shape !== 'bloom' || !p.density) continue
       const tip = shoot.at(-1)
       const unit = h * p.leafSize * 0.1
+      if (kind === 'rings' || kind === 'cylinder') {
+        // Always grow the flower stalk on the same shoots. Foliage edits
+        // must not advance the wood RNG or move subsequent branches.
+        if (m < 3 || (i + 2 * k + m) % 4 === 0) continue
+        const ring = kind === 'rings'
+        const axis = radial(angle)
+          .multiplyScalar(ring ? 0.22 : 0.79)
+          .add(up)
+          .normalize()
+        const side = radial(angle + Math.PI / 2)
+        const length = h * profile.leafSize * 0.1 * (ring ? 5.3 : 3.8)
+        const spike = limb(tip, axis.clone().multiplyScalar(length), radius * 0.094, 4, 3, 3, 0)
+        if (p.shape !== 'bloom' || !p.density || leafRand() > 0.83 * p.density * (sparse ? 0.46 : 1))
+          continue
+        for (let k = 0; k < (ring ? 36 : 64); k++) {
+          const t = ring ? 0.2 + 0.34 * Math.floor(k / 12) : 0.09 + (0.9 * k) / 64
+          const joint = at(spike, t)
+          const ray = side
+            .clone()
+            .applyAxisAngle(axis, 2.4 * k)
+            .addScaledVector(axis, ring ? 0.43 : 0.13)
+            .normalize()
+          blade(
+            joint,
+            ray,
+            ray.clone().cross(axis).normalize(),
+            unit * (ring ? 1.36 : 0.89) * (1 + 0.14 * j()),
+            tip,
+            1.38 * light,
+            ring ? 0.16 : 0.096,
+            true,
+            0,
+          )
+        }
+        continue
+      }
+      if (!kind || p.shape !== 'bloom' || !p.density) continue
+      if (profile.berries) {
+        // Axillary whorls for beautyberries, or a single terminal corymb.
+        if (m < 3 || leafRand() > 0.81 * p.density * (sparse ? 0.45 : 1)) continue
+        for (let n = 0; n < profile.nodes; n++) {
+          const joint = at(shoot, 1 - n * 0.205)
+          for (let k = 0; k < profile.berries; k++) {
+            const bearing = angle + 2.4 * k + n
+            const dir = radial(bearing)
+            dir.y = profile.nodes === 1 ? 0.78 - 0.087 * k : -0.36 + 0.22 * (k % 3)
+            dir.normalize()
+            const size = unit * (profile.berries < 4 ? 1.04 : 0.676) * (1 + 0.12 * j())
+            const side = radial(bearing + Math.PI / 2)
+            for (let plane = 0; plane < 2; plane++)
+              blade(
+                joint,
+                dir,
+                side.clone().applyAxisAngle(dir, (plane * Math.PI) / 2),
+                size,
+                tip,
+                light * 1.29,
+                0.415,
+                true,
+                k % 2,
+              )
+          }
+        }
+        continue
+      }
       if (kind === 'bells' || kind === 'trumpets') {
         if (m >= 3 && leafRand() < 0.48 * p.density * (sparse ? 0.48 : 1))
           floweringSpray(kind, tip, angle, unit, light, blade, j)

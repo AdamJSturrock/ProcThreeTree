@@ -1,3 +1,4 @@
+import { floraCrowns } from './field.js'
 import { regionCrowns } from './regions.js'
 import { landscapeCrowns } from './landscapes.js'
 // The catalogue, geometry and editor all use these names in insertion order.
@@ -510,6 +511,7 @@ export const woodlandPresets = Object.fromEntries(entries.map(([name, tree]) => 
 export const woodlandCrowns = {
   ...landscapeCrowns,
   ...regionCrowns,
+  ...floraCrowns,
   ...Object.fromEntries(entries.map(([name, tree]) => [name, tree.crown])),
 }
 

@@ -1,3 +1,5 @@
+import { basalLeaves } from './field-flowers.js'
+import { seedHead } from './spikelets.js'
 import { flowerSurface } from './flower-surface.js'
 import { cover, plantKind, isFlowerMesh } from './catalog.js'
 import { random } from '../rules.js'
@@ -267,6 +269,32 @@ function grass(brush, p, s, rng, base, tip) {
       if (reed && i % 3 === 0) plume(brush, s.form, rng, u, v, d * 0.3, 0.17 + 0.047 * rng(), tip)
       continue
     }
+    if (s.spikelets) {
+      const run = d * (0.14 + 0.28 * s.arch) + sweep * 0.48
+      const rise = (0.44 + 0.34 * rng()) * (1 - 0.67 * s.arch * abs(d))
+      const shade = lit(base, 0.63 + 0.73 * rng())
+      const w = s.size * (0.22 + 0.35 * rng())
+      const bow = s.arch * (0.073 + 0.213 * abs(d))
+      if (s.form === 'flameBlade') {
+        stroke(x, 0.009, x + run * 0.53, rise * 0.53, w * 0.54, w, shade, mix(shade, tip, 0.37))
+        stroke(x + run * 0.53, rise * 0.53, x + run, rise, 0.95 * w, 0.0004, mix(shade, tip, 0.37), tip)
+      } else if (s.form === 'oats' || s.form === 'tier') {
+        const h = rise * 0.91
+        stroke(x, 0, x + run * 0.66, h, 0.003, 0.0013, shade)
+        for (let k = 1; k < 5; k++)
+          blade(
+            stroke,
+            x + run * 0.132 * k,
+            h * k * 0.2,
+            (k % 2 ? 1 : -1) * (0.074 + 0.069 * rng()),
+            0.068,
+            0.03,
+            w,
+            shade,
+          )
+      } else blade(stroke, x, 0.008, run, rise, bow, w, shade)
+      continue
+    }
     const bend = d * (0.16 + 0.19 * rng()) + sweep * (1 - abs(d) * 0.65)
     const arch = plumes || ['fan', 'brush', 'forked', 'silk'].includes(s.form)
     const y = (0.34 + 0.46 * rng()) * (1 - 0.32 * abs(d))
@@ -320,18 +348,25 @@ function grass(brush, p, s, rng, base, tip) {
       r = width
     }
   }
+  if (s.form === 'flameBlade' && !seed) return
   if (s.form === 'sasa' || ((reed || basket || cascade || hummock || hakone) && !seed)) return
   const stalks = Math.round(
     p.density *
-      (['millet', 'plume', 'rice', 'weeping', 'floating', 'tumble'].includes(s.form)
-        ? 6
-        : mist
-          ? 27
-          : s.form === 'cloud'
-            ? 32
-            : s.form === 'silk'
-              ? 23
-              : 11) *
+      (s.spikelets
+        ? ['comb', 'spokes', 'needleFan', 'tier', 'oats'].includes(s.form)
+          ? 5
+          : s.form === 'spray'
+            ? 16
+            : 9
+        : ['millet', 'plume', 'rice', 'weeping', 'floating', 'tumble'].includes(s.form)
+          ? 6
+          : mist
+            ? 27
+            : s.form === 'cloud'
+              ? 32
+              : s.form === 'silk'
+                ? 23
+                : 11) *
       (seed ? 1.8 : 1) *
       (lush ? 0.34 : 1),
   )
@@ -339,14 +374,19 @@ function grass(brush, p, s, rng, base, tip) {
     const d = rng() * 2 - 1,
       dir = d * 0.7 + sweep + 0.31 * (rng() - 0.5)
     const x = 0.5 + d * 0.23 + sweep * 0.55
-    const y =
-      millet || s.form === 'awn'
+    const y = s.spikelets
+      ? 0.435 + 0.259 * rng() - 0.066 * abs(d)
+      : millet || s.form === 'awn'
         ? 0.51 + 0.142 * rng()
         : plumes
           ? 0.54 + 0.155 * rng()
           : 0.39 + 0.34 * rng() - 0.077 * abs(d)
     const color = lit(tip, 0.75 + rng() * 0.42)
     stroke(0.5 + 0.08 * d, 0.02, x, y, 0.0026, 0.0014, base, color)
+    if (s.spikelets) {
+      seedHead(brush, s, rng, x, y, dir, color)
+      continue
+    }
     plume(
       brush,
       s.form,
@@ -373,7 +413,7 @@ function flowers(brush, p, s, rng, base, tip) {
     1,
     Math.round(
       p.density *
-        (s.form === 'spire' || iris || fireweed || heliconia || trout ? 4 : 7) *
+        (s.stems ?? (s.form === 'spire' || iris || fireweed || heliconia || trout ? 4 : 7)) *
         (p.variant === 'peak' ? 1.66 : p.variant === 'sparse' ? 0.5 : 1),
     ),
   )
@@ -382,10 +422,11 @@ function flowers(brush, p, s, rng, base, tip) {
   for (let i = 0; i < count; i++) {
     const d = ((i + 0.18 + 0.64 * rng()) / count) * 2 - 1
     const x = 0.5 + d * 0.35 + lean * (1 - 0.78 * abs(d))
-    const y =
-      (fireweed || heliconia || s.form === 'spire' || torch || bells ? 0.39 : 0.51) +
-      (fireweed || heliconia || torch || bells || trout ? 0.23 : 0.34) * rng() -
-      0.12 * abs(d)
+    const y = s.stature
+      ? s.stature * (0.77 + 0.25 * rng()) - 0.05 * abs(d)
+      : (fireweed || heliconia || s.form === 'spire' || torch || bells ? 0.39 : 0.51) +
+        (fireweed || heliconia || torch || bells || trout ? 0.23 : 0.34) * rng() -
+        0.12 * abs(d)
     const root = 0.5 + 0.16 * d
     const stem = lit(base, 0.8 + 0.45 * rng())
     const petals = lit(tip, 1 + (rng() - 0.5) * 0.4 * p.variation)
@@ -418,7 +459,23 @@ function flowers(brush, p, s, rng, base, tip) {
       const u = root + (x - root) * t + 0.022 * sin(PI * t * 2) * d,
         v = 0.012 + t * (y - 0.012)
       stroke(a, b, u, v, 0.0037 - 0.0017 * t, 0.0035 - 0.0017 * t, stem)
-      if (heliconia || s.form === 'marsh' || s.form === 'fiveSpot') {
+      if (s.stems) {
+        const basal = basalLeaves(s.form)
+        if (s.form === 'whorl' ? k === 10 : basal ? k === 1 : k % 3 === 1 && k < 12) {
+          const length = s.bladeLength
+          for (const side of [-1, 1])
+            blade(
+              stroke,
+              u,
+              v,
+              side * length * (basal ? 0.2 + 0.3 * rng() : 0.76),
+              length * (basal ? 0.51 + 0.44 * rng() : 0.14),
+              length * 0.19,
+              s.bladeWidth * 0.76,
+              stem,
+            )
+        }
+      } else if (heliconia || s.form === 'marsh' || s.form === 'fiveSpot') {
         if (k % 4 === 1 && k < 11)
           blade(
             stroke,
@@ -471,6 +528,62 @@ function flowers(brush, p, s, rng, base, tip) {
 }
 
 function flowerHead({ stroke, dot }, s, rng, { x, y, size, angle, stem, petals, core }) {
+  if (['lip', 'orchid', 'lilyStar'].includes(s.form)) {
+    const count = s.form === 'lip' ? s.count : s.form === 'orchid' ? 5 : 7
+    stroke(x, y, x, y + 0.297, 0.003, 0.001, stem)
+    for (let i = 0; i < count; i++) {
+      const v = y + (0.29 * (i + 1)) / count
+      const a = i * 2.4 + angle
+      const u = x + size * cos(a) * 1.34
+      stroke(x, v, u, v + 0.014, 0.003, size * 0.18, stem, petals)
+      for (let j = 0; j < 5; j++)
+        blade(
+          stroke,
+          u,
+          v + 0.014,
+          cos(j * 1.26) * size * 0.57,
+          sin(j * 1.26) * size * 0.59,
+          0.007,
+          size * 0.151,
+          petals,
+        )
+      dot(u, v + 0.014, 0.006, core)
+    }
+    return
+  }
+  if (['lilyGlobe', 'starGlobe', 'ball', 'whorlTube'].includes(s.form)) {
+    for (let i = 0; i < s.count; i++) {
+      const t = Math.sqrt((i + 1) / s.count),
+        a = i * 2.4 + angle
+      const u = x + size * t * cos(a),
+        v = y + size * t * sin(a) * (s.form === 'ball' ? 1 : 0.71)
+      stroke(x, y, u, v, 0.002, size * 0.093, stem, petals)
+      for (let k = 0; k < 5; k++)
+        stroke(
+          u,
+          v,
+          u + size * 0.31 * cos(1.26 * k),
+          v + size * 0.31 * sin(1.26 * k),
+          size * 0.05,
+          size * 0.107,
+          petals,
+        )
+      dot(u, v, size * 0.041, core)
+    }
+    return
+  }
+  if (['snowdrop', 'spur', 'reflex'].includes(s.form)) {
+    const h = s.form === 'reflex' ? 1 : -1
+    const u = x + size * 0.64 * cos(angle)
+    stroke(x, y, u, y - size * 0.22, 0.003, 0.003, stem)
+    for (let k = 0; k < s.count; k++) {
+      const dx = size * cos((k * 2 * PI) / s.count + angle) * 0.55
+      blade(stroke, u, y - size * 0.22, dx, h * size, 0.021, size * 0.184, petals)
+      if (s.form === 'spur') stroke(u, y, u + dx * 0.54, y + size * 0.73, size * 0.128, 0.001, petals)
+    }
+    dot(u, y - size * 0.22 + size * h * 0.62, size * 0.15, core)
+    return
+  }
   if (s.form === 'torch') {
     const h = size * 4
     stroke(x, y, x, y + h, 0.007, 0.003, stem)
@@ -593,8 +706,8 @@ function flowerHead({ stroke, dot }, s, rng, { x, y, size, angle, stem, petals, 
       dot(x + dx, h, 0.009 + 0.007 * rng(), lit(petals, 0.81 + 0.26 * rng()))
     }
   } else {
-    const cup = ['cup', 'lily', 'fiveSpot', 'woodPoppy'].includes(s.form),
-      cone = s.form === 'cone'
+    const cup = ['goblet', 'chalice', 'cup', 'lily', 'fiveSpot', 'woodPoppy'].includes(s.form),
+      cone = s.form === 'cone' || s.form === 'hat'
     const tilt = 0.44 + 0.53 * rng()
     for (let k = 0; k < s.count; k++) {
       const theta = (k * 2 * PI) / s.count + angle
@@ -622,6 +735,8 @@ function flowerHead({ stroke, dot }, s, rng, { x, y, size, angle, stem, petals, 
         s.whiteTips ? [255, 255, 242] : lit(lum, 1.17),
       )
       stroke(x, y, x + dx * 0.87, y + dy * 0.87, 0.0016, 0.0004, lit(lum, 0.52), lit(lum, 1.02))
+      if (s.form === 'rayBand') stroke(x, y, x + dx * 0.63, y + dy * 0.63, 0.008, w, [95, 26, 18], core)
+      if (s.form === 'flannel') dot(x + dx, y + dy, w * 0.45, stem)
       if (s.form === 'ice')
         stroke(x, y, x + dx * 0.46, y + dy * 0.46, size * 0.06, w * 1.4, [255, 240, 226], lum)
       if (s.form === 'fiveSpot') dot(x + dx * 0.5, y + dy * 0.5, size * 0.106, [88, 12, 55])
@@ -641,6 +756,8 @@ function flowerHead({ stroke, dot }, s, rng, { x, y, size, angle, stem, petals, 
           )
     }
     const r = size * (cup ? 0.19 : cone ? 0.34 : 0.255)
+    if (s.form === 'hat') stroke(x, y, x, y + size * 1.09, size * 0.21, size * 0.117, core)
+    if (s.form === 'corona') stroke(x, y, x + size * 0.57, y + 0.012, size * 0.17, size * 0.32, core)
     if (s.form === 'wool')
       for (let j = 0; j < 6; j++)
         dot(x + r * cos((j * PI) / 3), y + r * 0.78 * sin((j * PI) / 3), 0.01, core)

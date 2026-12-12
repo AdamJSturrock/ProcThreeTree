@@ -22,7 +22,7 @@ window.addEventListener('load', async () => {
   el('detailView').click()
   el('detailHead').querySelector('[data-key=updated]').click()
   check(
-    el('sortSpecies').value === 'updated' && el('trees').querySelectorAll('time').length === 560,
+    el('sortSpecies').value === 'updated' && el('trees').querySelectorAll('time').length === 760,
     'Mobile date sort',
   )
   el('sortSpecies').value = 'mobile-desc'
@@ -38,7 +38,7 @@ window.addEventListener('load', async () => {
   el('filterToggle').click()
   el('plantKind').value = 'flower'
   el('plantKind').onchange()
-  check(el('trees').children.length === 38, 'Mobile filter')
+  check(el('trees').children.length === 58, 'Mobile filter')
   el('category').value = 'landscapes'
   el('category').onchange()
   check(

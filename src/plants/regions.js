@@ -77,8 +77,8 @@ export const regionRows = [
 
 // Widths define the envelope at five
 // heights. Shorter leaders leave more of the outline to the lateral limbs.
-function crown(stem, widths, arch, forkLift, spire = false) {
-  return { stem, widths, arch, forkLift, spire }
+export function crown(stem, widths, arch, forkLift, spire = false, tiers = 0) {
+  return { stem, widths, arch, forkLift, spire, ...(tiers ? { tiers } : {}) }
 }
 // prettier-ignore
 export const regionCrowns = {
@@ -106,7 +106,7 @@ export const regionCrowns = {
 
 // Separate architecture, leaf and bark parameters so edits still flow
 // through the shared tree generator, growth model and mesh simplifier.
-function tree(
+export function tree(
   seed,
   [height, radius, start, spread, lift, branches, forks, bend, twist, droop],
   [shape, leafSize, density, leaf, tips],

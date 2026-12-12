@@ -1,8 +1,17 @@
-# TreeGen Studio 1.4.1
+# TreeGen Studio 1.5.0
 
-[Open the editor](https://samg-coder.github.io/ProcThreeTree/) · [Editor guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v1.4.1/docs/studio.md) · [Three.js integration](https://github.com/SamG-Coder/ProcThreeTree/blob/v1.4.1/docs/rendering.md)
+[Open the editor](https://samg-coder.github.io/ProcThreeTree/) · [Editor guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v1.5.0/docs/studio.md) · [Three.js integration](https://github.com/SamG-Coder/ProcThreeTree/blob/v1.5.0/docs/rendering.md)
 
-Generate 260 plant species and 20 procedural rocks, grow trees under different site conditions and assemble forests from tagged species. Export meshes, PBR textures, up to six mesh levels and optional relightable impostors.
+Generate 360 plant species and 20 procedural rocks, grow trees under different site conditions and assemble forests from tagged species. Export meshes, PBR textures, up to six mesh levels and optional relightable impostors.
+
+## New in 1.5.0
+
+- [Browse 100 new plants](https://samg-coder.github.io/ProcThreeTree/?collection=flora) in ten field collections. Each collection includes four trees, two shrubs, two grasses and two wildflowers.
+- Compare four-bracted dogwoods, longleaf pine tufts, berry clusters, bottlebrush spikes and the seed heads of Blue Grama and Northern Sea Oats.
+- Inspect 3D flowers including Wild Columbine, Common Snowdrop, Wild Daffodil, Great White Trillium and African Lily. Distant LODs use matching procedural cutouts.
+- Filter forests by regional tags such as `great-lakes` and `eastern-australia`. Existing asset IDs and preset seeds are preserved.
+
+[Species gallery and modelling notes](https://github.com/SamG-Coder/ProcThreeTree/blob/v1.5.0/docs/field.md)
 
 ## New in 1.4.1
 
