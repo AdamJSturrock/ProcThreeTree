@@ -1533,16 +1533,13 @@ nav button {
   height: 34px;
   background-color: light-dark(#ffffffed, #17201e);
 }
-body.forest #viewScale {
-  display: none;
-}
 @media (max-width: 880px) {
   #viewScale {
     height: 40px;
   }
 }
 @media (max-width: 420px) {
-  .top:has(#viewScale:not([hidden])) #perspective span {
+  #perspective span {
     display: none;
   }
 }
@@ -1554,5 +1551,18 @@ body.forest #viewScale {
   #samples {
     top: 68px;
     white-space: nowrap;
+  }
+}
+
+@container (max-width: 400px) {
+  body.forest .top {
+    flex-wrap: wrap;
+    max-width: calc(100% - 20px);
+  }
+  body.forest #viewScale {
+    order: 1;
+  }
+  body.forest #gizmo {
+    display: none;
   }
 }

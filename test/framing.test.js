@@ -55,3 +55,17 @@ test('orbit, pan and absolute dolly distance survive repeated selection changes'
     assert.ok(!restorePose(camera, controls, { ...ref, mode: 'bark' }, pose))
   }
 })
+
+test('world spans measure the short axis across camera fields of view', () => {
+  for (const fov of [28, 48, 60, 68]) {
+    const camera = new PerspectiveCamera(fov)
+    for (const aspect of [0.48, 1.92])
+      for (const span of [0.15, 0.75, 2, 4, 10, 25, 60]) {
+        const target = frame(specimen({ height: 29, width: 0.38, depth: 0.35 }), camera, aspect, span)
+        const distance = target.distanceTo(camera.position)
+        assert.ok(
+          Math.abs(distance * 2 * Math.tan((fov * Math.PI) / 360) * Math.min(1, aspect) - span) < 1e-6,
+        )
+      }
+  }
+})

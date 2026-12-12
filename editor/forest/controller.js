@@ -1,3 +1,4 @@
+import { spanDistance } from '../framing.js'
 import { growthPanel, growthFromURL } from '../growth.js'
 import { forestDefaults, maxForestTrees } from '../../src/forest/plan.js'
 import { assembleForest, needsForestAtlas, groundCoverOnly } from '../../src/forest/render.js'
@@ -69,8 +70,30 @@ export function forestController({
   if (cardOptions.some(([key]) => key === planes)) config.planes = planes
   const navigation = forestNavigation(camera, controls, renderer.domElement, redraw)
   const seed = $('forestSeed')
+  const scaleMenu = $('viewScale')
+  // Forest scale is independent of the specimen. Keep the current trail
+  // or canopy target and flight direction when selecting a world span.
+  let fixedSpan
+  function setScale(span) {
+    if (!span) return frame('overview')
+    if (!forest) return
+    const distance = spanDistance(camera, camera.aspect, span)
+    fixedSpan = span
+    camera.position.sub(controls.target).setLength(distance).add(controls.target)
+    camera.near = Math.min(camera.near, distance * 0.01)
+    camera.far = Math.max(camera.far, distance + forest.plan.site.radius * 5)
+    camera.updateProjectionMatrix()
+    controls.minDistance = Math.min(controls.minDistance, distance * 0.25)
+    controls.maxDistance = Math.max(controls.maxDistance, distance * 2)
+    if (controls.enabled) controls.update()
+    navigation.sync()
+    redraw()
+  }
   function frame(mode = view) {
     view = mode
+    fixedSpan = undefined
+    scaleMenu.value = mode === 'overview' ? '0' : 'custom'
+    scaleMenu.disabled = !forest
     for (const btn of document.querySelectorAll('[data-forest-view]'))
       btn.setAttribute('aria-pressed', String(btn.dataset.forestView === mode))
     if (!forest) return
@@ -185,6 +208,7 @@ export function forestController({
       } catch (error) {
         if (id !== revision) return
         disposeScene()
+        scaleMenu.disabled = true
         cache.retain([])
         $('mix').textContent = ''
         $('stats').textContent = $('timing').textContent = ''
@@ -295,6 +319,19 @@ export function forestController({
       return forest
     },
     update: navigation.update,
+    setScale,
+    resize() {
+      if (fixedSpan) setScale(fixedSpan)
+    },
+    orbitChanged() {
+      if (
+        fixedSpan &&
+        Math.abs(controls.getDistance() - spanDistance(camera, camera.aspect, fixedSpan)) > 1e-6
+      ) {
+        fixedSpan = undefined
+        scaleMenu.value = 'custom'
+      }
+    },
     render() {
       if (!scene) {
         renderer.clear()
@@ -355,6 +392,7 @@ export function forestController({
       ++revision
       clearTimeout(timer)
       navigation.exit()
+      scaleMenu.disabled = false
       cache.dispose()
       cache = savedPool = null
       disposeScene()

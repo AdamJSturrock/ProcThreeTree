@@ -23,6 +23,13 @@ window.addEventListener('load', async () => {
   }
   await idle()
   await el('trace').onclick()
+  const scale = el('viewScale')
+  check(scale.offsetWidth && scale.value === '0', 'Path trace Fit')
+  for (const value of ['25', '0']) {
+    scale.value = value
+    scale.onchange()
+    check(scale.value === value, 'Path trace scale')
+  }
   check(el('sceneTab').classList.contains('active'), 'Scene controls missing')
   check(el('wind').disabled && el('spin').disabled && el('wire').disabled, 'Animation still enabled')
   check(

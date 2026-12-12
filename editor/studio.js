@@ -1,3 +1,4 @@
+import { spanDistance } from './framing.js'
 import * as T from 'three'
 export function lights(scene) {
   const hemi = new T.HemisphereLight(0xe5f5ff, 0xffddbf, 1.59)
@@ -39,8 +40,7 @@ export function frame(tree, camera, aspect = 1, span = 0) {
   const up = new T.Vector3().crossVectors(view, right)
   const tan = Math.tan((camera.fov * Math.PI) / 360)
   if (span > 0) {
-    // World span on the shorter viewport axis, measured at the orbit target.
-    const distance = span / (2 * tan * Math.min(1, aspect))
+    const distance = spanDistance(camera, aspect, span)
     camera.position.copy(center).addScaledVector(view, distance)
     camera.near = Math.min(distance * 0.001, extent.length() * 0.002)
     camera.far = Math.max(distance * 12, extent.length() * 3)

@@ -17,7 +17,7 @@ The browser remembers panel sizes, positions, visibility, library view and sort 
 
 Manual zoom, orbit angle and pan carry across model selections. If the next object is outside the view, use **Frame** or **F**. In a detail view the camera follows the corresponding feature when available.
 
-Rocks start at a fixed **4 m** span across the shorter side of the viewport. A pebble will look small next to a boulder. Select **15 cm** beside Perspective to compare pebbles or **75 cm** for stones. **Fit** automatically frames each rock. The scale menu changes only the view and leaves the exported dimensions alone.
+The scale menu beside **Perspective** is available in Mesh, Path trace, Impostor and Forest. Plants start on **Fit** and rocks at **4 m**. Choose **Fit** to frame each new selection or **15 cm**, **75 cm**, **2 m**, **4 m**, **10 m**, **25 m** or **60 m** to compare models at the same scale. The number measures the shorter viewport axis at the orbit target. An explicit choice carries across plant and rock selections. **F** frames the current specimen once. In Forest, **Fit** returns to Overview and scale is independent of the individual model. Viewport scale leaves export dimensions unchanged.
 
 ## Compare presets
 

@@ -60,6 +60,24 @@ window.addEventListener('load', async () => {
   const key = (type, code, target = document.body) =>
     target.dispatchEvent(new KeyboardEvent(type, { code, bubbles: true }))
   const same = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 0.0001)
+  const scale = el('viewScale')
+  check(scale.offsetWidth > 0 && !scale.disabled, 'Missing forest scale')
+  scale.value = '25'
+  scale.onchange()
+  await tick()
+  check(
+    scale.value === '25' && el('flyMode').getAttribute('aria-pressed') === 'true',
+    'Fixed span in fly mode',
+  )
+  scale.value = '0'
+  scale.onchange()
+  await tick()
+  check(
+    document.querySelector('[data-forest-view="overview"]').getAttribute('aria-pressed') === 'true',
+    'Forest Fit',
+  )
+  document.querySelector('[data-forest-view="canopy"]').click()
+  await tick()
   const start = view
   key('keydown', 'KeyW', el('forestCount'))
   await tick()

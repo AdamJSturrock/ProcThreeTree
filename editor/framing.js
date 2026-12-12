@@ -1,3 +1,8 @@
+// World span at the orbit target, measured along the shorter viewport axis.
+export function spanDistance(camera, aspect, span) {
+  return span / (2 * Math.tan((camera.fov * Math.PI) / 360) * Math.min(1, aspect))
+}
+
 // Keep pan relative to the last automatic target. In the main viewport a
 // metre stays a metre. Inspection modes use their local feature size.
 export function referenceFrame(camera, controls, mode) {

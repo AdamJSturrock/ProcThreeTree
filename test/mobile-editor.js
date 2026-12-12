@@ -8,6 +8,16 @@ window.addEventListener('load', async () => {
   }
   while (!el('busy').hidden) await new Promise(requestAnimationFrame)
   check(innerWidth <= 880 && el('showTrees').offsetWidth, 'Missing mobile controls')
+  const scale = el('viewScale')
+  check(
+    scale.offsetWidth > 0 &&
+      scale.getBoundingClientRect().right <= el('showControls').getBoundingClientRect().left,
+    'Scale overlaps controls',
+  )
+  check(
+    [...scale.options].map((o) => o.value).join(',') === 'custom,0,0.15,0.75,2,4,10,25,60',
+    'Missing scale options',
+  )
   el('showTrees').click()
   el('detailView').click()
   el('detailHead').querySelector('[data-key=updated]').click()

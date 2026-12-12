@@ -1,8 +1,13 @@
-# TreeGen Studio 1.4.0
+# TreeGen Studio 1.4.1
 
-[Open the editor](https://samg-coder.github.io/ProcThreeTree/) · [Editor guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v1.4.0/docs/studio.md) · [Three.js integration](https://github.com/SamG-Coder/ProcThreeTree/blob/v1.4.0/docs/rendering.md)
+[Open the editor](https://samg-coder.github.io/ProcThreeTree/) · [Editor guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v1.4.1/docs/studio.md) · [Three.js integration](https://github.com/SamG-Coder/ProcThreeTree/blob/v1.4.1/docs/rendering.md)
 
 Generate 260 plant species and 20 procedural rocks, grow trees under different site conditions and assemble forests from tagged species. Export meshes, PBR textures, up to six mesh levels and optional relightable impostors.
+
+## New in 1.4.1
+
+- Choose Fit or seven fixed world spans beside Perspective in Mesh, Path trace, Impostor and Forest, including on mobile.
+- Compare plants and rocks at the same scale across selections. Forest keeps its own scale and Fit returns to Overview.
 
 ## New in 1.4.0
 

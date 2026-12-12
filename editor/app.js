@@ -434,34 +434,45 @@ function focusPlant() {
 let fitOnResize = true,
   reference
 const scaleMenu = $('viewScale')
-let span = 4
-function overview(aspect) {
-  const rock = tree.recipe.asset === 'rock'
-  scaleMenu.hidden = !rock
+// Until the user chooses a scale, keep the established opening view for
+// each type. An explicit scale (including Fit) follows subsequent selections.
+let chosenSpan
+function modelSpan() {
+  return chosenSpan ?? (tree.recipe.asset === 'rock' ? 4 : 0)
+}
+function overview(aspect, span = modelSpan()) {
   scaleMenu.value = String(span)
-  controls.target.copy(frame(tree, camera, aspect, rock ? span : 0))
-  controls.minDistance = tree.parameters.height * 0.08
-  controls.maxDistance = Math.max(tree.parameters.height * 32, controls.getDistance() * 4)
+  controls.target.copy(frame(tree, camera, aspect, span))
+  const distance = controls.getDistance()
+  controls.minDistance = Math.min(tree.parameters.height * 0.08, distance * 0.25)
+  controls.maxDistance = Math.max(tree.parameters.height * 32, distance * 4)
 }
 scaleMenu.onchange = () => {
-  span = Number(scaleMenu.value)
+  const span = Number(scaleMenu.value)
+  scaleMenu.blur()
+  if (woods.active) return woods.setScale(span)
+  timeline?.pause()
+  chosenSpan = span
   resetView()
 }
 function fitModel() {
-  if (woods.active || tree?.recipe.asset !== 'rock' || !span) return resetView()
-  // Frame once. Only selecting Fit explicitly should turn on continuous fitting.
-  const previous = span
-  span = 0
-  resetView()
-  span = previous
-  fitOnResize = false
-  scaleMenu.value = 'custom'
+  if (woods.active) return woods.frame()
+  if (!tree) return
+  timeline?.pause()
+  const fixed = modelSpan() > 0
+  resetView(0)
+  if (fixed) {
+    // F frames once. Selecting Fit switches on continuous fitting.
+    fitOnResize = false
+    scaleMenu.value = 'custom'
+  }
 }
 function rememberView(mode) {
+  if (mode !== 'model' || timeline?.playing) scaleMenu.value = 'custom'
   reference = referenceFrame(camera, controls, mode)
   fitOnResize = true
 }
-function resetView() {
+function resetView(span) {
   if (woods.active) return woods.frame()
   if (!tree) return
   fitOnResize = true
@@ -483,7 +494,7 @@ function resetView() {
     camera.updateProjectionMatrix()
     controls.minDistance = tree.parameters.height * 0.08
     controls.maxDistance = Math.max(recipe.height, tree.parameters.height) * 32
-  } else overview(aspect)
+  } else overview(aspect, span)
   controls.update()
   rememberView('model')
   dirty = true
@@ -540,8 +551,7 @@ function rebuild(fit = false) {
       if (reference !== before && restorePose(camera, controls, reference, pose)) {
         fitOnResize = false
         label.textContent = previousLabel
-        if (!scaleMenu.hidden && Math.abs(controls.getDistance() - reference.distance) > 1e-6)
-          scaleMenu.value = 'custom'
+        if (Math.abs(controls.getDistance() - reference.distance) > 1e-6) scaleMenu.value = 'custom'
       }
       fitRequested = false
       relight()
@@ -1597,7 +1607,7 @@ $('frame').onclick = fitModel
 $('full').onclick = () => {
   main.classList.toggle('clean')
   if (!woods.active && fitOnResize)
-    requestAnimationFrame(barkView ? focusBark : plantFocus ? focusPlant : resetView)
+    requestAnimationFrame(barkView ? focusBark : plantFocus ? focusPlant : () => resetView())
 }
 for (const [id, menu] of [
   ['export', 'exportMenu'],
@@ -1801,19 +1811,17 @@ function resize() {
   const changed = camera.aspect !== w / h
   camera.aspect = w / h
   camera.updateProjectionMatrix()
+  if (changed && woods.active) woods.resize()
   // Only reframe an untouched overview. Preserve manual zoom and inspection views.
   if (
     changed &&
     tree &&
     fitOnResize &&
     !woods.active &&
-    !path.active &&
     !barkView &&
     !plantFocus &&
     !timeline?.playing &&
-    !controls.autoRotate &&
-    !chain &&
-    !quad
+    !controls.autoRotate
   ) {
     overview(camera.aspect)
     controls.update()
@@ -1824,16 +1832,13 @@ function resize() {
 new ResizeObserver(resize).observe(host)
 controls.addEventListener('change', () => {
   dirty = true
-  if (
-    !fitOnResize &&
-    !woods.active &&
-    !scaleMenu.hidden &&
-    reference &&
-    Math.abs(controls.getDistance() - reference.distance) > 1e-6
-  )
+  if (woods.active) return woods.orbitChanged()
+  if (!fitOnResize && reference && Math.abs(controls.getDistance() - reference.distance) > 1e-6)
     scaleMenu.value = 'custom'
 })
 controls.addEventListener('start', () => {
+  if (scaleMenu.value === '0') scaleMenu.value = 'custom'
+  if (woods.active) return
   fitOnResize = false
   $('perspective').querySelector('span').textContent = 'Perspective'
 })

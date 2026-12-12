@@ -171,11 +171,12 @@ export function forestNavigation(camera, orbit, canvas, redraw) {
       sync()
     },
     update,
+    sync,
     exit() {
       setMode(false)
       site = null
       orbit.maxPolarAngle = polarLimit
-      $('frame').title = 'Frame tree (F)'
+      $('frame').title = 'Frame asset (F)'
       if (orbit.autoRotate) $('spin').click()
     },
   }
