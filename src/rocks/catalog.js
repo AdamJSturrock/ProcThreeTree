@@ -24,7 +24,13 @@ const rows = [
 ['Sea Flint','Sedimentary','flint','coastal beach dunes','#4a4543','#d9cec1',.041,1.54,1.32,.77,.29,.09,0,.47,0],
 ['Speckled Diorite','Igneous','diorite','stream riverbed mountain','#626569','#dedfda',.051,1.31,1.1,.91,.09,.04,0,.58,0],
 ['Green Serpentinite','Metamorphic','serpentine','riverbed beach mountain','#304c3e','#adca8a',.027,2.07,1.39,.95,.07,.26,0,.4,0],
+['Sandstone Cliff Face','Sedimentary','strata','cliffs canyon dry','#a65f39','#ead4a8',8.6,2.2,.57,.17,.82,.87,.13,.82,.05],
+['Desert Rock Arch','Sedimentary','strata','desert canyon cliffs','#bb673e','#f3c891',6.2,1.76,.45,.42,.39,.79,.08,.82,0],
+['Calcite Stalagmites','Sedimentary','karst','cave limestone','#ba997b','#f2debb',1.83,.91,.68,.81,.13,.37,.085,.43,0],
+['Limestone Stalactites','Sedimentary','karst','cave limestone','#998673','#d4caac',2.6,1.18,.76,.72,.16,.33,.093,.39,0],
+['Alpine Scree','Metamorphic','slate','mountain alpine talus','#5e6062','#b9ac9d',.63,4.7,3.8,.13,.77,.63,.06,.88,.09],
 ]
+export const formations = Object.freeze(rows.slice(20).map((r) => r[0]))
 export const rockVariants = Object.freeze(['natural', 'fractured', 'worn', 'polished'])
 export const rockLimits = {
   height: [0.005, 12],
@@ -91,9 +97,9 @@ export const rockPresets = Object.freeze(
   ),
 )
 export const isRock = (name) => Object.hasOwn(rockPresets, name)
-export function rockRecords(start, modelDates) {
+export function rockRecords(start, modelDates, formationStart) {
   return rows.map(([name, family, pattern, locations], i) => {
-    const type = i < 8 ? 'Boulder' : i < 14 ? 'Stone' : 'Pebble'
+    const type = i < 8 ? 'Boulder' : i < 14 ? 'Stone' : i < 20 ? 'Pebble' : 'Formation'
     const { height, roundness, layers, pores, lichen } = rockPresets[name]
     const traits = Object.freeze([
       family.toLowerCase(),
@@ -105,7 +111,7 @@ export function rockRecords(start, modelDates) {
     const habitats = Object.freeze(locations.split(' '))
     const tags = Object.freeze(['global', 'rock', type.toLowerCase(), ...habitats, ...traits])
     return Object.freeze({
-      id: start + i,
+      id: i < 20 ? start + i : formationStart + i - 20,
       name,
       createdAt: modelDates[name]?.[0],
       updatedAt: modelDates[name]?.[1],

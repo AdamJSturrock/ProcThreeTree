@@ -1,3 +1,4 @@
+import { mapNames, unpackAtlasMap } from './atlas-maps.js'
 import { visibleGeometry, objSnapshot } from './model-export.js'
 import { plantProject } from './projects.js'
 import { createTreeColliders, createMeshLOD, planTreeLODs } from '../src/index.js'
@@ -71,7 +72,7 @@ async function textureEntries(tree, separateOpacity = false) {
   const files = { 'recipe.json': strToU8(JSON.stringify(plantProject(tree.recipe), null, 2)) }
   for (const [part, maps] of Object.entries(tree.maps)) {
     if (tree.recipe.asset === 'rock' && part === 'leaf') continue
-    if (tree.recipe.planes && part === 'bark') continue
+    if ((tree.recipe.planes || tree.recipe.asset === 'nature') && part === 'bark') continue
     for (const [name, texture] of Object.entries(maps)) {
       // MTL readers multiply map_Kd alpha by map_d, cutting away thin blades twice.
       const rgbOnly = separateOpacity && part === 'leaf' && name === 'albedo'
@@ -81,7 +82,7 @@ async function textureEntries(tree, separateOpacity = false) {
       )
     }
   }
-  if (tree.recipe.planes) return files
+  if (tree.recipe.planes || tree.recipe.asset === 'nature') return files
   const height = await png(canvasFrom(tree.maps.bark.orm.image, true, 'height'))
   files[tree.recipe.asset === 'rock' ? 'stone-height.png' : 'bark-height.png'] = new Uint8Array(
     await height.arrayBuffer(),
@@ -96,6 +97,16 @@ async function atlasEntries(renderer, atlas, recipe) {
         {
           version: 1,
           system: atlas.system,
+          settings: atlas.settings,
+          ...(atlas.settings?.channels === 'separate' && {
+            maps: {
+              albedo: 'sRGB',
+              normal: 'object-space XYZ',
+              coverage: 'linear',
+              roughness: 'linear',
+              depth: 'linear near 0 far 1',
+            },
+          }),
           grid,
           tile,
           size,
@@ -120,6 +131,16 @@ async function atlasEntries(renderer, atlas, recipe) {
     const blob = await png(canvasFrom({ data: view, width: size, height: size }, true))
     files[name + '-preview.png'] = new Uint8Array(await blob.arrayBuffer())
   }
+  if (atlas.settings?.channels === 'separate') {
+    const data = new Uint8ClampedArray(size * size * 4)
+    for (const name of mapNames) {
+      unpackAtlasMap(name, files['colour.rgba'], files['surface.rgba'], data)
+      const canvas = canvasFrom({ width: size, height: size, data }, true)
+      const blob = await png(canvas)
+      files[name + '.png'] = new Uint8Array(await blob.arrayBuffer())
+      canvas.width = canvas.height = 1
+    }
+  }
   return files
 }
 
@@ -137,7 +158,12 @@ async function objMaterials(tree) {
     files['leaf-opacity.png'] = new Uint8Array(await alpha.arrayBuffer())
   }
   files['tree.mtl'] = strToU8(
-    (tree.recipe.asset === 'rock' ? ['stone'] : tree.recipe.planes ? ['leaf'] : ['bark', 'leaf'])
+    (tree.recipe.asset === 'rock'
+      ? ['stone']
+      : tree.recipe.planes || tree.recipe.asset === 'nature'
+        ? ['leaf']
+        : ['bark', 'leaf']
+    )
       .map(
         (part) =>
           `newmtl ${part}

@@ -8,6 +8,7 @@ import { partKey } from '../editor/parts.js'
 test('all four atlas tiles stay populated and separated for every species at 128px', () => {
   for (const { name } of speciesCatalog) {
     const recipe = rules({ species: name, resolution: 128 })
+    if (recipe.asset === 'nature') continue // These have opaque surface maps, checked in nature.test.js
     assert.ok(foliageProfiles[name] || cover[name], name)
     const maps = generateMaps(recipe, 'leaf')
     const { data, width } = maps.albedo.image,

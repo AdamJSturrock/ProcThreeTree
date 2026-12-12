@@ -1,3 +1,4 @@
+import { conditionMaterial } from '../src/conditions.js'
 import { growthParameters } from '../src/growth.js'
 import * as T from 'three'
 import { meshAtlas } from '../src/plants/catalog.js'
@@ -28,8 +29,28 @@ export function partKey(part, recipe) {
         .join('|')
     )
   }
+  if (recipe.asset === 'nature') {
+    if (part === 'bark') return 'cutout'
+    const keys =
+      part === 'leaf'
+        ? ['species', 'seed', 'resolution', 'roughness', 'veins']
+        : [
+            'species',
+            'detail',
+            'seed',
+            'variant',
+            'spread',
+            'lean',
+            'height',
+            'variation',
+            'leaf',
+            'tips',
+          ]
+    return 'nature|' + keys.map((k) => recipe[k]).join('|')
+  }
   if (part === 'bark' && recipe.planes) return 'cutout'
   recipe = growthParameters(recipe)
+  if (part !== 'geometry') recipe = conditionMaterial(recipe)
   const keys =
     fields[part] +
     (part !== 'bark' && recipe.frondWidth ? ' frondWidth frondArch unfurl' : '') +

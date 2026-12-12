@@ -39,7 +39,27 @@ function grids(tree, factor, emit) {
   vertices = triangles = 0
   const total =
     isPatchMesh(tree.recipe) && tree.stats.leaves ? cardLayouts[tree.recipe.planes] : tree.stats.leaves
-  if (tree.recipe.planes) {
+  if (tree.recipe.asset === 'nature') {
+    const patches = tree.children[1].geometry.lodGrids
+    // Thin small details at mobile distances. Closed stems still need three sides,
+    // and an arched blade or sphere needs a middle row to retain its silhouette.
+    const sampling = factor < 0.009 ? 0.48 : factor < 0.065 ? 0.7 : 1
+    let offset = 0
+    for (let k = 0; k < patches.length; k += 3) {
+      const rows = patches[k],
+        cols = patches[k + 1],
+        flags = patches[k + 2]
+      if (!(flags & 4096) || factor >= 0.065) {
+        const minRows = Math.max(2, Math.round(((flags >> 6) & 63) * sampling))
+        const minCols = Math.max(flags & 8192 ? 3 : 1, Math.floor((flags & 63) * sampling))
+        const h = Math.min(rows, Math.max(minRows, Math.round(rows * step)))
+        const w = Math.min(cols, Math.max(minCols, Math.round(cols * step)))
+        grid(offset, rows, cols, h, w)
+        leaves++
+      }
+      offset += (rows + 1) * (cols + 1)
+    }
+  } else if (tree.recipe.planes) {
     // A single card is already two triangles. Retain the cross at range
     // before dropping to a single plane in the lowest mobile level.
     const keep = Math.min(total, factor < 0.009 ? 1 : factor < 0.09 ? 2 : total)

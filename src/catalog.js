@@ -1,3 +1,4 @@
+import { natureRows, natureVariants, isScenery } from './nature/catalog.js'
 import { foodPlants } from './plants/crops.js'
 import { modelDates } from './model-dates.js'
 import { rockRecords, rockVariants } from './rocks/catalog.js'
@@ -807,53 +808,95 @@ const rows = [
 // Rock IDs were issued between the first 210 species and the regional
 // expansion. Preserve those IDs for thumbnails and seeded forest families.
 const rockCatalogStart = 210
-export const rockCatalog = Object.freeze(rockRecords(rockCatalogStart, modelDates))
+export const rockCatalog = Object.freeze(
+  rockRecords(rockCatalogStart, modelDates, natureRows.at(-1).id + 1),
+)
 const freeze = Object.freeze
 const words = (s) => freeze(s.split(' '))
-export const speciesCatalog = freeze(
-  rows.map(([name, botanicalName, type, locations, biomes, features], id) => {
-    const { height, shape, barkType } = rules({ species: name })
-    const regions = words(locations),
-      habitats = words(biomes),
-      traits = words(foodPlants.has(name) ? features + ' edible' : features)
-    const kind = nonTreeKind[name] ?? 'tree'
-    const variants = freeze([...plantVariants[kind]])
-    const tags = freeze([
-      ...new Set([
-        type.toLowerCase(),
-        kind,
-        ...(kind === 'shrub'
-          ? ['bush']
-          : kind === 'flower'
-            ? ['wildflower', 'groundcover']
-            : kind === 'grass' || kind === 'fern'
-              ? ['groundcover']
-              : []),
-        ...regions,
-        ...habitats,
-        ...traits,
-        ...(isCard(name) ? ['cutout'] : [shape + '-leaf', barkType + '-bark']),
-      ]),
-    ])
-    return freeze({
-      id: id < rockCatalogStart ? id : id + rockCatalog.length,
-      name,
-      createdAt: modelDates[name]?.[0],
-      updatedAt: modelDates[name]?.[1],
-      botanicalName,
+function natureRecord(m) {
+  const { id, name, latin: botanicalName, type, kind, height } = m
+  const regions = words(m.region),
+    habitats = words(m.habitat),
+    traits = words(m.traits)
+  const isTree = kind === 'tree'
+  const p = rules({ species: name })
+  const tags = freeze([
+    ...new Set([
       kind,
-      isTree: kind === 'tree',
-      variants,
-      type,
-      regions,
-      habitats,
-      traits,
-      height,
-      shape: isCard(name) ? 'cutout' : shape,
-      barkType: isCard(name) ? null : barkType,
-      tags,
+      type.toLowerCase(),
+      ...regions,
+      ...habitats,
+      ...traits,
+      ...(isTree ? [p.shape + '-leaf', p.barkType + '-bark'] : []),
+    ]),
+  ])
+  return freeze({
+    id,
+    name,
+    botanicalName,
+    type,
+    kind,
+    height,
+    isTree,
+    regions,
+    habitats,
+    traits,
+    tags,
+    shape: isTree ? p.shape : m.form,
+    barkType: isTree ? p.barkType : null,
+    createdAt: modelDates[name]?.[0],
+    updatedAt: modelDates[name]?.[1],
+    variants: isTree ? plantVariants.tree : natureVariants[kind],
+  })
+}
+const added = natureRows.map(natureRecord)
+export const sceneryCatalog = freeze(added.filter((s) => isScenery(s.kind)))
+export const speciesCatalog = freeze(
+  rows
+    .map(([name, botanicalName, type, locations, biomes, features], id) => {
+      const { height, shape, barkType } = rules({ species: name })
+      const regions = words(locations),
+        habitats = words(biomes),
+        traits = words(foodPlants.has(name) ? features + ' edible' : features)
+      const kind = nonTreeKind[name] ?? 'tree'
+      const variants = freeze([...plantVariants[kind]])
+      const tags = freeze([
+        ...new Set([
+          type.toLowerCase(),
+          kind,
+          ...(kind === 'shrub'
+            ? ['bush']
+            : kind === 'flower'
+              ? ['wildflower', 'groundcover']
+              : kind === 'grass' || kind === 'fern'
+                ? ['groundcover']
+                : []),
+          ...regions,
+          ...habitats,
+          ...traits,
+          ...(isCard(name) ? ['cutout'] : [shape + '-leaf', barkType + '-bark']),
+        ]),
+      ])
+      return freeze({
+        id: id < rockCatalogStart ? id : id + 20,
+        name,
+        createdAt: modelDates[name]?.[0],
+        updatedAt: modelDates[name]?.[1],
+        botanicalName,
+        kind,
+        isTree: kind === 'tree',
+        variants,
+        type,
+        regions,
+        habitats,
+        traits,
+        height,
+        shape: isCard(name) ? 'cutout' : shape,
+        barkType: isCard(name) ? null : barkType,
+        tags,
+      })
     })
-  }),
+    .concat(added.filter((s) => !isScenery(s.kind))),
 )
 export const plantKind = freeze(Object.fromEntries(speciesCatalog.map(({ name, kind }) => [name, kind])))
 const collect = (field) => freeze([...new Set(speciesCatalog.flatMap((item) => item[field]))].sort())
@@ -870,6 +913,7 @@ export const tagGroups = freeze({
     'wildflower',
     'groundcover',
     'cutout',
+    ...Object.keys(natureVariants).filter((k) => !isScenery(k)),
   ]),
   Regions: collect('regions'),
   Habitats: collect('habitats'),
@@ -953,14 +997,26 @@ export function variantRecipe(item, variant) {
 }
 
 // Keep plant-only queries stable when scene assets are added.
-export const assetCatalog = freeze([...speciesCatalog, ...rockCatalog].sort(orders.default))
+export const assetCatalog = freeze(
+  [...speciesCatalog, ...sceneryCatalog, ...rockCatalog].sort(orders.default),
+)
 export const assetKind = freeze(Object.fromEntries(assetCatalog.map((s) => [s.name, s.kind])))
-export const assetVariants = freeze({ ...plantVariants, rock: rockVariants })
+export const assetVariants = freeze({ ...plantVariants, ...natureVariants, rock: rockVariants })
 export const assetTags = freeze([...new Set(assetCatalog.flatMap((s) => s.tags))].sort())
 export const assetTagGroups = freeze({
-  Stone: freeze(['rock', 'boulder', 'stone', 'pebble', 'igneous', 'metamorphic', 'sedimentary']),
+  Scenery: freeze(Object.keys(natureVariants).filter(isScenery)),
+  Stone: freeze([
+    'formation',
+    'rock',
+    'boulder',
+    'stone',
+    'pebble',
+    'igneous',
+    'metamorphic',
+    'sedimentary',
+  ]),
   ...tagGroups,
-  Regions: freeze([...tagGroups.Regions, 'global']),
+  Regions: freeze([...new Set(assetCatalog.flatMap((s) => s.regions))].sort()),
   Habitats: freeze([...new Set(assetCatalog.flatMap((s) => s.habitats))].sort()),
   Traits: freeze(
     [...new Set(assetCatalog.flatMap((s) => s.traits))]

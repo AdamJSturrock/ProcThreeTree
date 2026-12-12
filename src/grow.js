@@ -1,3 +1,5 @@
+import { conditionShape, fracture, deposit, topple } from './conditions.js'
+import { growNature } from './nature/geometry.js'
 import { growFern } from './plants/fern-geometry.js'
 import { growCrop } from './plants/crop-geometry.js'
 import { rockGeometry } from './rocks/geometry.js'
@@ -108,6 +110,7 @@ function specimen(recipe) {
     p.lift *= 0.68
     p.irregularity *= 1.3
   }
+  if (!plantKind[p.species]) conditionShape(p)
   if (shrubs[p.species]) {
     if (p.variant === 'compact') p.height *= 0.79
     if (p.variant === 'spreading') p.height *= 0.84
@@ -122,6 +125,8 @@ export function cardGeometry(recipe) {
 const patchGrowers = { flower: growFlowers, crop: growCrop, fern: growFern }
 export function grow(input = {}) {
   const recipe = rules(input)
+  if (recipe.asset === 'nature')
+    return { wood: emptyBark(new Batch(1)), ...growNature(recipe, new Batch(8192), random(recipe.seed)) }
   if (recipe.asset === 'rock')
     return { wood: rockGeometry(recipe), foliage: new Batch(1).geometry(), leaves: 0 }
   if (isPatchMesh(recipe))
@@ -323,13 +328,30 @@ export function grow(input = {}) {
           }
           stain = surfaceNoise.noise(s / sides, t, 8, 6) - 0.5
         }
-        const ring = points[i].clone().addScaledVector(n, k * rad + reliefOffset)
-        ring.y = Math.max(0, ring.y)
+        const split =
+          !level && p.habit === 'lightning'
+            ? max(
+                0,
+                1 -
+                  Math.abs(
+                    Math.atan2(
+                      sin(a + 1.27 + 0.28 * sin(t * 13) + 0.13 * sin(t * 59)),
+                      cos(a + 1.27 + 0.28 * sin(t * 13) + 0.13 * sin(t * 59)),
+                    ),
+                  ) /
+                    0.24,
+              )
+            : 0
+        const ring = points[i].clone().addScaledVector(n, (k - 0.42 * split) * rad + reliefOffset)
+        if (p.habit !== 'uprooted') ring.y = Math.max(0, ring.y)
         const moss =
           p.weathering * max(0, 1 - ring.y / (h * 0.21)) * (0.6 + 0.4 * sin(a * 4 + phase + t * 15))
         const ao = (0.6 + 0.4 * min(1, t * 7)) * (0.68 + 0.32 * min(1, ring.y / (0.06 * h)))
         const tint = ao * (1 + stain * 0.49)
         c.setRGB(tint * (1 - 0.52 * moss), tint * (1 + 0.09 * moss), tint * (1 - 0.45 * moss))
+        if (split > 0.04) c.setRGB(1.64, 1.24, 0.56).multiplyScalar(split > 0.76 ? 0.096 : 1)
+        if (p.habit === 'charred')
+          c.multiplyScalar(0.59 + 0.31 * cos(a * 8 + t * 7) + 0.18 * sin(t * 93))
         if (royal && !level && t > 0.86) c.multiply(new T.Color(0.37, 0.73, 0.23))
         const slope =
           0.12 * sin(5 * a + 3 * t) +
@@ -461,9 +483,38 @@ export function grow(input = {}) {
   if (poinciana) stemHeight = 0.76
   if (coast) stemHeight = 0.9 - 0.29 * p.coastalExposure
   if (bush) stemHeight = 0.028
+  if (!palm && p.habit === 'pollarded') stemHeight = 0.51
+  if (p.habit === 'charred') stemHeight *= 0.85
   const leader = new V(h * p.lean * (bush ? 0.14 : 1), h * stemHeight, h * (p.leanZ ?? 0))
   if (coast) leader.addScaledVector(coast, h * 0.24 * p.coastalExposure)
-  const trunk = limb(new V(), leader, p.radius, 36, 32, 0)
+  const trunk = limb(new V(), leader, p.radius, 36, 32, 0, 0, p.habit === 'pollarded' ? 0.62 : 0)
+  if (p.habit === 'uprooted') {
+    const rootRng = random(p.seed + 719)
+    for (let i = 0; i < 17; i++) {
+      const a = i * 2.39996
+      const size = h * (0.092 + 0.092 * rootRng())
+      const dir = radial(a)
+        .multiplyScalar(size)
+        .addScaledVector(up, -size * (0.26 + 0.51 * rootRng()))
+      const root = limb(
+        at(trunk, 0.019),
+        dir,
+        p.radius * (0.19 + 0.24 * rootRng()),
+        13,
+        9,
+        1,
+        -0.04,
+        0.11,
+      )
+      for (let q = 0; q < 5; q++) {
+        const tip = radial(a + (q % 2 ? 1 : -1) * (0.38 + 0.91 * rootRng())).multiplyScalar(
+          size * (0.21 + 0.45 * rootRng()),
+        )
+        tip.y = -size * rootRng() * 0.42
+        limb(at(root, 0.42 + 0.13 * q), tip, p.radius * (0.084 - 0.011 * q), 6, 5, 2, -0.085)
+      }
+    }
+  }
   for (let a = 0; a < (palm ? 5 : 9); a++) {
     const d = ((a + 0.16 * r()) * PI * 2) / (palm ? 5 : 9)
     // Spread anchoring roots against the prevailing load on exposed sites.
@@ -1043,6 +1094,59 @@ export function grow(input = {}) {
     }
     const u = (i + 0.5 + r() * 0.32) / p.branches,
       a = i * 2.39996 + offset + r() * 0.44
+    if (!bush && !palm && p.habit === 'pollarded') {
+      const start = at(trunk, 0.75 + 0.239 * u)
+      const tip = limb(
+        start,
+        radial(a)
+          .multiplyScalar(h * (0.12 + 0.147 * u))
+          .addScaledVector(up, h * (0.14 + 0.07 * r())),
+        p.radius * 0.51,
+        9,
+        12,
+        1,
+        -0.041,
+        0.69,
+      ).at(-1)
+      for (let q = 0; q < 6; q++) {
+        const delta = radial(a + q * 2.39996).multiplyScalar(h * (0.044 + 0.066 * rng()))
+        delta.y = h * (0.132 + 0.164 * rng())
+        const shoot = limb(tip, delta, p.radius * 0.13, 7, 6, 2, 0.045)
+        spray(shoot, tip, 1.07, 2.44)
+        for (let j = 0; j < 4; j++) {
+          const twig = limb(
+            at(shoot, 0.42 + j * 0.146),
+            radial(j * 2.4 + a)
+              .multiplyScalar(0.045 * h)
+              .addScaledVector(up, 0.051 * h),
+            0.037 * p.radius,
+            4,
+            4,
+            3,
+          )
+          spray(twig, tip, 1.05, 0.93)
+        }
+      }
+      continue
+    }
+    if (palm && p.habit === 'pollarded' && i % 3 !== 0) continue
+    if (palm && p.habit === 'pruned' && u < 0.28) continue
+    if (!bush && fracture(p.habit, u, a, rank)) {
+      const start = at(trunk, p.start + (1 - p.start) * u)
+      const delta = radial(a).multiplyScalar(h * p.spread * (0.081 + 0.317 * rng()) * (1 - 0.59 * u))
+      delta.y = h * (0.018 + 0.091 * rng())
+      const radius = p.radius * (0.46 - 0.33 * u)
+      const broken = limb(start, delta, radius, 8, 10, 1, 0.024, 0.49)
+      for (let j = 0; j < 4; j++) {
+        const shard = delta
+          .clone()
+          .normalize()
+          .multiplyScalar(radius * (0.72 + 1.95 * rng()))
+          .addScaledVector(radial(j * 1.57), radius * 0.41)
+        limb(at(broken, 0.964), shard, radius * 0.168, 3, 4, 2)
+      }
+      continue
+    }
     if (bush) {
       shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRand })
       continue
@@ -1470,5 +1574,8 @@ export function grow(input = {}) {
   if (forkFocus) trunkMesh.userData.forkFocus = forkFocus
   const crown = foliage.geometry()
   if (detailData) crown.userData = detailData
+  deposit(p, trunkMesh, false)
+  deposit(p, crown, true)
+  if (p.habit === 'uprooted') topple(p, trunkMesh, crown)
   return { wood: trunkMesh, foliage: crown, leaves }
 }

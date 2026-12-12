@@ -1,3 +1,5 @@
+import { conditionMaterial } from './conditions.js'
+import { paintNature } from './nature/texture.js'
 import { paintStone } from './rocks/material.js'
 import { growthParameters } from './growth.js'
 import { foliageMips } from './foliage-mips.js'
@@ -14,12 +16,12 @@ const sat = (x) => Math.max(0, Math.min(1, x))
 const smooth = (x) => x * x * (3 - 2 * x)
 const mix = (a, b, k) => a + (b - a) * k
 export function generateMaps(input = {}, kind = 'bark') {
-  const p = growthParameters(rules(input)),
+  const p = conditionMaterial(growthParameters(rules(input))),
     wood = kind === 'bark' || kind === 'stone',
     n = (wood && p.barkResolution) || p.resolution,
     field = p.asset === 'rock' ? null : noiseSource(p.seed + 13)
   // Keep a stable two-material API without synthesising unused bark for cutouts.
-  if ((wood && p.planes) || (!wood && p.asset === 'rock'))
+  if ((wood && (p.planes || p.asset === 'nature')) || (!wood && p.asset === 'rock'))
     return createMaps(
       {
         albedo: new Uint8Array([255, 255, 255, 255]),
@@ -36,7 +38,15 @@ export function generateMaps(input = {}, kind = 'bark') {
     orm = rgba()
   const tint = new T.Color(p.matrix ?? (wood ? p.bark : p.leaf)).convertLinearToSRGB().toArray()
   const paint =
-    p.asset === 'rock' ? paintStone : wood ? paintBark : isCard(p.species) ? paintCover : paintLeaves
+    p.asset === 'nature'
+      ? paintNature
+      : p.asset === 'rock'
+        ? paintStone
+        : wood
+          ? paintBark
+          : isCard(p.species)
+            ? paintCover
+            : paintLeaves
   const buffers = { albedo, orm, height, n }
   paint(p, field, tint, buffers)
   if (!wood && isTreeMesh(p)) flowerSurface(p, p.shape, buffers)

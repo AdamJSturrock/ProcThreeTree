@@ -18,7 +18,7 @@ Use **Asset library → All assets** to select a type, then choose a growth vari
 
 | Type | Species | Growth variants |
 | --- | ---: | --- |
-| Tree | 186 | Natural, sapling, old, windswept |
+| Tree | 197 | Natural, sapling, old, windswept and [ten tree conditions](nature.md#tree-conditions) |
 | Shrub | 60 | Natural, compact, spreading, sparse, hedge |
 | Grass | 56 | Natural, short, lush, dry, seeded, windswept |
 | Flower | 58 | Natural, buds, peak, sparse, faded, windswept |

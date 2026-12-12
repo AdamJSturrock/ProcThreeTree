@@ -5,6 +5,7 @@ import {
   rules,
   presets,
   rockPresets,
+  assetCatalog,
   generateMaps,
   grow,
   atlasInfo,
@@ -37,7 +38,10 @@ test('all species produce finite indexed meshes and valid materials', () => {
       assert.ok(g.index.array.every((i) => i < g.attributes.position.count))
       for (const attr of Object.values(g.attributes)) assert.ok(attr.array.every(Number.isFinite))
     }
-    assert.equal(tree.maps.bark.albedo.image.width, tree.recipe.planes ? 1 : 128)
+    assert.equal(
+      tree.maps.bark.albedo.image.width,
+      tree.recipe.planes || tree.recipe.asset === 'nature' ? 1 : 128,
+    )
     tree.dispose()
   }
 })
@@ -96,14 +100,23 @@ import { options, ThreeJSTreeGen } from '../src/index.js'
 
 test('catalogue matches the module and all growth forms have distinct skeletons', () => {
   const species = Object.keys(presets)
-  assert.deepEqual(Object.keys(catalog), [
-    ...species.slice(0, 210),
-    ...Object.keys(rockPresets),
-    ...species.slice(210),
-  ])
-  const samples = options.habit.map(
-    (habit) => grow({ habit, density: 0 }).wood.attributes.position.array,
+  assert.deepEqual(
+    Object.keys(catalog),
+    assetCatalog.map((s) => s.name),
   )
+  assert.deepEqual(Object.keys(catalog).slice(0, 428), [
+    ...species.slice(0, 210),
+    ...Object.keys(rockPresets).slice(0, 20),
+    ...species.slice(210, 408),
+  ])
+  // Winter preserves the bare skeleton of the same seed.
+  assert.deepEqual(
+    grow({ habit: 'winter' }).wood.attributes.position.array,
+    grow({ density: 0 }).wood.attributes.position.array,
+  )
+  const samples = options.habit
+    .filter((h) => h !== 'winter')
+    .map((habit) => grow({ habit, density: 0 }).wood.attributes.position.array)
   for (let i = 0; i < samples.length; i++)
     for (let j = 0; j < i; j++) assert.notDeepEqual(samples[i], samples[j])
   assert.throws(() => rules({ barkType: 'unknown' }))
@@ -167,7 +180,7 @@ test('four leaf silhouettes stay inside their quadrants and vary with profile', 
 })
 
 test('all collections preserve branch placement when foliage is removed', () => {
-  assert.equal(Object.keys(presets).length, 408)
+  assert.equal(Object.keys(presets).length, 517)
   assert.equal(Object.keys(globalCollection).length, 10)
   assert.equal(Object.keys(latestCollection).length, 10)
   assert.equal(Object.keys(forestCollection).length, 20)
@@ -177,6 +190,7 @@ test('all collections preserve branch placement when foliage is removed', () => 
   for (const species of Object.keys(presets)) {
     const recipe = rules({ species, branches: 9, forks: 5, seed: 1241 })
     assert.deepEqual(rules(JSON.parse(JSON.stringify(recipe))), recipe)
+    if (recipe.asset === 'nature') continue // Fully modelled surfaces have no leaf-density switch.
     const bare = grow({ ...recipe, density: 0 })
     const full = grow(recipe)
     assert.equal(bare.leaves, 0, species)

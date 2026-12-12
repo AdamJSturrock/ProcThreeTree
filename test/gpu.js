@@ -11,6 +11,8 @@ const entry =
   process.env.ENTRY ||
   (process.argv.includes('--roundtrip') && 'test/roundtrip.js') ||
   (process.argv.includes('--whole-plants') && 'test/whole-plants.js') ||
+  (process.argv.includes('--advanced') && 'test/atlas-render.js') ||
+  (process.argv.includes('--conditions') && 'test/conditions.js') ||
   (process.argv.includes('--trace') && 'test/trace.js') ||
   (process.argv.includes('--lods') && 'test/lods.js') ||
   'test/render.js'
@@ -44,15 +46,17 @@ const server = createServer(async (req, res) => {
         () =>
           '<head><script>' +
           readFileSync(
-            process.argv.includes('--mobile')
-              ? 'test/mobile-editor.js'
-              : process.argv.includes('--forest')
-                ? 'test/forest-editor.js'
-                : process.argv.includes('--growth')
-                  ? 'test/growth-editor.js'
-                  : process.argv.includes('--preview')
-                    ? 'test/path-editor.js'
-                    : 'test/editor.js',
+            process.argv.includes('--impostors')
+              ? 'test/impostor-editor.js'
+              : process.argv.includes('--mobile')
+                ? 'test/mobile-editor.js'
+                : process.argv.includes('--forest')
+                  ? 'test/forest-editor.js'
+                  : process.argv.includes('--growth')
+                    ? 'test/growth-editor.js'
+                    : process.argv.includes('--preview')
+                      ? 'test/path-editor.js'
+                      : 'test/editor.js',
             'utf8',
           ) +
           '</script>',
@@ -86,7 +90,11 @@ let stderr = '',
   finished = false
 proc.stderr.on('data', (s) => (stderr = (stderr + s).slice(-1600)))
 // SwiftShader renders the 10,000-instance forest entirely on the CPU.
-const timeoutMs = process.argv.includes('--forest') ? 300000 : 150000
+const timeoutMs = process.argv.includes('--whole-plants')
+  ? 480000
+  : process.argv.includes('--forest')
+    ? 300000
+    : 150000
 const timer = setTimeout(() => {
   console.error('WebGL fixture timed out after ' + timeoutMs / 1000 + ' seconds', process.argv.slice(2))
   done(1)

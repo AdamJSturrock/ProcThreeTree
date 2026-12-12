@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { createTree, findSpecies, rockCatalog } from '../src/index.js'
+import { createTree, findSpecies, rockCatalog, assetCatalog } from '../src/index.js'
 import { glb } from '../editor/export.js'
 import { frame, lights } from '../editor/studio.js'
 async function run() {
@@ -17,6 +17,10 @@ async function run() {
     'Kousa Dogwood',
     'Coast Banksia',
     ...rockCatalog.map((s) => s.name),
+    ...assetCatalog
+      .slice(428)
+      .filter((s) => s.kind !== 'rock')
+      .map((s) => s.name),
     ...findSpecies({ kind: 'crop' }).map((s) => s.name),
     ...findSpecies({ kind: 'fern' }).map((s) => s.name),
   ]

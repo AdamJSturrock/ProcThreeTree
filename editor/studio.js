@@ -1,3 +1,4 @@
+import { nature } from '../src/nature/catalog.js'
 import { plantKind } from '../src/plants/catalog.js'
 import { spanDistance } from './framing.js'
 import * as T from 'three'
@@ -38,11 +39,17 @@ export function frame(tree, camera, aspect = 1, span = 0) {
   // number of vertices. Leave room below the roots for the viewport toolbar.
   const lowPlant = ['crop', 'fern'].includes(plantKind[tree.recipe?.species])
   const elevation =
-    tree.recipe?.asset === 'rock'
-      ? 0.58
-      : lowPlant
-        ? Math.min(0.68, 0.19 + tree.recipe.spread * 0.39)
-        : 0.14
+    tree.recipe?.asset === 'nature'
+      ? extent.x + extent.z > extent.y * 2.4
+        ? 0.71
+        : ['fungus', 'cactus', 'herb', 'ornamental'].includes(nature[tree.recipe.species].kind)
+          ? 0.34
+          : 0.19
+      : tree.recipe?.asset === 'rock'
+        ? 0.58
+        : lowPlant
+          ? Math.min(0.68, 0.19 + tree.recipe.spread * 0.39)
+          : 0.14
   const view = new T.Vector3(0.32, elevation, 1).normalize()
   const right = new T.Vector3().crossVectors(camera.up, view).normalize()
   const up = new T.Vector3().crossVectors(view, right)
@@ -145,16 +152,21 @@ export function floor(scene, sun, renderer) {
   function adjust(tree, angle, elevation) {
     const p = tree.parameters ?? tree.recipe
     const rock = p.asset === 'rock'
-    const h = p.height * (rock ? Math.max(1, p.width, p.depth) : 1)
+    // Flat debris and trailing plants need a shadow frustum based on their spread.
+    const size = p.asset === 'nature' ? tree.bounds.getSize(new T.Vector3()) : null
+    const h = size
+      ? Math.max(size.x, size.y, size.z)
+      : p.height * (rock ? Math.max(1, p.width, p.depth) : 1)
     sun.shadow.normalBias = h * (rock ? 0.001 : 0.00155)
-    contact.scale.setScalar(h * (rock ? 1.6 : 0.75))
+    if (size) contact.scale.set(size.x * 1.28, size.z * 1.28, 1)
+    else contact.scale.setScalar(h * (rock ? 1.6 : 0.75))
     grid.material.uniforms.fade.value = h * 1.35
     sun.position.setFromSphericalCoords(
       h * 2,
       Math.PI / 2 - (elevation * Math.PI) / 180,
       (angle * Math.PI) / 180,
     )
-    sun.target.position.set(0, h * 0.44, 0)
+    sun.target.position.set(0, (size?.y ?? h) * 0.44, 0)
     sun.position.add(sun.target.position)
     Object.assign(sun.shadow.camera, {
       near: h * 0.15,

@@ -30,9 +30,9 @@ scene.add(tree)
 
 | Export | Use |
 | --- | --- |
-| `assetCatalog`, `findAssets(query)` | All 428 presets, including ISO timestamps `createdAt` and `updatedAt`. Sort by `created`, `created-desc`, `updated` or `updated-desc`. |
+| `assetCatalog`, `findAssets(query)` | All 568 presets, including ISO timestamps `createdAt` and `updatedAt`. Sort by `created`, `created-desc`, `updated` or `updated-desc`. |
 | `rockCatalog`, `findRocks(query)`, `createRock(input)` | [Rock metadata, filters and generation](rocks.md). |
-| `speciesCatalog` | All 408 plant records with name, botanical name, kind, isTree, variants, type, regions, habitats, traits, preset height in metres, leaf shape, bark type and tags. |
+| `speciesCatalog` | All 517 plant records with name, botanical name, kind, isTree, variants, type, regions, habitats, traits, preset height in metres, leaf shape, bark type and tags. |
 | `speciesTags`, `tagGroups` | All available tag strings and their groups for a custom selector. |
 | `findSpecies(query)` | Filter and sort metadata without generating any geometry or maps. A single string or an array is shorthand for required tags. |
 | `createTreeByTag(query, options)` | Build one tree. The seed selects a species and sets the tree seed. The default selection seed is zero. |
@@ -124,9 +124,14 @@ Pass an untransformed source tree. Move, rotate and uniformly scale the chain. T
 
 ### Impostor options
 
+[See the advanced controls, example recipes, map packing and trade-offs](impostors.md).
+
 | `system` | Capture and sampling | Suitable camera |
 | --- | --- | --- |
 | `depth` | Hemisphere, three-view depth reprojection | Orbit and elevated views |
+| `sphere` | Full octahedron with both hemispheres | Flying and below-canopy views |
+| `latitude` | Rows of elevation angles from pole to pole | Regular azimuth steps |
+| `ringBlend` | Two adjacent azimuths with wraparound | Smooth ground-level orbits |
 | `nearest` | Same hemisphere, one closest tile | Distant scenes |
 | `ring` | Evenly spaced azimuths around the horizon, one closest tile | Ground level |
 | `billboard` | One frontal tile, camera-facing plane with relit normals | Distant background |
@@ -191,14 +196,14 @@ Use uniform positive scale, rotation and translation. Split large forests into s
 
 ## Bake and runtime
 
-The design draws on [SmartImposter](https://github.com/SamG-Coder/SmartImposter). The bake rasterises the exact procedural mesh with its UVs, vertex colours, normals, roughness and leaf cutouts into a hemi-octahedral grid. It reuses one temporary tile with 2×2 supersampling by default. A resolve pass stores two coverage-weighted RGBA8 textures with no persistent depth attachment or mip chain.
+The design draws on [SmartImposter](https://github.com/SamG-Coder/SmartImposter). The bake rasterises the exact procedural mesh with its UVs, vertex colours, normals, roughness and leaf cutouts into a hemi-octahedral grid by default. It reuses one temporary tile with 2×2 supersampling by default. A resolve pass stores two coverage-weighted RGBA8 textures with no persistent depth attachment or mip chain.
 
 | Texture | R | G | B | A |
 | --- | --- | --- | --- | --- |
 | Colour | Square-root linear red | Square-root linear green | Square-root linear blue | Coverage |
 | Surface | Oct normal X | Oct normal Y | Orthographic depth | Roughness |
 
-Colour includes an approximation of canopy occlusion. The three colour channels and all four surface channels are premultiplied by coverage. Raw files start at the lower-left pixel. The PNGs in the atlas ZIP are inspection previews. Use the raw bytes for loading. In the separate PBR ZIP, ORM packs ambient occlusion, roughness and metallic in RGB.
+Colour includes an approximation of canopy occlusion. The three colour channels and all four surface channels are premultiplied by coverage. Raw files start at the lower-left pixel. Files ending in `-preview.png` are inspection previews. Optional separate PNGs contain decoded channel data. Use the raw bytes for loading. In the separate PBR ZIP, ORM packs ambient occlusion, roughness and metallic in RGB.
 
 The default shader blends three angular neighbours, estimates the hit in each capture plane, reprojects along the viewing ray and writes corrected fragment depth. Ambient, hemisphere and directional lights are evaluated at runtime. Optional directional shadow casting uses the same coverage and depth. The nearest mode uses one view and two atlas fetches, skipping the correction and blend. It trades smoother rotation for lower fragment cost.
 
@@ -257,7 +262,7 @@ Use Chromium on PATH or set the `CHROME` environment variable to its executable.
 | `npm run library:stats` | Refresh preset geometry counts after changing a generator or species. CI checks the committed index with `-- --check`. |
 | `npm test` | Deterministic geometry, materials, atlas allocation and worker behaviour |
 | `ENTRY=test/bark-light.js npm run test:gpu` | Render the same oak under three light directions and check the response |
-| `npm run test:gpu` | PBR channel export, mesh and impostor comparison, depth, lighting, LOD, instancing, four atlas layouts and bundle round trips |
+| `npm run test:gpu` | PBR channel export, mesh and impostor comparison, depth, lighting, LOD, instancing, seven atlas methods and bundle round trips |
 | `npm run build` then `npm run test:trace` | WebGL2 path tracing, sky and ground changes, HDR import, pause, PNG and species switching |
 | `npm run build` then `npm run test:editor` | Desktop workspace, mobile drawers, library sorting, rapid edits, exports and impostor baking |
 | `npm run build` then `npm run test:forest` | Forest filters, model reuse, meshlet ZIP, recipe loading, theme and Mobile preview |
@@ -276,7 +281,7 @@ The development entry point is `editor/index.html`. Use `npm run dev` for local 
 
 The default oak has 38,277 leaf cards and 216,196 triangles. At four nominal tree heights in a 256² framebuffer, five views gave silhouette intersection-over-union of 0.750–0.903 and mean absolute RGB differences of 13.0–19.2 on the 0–255 scale over overlapping pixels. The fixture also checks an intersecting plane, sun changes, atlas reload, LOD transitions and one 200-triangle draw for 100 instances. These are correctness checks on one specimen. Hardware timing and quality comparisons with SmartImposter remain unmeasured.
 
-- Target WebGLRenderer with standard depth, a Y-up scene and above-ground cameras. WebGPU, reverse/log depth, point-light shadows and receiving scene shadows on the impostor are unsupported.
+- Target WebGLRenderer with standard depth, a Y-up scene and a camera matching the selected capture layout. Use `sphere` or `latitude` below the horizon. WebGPU, reverse/log depth, point-light shadows and receiving scene shadows on the impostor are unsupported.
 - All surfaces are procedural approximations. No scanned assets are included. The fitted collars overlap the trunk and are not watertight unions. Leaf clusters and simplified lighting can look different at close range. Wind is a mesh preview and the atlas captures the rest pose.
 - Each view stores one depth layer. Hidden surfaces, glancing angles and thin leaves can soften, pop or reveal holes. Keep the mesh near the camera. No hardware ray tracing, reconstruction or BC texture compression is required.
 - The library constructor and the synchronous baking API run on the calling thread. Cache repeated variants. Large atlas readbacks and GLB/ZIP exports can still stall the editor.

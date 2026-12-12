@@ -17,7 +17,7 @@ import { partKey, prepare, hydrate } from '../editor/parts.js'
 import { plantProject, readProject } from '../editor/projects.js'
 
 test('dated asset library preserves plant IDs and keeps geological filters separate', () => {
-  assert.equal(findSpecies().length, 408)
+  assert.equal(findSpecies().length, 517)
   assert.equal(findSpecies('rock').length, 0)
   assert.deepEqual(
     ['boulder', 'stone', 'pebble'].map((t) => findRocks(t).length),
@@ -55,7 +55,7 @@ test('all stone recipes round-trip with finite grounded meshes and PBR maps', ()
     signatures.add(rock.maps.bark.albedo.image.data.slice(0, 64).join())
     rock.dispose()
   }
-  assert.equal(signatures.size, 20)
+  assert.equal(signatures.size, 25)
   assert.throws(() => createRock({ species: 'English Oak' }))
   assert.throws(() => rules({ species: 'Sea Flint', variant: 'old' }))
 })

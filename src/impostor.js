@@ -1,19 +1,45 @@
+import { impostorSystems, impostorSettings, ringView, displayParameters } from './impostor-settings.js'
+export {
+  impostorSystems,
+  impostorSettings,
+  impostorDefaults,
+  diagnosticViews,
+} from './impostor-settings.js'
 import * as T from 'three'
 import { captureVertex, captureFragment, resolveFragment, viewVertex, viewFragment } from './shaders.js'
 
 const up = new T.Vector3(0, 1, 0)
-export const impostorSystems = ['depth', 'nearest', 'ring', 'billboard']
-export function captureDirection(i, j, grid, system = 'depth') {
-  if (system === 'billboard' || grid === 1) return new T.Vector3(0, 0, 1)
-  if (system === 'ring') {
-    const angle = (2 * Math.PI * (i + grid * j)) / (grid * grid)
-    return new T.Vector3(Math.sin(angle), 0, Math.cos(angle))
+export function captureDirection(i, j, grid, system = 'depth', { yaw = 0, pitch = 0 } = {}) {
+  const turn = (yaw * Math.PI) / 180
+  if (system === 'billboard' || grid === 1 || ringView(system) || system === 'latitude') {
+    const latitude = system === 'latitude'
+    const a =
+      turn +
+      (system === 'billboard' || grid === 1
+        ? 0
+        : 2 * Math.PI * (latitude ? i / grid : (i + grid * j) / (grid * grid)))
+    const e = latitude && grid > 1 ? Math.PI * (j / (grid - 1) - 0.5) : (pitch * Math.PI) / 180
+    return new T.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e))
   }
-  const x = (i + j) / (grid - 1) - 1,
+  let x = (i + j) / (grid - 1) - 1,
     z = (i - j) / (grid - 1)
-  return new T.Vector3(x, Math.max(0, 1 - Math.abs(x) - Math.abs(z)), z).normalize()
+  if (system === 'sphere') {
+    x = (2 * i) / (grid - 1) - 1
+    z = (2 * j) / (grid - 1) - 1
+  }
+  const y = 1 - Math.abs(x) - Math.abs(z)
+  // Unfold the four corner triangles onto the lower hemisphere.
+  if (system === 'sphere' && y < 0) {
+    x += Math.sign(x) * y
+    z += Math.sign(z) * y
+  }
+  const d = new T.Vector3(x, system === 'sphere' ? y : Math.max(0, y), z).normalize()
+  return turn ? d.applyAxisAngle(up, turn) : d
 }
-export function atlasInfo({ grid = 5, tile = 192, system = 'depth' } = {}) {
+export function atlasInfo(options = {}) {
+  const { system = 'depth' } = options
+  const settings = impostorSettings(options)
+  let { grid, tile, supersample } = settings
   if (!impostorSystems.includes(system)) throw RangeError('Unknown impostor system')
   if (system === 'billboard') grid = 1
   if (
@@ -27,9 +53,20 @@ export function atlasInfo({ grid = 5, tile = 192, system = 'depth' } = {}) {
     throw RangeError('Choose 3–13 views per axis and 32–1024 pixels per tile')
   const size = grid * tile,
     bytes = size * size * 8
-  return { grid, tile, size, system, views: grid * grid, bytes }
+  // Temporary colour, surface and depth buffers are reused between views.
+  const scratchBytes = 12 * (tile * supersample) ** 2
+  return {
+    grid,
+    tile,
+    size,
+    system,
+    views: grid * grid,
+    bytes,
+    scratchBytes,
+    peakBytes: bytes + scratchBytes,
+  }
 }
-function captureMaterial(mesh) {
+function captureMaterial(mesh, settings) {
   const m = mesh.material
   return new T.ShaderMaterial({
     glslVersion: T.GLSL3,
@@ -40,6 +77,9 @@ function captureMaterial(mesh) {
       normals: { value: m.normalMap },
       orm: { value: m.aoMap },
       leaf: { value: mesh.name === 'leaf' },
+      captureCutoff: { value: settings.captureCutoff },
+      normalStrength: { value: settings.normalStrength },
+      occlusion: { value: settings.occlusion },
     },
     vertexShader: captureVertex,
     fragmentShader: captureFragment,
@@ -51,10 +91,17 @@ function beginBake(renderer, tree, options) {
     throw Error('Use a standard WebGL depth buffer')
   const info = atlasInfo(options),
     { grid, tile, size, bytes } = info
-  const ss = options.supersample === 1 ? 1 : 2
+  const settings = impostorSettings(options)
+  const ss = settings.supersample
+  if (
+    tile * ss > renderer.capabilities.maxTextureSize ||
+    info.peakBytes > (options.maxPeakBytes ?? 256 * 1024 * 1024)
+  )
+    throw RangeError('Impostor scratch buffer exceeds memory or GPU size limit')
   if (size > renderer.capabilities.maxTextureSize || bytes > (options.maxBytes ?? 128 * 1024 * 1024))
     throw RangeError('Atlas exceeds memory or GPU size limit')
   const center = tree.bounds.getCenter(new T.Vector3())
+  if (settings.pivot === 'trunk') center.set(0, center.y, 0)
   const pos = new T.Vector3()
   let radius = 0
   const capture = new T.Scene()
@@ -63,9 +110,9 @@ function beginBake(renderer, tree, options) {
     const attr = mesh.geometry.attributes.position
     for (let i = 0; i < attr.count; i++)
       radius = Math.max(radius, center.distanceToSquared(pos.fromBufferAttribute(attr, i)))
-    capture.add(new T.Mesh(mesh.geometry, captureMaterial(mesh)))
+    capture.add(new T.Mesh(mesh.geometry, captureMaterial(mesh, settings)))
   }
-  radius = (Math.sqrt(radius) * tile) / (tile - 4)
+  radius = (Math.sqrt(radius) * tile) / (tile - 2 * settings.padding)
   const camera = new T.OrthographicCamera(-radius, radius, radius, -radius, radius, 3 * radius)
   const temp = new T.WebGLRenderTarget(tile * ss, tile * ss, {
     count: 2,
@@ -103,9 +150,9 @@ function beginBake(renderer, tree, options) {
       for (; cursor < end; cursor++) {
         const i = cursor % grid,
           j = Math.floor(cursor / grid)
-        const d = captureDirection(i, j, grid, info.system)
+        const d = captureDirection(i, j, grid, info.system, settings)
         camera.position.copy(center).addScaledVector(d, 2 * radius)
-        camera.up.copy(d.y > 0.99999 ? new T.Vector3(0, 0, -1) : up)
+        camera.up.copy(Math.abs(d.y) > 0.99999 ? new T.Vector3(0, 0, -Math.sign(d.y)) : up)
         camera.lookAt(center)
         renderer.setRenderTarget(temp)
         renderer.clear()
@@ -132,7 +179,7 @@ function beginBake(renderer, tree, options) {
   }
   function finish() {
     target.viewport.set(0, 0, size, size)
-    return { target, center, radius, ...info, dispose: () => target.dispose() }
+    return { target, center, radius, ...info, settings, dispose: () => target.dispose() }
   }
   return { draw, release, finish, views: info.views }
 }
@@ -172,22 +219,23 @@ export async function bakeImpostorAsync(renderer, tree, options = {}) {
 // The same textures serve every placement. Transforms may use different scale factors along each axis.
 export function createImpostor(
   atlas,
-  { matrices, fast = false, castShadow = false, adaptive = false } = {},
+  { matrices, fast = false, castShadow = false, adaptive = false, debug = 'lit' } = {},
 ) {
   const { center, radius, target, grid, tile } = atlas
   const geometry = new T.PlaneGeometry(2 * radius, 2 * radius)
   geometry.boundingSphere = new T.Sphere(center.clone(), radius * 1.08)
   geometry.boundingBox = geometry.boundingSphere.getBoundingBox(new T.Box3())
+  const { defines, uniforms } = displayParameters(atlas.system ?? 'depth', atlas.settings, {
+    fast,
+    adaptive,
+    debug,
+  })
   const material = new T.ShaderMaterial({
     lights: true,
     fog: true,
-    defines: {
-      ...((fast || (atlas.system && atlas.system !== 'depth')) && { FAST_VIEW: 1 }),
-      ...(adaptive && !fast && atlas.system === 'depth' && { ADAPTIVE_VIEW: 1 }),
-      ...(atlas.system === 'billboard' && { SINGLE_VIEW: 1 }),
-      ...(atlas.system === 'ring' && { RING_VIEW: 1 }),
-    },
+    defines,
     uniforms: {
+      ...Object.fromEntries(Object.entries(uniforms).map(([k, value]) => [k, { value }])),
       ...T.UniformsUtils.clone(T.UniformsLib.lights),
       ...T.UniformsUtils.clone(T.UniformsLib.fog),
       pigment: { value: target.textures[0] },
@@ -218,6 +266,21 @@ export function createImpostor(
     vertexShader: viewVertex,
     fragmentShader: viewFragment,
   })
+  // Change the reconstruction for this placement without recapturing the source.
+  // Shadow and colour passes always share the same coverage and depth settings.
+  mesh.updateImpostor = (values, view = 'lit') => {
+    const next = displayParameters(
+      atlas.system ?? 'depth',
+      { ...atlas.settings, ...values },
+      { fast, adaptive, debug: view },
+    )
+    if (JSON.stringify(material.defines) !== JSON.stringify(next.defines)) {
+      material.defines = next.defines
+      mesh.customDepthMaterial.defines = { ...next.defines, DEPTH_ONLY: 1 }
+      material.needsUpdate = mesh.customDepthMaterial.needsUpdate = true
+    }
+    for (const [key, value] of Object.entries(next.uniforms)) material.uniforms[key].value = value
+  }
   const release = mesh.dispose?.bind(mesh)
   mesh.dispose = () => {
     geometry.dispose()
@@ -241,7 +304,8 @@ export function createTreeLOD(
 
 // Reuse editor exports in a forest without generating or retaining the source mesh.
 export function loadAtlas(metadata, colour, surface) {
-  const info = atlasInfo(metadata)
+  const settings = impostorSettings({ ...metadata.settings, grid: metadata.grid, tile: metadata.tile })
+  const info = atlasInfo({ ...settings, system: metadata.system })
   if (
     metadata.version !== 1 ||
     !Number.isFinite(metadata.radius) ||
@@ -261,6 +325,7 @@ export function loadAtlas(metadata, colour, surface) {
   })
   return {
     ...info,
+    settings,
     target: { textures },
     center: new T.Vector3().fromArray(metadata.center),
     radius: metadata.radius,

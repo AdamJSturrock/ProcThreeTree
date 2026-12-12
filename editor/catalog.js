@@ -1,3 +1,5 @@
+import { natureGroups } from '../src/nature/catalog.js'
+import { formations } from '../src/rocks/catalog.js'
 import { palettes } from '../src/plants/field.js'
 import { regions } from '../src/plants/regions.js'
 import { assetCatalog } from '../src/catalog.js'
@@ -16,7 +18,30 @@ export const forestCollection = collection(36, 56)
 export const canopyCollection = collection(56, 66)
 export const biomeCollection = collection(66, 86)
 export const centuryCollection = collection(86, 100)
+const byName = (names) => Object.fromEntries(names.map((name) => [name, catalog[name]]))
+export const natureCollections = {
+  ...natureGroups,
+  outback: {
+    label: 'Australian outback',
+    names: [...natureGroups.outbackTrees.names, ...natureGroups.outbackFlora.names],
+  },
+  arid: {
+    label: 'Cacti and succulents',
+    names: [...natureGroups.cacti.names, ...natureGroups.succulents.names],
+  },
+  jungle: {
+    label: 'Bamboo and tropical foliage',
+    names: [...natureGroups.bamboos.names, ...natureGroups.tropicals.names],
+  },
+  forestFloor: {
+    label: 'Wood, fungi and forest floor',
+    names: ['fungi', 'deadwood', 'litter', 'mosses'].flatMap((k) => natureGroups[k].names),
+  },
+  formations: { label: 'Rock formations', names: formations },
+}
 export const collections = {
+  nature: collection(428, 568),
+  ...Object.fromEntries(Object.entries(natureCollections).map(([k, { names }]) => [k, byName(names)])),
   ferns: collection(412, 428),
   featherFerns: collection(412, 416),
   colourFerns: collection(416, 420),
@@ -31,7 +56,7 @@ export const collections = {
   ...Object.fromEntries(palettes.map(([key], i) => [key, collection(280 + 10 * i, 290 + 10 * i)])),
   regions: collection(230, 280),
   ...Object.fromEntries(regions.map(([key], i) => [key, collection(230 + i * 5, 235 + i * 5)])),
-  rocks: collection(210, 230),
+  rocks: { ...collection(210, 230), ...byName(formations) },
   boulders: collection(210, 218),
   stones: collection(218, 224),
   pebbles: collection(224, 230),

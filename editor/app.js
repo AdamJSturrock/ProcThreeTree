@@ -1,3 +1,9 @@
+import { inspectAtlas } from './atlas-inspector.js'
+import { impostorPanel, systemNames } from './impostors.js'
+import { impostorSettings, impostorDefaults } from '../src/impostor-settings.js'
+import { natureKinds, isRigid } from '../src/nature/catalog.js'
+import { formations } from '../src/rocks/catalog.js'
+import { natureCollections } from './catalog.js'
 import { comparison } from './compare.js'
 import { palettes } from '../src/plants/field.js'
 import { regions } from '../src/plants/regions.js'
@@ -132,11 +138,14 @@ let tree,
   isolate = true,
   pending,
   request = 0
-const bake = { grid: defaults.grid, tile: defaults.tile, supersample: defaults.supersample },
+const bake = impostorSettings(defaults),
   undo = [],
   redo = []
 let preview, chain
-const { grid, tile, supersample, ...lod } = defaults
+let diagnostic = 'lit'
+const meshSettings = (value) =>
+  Object.fromEntries(Object.entries(value).filter(([key]) => !Object.hasOwn(impostorDefaults, key)))
+const lod = meshSettings(defaults)
 const settings = () => ({ ...lod, ...bake })
 const atlasSettings = () => ({ ...bake, system: lod.system })
 const generate = generator()
@@ -217,7 +226,9 @@ function stats() {
                 : 'stems'
               : recipe.planes
                 ? 'planes'
-                : 'leaves',
+                : recipe.asset === 'nature'
+                  ? 'surfaces'
+                  : 'leaves',
           ) + entry('Boxes', shown.children.filter((c) => c.visible).length, 'draw calls'))
 
   if (path.active)
@@ -234,7 +245,9 @@ function stats() {
                 : 'stems'
               : recipe.planes
                 ? 'planes'
-                : 'leaves',
+                : recipe.asset === 'nature'
+                  ? 'surfaces'
+                  : 'leaves',
           ))
 
   $('status').textContent = isAtlas ? 'Impostor' : chain || preview ? 'LOD ' + level : 'Mesh'
@@ -245,7 +258,7 @@ function stats() {
   $('grid').disabled = $('spin').disabled = path.active
   $('bill').classList.toggle('active', isAtlas)
   $('wire').disabled = isAtlas || path.active
-  $('wind').disabled = isAtlas || path.active || recipe.asset === 'rock'
+  $('wind').disabled = isAtlas || path.active || isRigid(recipe)
 }
 let baking
 function stopBake() {
@@ -330,6 +343,7 @@ async function ensureAtlas() {
       result.dispose()
       return null
     }
+    result.settings = { ...bake }
     atlas = result
     baking = null
     $('toast').hidden = true
@@ -345,7 +359,7 @@ async function billboard() {
   const a = await ensureAtlas()
   if (!a || quad) return
   if (barkView || plantFocus) resetView()
-  quad = createImpostor(a, { castShadow: true })
+  quad = createImpostor(a, { castShadow: true, debug: diagnostic })
   scene.add(quad)
   tree.visible = false
   renderer.shadowMap.needsUpdate = true
@@ -488,7 +502,9 @@ const scaleMenu = $('viewScale')
 let chosenSpan
 function modelSpan() {
   if (pair.active) return pairSpan
-  return chosenSpan ?? (tree.recipe.asset === 'rock' ? 4 : 0)
+  return (
+    chosenSpan ?? (tree.recipe.asset === 'rock' && !formations.includes(tree.recipe.species) ? 4 : 0)
+  )
 }
 function overview(aspect, span = modelSpan()) {
   scaleMenu.value = String(span)
@@ -721,6 +737,19 @@ function filterChanged() {
 function clearFilters() {
   setTags([])
 }
+const conditionLabels = {
+  old: 'Old growth',
+  winter: 'Winter · leafless',
+  dead: 'Dead and decaying',
+  charred: 'Fire damaged',
+  lightning: 'Lightning struck',
+  storm: 'Storm damaged',
+  snow: 'Snow covered',
+  moss: 'Moss covered',
+  pollarded: 'Pollarded',
+  pruned: 'Pruned',
+  uprooted: 'Uprooted',
+}
 function syncVariants(value = $('plantVariant').value) {
   const kind = $('plantKind').value
   const category = $('category')
@@ -736,7 +765,7 @@ function syncVariants(value = $('plantVariant').value) {
   const choices = assetVariants[kind] ?? [...new Set(Object.values(assetVariants).flat())]
   $('plantVariant').replaceChildren(
     new Option('All variants', ''),
-    ...choices.map((v) => new Option(titleCase(v), v)),
+    ...choices.map((v) => new Option(conditionLabels[v] ?? titleCase(v), v)),
   )
   if (choices.includes(value)) $('plantVariant').value = value
 }
@@ -1040,19 +1069,7 @@ function lodPanel(root) {
     [1, 2, 3, 4, 5, 6].map((v) => [v, String(v)]),
     (count) => resetPlan({ count }),
   )
-  choice(
-    box,
-    'Final impostor',
-    lod.system,
-    [
-      ['depth', 'Depth blend'],
-      ['nearest', 'Nearest view'],
-      ['ring', '360° ring'],
-      ['billboard', 'Single billboard'],
-      ['none', 'Mesh only'],
-    ],
-    (system) => resetPlan({ system }),
-  )
+  choice(box, 'Final impostor', lod.system, systemNames, (system) => resetPlan({ system }))
   const enabled = lod.system !== 'none'
   $('bill').disabled = $('atlas').disabled = !enabled
   if (!tree) return
@@ -1112,6 +1129,7 @@ function lodPanel(root) {
       if (enabled && !a) return
       if (barkView || plantFocus) resetView()
       chain = createTreeLODChain(tree, a, { ...lod, castShadow: true })
+      chain.children.at(-1)?.updateImpostor?.(bake, diagnostic)
       scene.add(chain)
       chain.update(camera)
       dirty = true
@@ -1328,7 +1346,7 @@ function inspector() {
     if (kind !== 'tree') {
       choice(
         habit,
-        kind === 'rock' ? 'Finish' : 'Growth variant',
+        kind === 'rock' ? 'Finish' : recipe.asset === 'nature' ? 'Form' : 'Growth variant',
         recipe.variant,
         assetVariants[kind].map((v) => [v, titleCase(v)]),
         (v) => {
@@ -1354,12 +1372,7 @@ function inspector() {
         habit,
         'Growth form',
         recipe.habit,
-        [
-          ['natural', 'Natural'],
-          ['sapling', 'Sapling'],
-          ['old', 'Old growth'],
-          ['windswept', 'Windswept'],
-        ],
+        options.habit.map((v) => [v, conditionLabels[v] ?? titleCase(v)]),
         (v) => {
           record()
           recipe.habit = v
@@ -1389,6 +1402,14 @@ function inspector() {
       },
     )
     root.append(habit)
+    if (recipe.asset === 'nature') {
+      const shape = section(root, 'Dimensions and form', 'Leaf')
+      field(shape, 'Height', 'height', 0.001, 'm')
+      field(shape, 'Spread', 'spread', 0.01, '×')
+      field(shape, 'Lean', 'lean')
+      field(shape, 'Colour variation', 'variation')
+      return
+    }
     if (kind === 'rock') {
       const stone = section(root, 'Dimensions', 'Boxes')
       field(stone, 'Height', 'height', 0.001, 'm')
@@ -1470,6 +1491,17 @@ function inspector() {
     field(leaves, 'Leaf scale', 'leafSize', 0.01)
     field(leaves, 'Droop', 'droop')
   } else if (tab === 'mat') {
+    if (recipe.asset === 'nature') {
+      const surface = section(root, 'Surface', 'Leaf')
+      surface.insertAdjacentHTML('beforeend', '<div class="tiles" data-kind="leaf"></div>')
+      tint(surface, 'Base colour', 'leaf')
+      tint(surface, 'Accent colour', 'tips')
+      field(surface, 'Roughness', 'roughness')
+      field(surface, 'Surface relief', 'veins')
+      field(surface, 'Colour variation', 'variation')
+      previews()
+      return
+    }
     if (kind === 'rock') {
       const stone = section(root, 'Stone surface', 'Layers2')
       stone.insertAdjacentHTML('beforeend', '<div class="tiles" data-kind="bark"></div>')
@@ -1598,56 +1630,58 @@ function inspector() {
     previews()
   } else {
     if (!lodPanel(root)) return
-    const box = section(root, 'Atlas settings', 'Layers2')
-    const set = (k, v) => {
-      record()
-      bake[k] = v
-      projects.remember()
-      meshMode(true)
-      inspector()
+    const updatePreview = () => {
+      if (!atlas) return
+      atlas.settings = { ...bake }
+      const mesh = quad ?? chain?.children.at(-1)
+      mesh?.updateImpostor?.(bake, diagnostic)
+      renderer.shadowMap.needsUpdate = true
+      dirty = true
     }
-    if (lod.system !== 'billboard')
-      choice(
-        box,
-        'View grid',
-        bake.grid,
-        [3, 5, 7, 9, 11].map((n) => [n, n + ' × ' + n]),
-        (v) => set('grid', v),
-      )
-    choice(
-      box,
-      'Tile size',
-      bake.tile,
-      [64, 96, 128, 192, 256, 384, 512].map((n) => [n, n + ' px']),
-      (v) => set('tile', v),
-    )
-    choice(
-      box,
-      'Supersampling',
-      bake.supersample,
-      [
-        [1, 'Off'],
-        [2, '2 × 2'],
-      ],
-      (v) => set('supersample', v),
-    )
-    const summary = section(root, 'Estimated cost', 'HardDrive')
-    const { size, bytes, views } = atlasInfo(atlasSettings())
-    const over = bytes > 128 * 1048576 || size > renderer.capabilities.maxTextureSize
-    summary.insertAdjacentHTML(
-      'beforeend',
-      `
-  <div class="metric">Baked views <span>${views}</span></div>
-  <div class="metric">Atlas size <span>${size} × ${size}</span></div>
-  <div class="metric">Texture memory <span>${mb(bytes)}</span></div>
-  <div class="metric">Triangles per tree <span>2</span></div>
-  <p>${over ? 'Reduce the tile size or grid to stay within the 128 MiB or GPU texture limit.' : 'Two shared RGBA8 textures hold colour, coverage, normal, roughness and depth. Memory excludes temporary bake targets.'}</p>
-  <button class="primary" id="bake" ${over ? 'disabled' : ''}>${svg('Layers2')} Bake &amp; preview</button>`,
-    )
-    $('bake').onclick = () => {
-      meshMode(true)
-      billboard()
-    }
+    impostorPanel(root, {
+      bake,
+      system: lod.system,
+      debug: diagnostic,
+      record,
+      maxTextureSize: renderer.capabilities.maxTextureSize,
+      refresh: inspector,
+      change(key, value, recapture, done) {
+        bake[key] = value
+        if (recapture) {
+          if (atlas || baking || chain || quad) meshMode(true)
+        } else updatePreview()
+        if (done) projects.remember()
+      },
+      setPreset(values) {
+        record()
+        if (lod.system !== values.system) delete lod.thresholds
+        lod.system = values.system
+        Object.assign(bake, impostorSettings(values))
+        diagnostic = 'lit'
+        meshMode(true)
+        projects.remember()
+        inspector()
+      },
+      setDebug(view) {
+        diagnostic = view
+        updatePreview()
+        if (!quad && !chain) billboard()
+      },
+      async inspect() {
+        if (!(await ready())) return
+        const a = await ensureAtlas()
+        if (!a) return
+        try {
+          inspectAtlas(renderer, a, filename())
+        } catch (error) {
+          notify(error.message)
+        }
+      },
+      preview() {
+        meshMode(true)
+        return billboard()
+      },
+    })
   }
 }
 for (const id of ['shape', 'mat', 'imp', 'scene'])
@@ -1798,10 +1832,10 @@ $('forest').onclick = () => {
 const filename = () =>
   woods.active ? woods.name : recipe.species.toLowerCase().replaceAll(' ', '-') + '-' + recipe.seed
 function loadSettings(value) {
-  const { grid, tile, supersample, ...rest } = value
   delete lod.thresholds
-  Object.assign(lod, rest)
-  Object.assign(bake, { grid, tile, supersample })
+  Object.assign(lod, meshSettings(value))
+  Object.assign(bake, impostorSettings(value))
+  diagnostic = 'lit'
   $('bill').disabled = $('atlas').disabled = lod.system === 'none'
 }
 function snapshot() {
@@ -1941,6 +1975,11 @@ controls.addEventListener('start', () => {
   fitOnResize = false
   $('perspective').querySelector('span').textContent = 'Perspective'
 })
+for (const [key, label] of Object.entries(natureKinds)) $('plantKind').append(new Option(label, key))
+for (const [key, { label, names }] of Object.entries(natureCollections).sort((a, b) =>
+  a[1].label.localeCompare(b[1].label),
+))
+  $('natureOptions').append(new Option(label + ' · ' + names.length, key))
 for (const [key, label] of palettes) $('fieldOptions').append(new Option(label, key))
 for (const [key, label] of regions) $('regionOptions').append(new Option(label, key))
 const selected = params.get('species')

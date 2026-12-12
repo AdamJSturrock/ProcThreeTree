@@ -1,3 +1,4 @@
+import { isNature } from '../src/nature/catalog.js'
 import { svg } from './icons.js'
 import stats from './library-stats.json'
 import './library.css'
@@ -136,8 +137,9 @@ export function setupLibrary(refresh, initialSort, initialView) {
       if (view !== 'details') return
       const { name, kind, type, regions, height } = item
       const counts = stats[name]
-      const unit =
-        kind === 'fern'
+      const unit = isNature(name)
+        ? 'surfaces'
+        : kind === 'fern'
           ? 'fronds'
           : ['flower', 'crop'].includes(kind)
             ? 'stems'

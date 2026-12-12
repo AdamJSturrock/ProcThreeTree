@@ -1,3 +1,4 @@
+import { impostorDefaults, impostorSettings } from '../src/impostor-settings.js'
 import { findAssets, assetKind, assetTags, assetCatalog } from '../src/catalog.js'
 import { forestSettings } from '../src/forest/plan.js'
 import { rules } from '../src/rules.js'
@@ -9,9 +10,7 @@ export const defaults = Object.freeze({
   system: 'depth',
   hysteresis: 8,
   format: 'glb',
-  grid: 5,
-  tile: 192,
-  supersample: 2,
+  ...impostorDefaults,
   collision: 'none',
 })
 
@@ -29,13 +28,15 @@ function readLOD(data = {}) {
   for (const key of Object.keys(defaults)) if (Object.hasOwn(data, key)) lod[key] = data[key]
   if (data.thresholds !== undefined) lod.thresholds = data.thresholds
   validateLODOptions(lod)
+  impostorSettings(lod)
   if (
     ![0, 5, 8, 10, 15, 20, 25, 30].includes(lod.hysteresis) ||
     !['glb', 'gltf', 'obj'].includes(lod.format) ||
     !['none', 'trunk', 'branches'].includes(lod.collision) ||
-    ![3, 5, 7, 9, 11].includes(lod.grid) ||
-    ![64, 96, 128, 192, 256, 384, 512].includes(lod.tile) ||
-    ![1, 2].includes(lod.supersample)
+    !Number.isInteger(lod.grid) ||
+    lod.grid < 3 ||
+    lod.grid > 13 ||
+    ![32, 64, 96, 128, 192, 256, 384, 512, 768, 1024].includes(lod.tile)
   )
     throw Error('Unsupported LOD or atlas settings.')
   return lod
@@ -58,7 +59,7 @@ export function readProject(input) {
       !Array.isArray(tags) ||
       tags.length > assetTags.length ||
       !tags.every((t) => assetTags.includes(t)) ||
-      !['', 'tree', 'shrub', 'flower', 'crop', 'fern', 'grass', 'rock'].includes(kind) ||
+      (kind !== '' && !assetCatalog.some((item) => item.kind === kind)) ||
       !['mobile', 'game', 'high'].includes(preset)
     )
       throw Error('Invalid forest recipe or unknown species.')

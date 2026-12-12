@@ -1,3 +1,5 @@
+import { isRigid } from './nature/catalog.js'
+import { conditionMaterial } from './conditions.js'
 import { isRock } from './rocks/catalog.js'
 import { growthParameters } from './growth.js'
 import * as T from 'three'
@@ -32,7 +34,9 @@ export class ThreeJSTreeGen extends T.Group {
       strength = { value: 0 }
     this.updateWind = (seconds, amount = 0.5) => {
       time.value = seconds
-      strength.value = amount
+      strength.value = isRigid(p)
+        ? 0
+        : amount * (p.asset === 'nature' ? Math.min(1, p.height * 0.55) : 1)
     }
     this.maps = {}
     this.rebuildGeometry = (next) => {
@@ -49,6 +53,7 @@ export class ThreeJSTreeGen extends T.Group {
         [
           ...(meshAtlas(spec) !== meshAtlas(this.recipe) ? ['detail'] : []),
           'seed',
+          ...(conditionMaterial(effective) !== effective || conditionMaterial(p) !== p ? ['habit'] : []),
           'species',
           'shape',
           'variant',
@@ -119,14 +124,15 @@ export class ThreeJSTreeGen extends T.Group {
      transformed.x+=sway*weight*weight*(.15*sin(treeTime*1.72+position.z*.6)+.067*sin(treeTime*2.45+position.y));
      ${isLeaf ? 'transformed.y+=sway*weight*.038*sin(position.z*3.+position.x*4.+treeTime*4.);' : ''}`,
           )
-        if (!isLeaf) applyBarkShader(shader, p)
-        else
+        if (!isLeaf) {
+          if (!p.asset) applyBarkShader(shader, p)
+        } else
           shader.fragmentShader = shader.fragmentShader.replace(
             '#include <lights_fragment_begin>',
             leafLight,
           )
       }
-      material.customProgramCacheKey = () => (p.asset === 'rock' ? 'stone' : kind)
+      material.customProgramCacheKey = () => (p.asset === 'rock' ? 'stone' : (p.asset ?? '') + kind)
       if (p.asset === 'rock' && !isLeaf) material.name = 'stone'
       const mesh = new T.Mesh(geo, material)
       mesh.name = kind

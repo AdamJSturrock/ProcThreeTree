@@ -13,7 +13,7 @@ function specimen(recipe) {
   )
   return { bounds, recipe }
 }
-test('fixed viewport span stays constant across all 20 presets in portrait and landscape', () => {
+test('fixed viewport span stays constant across all 25 rock presets in portrait and landscape', () => {
   const camera = new PerspectiveCamera(28)
   for (const aspect of [0.48, 1, 1.92]) {
     for (const recipe of Object.values(rockPresets)) {

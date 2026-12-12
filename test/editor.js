@@ -31,8 +31,8 @@ window.addEventListener('load', async () => {
   )
   check(repo.getBoundingClientRect().left > el('mode').getBoundingClientRect().right, 'Header overlap')
   await Promise.all(Array.from(document.images, (img) => img.decode()))
-  check(document.images.length === 428, 'Missing thumbnails')
-  check(new Set(Array.from(document.images, (img) => img.src)).size === 428, 'Duplicate thumbnails')
+  check(document.images.length === 568, 'Missing thumbnails')
+  check(new Set(Array.from(document.images, (img) => img.src)).size === 568, 'Duplicate thumbnails')
   const idle = async () => {
     while (!el('busy').hidden) await new Promise(requestAnimationFrame)
   }
@@ -78,7 +78,7 @@ window.addEventListener('load', async () => {
         Date.parse(t.dateTime),
       )
       check(
-        dates.length === 428 &&
+        dates.length === 568 &&
           dates.every(
             (n, i) => Number.isFinite(n) && (!i || (desc ? n <= dates[i - 1] : n >= dates[i - 1])),
           ) &&
@@ -105,7 +105,7 @@ window.addEventListener('load', async () => {
     Number(cell.textContent.replace(/\D/g, '')),
   )
   check(
-    mobileCounts.length === 428 &&
+    mobileCounts.length === 568 &&
       mobileCounts.every((n, i) => n > 0 && (!i || n >= mobileCounts[i - 1])),
     'Mobile stats',
   )
@@ -271,7 +271,7 @@ window.addEventListener('load', async () => {
     check(+el('count').textContent === 4, palette + ' palette')
   }
   choose('category', 'rocks')
-  check(+el('count').textContent === 20, 'Missing rocks')
+  check(+el('count').textContent === 25, 'Missing rocks')
   choose('plantKind', 'rock')
   choose('category', 'pebbles')
   check(+el('count').textContent === 6, 'Pebble filter')
@@ -324,7 +324,7 @@ window.addEventListener('load', async () => {
   choose('viewScale', '0')
   check(el('viewScale').value === '0', 'Plant auto fit')
   choose('addTag', 'edible')
-  check(+el('count').textContent === 52 && el('trees').innerText.includes('Apple Tree'), 'Edible filter')
+  check(+el('count').textContent === 59 && el('trees').innerText.includes('Apple Tree'), 'Edible filter')
   choose('plantKind', 'crop')
   check(+el('count').textContent === 32, 'Crop type')
   choose('category', 'grains')
@@ -397,10 +397,10 @@ window.addEventListener('load', async () => {
   choose('addTag', 'australia')
   check(+el('count').textContent === 0, 'Conflicting tags should give an empty result')
   document.querySelector('#activeTags .clearFilters').click()
-  check(+el('count').textContent === 428, 'Clear filters')
+  check(+el('count').textContent === 568, 'Clear filters')
   choose('sortSpecies', 'default')
   el('specimenTags').firstElementChild.click()
-  check(+el('count').textContent < 428, 'Specimen tags inactive')
+  check(+el('count').textContent < 568, 'Specimen tags inactive')
   el('activeTags').firstElementChild.click()
   choose('category', 'woodlands')
   check(
@@ -526,5 +526,33 @@ window.addEventListener('load', async () => {
   setting('Mesh detail', 'balanced')
   await idle()
   check(document.querySelector('select[aria-label="Card layout"]').value === 'hash', 'Restore balanced')
+  document.querySelector('#activeTags .clearFilters').click()
+  choose('category', 'nature')
+  check(+el('count').textContent === 140, 'Expanded catalogue')
+  choose('category', 'arid')
+  check(+el('count').textContent === 24, 'Arid collection')
+  choose('plantKind', 'cactus')
+  check(+el('count').textContent === 12, 'Cactus filter')
+  el('trees').firstElementChild.click()
+  await idle()
+  check(el('stats').innerText.includes('surfaces') && el('wind').disabled, 'Cactus model')
+  setting('Form', 'spreading')
+  await idle()
+  el('save').click()
+  const cactus = JSON.parse(await blob.text())
+  check(cactus.species === 'Saguaro' && cactus.variant === 'spreading', 'Cactus recipe')
+  await checkFullModel()
+  document.querySelector('#activeTags .clearFilters').click()
+  choose('plantKind', 'tree')
+  choose('plantVariant', 'storm')
+  check(+el('count').textContent === 197, 'Tree conditions')
+  el('trees').firstElementChild.click()
+  await idle()
+  el('save').click()
+  check(JSON.parse(await blob.text()).habit === 'storm', 'Storm damage recipe')
+  setting('Growth form', 'winter')
+  await idle()
+  el('save').click()
+  check(JSON.parse(await blob.text()).habit === 'winter', 'Reversible growth form')
   await report('result', 'PASS editor ' + JSON.stringify({ layout, timing, requests }))
 })

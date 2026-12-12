@@ -1,3 +1,4 @@
+import { natureVariants, isScenery } from '../nature/catalog.js'
 import { fernCover, fernRows } from './ferns.js'
 import { cropRows, cropCover } from './crops.js'
 import { shrub } from './profiles.js'
@@ -85,7 +86,23 @@ export const plantRows = [
   ...fernRows,
 ]
 export const plantVariants = {
-  tree: ['natural', 'sapling', 'old', 'windswept'],
+  ...Object.fromEntries(Object.entries(natureVariants).filter(([kind]) => !isScenery(kind))),
+  tree: [
+    'natural',
+    'sapling',
+    'old',
+    'windswept',
+    'winter',
+    'dead',
+    'charred',
+    'lightning',
+    'storm',
+    'snow',
+    'moss',
+    'pollarded',
+    'pruned',
+    'uprooted',
+  ],
   shrub: ['natural', 'compact', 'spreading', 'sparse', 'hedge'],
   grass: ['natural', 'short', 'lush', 'dry', 'seeded', 'windswept'],
   fern: ['natural', 'unfurling', 'lush', 'sparse', 'dry'],
@@ -102,7 +119,7 @@ export const plantKind = Object.fromEntries(
 )
 export const isPatchMesh = (p) =>
   p.detail === 'closeup' && ['flower', 'crop', 'fern'].includes(plantKind[p.species])
-export const isTreeMesh = (p) => p.asset !== 'rock' && p.detail === 'closeup' && !plantKind[p.species]
+export const isTreeMesh = (p) => !p.asset && p.detail === 'closeup' && !plantKind[p.species]
 export const meshAtlas = (p) => isPatchMesh(p) || isTreeMesh(p)
 export const fruitShape = (s) => s === 'apple' || s === 'citrus'
 export const floweringShape = (s) =>

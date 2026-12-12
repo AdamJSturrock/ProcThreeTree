@@ -1,3 +1,10 @@
+# TreeGen Studio 2.0.0 · unreleased
+
+- Adds [140 procedural assets](docs/nature.md), bringing the library to 568. Existing thumbnail IDs and recipe names remain valid.
+- Adds ten reversible growth forms on all 197 tree species. Conditions affect geometry, materials or both.
+- Adds [advanced impostors](docs/impostors.md) with seven capture methods, six presets, adjustable blending, parallax, lighting, frame inspection and optional separate PNG channels.
+- Includes the new settings in project links, saved recipes, atlas metadata and LOD bundles. Existing v1 recipes and atlases retain their defaults.
+
 # TreeGen Studio 1.7.1
 
 [Open the editor](https://samg-coder.github.io/ProcThreeTree/) · [Editor guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v1.7.1/docs/studio.md) · [Three.js integration](https://github.com/SamG-Coder/ProcThreeTree/blob/v1.7.1/docs/rendering.md)

@@ -21,7 +21,7 @@ import { partKey } from '../editor/parts.js'
 
 test('plant types combine with regions, traits and compatible variants', () => {
   for (const [kind, count] of Object.entries({
-    tree: 186,
+    tree: 197,
     shrub: 60,
     grass: 56,
     flower: 58,
@@ -141,6 +141,15 @@ test('habitat filters cover all growth forms and preserve thumbnail order', () =
         'grass',
         'shrub',
         'flower',
+        ...(['tropical', 'rainforest'].includes(tag) ? ['bamboo'] : []),
+        ...(['tropical', 'rainforest', 'south-america', 'wetland'].includes(tag) ? ['tropical'] : []),
+        ...(['tropical', 'rainforest', 'south-america'].includes(tag) ? ['climber'] : []),
+        ...(['tropical', 'south-america'].includes(tag) ? ['plantation'] : []),
+        ...(['tropical', 'south-america', 'wetland'].includes(tag) ? ['aquatic'] : []),
+        ...(['wetland', 'alpine'].includes(tag) ? ['herb'] : []),
+        ...(tag === 'wetland' ? ['moss', 'carnivorous'] : []),
+        ...(tag === 'alpine' ? ['succulent'] : []),
+        ...(tag === 'south-america' ? ['cactus'] : []),
         ...(tag === 'south-america' ? ['crop'] : []),
         ...(['wetland', 'tropical', 'rainforest', 'south-america'].includes(tag) ? ['fern'] : []),
       ]),

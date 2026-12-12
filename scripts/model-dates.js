@@ -1,3 +1,4 @@
+import { nature } from '../src/nature/catalog.js'
 import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { assetCatalog, presets, rockPresets } from '../src/index.js'
@@ -13,6 +14,7 @@ const rows = assetCatalog.map(({ name, id, botanicalName, type, tags }) => {
   const [created, updated, previous] = modelDates[name] ?? []
   const fields = [
     presets[name] ?? rockPresets[name],
+    ...(Object.hasOwn(nature, name) ? [nature[name]] : []),
     foliageProfiles[name],
     shrubs[name],
     cover[name],

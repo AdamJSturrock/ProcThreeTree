@@ -17,7 +17,7 @@ The browser remembers panel sizes, positions, visibility, library view and sort 
 
 Manual zoom, orbit angle and pan carry across model selections. If the next object is outside the view, use **Frame** or **F**. In a detail view the camera follows the corresponding feature when available.
 
-The scale menu beside **Perspective** is available in Mesh, Path trace, Impostor and Forest. Plants start on **Fit** and rocks at **4 m**. Choose **Fit** to frame each new selection or **15 cm**, **75 cm**, **2 m**, **4 m**, **10 m**, **25 m** or **60 m** to compare models at the same scale. The number measures the shorter viewport axis at the orbit target. An explicit choice carries across plant and rock selections. **F** frames the current specimen once. In Forest, **Fit** returns to Overview and scale is independent of the individual model. Viewport scale leaves export dimensions unchanged.
+The scale menu beside **Perspective** is available in Mesh, Path trace, Impostor and Forest. Plants, scenery and formations start on **Fit**. Individual rocks start at **4 m**. Choose **Fit** to frame each new selection or **15 cm**, **75 cm**, **2 m**, **4 m**, **10 m**, **25 m** or **60 m** to compare models at the same scale. The number measures the shorter viewport axis at the orbit target. An explicit choice carries across plant and rock selections. **F** frames the current specimen once. In Forest, **Fit** returns to Overview and scale is independent of the individual model. Viewport scale leaves export dimensions unchanged.
 
 ## Compare presets
 
@@ -35,18 +35,20 @@ Choose **Grid** for thumbnails, **List** for common and botanical names or **Det
 
 | Field | Meaning |
 | --- | --- |
-| Category / Asset type | The category distinguishes conifers, broadleaf trees, palms and other groups. Asset type groups trees, shrubs, grasses, flowers, crops, ferns and rocks. |
+| Category / Asset type | The category distinguishes conifers, broadleaf trees, palms and other groups. Asset type includes botanical, scenery and geological groups. |
 | Region | First listed region. A + number indicates additional regions. Use tags to search all regions. |
 | Height | Height parameter of the preset, in metres. |
 | Tris | Triangle count at the preset seed and default inspection detail. |
 | Game / Mobile | Triangle counts for the first mesh level when opening the preset with each quality profile. |
-| Foliage | Leaf count for woody plants, stems for flowers and crops, fronds for ferns and planes for cards. |
+| Foliage | Leaf count for woody plants, stems for flowers and crops, fronds for ferns, planes for cards and surface counts for the new continuous meshes. |
 | Created | First introduction of the preset. |
 | Last updated | Last revision of that preset's recipe, profile, catalogue metadata or thumbnail. |
 
 Click **Created** or **Last updated** to sort from oldest to newest. Click again to reverse. The editor shows local dates and times and sorts by the full UTC timestamp. Opening a model, editing a seed or saving a personal project leaves these catalogue timestamps unchanged. Use **Projects** for personal saves.
 
-[Browse the 20 rocks](rocks.md) or [open the most recently changed models](https://samg-coder.github.io/ProcThreeTree/?library=details&sort=updated-desc).
+[Explore the nature collections and tree conditions](nature.md) or [set up advanced impostor baking](impostors.md).
+
+[Browse the 25 rocks and formations](rocks.md) or [open the most recently changed models](https://samg-coder.github.io/ProcThreeTree/?library=details&sort=updated-desc).
 
 Counts are precomputed. Changing the view or sort order does not rebuild the scene. A different seed, growth settings, card layout or material detail can change the result. Check the status bar for the actual model on screen.
 
@@ -339,7 +341,7 @@ Open **Lighting** and try Daylight, Sunset or Dark. Change the sun angle and sky
 ### Build a set of levels
 
 1. Open [LODs](https://samg-coder.github.io/ProcThreeTree/?view=lod). Pick **Full detail**, **Game** or **Mobile · low poly** under **Geometry preset**. The preset determines the base mesh in both single-model and bundle exports. **Mesh levels** includes LOD 0. Pick one to six. **Final impostor** is optional and adds one extra level.
-2. Choose **Depth blend** for moving cameras, **Nearest view** for one sample direction, **360° ring** for a camera near the ground or **Single billboard** for a distant tree that always faces the camera. The ring and billboard are unsuitable for overhead views. **Mesh only** skips baking entirely.
+2. Choose one of the [seven impostor methods](impostors.md) or **Mesh only**. **Full sphere** and **Latitude rows** support cameras below a model. **Advanced impostors** contains the capture, blend, lighting and map export controls.
 3. Click any level to preview its geometry. **Below** is the projected tree height as a percentage of the viewport. For example, 20% on a 1080p screen means 216 pixels. Enter descending values or click **Auto balance** to derive switches from the tree's triangle count and number of levels. Editing a value keeps it fixed across tree changes.
 4. Enable **Follow camera** and zoom out. **Switch buffer** adds hysteresis to avoid repeated swaps near a boundary. With a 20% switch and an 8% buffer, the higher level returns at 21.6%. Switching is discrete.
 5. Choose **Bundle format** and **Export LOD bundle**. The ZIP contains one file per mesh, `lod.json` with screen thresholds, bounds and triangle counts, `recipe.json` with the editor settings, and the selected atlas if enabled. Import the recipe to edit again. Use the [runtime example](rendering.md#screen-size-lods) to switch levels in Three.js.
@@ -350,7 +352,7 @@ Open **Lighting** and try Daylight, Sunset or Dark. Change the sun angle and sky
 
 For fruit, blossoms or whole wildflower patches, export **Close-up · 3D**. [See reloaded models and importer settings](exports.md). Isolating a shoot changes the viewport and its PNG capture. The model export keeps the full plant.
 
-**Export → Impostor atlas** bakes the current tree if needed and downloads a ZIP. It includes `atlas.json`, `colour.rgba`, `surface.rgba` and two PNG previews. Load the [raw atlas in Three.js](rendering.md#rendering-many-trees) to render distant trees without creating their source meshes.
+**Export → Impostor atlas** bakes the current tree if needed and downloads a ZIP. It includes `atlas.json`, `colour.rgba`, `surface.rgba` and two PNG previews. Choose **Output → Packed + PNGs** for individual maps. Load the [raw atlas in Three.js](rendering.md#rendering-many-trees) to render distant trees without creating their source meshes.
 
 | Control | Action |
 | --- | --- |

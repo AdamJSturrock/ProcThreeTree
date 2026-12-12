@@ -1,3 +1,4 @@
+import { footprints } from '../nature/footprints.js'
 import { growthSettings } from '../growth-settings.js'
 import { cardLayouts } from '../plants/catalog.js'
 import { findSpecies, findAssets, assetVariants, variantRecipe, assetCatalog } from '../catalog.js'
@@ -110,6 +111,12 @@ export function trailDistance(site, x, z) {
 function makeSite(species, config, rng) {
   const widths = species.map(({ name }) => {
     const p = rules({ species: name })
+    // Low carpets and fallen logs can span many times their height.
+    if (p.asset === 'nature')
+      return (
+        (footprints[name] ?? p.height) *
+        (config.variant === 'compact' ? 0.67 : config.variant === 'spreading' ? 1.42 : 1)
+      )
     return p.height * (p.asset === 'rock' ? Math.max(p.width, p.depth) : p.spread)
   })
   const typical = widths.reduce((sum, n) => sum + n, 0) / widths.length

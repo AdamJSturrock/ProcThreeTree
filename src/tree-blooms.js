@@ -1,3 +1,12 @@
+const fruitProfiles = {
+  'Pear Tree': ['pear', 0.303, 0.423],
+  'Avocado Tree': ['avocado', 0.318, 0.448],
+  'Lemon Tree': ['lemon', 0.326, 0.446],
+  'Peach Tree': ['peach', 0.37, 0.38],
+  'Almond Tree': ['almond', 0.218, 0.303],
+  'Apricot Tree': ['apricot', 0.29, 0.302],
+  'Sweet Cherry Tree': ['cherry', 0.218, 0.229],
+}
 import { Color } from 'three'
 import { frame } from './plants/surfaces.js'
 import { fruitShape } from './plants/catalog.js'
@@ -22,19 +31,12 @@ export function treeBloom(
   tube(base, start, 0.018 * len, 0.012 * len, green)
   if (fruitShape(form)) {
     const apple = form === 'apple'
+    const [profile, radius, half] = fruitProfiles[p.species] ?? [form, apple ? 0.41 : 0.39, 0.39]
     const core = shift(base, dir, 0.56 * len)
+    if (profile !== form) tube(start, core, 0.012 * len, 0.008 * len, green)
+    bead(core, dir, len * radius, len * half, colour, compact ? 14 : 28, compact ? 9 : 18, profile)
     bead(
-      core,
-      dir,
-      len * (apple ? 0.41 : 0.39),
-      len * 0.39,
-      colour,
-      compact ? 14 : 28,
-      compact ? 9 : 18,
-      form,
-    )
-    bead(
-      shift(core, dir, len * (apple ? 0.311 : 0.386)),
+      shift(core, dir, len * (profile === 'apple' ? 0.311 : half * 0.99)),
       dir,
       len * 0.061,
       len * 0.021,

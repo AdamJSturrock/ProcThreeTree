@@ -52,6 +52,12 @@ async function run() {
     'Wood Millet',
     'Red Sandstone',
     'River Basalt',
+    'Saguaro',
+    'Moso Bamboo',
+    'Fly Agaric',
+    'Hollow Log',
+    'Desert Rock Arch',
+    'Venus Flytrap',
   ].entries()) {
     const tree = createTree({ species, detail: 'closeup', resolution: 256 })
     frame(tree, camera)

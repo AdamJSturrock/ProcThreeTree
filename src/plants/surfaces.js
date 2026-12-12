@@ -1,3 +1,4 @@
+const maxSeam = (angle) => Math.max(0, Math.cos(angle)) ** 64
 import { Vector3, Color } from 'three'
 const { PI, cos, sin, pow, abs } = Math
 const up = new Vector3(0, 1, 0)
@@ -43,7 +44,12 @@ export function surfaces(batch, p) {
       const base = shifted(center, axis, z * height * (apple ? 1 - 0.19 * z ** 10 : 1))
       for (let i = 0; i <= sides; i++) {
         const theta = (2 * PI * i) / sides
-        const lobe = apple ? 1 - 0.089 * z + 0.026 * cos(5 * theta) * z * z : 1
+        let lobe = apple ? 1 - 0.089 * z + 0.026 * cos(5 * theta) * z * z : 1
+        if (fruit === 'pear') lobe = 1 + 0.36 * z - 0.109 * cos(z * 4)
+        if (fruit === 'pear' || fruit === 'avocado') lobe *= 1 + 0.19 * z
+        if (fruit === 'lemon') lobe = 1 - 0.115 * z * z + 0.032 * cos(9 * theta)
+        if (fruit === 'peach' || fruit === 'apricot') lobe = 1 - 0.126 * maxSeam(theta)
+        if (fruit === 'almond') lobe = 0.87 + 0.1 * cos(2 * theta) - 0.16 * z * z
         const shade = tint(colour, 0.74 + (0.4 * j) / rows)
         if (apple)
           shade.lerp(

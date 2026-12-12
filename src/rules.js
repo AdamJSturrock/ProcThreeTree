@@ -1,3 +1,4 @@
+import { naturePresets, isNature, natureLimits, natureRecipe } from './nature/catalog.js'
 import { isRock, rockRules, rockLimits } from './rocks/catalog.js'
 import { growthSettings } from './growth-settings.js'
 import { plantPresets, plantKind, plantVariants, cardLayouts } from './plants/catalog.js'
@@ -2201,6 +2202,7 @@ export const presets = {
     windAngle: 0,
   },
   ...plantPresets,
+  ...naturePresets,
 }
 export const limits = {
   frondWidth: [0.4, 1.6],
@@ -2273,11 +2275,12 @@ export const options = {
     'citrus',
   ],
   barkType: ['furrowed', 'paper', 'plate', 'mottled', 'ringed', 'fine', 'rainbow'],
-  habit: ['natural', 'sapling', 'old', 'windswept'],
+  habit: plantVariants.tree,
   resolution: [128, 256, 512, 1024, 2048],
   barkResolution: [0, 256, 512, 1024, 2048],
 }
 export function plantLimits(species, key) {
+  if (isNature(species)) return natureLimits[key]
   if (isRock(species)) return rockLimits[key]
   if (plantKind[species]) {
     if (key === 'height') return plantKind[species] === 'shrub' ? [0.15, 6] : [0.08, 3]
@@ -2287,6 +2290,7 @@ export function plantLimits(species, key) {
   return limits[key]
 }
 export function rules(input = {}) {
+  if (isNature(input.species)) return natureRecipe(input, options)
   if (isRock(input.species)) return rockRules(input, options)
   const species = Object.hasOwn(presets, input.species) ? input.species : 'English Oak'
   const r = { ...base, ...presets[species], species }

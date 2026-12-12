@@ -5,6 +5,17 @@ import { presets } from './rules.js'
 const fan = (width, fingers, split) => ({ width, fingers, split })
 export const foliageProfiles = {
   ...floraLeaves,
+  Mulga: simple(0.071, 'lance', 5, 0, 0.095),
+  'Ghost Gum': simple(0.107, 'lance', 19, 0, 0.19),
+  'Red Mallee': simple(0.169, 'lance', 14, 0, 0.17),
+  'Desert Oak': spray(0.263, 12, 0.68, 3),
+  'Lemon Tree': simple(0.295, 'ellipse', 10, 14),
+  'Peach Tree': simple(0.159, 'lance', 14, 22),
+  'Pear Tree': simple(0.344, 'ovate', 10, 19),
+  'Avocado Tree': simple(0.25, 'ellipse', 13),
+  'Almond Tree': simple(0.147, 'lance', 12, 19),
+  'Apricot Tree': simple(0.376, 'cordate', 9, 21),
+  'Sweet Cherry Tree': simple(0.272, 'pointed', 11, 26),
   'Sitka Spruce': spray(0.38, 13, 0.25),
   'Western Hemlock': spray(0.32, 14, 0.14),
   Salal: simple(0.39, 'ovate', 9, 22),

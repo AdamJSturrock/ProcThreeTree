@@ -32,7 +32,7 @@ export function visibleGeometry(source) {
 // MTL readers frequently discard OBJ vertex colours. Bake a tint per
 // connected surface (petal, needle, stem, fruit) in the fourth quadrant.
 // The three original cutouts remain valid at every lower mesh level.
-function tintIslands(g) {
+function tintIslands(g, whole = false) {
   const { uv, color } = g.attributes
   const parent = Uint32Array.from({ length: uv.count }, (_, i) => i)
   function root(i) {
@@ -42,7 +42,7 @@ function tintIslands(g) {
     }
     return i
   }
-  const solid = (i) => uv.getX(i) > 0.5 && uv.getY(i) > 0.5
+  const solid = (i) => whole || (uv.getX(i) > 0.5 && uv.getY(i) > 0.5)
   const idx = g.index.array
   for (let j = 0; j < idx.length; j += 3) {
     const i = idx[j]
@@ -63,11 +63,13 @@ function tintIslands(g) {
   const palettes = [[], [], [], []]
   const slots = new Int8Array(uv.count).fill(-1)
   const rgb = new Color()
+  const origin = whole ? 0 : 0.5,
+    tile = whole ? 0.5 : 0.25
   for (let i = 0; i < uv.count; i++)
     if (solid(i)) {
       const r = root(i),
-        u = uv.getX(i) * 4 - 2,
-        v = uv.getY(i) * 4 - 2
+        u = (uv.getX(i) - origin) / tile,
+        v = (uv.getY(i) - origin) / tile
       const x = Math.floor(u),
         y = Math.floor(v)
       const palette = palettes[x + 2 * y]
@@ -93,21 +95,22 @@ function tintIslands(g) {
       const slot = slots[r]
       uv.setXY(
         i,
-        0.5 + 0.25 * x + ((slot % 4) + u - x) / 16,
-        0.5 + 0.25 * y + ((slot >> 2) + v - y) / 16,
+        origin + tile * (x + ((slot % 4) + u - x) / 4),
+        origin + tile * (y + ((slot >> 2) + v - y) / 4),
       )
       color.setXYZ(i, 1, 1, 1)
     }
   return palettes
 }
 
-function tintedImage(image, palettes, albedo) {
+function tintedImage(image, palettes, albedo, whole) {
   const { data, width: n } = image
   const out = data.slice()
-  const size = n / 16
+  const size = n / (whole ? 8 : 16)
+  const origin = whole ? 0 : n / 2
   for (const [panel, palette] of palettes.entries()) {
-    const px = n / 2 + (panel % 2) * size * 4,
-      py = n / 2 + (panel >> 1) * size * 4
+    const px = origin + (panel % 2) * size * 4,
+      py = origin + (panel >> 1) * size * 4
     for (const [slot, c] of palette.entries()) {
       for (let y = 0; y < size; y++)
         for (let x = 0; x < size; x++) {
@@ -122,7 +125,9 @@ function tintedImage(image, palettes, albedo) {
 
 export function objSnapshot(tree) {
   const leaf = tree.children[1].geometry
-  if (!leaf.userData.refinedCards && !leaf.userData.bloomFocus && !leaf.userData.frondFocus) return tree
+  const whole = tree.recipe.asset === 'nature'
+  if (!whole && !leaf.userData.refinedCards && !leaf.userData.bloomFocus && !leaf.userData.frondFocus)
+    return tree
   const children = tree.children.map((m) => {
     const mesh = new Mesh(visibleGeometry(m.geometry), m.material)
     mesh.name = m.name
@@ -132,10 +137,10 @@ export function objSnapshot(tree) {
   if (g.attributes.uv === leaf.attributes.uv) {
     for (const key of ['color', 'uv']) g.setAttribute(key, g.attributes[key].clone())
   }
-  const palettes = tintIslands(g)
+  const palettes = tintIslands(g, whole)
   const maps = { ...tree.maps, leaf: {} }
   for (const [name, map] of Object.entries(tree.maps.leaf)) {
-    maps.leaf[name] = { image: tintedImage(map.image, palettes, name === 'albedo') }
+    maps.leaf[name] = { image: tintedImage(map.image, palettes, name === 'albedo', whole) }
   }
   return { recipe: tree.recipe, children, maps }
 }

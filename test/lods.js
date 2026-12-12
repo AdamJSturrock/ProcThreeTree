@@ -31,7 +31,7 @@ async function run() {
     return pixels
   }
   for (const [i, system] of impostorSystems.entries()) {
-    const format = ['glb', 'gltf', 'obj', 'glb'][i]
+    const format = ['glb', 'gltf', 'obj'][i % 3]
     const settings = {
       count: 3,
       system,
