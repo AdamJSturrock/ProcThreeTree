@@ -1,6 +1,6 @@
 {
   "name": "threejs-tree-gen",
-  "version": "0.2.0",
+  "version": "1.0.0",
   "license": "MIT",
   "type": "module",
   "exports": "./src/index.js",
@@ -18,7 +18,8 @@
     "test:forest": "node test/gpu.js --editor --forest",
     "test:exports": "node test/gpu.js --roundtrip && node test/gpu.js --whole-plants",
     "test:growth": "node test/gpu.js --editor --growth",
-    "test:editor": "node test/gpu.js --editor && npm run test:growth"
+    "test:editor": "node test/gpu.js --editor && npm run test:growth",
+    "release:pack": "node scripts/release.js"
   },
   "peerDependencies": {
     "three": "^0.187.0"
@@ -32,5 +33,11 @@
     "prettier": "^3.10.2",
     "three": "0.187.0",
     "vite": "^8.4.2"
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SamG-Coder/ProcThreeTree.git"
+  },
+  "bugs": "https://github.com/SamG-Coder/ProcThreeTree/issues",
+  "homepage": "https://samg-coder.github.io/ProcThreeTree/"
 }

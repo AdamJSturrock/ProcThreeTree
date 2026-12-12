@@ -1,5 +1,6 @@
 import { visibleGeometry, objSnapshot } from './model-export.js'
-import { createMeshLOD, planTreeLODs } from '../src/index.js'
+import { plantProject } from './projects.js'
+import { createTreeColliders, createMeshLOD, planTreeLODs } from '../src/index.js'
 import { OBJExporter } from 'three/addons/exporters/OBJExporter.js'
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
 import * as T from 'three'
@@ -37,10 +38,11 @@ export function download(data, file) {
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 30000)
 }
-export async function glb(tree, binary = true) {
+export async function glb(tree, binary = true, collision = null) {
   // Use ordinary canvas textures for the exporter's channel repacking.
   const group = new T.Group()
   group.name = tree.name
+  if (collision) group.userData.treegenCollision = collision
   for (const mesh of tree.children) {
     if (!mesh.geometry.index.count) continue
     const mat = mesh.material.clone()
@@ -66,7 +68,7 @@ export async function glb(tree, binary = true) {
   return binary ? data : JSON.stringify(data)
 }
 async function textureEntries(tree, separateOpacity = false) {
-  const files = { 'recipe.json': strToU8(JSON.stringify(tree.recipe, null, 2)) }
+  const files = { 'recipe.json': strToU8(JSON.stringify(plantProject(tree.recipe), null, 2)) }
   for (const [part, maps] of Object.entries(tree.maps)) {
     if (tree.recipe.planes && part === 'bark') continue
     for (const [name, texture] of Object.entries(maps)) {
@@ -147,9 +149,15 @@ function objMesh(tree) {
   for (const mesh of tree.children) if (mesh.geometry.index.count) group.add(mesh.clone(false))
   return strToU8('mtllib tree.mtl\n' + new OBJExporter().parse(group))
 }
-export async function obj(model) {
+function collisionFiles(collision) {
+  return collision ? { 'collision.json': strToU8(JSON.stringify(collision, null, 2)) } : {}
+}
+export async function obj(model, collision = null) {
   const tree = objSnapshot(model)
-  return zipSync({ ...(await objMaterials(tree)), 'tree.obj': objMesh(tree) }, { level: 1 })
+  return zipSync(
+    { ...collisionFiles(collision), ...(await objMaterials(tree)), 'tree.obj': objMesh(tree) },
+    { level: 1 },
+  )
 }
 
 // Serialize one level at a time. The editor retains the original tree, and
@@ -159,8 +167,9 @@ export async function lodBundle(renderer, tree, atlas, options = {}, progress = 
   const format = options.format ?? 'glb'
   if (!['glb', 'gltf', 'obj'].includes(format)) throw Error('Unsupported mesh format')
   const base = format === 'obj' && plan.levels[0].factor === 1 ? objSnapshot(tree) : tree
-  const files = format === 'obj' ? await objMaterials(base) : {}
-  files['recipe.json'] = strToU8(JSON.stringify({ ...tree.recipe, lod: options }, null, 2))
+  const collision = createTreeColliders(tree, options.collision ?? 'none')
+  const files = { ...collisionFiles(collision), ...(format === 'obj' ? await objMaterials(base) : {}) }
+  files['recipe.json'] = strToU8(JSON.stringify(plantProject(tree.recipe, options), null, 2))
   for (const level of plan.levels) {
     if (level.impostor) {
       if (!atlas || atlas.system !== level.impostor) throw Error('Missing matching atlas')
@@ -176,8 +185,8 @@ export async function lodBundle(renderer, tree, atlas, options = {}, progress = 
         format === 'obj'
           ? objMesh(model)
           : format === 'glb'
-            ? new Uint8Array(await glb(model))
-            : strToU8(await glb(model, false))
+            ? new Uint8Array(await glb(model, true, collision))
+            : strToU8(await glb(model, false, collision))
     } finally {
       if (model !== base) model.dispose()
     }
@@ -187,6 +196,7 @@ export async function lodBundle(renderer, tree, atlas, options = {}, progress = 
       {
         version: 1,
         units: 'percent-screen-height',
+        ...(collision && { collision: 'collision.json' }),
         format,
         bounds: [...tree.bounds.min, ...tree.bounds.max],
         ...plan,

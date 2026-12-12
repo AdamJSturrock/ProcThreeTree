@@ -32,7 +32,15 @@ async function run() {
   }
   for (const [i, system] of impostorSystems.entries()) {
     const format = ['glb', 'gltf', 'obj', 'glb'][i]
-    const settings = { count: 3, system, format, grid: 3, tile: 96, supersample: 1 }
+    const settings = {
+      count: 3,
+      system,
+      format,
+      collision: 'branches',
+      grid: 3,
+      tile: 96,
+      supersample: 1,
+    }
     const atlas = bakeImpostor(renderer, tree, settings)
     const group = createTreeLODChain(tree, atlas, settings)
     scene.add(group)
@@ -52,6 +60,9 @@ async function run() {
     const files = unzipSync(await lodBundle(renderer, tree, atlas, settings))
     const json = (file) => JSON.parse(strFromU8(files[file]))
     const plan = json('lod.json')
+    const collision = json(plan.collision)
+    check(collision.capsules.length >= 6 && collision.mode === 'branches', 'Missing collision')
+    check(json('recipe.json').version === 1, 'Missing recipe version')
     check(plan.system === system && plan.levels.length === 4, 'Invalid manifest')
     for (const level of plan.levels.slice(0, 3)) {
       const data = files[level.file]
@@ -62,6 +73,22 @@ async function run() {
         )
       if (format === 'gltf')
         check(json(level.file).buffers[0].uri.startsWith('data:'), 'Missing embedded buffer')
+      if (format !== 'obj') {
+        const gltf =
+          format === 'glb'
+            ? JSON.parse(
+                strFromU8(
+                  data.subarray(20, 20 + new DataView(data.buffer, data.byteOffset).getUint32(12, true)),
+                ),
+              )
+            : json(level.file)
+        check(
+          gltf.nodes.some(
+            (node) => JSON.stringify(node.extras?.treegenCollision) === JSON.stringify(collision),
+          ),
+          'Collider mismatch',
+        )
+      }
       if (format === 'obj')
         check(
           strFromU8(data).includes('usemtl bark') && files['tree.mtl'] && files['leaf-opacity.png'],
@@ -82,7 +109,10 @@ async function run() {
     atlas.dispose()
   }
   const files = unzipSync(await lodBundle(renderer, tree, null, { count: 1, system: 'none' }))
-  check(files['LOD0.glb'] && !files['LOD1.glb'] && !files['atlas.json'], 'Mesh-only export')
+  check(
+    !files['collision.json'] && files['LOD0.glb'] && !files['LOD1.glb'] && !files['atlas.json'],
+    'Mesh-only export',
+  )
   const oak = createTree({ resolution: 128 })
   for (const profile of ['game', 'mobile']) {
     const data = unzipSync(await lodBundle(renderer, oak, null, { profile, count: 3, system: 'none' }))

@@ -5,6 +5,7 @@
   <p>
     <a href="https://samg-coder.github.io/ProcThreeTree/"><strong>Open the editor</strong></a> &nbsp; · &nbsp;
     <a href="https://samg-coder.github.io/ProcThreeTree/TreeGen.zip">Download offline ZIP</a> &nbsp; · &nbsp;
+    <a href="https://github.com/SamG-Coder/ProcThreeTree/releases/tag/v1.0.0">v1.0.0 release</a> &nbsp; · &nbsp;
     <a href="docs/studio.md">Editor guide</a> &nbsp; · &nbsp;
     <a href="docs/rendering.md">Three.js integration</a>
   </p>
@@ -18,6 +19,8 @@
 **ThreeJSTreeGen** is the module behind the editor. Load a saved recipe into your own scene, use a full mesh near the camera and switch to a two-triangle impostor in the distance.
 
 Set **Shape → Mesh detail** to **Mobile · low poly**, **Game**, **Balanced** or **Close-up**. Choose the texture size directly below it. [Compare the first 101 leaf profiles and their botanical references](docs/foliage.md).
+
+Use [**Projects**](docs/studio.md#save-recover-and-share) to recover a recent design, copy a shareable link or save a recipe. For game physics, choose **LODs → Collision** to export [capsules fitted to the trunk and main limbs](docs/rendering.md#tree-collision).
 
 ## Grow a tree over time
 
@@ -144,10 +147,10 @@ For the complete 3D specimen, select **Close-up · 3D** and export GLB. [Compare
 
 ## Add a tree to Three.js
 
-Install the module directly from GitHub alongside Three.js r187.
+Install the versioned [library archive](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v1.0.0/threejs-tree-gen-1.0.0.tgz) alongside Three.js r187.
 
 ```sh
-npm install three@0.187.0 github:SamG-Coder/ProcThreeTree
+npm install three@0.187.0 https://github.com/SamG-Coder/ProcThreeTree/releases/download/v1.0.0/threejs-tree-gen-1.0.0.tgz
 ```
 
 In an existing, lit Three.js scene, pass a recipe object or the JSON saved by the editor.

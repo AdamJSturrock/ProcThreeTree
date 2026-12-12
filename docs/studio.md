@@ -2,6 +2,18 @@
 
 [Open the editor](https://samg-coder.github.io/ProcThreeTree/) · [Download for offline use](https://samg-coder.github.io/ProcThreeTree/TreeGen.zip) · [Integration guide](rendering.md) · [Overview](../README.md)
 
+## Save, recover and share
+
+Open **Projects** in the status bar. The browser keeps the last successful edits for up to six designs. Edits to the same species or forest in one session update its entry. Select a row to restore it or use the cross to remove that local copy. Browser cleanup and private browsing can erase recent designs.
+
+- **Save JSON** downloads a versioned recipe. Use **Ctrl+S** to save and **Ctrl+O** to open, or **Cmd** on macOS. The editor accepts older unversioned plant recipes and version 1 forests. Each file is limited to 64 KiB.
+- **Copy link** puts the recipe in the URL fragment. Anyone with the link can read the settings. If clipboard access is unavailable, copy the selected text. Links made offline open the hosted editor.
+- A plant recipe keeps the seed, shape, growth, materials and LOD settings. A forest recipe keeps the species pool and layout settings. Camera position, lighting, uploaded panoramas and generated meshes are excluded. Keep the release ZIP with the JSON if you need to reproduce a design with the same generator version.
+
+## Tree collision
+
+Open **LODs → Collision** on an individual tree. Choose **Trunk** for ground movement or **Trunk + limbs** for a few major branches. Use the capsule button to download just the JSON. The same settings apply to GLB, glTF, OBJ ZIP and the LOD bundle. Collision is off by default. See [the capsule format](rendering.md#tree-collision) for engine integration.
+
 ## Tree growth
 
 [Open the age controls](https://samg-coder.github.io/ProcThreeTree/?age=12). Turn on **Shape → Tree growth**, select a site and press **Grow**. Pause to edit or export a particular year. Switch growth off to return to your original settings. [See the controls, site comparisons and limits](growth.md).

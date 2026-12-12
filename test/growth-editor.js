@@ -57,6 +57,14 @@ window.addEventListener('load', async () => {
   )
   const age = () => +input('Age').value
   const siteMesh = stats()
+  el('projectMenu').click()
+  check(
+    el('projects').open && el('recents').querySelector('button')?.textContent.includes('3 yr'),
+    'Recent project missing',
+  )
+  el('recents').querySelector('button').click()
+  await idle()
+  check(!el('projects').open && age() === 3 && stats() === siteMesh, 'Restore changed geometry')
   const box = document.querySelector('#panel .growth')
   check(box.scrollWidth <= box.clientWidth + 1 && box.querySelector('svg[role=img]'), 'Growth layout')
   input('Years per step').value = '5'
@@ -82,10 +90,23 @@ window.addEventListener('load', async () => {
   await idle()
   check(age() === 3 && siteMesh === stats(), 'Reimport changed model')
   const count = Number(el('stats').querySelector('strong').textContent.replace(/\D/g, ''))
+  el('impTab').click()
+  set('Collision', 'branches')
+  check(el('saveColliders') && (await save()).lod.collision === 'branches', 'Collider setting')
+  el('undo').click()
+  await idle()
+  check((await save()).lod.collision === 'none', 'LOD undo')
+  el('redo').click()
+  await idle()
+  el('shapeTab').click()
   await el('glb').onclick()
   const bytes = await blob.arrayBuffer()
   const view = new DataView(bytes)
   const gltf = JSON.parse(new TextDecoder().decode(new Uint8Array(bytes, 20, view.getUint32(12, true))))
+  check(
+    gltf.nodes.some((n) => n.extras?.treegenCollision?.capsules.length),
+    'GLB collision',
+  )
   const triangles = gltf.meshes
     .flatMap((m) => m.primitives)
     .reduce((n, p) => n + gltf.accessors[p.indices].count / 3, 0)

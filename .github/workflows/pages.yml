@@ -28,28 +28,44 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
-      - name: Exercise the editor in headless Chrome
-        run: npm run test:editor && npm run test:forest
-        env:
-          CHROME: google-chrome
       - name: Assemble the site and offline edition
         id: site
         run: |
-          mkdir site
-          cp dist/TreeGen.html site/index.html
-          zip -j site/TreeGen.zip dist/TreeGen.html
-          unzip -t site/TreeGen.zip
-          cd site
-          echo "checksums=$(sha256sum index.html TreeGen.zip | base64 -w0)" >> "$GITHUB_OUTPUT"
+          npm run release:pack
+          echo "checksums=$(base64 -w0 dist/site/SHA256SUMS)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v5
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:
-          path: site
+          path: dist/site
+
+  browser:
+    name: Browser / ${{ matrix.suite }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [editor, forest, gpu, trace, exports]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run test:${{ matrix.suite }}
+        env:
+          CHROME: google-chrome
 
   deploy:
     name: Publish to GitHub Pages
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: build
+    needs: [build, browser]
+    outputs:
+      url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -69,7 +85,7 @@ jobs:
           CHECKSUMS: ${{ needs.build.outputs.checksums }}
         run: |
           echo "$CHECKSUMS" | base64 --decode > SHA256SUMS
-          # Both URLs work independently of cached asset paths.
+          # Bypass stale cached copies during propagation.
           while read -r hash file; do
             url="${PAGE_URL%/}/${file#index.html}?v=$GITHUB_SHA"
             for attempt in {1..6}; do
@@ -80,3 +96,36 @@ jobs:
             done
           done < SHA256SUMS
           sha256sum --check SHA256SUMS
+
+  release:
+    name: Publish versioned downloads
+    needs: [build, deploy]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Release v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Verify release version and retrieve the exact deployed files
+        env:
+          PAGE_URL: ${{ needs.deploy.outputs.url }}
+          CHECKSUMS: ${{ needs.build.outputs.checksums }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          test "$(git log -1 --format=%s)" = "Release v$version"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          mkdir artifacts
+          cd artifacts
+          echo "$CHECKSUMS" | base64 --decode > SHA256SUMS
+          while read -r hash file; do
+            curl --retry 3 -fsSL --max-time 60 "${PAGE_URL%/}/${file#index.html}?v=$GITHUB_SHA" -o "$file"
+          done < SHA256SUMS
+          sha256sum --check SHA256SUMS
+      - name: Create release from the verified commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "TreeGen Studio v$VERSION" \
+            --notes-file CHANGELOG.md artifacts/TreeGen.zip "artifacts/threejs-tree-gen-$VERSION.tgz" artifacts/SHA256SUMS

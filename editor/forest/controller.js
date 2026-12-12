@@ -1,7 +1,7 @@
 import { growthPanel, growthFromURL } from '../growth.js'
-import { forestDefaults, forestSettings, maxForestTrees } from '../../src/forest/plan.js'
+import { forestDefaults, maxForestTrees } from '../../src/forest/plan.js'
 import { assembleForest, needsForestAtlas, groundCoverOnly } from '../../src/forest/render.js'
-import { speciesTags, findSpecies, plantKind } from '../../src/catalog.js'
+import { plantKind } from '../../src/catalog.js'
 import { forestScene, forestView } from './landscape.js'
 import { forestNavigation } from './navigation.js'
 import { modelCache } from './cache.js'
@@ -47,6 +47,7 @@ export function forestController({
   controls,
   renderer,
   filters,
+  onBuilt,
   setTags,
   list,
   notify,
@@ -179,6 +180,7 @@ export function forestController({
         legend(plan)
         showStats(performance.now() - start)
         $('forestBuffers').disabled = $('save').disabled = $('snap').disabled = false
+        onBuilt()
       } catch (error) {
         if (id !== revision) return
         disposeScene()
@@ -314,20 +316,7 @@ export function forestController({
     },
     enter(file, initialSeed, initialCount) {
       if (file) {
-        const { version, tags, species, preset: qualityName } = file
-        if (
-          version !== 1 ||
-          !Array.isArray(tags) ||
-          !tags.every((t) => speciesTags.includes(t)) ||
-          !Array.isArray(species) ||
-          !Object.hasOwn(quality, qualityName)
-        )
-          throw Error('Invalid forest recipe')
-        if (!findSpecies(tags).some((item) => species.includes(item.name)))
-          throw Error('Invalid forest species')
-        const settings = forestSettings(file.config)
-        if (fields.some(([, key, , min, max]) => settings[key] < min || settings[key] > max))
-          throw Error('Forest settings outside editor range')
+        const { tags, species, preset: qualityName, config: settings } = file
         delete config.growth
         Object.assign(config, settings)
         preset = qualityName
@@ -348,18 +337,18 @@ export function forestController({
       frame(['trail', 'overview'].includes(start) ? start : 'canopy')
       schedule(0)
     },
-    save() {
+    project() {
+      if (!forest || $('save').disabled) return null
       const { tags, species, kind } = filters()
-      const file = {
+      return {
         kind: 'treegen-forest',
         plantKind: kind,
         version: 1,
         tags,
         species: savedPool ?? species,
-        config,
+        config: { ...config },
         preset,
       }
-      download(JSON.stringify(file, null, 2), this.name + '.json')
     },
     exit() {
       ++revision

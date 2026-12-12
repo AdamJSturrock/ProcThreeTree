@@ -1,0 +1,97 @@
+#projectMenu {
+  font-size: 11px;
+  min-height: 24px;
+  gap: 6px;
+  color: var(--accent);
+  padding: 0 6px;
+}
+#projectMenu svg {
+  width: 14px;
+  height: 14px;
+}
+#projects {
+  width: min(448px, 94vw);
+  max-height: 90dvh;
+  overflow: auto;
+}
+#projects h2 {
+  margin: 0;
+}
+#projects h3 {
+  font-size: 13px;
+  margin: 22px 0 6px;
+}
+#projects p {
+  line-height: 1.45;
+  font-size: 12px;
+  color: var(--muted);
+  margin: 4px 0 12px;
+}
+#projects .projectActions {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+#projects .projectActions button {
+  background: var(--well);
+  flex: 1;
+  font-size: 12px;
+}
+#projects #shareProject {
+  background: var(--soft);
+  color: var(--accent);
+}
+#projectLink {
+  display: block;
+  margin-top: 10px;
+  padding: 7px;
+  width: 100%;
+  background: var(--well);
+  border-radius: 6px;
+}
+#recents > div {
+  display: flex;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  padding-block: 4px;
+}
+#recents button:first-child {
+  flex: 1;
+  display: grid;
+  justify-content: start;
+  gap: 3px;
+  text-align: left;
+  padding: 7px;
+  white-space: normal;
+}
+#recents strong {
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--ink);
+}
+#recents small {
+  font-size: 11px;
+  color: var(--muted);
+}
+#projects .help {
+  margin-top: 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 12px;
+}
+#projects .help a {
+  color: var(--accent);
+  margin-right: auto;
+}
+@media (max-width: 720px) {
+  #stats span:last-child {
+    display: none;
+  }
+}
+@media (max-width: 460px) {
+  #projectMenu span {
+    display: none;
+  }
+}

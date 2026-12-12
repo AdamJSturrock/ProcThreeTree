@@ -213,6 +213,21 @@ The shader uses a jittered perspective ray per pixel, a finite directional sun, 
 
 The renderer accumulates linear colour and the sample count in an RGBA16F target, submitting strips of pixels between GPU fences. A separate display pass handles exposure, highlight rolloff and optional filtering. The default balanced oak uses about 23 MiB of packed tracing buffers, plus the source geometry, textures, worker memory and accumulation target. The editor limits a trace to 1.5 million triangles and 2 million vertices, subject to the GPU texture size. The regular mesh and impostor views release the tracing buffers.
 
+## Tree collision
+
+```js
+import { createTree, createTreeColliders } from 'threejs-tree-gen'
+
+const tree = createTree({ species: 'English Oak', seed: 42 })
+const collision = createTreeColliders(tree, 'branches')
+```
+
+Call this on the original tree before reducing the mesh. The default mode, `trunk`, follows the trunk with up to six capsules. `branches` also samples up to eight primary limbs with up to two capsules each. `none` and non-tree species return `null`. Keep this single set of shapes when the LOD changes.
+
+The version 1 object has `mode`, `units` (metres), `space` (local), `up` (Y) and `capsules`. Each capsule has a `part` (trunk or branch), `radius`, and two XYZ arrays, `start` and `end`, at the hemisphere centres. Use their midpoint for the body position, their difference for the axis and half their separation for the cylindrical half-height. Apply the tree transform and uniform scale once. These are approximate blockers. Check the fit for unusual trees and custom scales.
+
+GLB and glTF store the data in the root node's `extras.treegenCollision` field. Three.js GLTFLoader exposes that field in node.userData. OBJ and LOD archives include `collision.json` when enabled. The LOD manifest gives its filename under `collision`. Physics integration is up to the application.
+
 ## Testing and deployment
 
 ![Mesh, depth-blended impostor and 100 instanced trees](comparison.webp)
@@ -227,8 +242,12 @@ Use Chromium on PATH or set the `CHROME` environment variable to its executable.
 | `npm run build` then `npm run test:trace` | WebGL2 path tracing, sky and ground changes, HDR import, pause, PNG and species switching |
 | `npm run build` then `npm run test:editor` | Standalone editor, rapid edits, exports and impostor baking |
 | `npm run build` then `npm run test:forest` | Forest filters, model reuse, meshlet ZIP, recipe loading, theme and Mobile preview |
+| `npm run build` then `npm run test:exports` | Round-trip mesh exports and whole-plant geometry |
+| `npm run build` then `npm run release:pack` | Package smoke test, offline ZIP and SHA-256 checksums in `dist/site/` |
 
-For GitHub Pages, set **Settings → Pages → Build and deployment → Source** to **GitHub Actions**. The [workflow](../.github/workflows/pages.yml) runs the unit and editor checks on pull requests and pushes to `main`. The workflow publishes a successful build on `main`. To redeploy, select **Actions → TreeGen Studio → Run workflow** on `main`. The site includes a self-contained editor and an offline ZIP. After deployment the workflow downloads the public files and checks their SHA-256 hashes against the build. Browser test images stay out of the deployment.
+For GitHub Pages, set **Settings → Pages → Build and deployment → Source** to **GitHub Actions**. The [workflow](../.github/workflows/pages.yml) runs the unit and editor checks on pull requests and pushes to `main`. The workflow publishes a successful build on `main`. To redeploy, select **Actions → TreeGen Studio → Run workflow** on `main`. The site includes a self-contained editor, offline ZIP, module archive and checksums. After deployment the workflow downloads the public files and checks their SHA-256 hashes against the build. Browser test images stay out of the deployment.
+
+For a release, update the package version, lockfile, README links and release notes in `CHANGELOG.md`. Refresh the fallback with `npm run build:pages`. A push to main with the exact commit subject `Release vX.Y.Z` matching the package version creates a GitHub release after the public files pass verification. Regular pushes and manual deployments only update Pages.
 
 ### Branch publishing fallback
 

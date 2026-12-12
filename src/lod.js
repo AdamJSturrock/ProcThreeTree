@@ -146,15 +146,34 @@ export function createMeshLOD(tree, factor) {
 }
 
 const profiles = { full: [1, null], game: [0.12, 0.012], mobile: [0.028, 0.003] }
-export function planTreeLODs(
-  tree,
-  { profile = 'full', count = 3, system = 'depth', thresholds, hysteresis = 8 } = {},
-) {
+export function validateLODOptions({
+  profile = 'full',
+  count = 3,
+  system = 'depth',
+  thresholds,
+  hysteresis = 8,
+} = {}) {
   if (!Number.isInteger(count) || count < 1 || count > 6) throw RangeError('Choose 1–6 mesh levels')
   if (system !== 'none' && !impostorSystems.includes(system)) throw RangeError('Invalid impostor system')
   if (!Number.isFinite(hysteresis) || hysteresis < 0 || hysteresis > 30)
     throw RangeError('Invalid hysteresis')
-  if (!Object.hasOwn(profiles, profile)) throw RangeError('Unknown LOD profile')
+  if (typeof profile !== 'string' || !Object.hasOwn(profiles, profile))
+    throw RangeError('Unknown LOD profile')
+  if (thresholds === undefined) return
+  const switches = count - 1 + Number(system !== 'none')
+  if (
+    !Array.isArray(thresholds) ||
+    thresholds.length !== switches ||
+    thresholds.some((v, i) => !Number.isFinite(v) || v < 1 || v > (i ? thresholds[i - 1] - 1 : 100))
+  )
+    throw RangeError('Use descending screen heights from 100% to 1%, at least 1% apart')
+}
+
+export function planTreeLODs(
+  tree,
+  { profile = 'full', count = 3, system = 'depth', thresholds, hysteresis = 8 } = {},
+) {
+  validateLODOptions({ profile, count, system, thresholds, hysteresis })
   const [first, floor] = profiles[profile]
   const switches = count - 1 + Number(system !== 'none')
   const complexity = T.MathUtils.clamp((tree.stats.triangles / 100000) ** 0.22, 0.7, 1.35)
@@ -169,12 +188,6 @@ export function planTreeLODs(
       ),
     )
   }
-  if (
-    !Array.isArray(thresholds) ||
-    thresholds.length !== switches ||
-    thresholds.some((v, i) => !Number.isFinite(v) || v < 1 || v > (i ? thresholds[i - 1] - 1 : 100))
-  )
-    throw RangeError('Use descending screen heights from 100% to 1%, at least 1% apart')
   const levels = [{ level: 0, factor: first, ...(first === 1 ? tree.stats : grids(tree, first).stats) }]
   const last = floor ?? T.MathUtils.clamp(0.052 / complexity, 0.025, 0.09)
   for (let i = 1; i < count; i++) {

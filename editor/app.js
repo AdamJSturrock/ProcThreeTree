@@ -1,3 +1,5 @@
+import { defaults, linkedProject, maxProjectSize, plantProject, readProject } from './projects.js'
+import { projectsPanel } from './recovery.js'
 import { growthPanel, growthFromURL } from './growth.js'
 import { isFlowerMesh, isTreeMesh, fruitShape, floweringShape } from '../src/plants/catalog.js'
 import { forestController } from './forest/controller.js'
@@ -26,6 +28,7 @@ import {
   atlasInfo,
   planTreeLODs,
   createTreeLODChain,
+  createTreeColliders,
   createMeshLOD,
 } from '../src/index.js'
 import { pathPreview } from './trace/preview.js'
@@ -124,11 +127,11 @@ let tree,
   isolate = true,
   pending,
   request = 0
-const bake = { grid: 5, tile: 192, supersample: 2 },
+const bake = { grid: defaults.grid, tile: defaults.tile, supersample: defaults.supersample },
   undo = [],
   redo = []
 let preview, chain
-const lod = { profile: 'full', count: 3, system: 'depth', hysteresis: 8, format: 'glb' }
+const { grid, tile, supersample, ...lod } = defaults
 const settings = () => ({ ...lod, ...bake })
 const atlasSettings = () => ({ ...bake, system: lod.system })
 const generate = generator()
@@ -498,7 +501,10 @@ function rebuild(fit = false) {
       const elapsed = Math.round(performance.now() - then)
       $('timing').textContent = elapsed + ' ms build'
       $('timing').title = 'Updated ' + (result.changed.join(', ') || 'from cache')
-      if (!pending) busy(false)
+      if (!pending) {
+        busy(false)
+        if (previousHeight) projects.remember()
+      }
     })
     .catch((e) => {
       if (current === job) {
@@ -521,7 +527,7 @@ function history() {
   $('undo').disabled = !undo.length
   $('redo').disabled = !redo.length
 }
-const snapshotEdit = () => ({ recipe: { ...recipe }, profile: lod.profile })
+const snapshotEdit = () => ({ recipe: { ...recipe }, settings: settings() })
 function record() {
   timeline?.pause()
   const edit = snapshotEdit()
@@ -557,7 +563,7 @@ function step(from, to) {
   if (!from.length) return
   to.push(snapshotEdit())
   const edit = from.pop()
-  lod.profile = edit.profile
+  loadSettings(edit.settings)
   apply(edit.recipe, false)
 }
 $('undo').onclick = () => step(undo, redo)
@@ -888,15 +894,18 @@ function selectDetail(value) {
     meshMode()
     if (barkView || plantFocus) resetView()
     showMesh()
+    projects.remember()
   }
   inspector()
 }
 function lodPanel(root) {
   const box = section(root, 'Level of detail', 'Layers2')
   const resetPlan = (changes) => {
+    record()
     meshMode(changes.system !== undefined)
     Object.assign(lod, changes)
     if ('system' in changes || 'count' in changes) delete lod.thresholds
+    projects.remember()
     showMesh()
     inspector()
   }
@@ -1010,8 +1019,38 @@ function lodPanel(root) {
       ['gltf', 'glTF'],
       ['obj', 'OBJ + MTL'],
     ],
-    (value) => (lod.format = value),
+    (value) => {
+      record()
+      lod.format = value
+      projects.remember()
+    },
   )
+  if (plantKind[recipe.species] === 'tree') {
+    choice(
+      box,
+      'Collision',
+      lod.collision,
+      [
+        ['none', 'None'],
+        ['trunk', 'Trunk'],
+        ['branches', 'Trunk + limbs'],
+      ],
+      (value) => {
+        record()
+        lod.collision = value
+        projects.remember()
+        inspector()
+      },
+    )
+    const collision = createTreeColliders(tree, lod.collision)
+    if (collision) {
+      const button = document.createElement('button')
+      button.id = 'saveColliders'
+      button.textContent = 'Save ' + collision.capsules.length + ' capsules as JSON'
+      button.onclick = () => download(JSON.stringify(collision, null, 2), filename() + '-collision.json')
+      box.append(button)
+    }
+  }
   box.insertAdjacentHTML(
     'beforeend',
     '<button class="primary" id="saveBundle">' + svg('Download') + ' Export LOD bundle</button>',
@@ -1381,7 +1420,9 @@ function inspector() {
     if (!lodPanel(root)) return
     const box = section(root, 'Atlas settings', 'Layers2')
     const set = (k, v) => {
+      record()
       bake[k] = v
+      projects.remember()
       meshMode(true)
       inspector()
     }
@@ -1550,6 +1591,7 @@ const woods = forestController({
   busy,
   notify,
   redraw: () => (dirty = true),
+  onBuilt: () => projects.remember(),
   filters: () => ({
     kind: $('plantKind').value,
     variant: $('plantVariant').value,
@@ -1570,52 +1612,38 @@ $('forest').onclick = () => {
 }
 const filename = () =>
   woods.active ? woods.name : recipe.species.toLowerCase().replaceAll(' ', '-') + '-' + recipe.seed
+function loadSettings(value) {
+  const { grid, tile, supersample, ...rest } = value
+  delete lod.thresholds
+  Object.assign(lod, rest)
+  Object.assign(bake, { grid, tile, supersample })
+  $('bill').disabled = $('atlas').disabled = lod.system === 'none'
+}
+function snapshot() {
+  return woods.active ? woods.project() : plantProject({ ...recipe }, settings())
+}
+async function openProject(project) {
+  if (project.kind === 'treegen-forest') return enterForest(project)
+  record()
+  loadSettings(project.lod)
+  apply(project, false)
+  await current
+}
+const projects = projectsPanel({ snapshot, open: openProject, notify, pause: () => timeline?.pause() })
 $('save').onclick = () => {
   timeline?.pause()
-  if (woods.active) return woods.save()
-  download(JSON.stringify({ ...recipe, lod: settings() }, null, 2), filename() + '.json')
+  const project = snapshot()
+  if (project) download(JSON.stringify(project, null, 2), filename() + '.json')
 }
 $('open').onclick = () => $('file').click()
 $('file').onchange = async (e) => {
   try {
-    const json = JSON.parse(await e.target.files[0].text())
-    if (json.kind === 'treegen-forest') {
-      await enterForest(json)
-      return
-    }
-    if (!Object.hasOwn(presets, json.species)) throw Error()
-    const clean = rules(json)
-    if (json.lod && tree) {
-      const {
-        profile = 'full',
-        count,
-        system,
-        thresholds,
-        hysteresis,
-        format,
-        grid,
-        tile,
-        supersample,
-      } = json.lod
-      const config = { profile, count, system, thresholds, hysteresis }
-      planTreeLODs(tree, config)
-      if (
-        ![1, 2, 3, 4, 5, 6].includes(count) ||
-        !system ||
-        ![0, 5, 8, 10, 15, 20, 25, 30].includes(hysteresis) ||
-        ![3, 5, 7, 9, 11].includes(grid) ||
-        ![64, 96, 128, 192, 256, 384, 512].includes(tile) ||
-        ![1, 2].includes(supersample) ||
-        !['glb', 'gltf', 'obj'].includes(format)
-      )
-        throw Error()
-      Object.assign(lod, config, { format })
-      Object.assign(bake, { grid, tile, supersample })
-      $('bill').disabled = $('atlas').disabled = system === 'none'
-    }
-    apply(clean)
-  } catch {
-    notify('Invalid plant or forest recipe')
+    const file = e.target.files[0]
+    if (!file) return
+    if (file.size > maxProjectSize) throw Error('Choose a recipe smaller than 64 KiB.')
+    await openProject(readProject(JSON.parse(await file.text())))
+  } catch (error) {
+    notify(error instanceof SyntaxError ? 'Choose a valid TreeGen JSON file.' : error.message)
   } finally {
     e.target.value = ''
   }
@@ -1633,11 +1661,12 @@ for (const action of ['glb', 'gltf', 'obj', 'bundle', 'atlas', 'maps', 'snap'])
     try {
       const name = filename()
       if (['glb', 'gltf', 'obj'].includes(action)) {
+        const collision = createTreeColliders(tree, lod.collision)
         const base = planTreeLODs(tree, lod).levels[0]
         const model = base.factor === 1 ? tree : createMeshLOD(tree, base.factor)
         try {
-          if (action === 'obj') download(await obj(model), name + '-obj.zip')
-          else download(await glb(model, action === 'glb'), name + '.' + action)
+          if (action === 'obj') download(await obj(model, collision), name + '-obj.zip')
+          else download(await glb(model, action === 'glb', collision), name + '.' + action)
         } finally {
           if (model !== tree) model.dispose()
         }
@@ -1667,7 +1696,13 @@ for (const action of ['glb', 'gltf', 'obj', 'bundle', 'atlas', 'maps', 'snap'])
     }
   }
 document.addEventListener('keydown', (e) => {
-  if (e.target.matches('input,select') || $('zoom').open) return
+  if ($('projects').open || $('zoom').open) return
+  if ((e.ctrlKey || e.metaKey) && ['s', 'o'].includes(e.key.toLowerCase())) {
+    e.preventDefault()
+    $(e.key.toLowerCase() === 's' ? 'save' : 'open').click()
+    return
+  }
+  if (e.target.matches('input,select')) return
   if (e.key.toLowerCase() === 'f' && !e.ctrlKey && !e.metaKey) resetView()
   if (!woods.active && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
     e.preventDefault()
@@ -1804,4 +1839,15 @@ function render(t) {
   requestAnimationFrame(render)
 }
 render(0)
-if (params.get('view') === 'forest') enterForest(null, params.get('seed'), params.get('count'))
+async function openLinkedProject() {
+  try {
+    const project = linkedProject(location.hash)
+    if (project) await openProject(project)
+    else if (params.get('view') === 'forest')
+      await enterForest(null, params.get('seed'), params.get('count'))
+  } catch {
+    notify('Could not open this project link. Try the saved JSON file.')
+  }
+}
+openLinkedProject()
+window.addEventListener('hashchange', openLinkedProject)
