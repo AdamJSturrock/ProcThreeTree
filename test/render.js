@@ -33,6 +33,10 @@ async function run() {
   }
   if (makeThumbs) {
     for (const [id, species] of Object.keys(presets).entries()) {
+      if (makeThumbs.includes('-')) {
+        const [low, high] = makeThumbs.split('-').map(Number)
+        if (id < low || id > high) continue
+      }
       const tree = createTree({ species, resolution: 256 })
       scene.add(tree)
       frame(tree, cam)

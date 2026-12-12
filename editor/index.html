@@ -12,14 +12,14 @@
   </head>
   <body>
     <header>
-      <div class="brand">
+      <a id="home" class="brand" href="./" aria-label="TreeGen Studio home" title="TreeGen Studio home">
         <svg viewBox="0 0 36 38" fill="none" aria-hidden="true">
           <path fill="#0b644e" d="M17 1 2 25l15-7Z" />
           <path fill="#349776" d="M19 1v17l15 7Z" />
           <path fill="#0a503f" d="m17 20-16 8 16 6Z" />
           <path fill="#1d8063" d="m19 20 16 8-16 6Z" /></svg
         >TreeGen<span>Studio</span>
-      </div>
+      </a>
       <div class="history">
         <button id="undo" title="Undo (Ctrl Z)">@Undo2</button
         ><button id="redo" title="Redo (Ctrl Shift Z)">@Redo2</button>
@@ -101,7 +101,8 @@
               <select id="category" aria-label="Filter by category or collection">
                 <option value="">All categories</option>
                 <optgroup label="Collections">
-                  <option value="habitats">New habitats · 25</option>
+                  <option value="woodlands">Woodlands · 15</option>
+                  <option value="habitats">Habitats · 25</option>
                   <option value="century">Centenary collection</option>
                   <option value="biomes">Biome collection</option>
                   <option value="canopy">Canopy collection</option>

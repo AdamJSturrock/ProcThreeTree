@@ -7,6 +7,21 @@ const spray = (width, pairs, rise, tuft = 1) => ({ width, pairs, rise, tuft })
 const pinnate = (width, pairs, pinnae = 0, terminal = true) => ({ width, pairs, pinnae, terminal })
 const fan = (width, fingers, split) => ({ width, fingers, split })
 export const foliageProfiles = {
+  'American Elm': simple(0.318, 'elm', 15, 23),
+  'Black Walnut': pinnate(0.32, 9, 0, false),
+  'Eastern Cottonwood': simple(0.526, 'triangle', 7, 14),
+  'Western Redcedar': { width: 0.43, scales: true, rows: 9, rise: 0.24 },
+  'Giant Sequoia': { width: 0.284, scales: true, rows: 10, rise: 0.48 },
+  'English Yew': spray(0.34, 12, 0.2),
+  'Sweet Chestnut': simple(0.164, 'chestnut', 17, 17),
+  'Small-leaved Lime': simple(0.51, 'cordate', 7, 24),
+  'Japanese Zelkova': simple(0.246, 'ovate', 11, 12),
+  'Dawn Redwood': spray(0.349, 17, 0.11),
+  Neem: { ...pinnate(0.39, 6), leafletWidth: 0.225 },
+  'African Mahogany': pinnate(0.42, 4, 0, false),
+  'Outeniqua Yellowwood': simple(0.081, 'lance', 9, 0, 0.145),
+  Jarrah: simple(0.094, 'lance', 19, 0, 0.235),
+  'Rubber Tree': { width: 0.48, fingers: 3, fingerWidth: 0.72 },
   'Paper Birch': simple(0.395, 'ovate', 8, 26),
   'Black Tupelo': simple(0.3, 'obovate', 9),
   Mango: simple(0.121, 'lance', 21, 0, 0.058),

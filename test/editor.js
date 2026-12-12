@@ -16,6 +16,14 @@ window.addEventListener('load', async () => {
   }
   const canvas = document.querySelector('#viewport canvas')
   check(canvas, 'Missing viewport')
+  const home = el('home')
+  check(
+    home instanceof HTMLAnchorElement &&
+      home.href === new URL('./', location.href).href &&
+      home.querySelector('svg') &&
+      home.textContent.includes('TreeGen'),
+    'Studio home link',
+  )
   const repo = el('github')
   check(
     repo.href === 'https://github.com/SamG-Coder/ProcThreeTree' && repo.target === '_blank',
@@ -23,8 +31,8 @@ window.addEventListener('load', async () => {
   )
   check(repo.getBoundingClientRect().left > el('mode').getBoundingClientRect().right, 'Header overlap')
   await Promise.all(Array.from(document.images, (img) => img.decode()))
-  check(document.images.length === 156, 'Missing thumbnails')
-  check(new Set(Array.from(document.images, (img) => img.src)).size === 156, 'Duplicate thumbnails')
+  check(document.images.length === 171, 'Missing thumbnails')
+  check(new Set(Array.from(document.images, (img) => img.src)).size === 171, 'Duplicate thumbnails')
   const idle = async () => {
     while (!el('busy').hidden) await new Promise(requestAnimationFrame)
   }
@@ -210,11 +218,16 @@ window.addEventListener('load', async () => {
   choose('addTag', 'australia')
   check(+el('count').textContent === 0, 'Conflicting tags should give an empty result')
   document.querySelector('#activeTags .clearFilters').click()
-  check(+el('count').textContent === 156, 'Clear filters')
+  check(+el('count').textContent === 171, 'Clear filters')
   choose('sortSpecies', 'default')
   el('specimenTags').firstElementChild.click()
-  check(+el('count').textContent < 156, 'Specimen tags inactive')
+  check(+el('count').textContent < 171, 'Specimen tags inactive')
   el('activeTags').firstElementChild.click()
+  choose('category', 'woodlands')
+  check(
+    +el('count').textContent === 15 && el('trees').innerText.includes('Jarrah'),
+    'Woodland collection',
+  )
   el('category').value = 'latest'
   el('category').onchange()
   check(+el('count').textContent === 10, 'New collection missing')
@@ -225,7 +238,7 @@ window.addEventListener('load', async () => {
   check(el('trees').innerText.includes('Ginkgo'), 'Missing ginkgo')
   el('category').value = 'Conifer'
   el('category').onchange()
-  check(+el('count').textContent === 25, 'Filter failed')
+  check(+el('count').textContent === 30, 'Filter failed')
   choose('plantKind', 'grass')
   check(el('category').value === '' && +el('count').textContent === 15, 'Stale tree category')
   choose('category', 'habitats')

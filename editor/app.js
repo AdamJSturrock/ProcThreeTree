@@ -36,6 +36,8 @@ import { svg } from './icons.js'
 import { glb, obj, lodBundle, textures, atlasFiles, canvasFrom, download, png } from './export.js'
 
 const $ = (id) => document.getElementById(id)
+// The offline edition is a single file. Keep Home on that file even if renamed.
+if (location.protocol === 'file:') $('home').href = location.href.split(/[?#]/)[0]
 document.body.innerHTML = document.body.innerHTML.replace(/@([A-Z]\w+)/g, (_, name) => svg(name))
 function setTheme(dark) {
   document.documentElement.classList.toggle('dark', dark)

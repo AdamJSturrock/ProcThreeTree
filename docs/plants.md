@@ -12,7 +12,7 @@ Use **Plant library → All plants** to select a type, then choose a growth vari
 
 | Type | Species | Growth variants |
 | --- | ---: | --- |
-| Tree | 105 | Natural, sapling, old, windswept |
+| Tree | 120 | Natural, sapling, old, windswept |
 | Shrub | 19 | Natural, compact, spreading, sparse, hedge |
 | Grass | 15 | Natural, short, lush, dry, seeded, windswept |
 | Flower | 17 | Natural, buds, peak, sparse, faded, windswept |

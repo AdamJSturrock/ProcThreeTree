@@ -122,7 +122,7 @@ export function detailCanopy(p, crown, count, stride, Batch) {
     const { base, dir, len, green } = item
     if (item.organ) treeBloom(brush, p, item)
     else if (profile.pairs || profile.scales) spray(brush, p, profile, item)
-    else if (profile.fingers || p.shape === 'raceme') fingers(brush, profile.fingers ?? 3, item)
+    else if (profile.fingers || p.shape === 'raceme') fingers(brush, profile, item)
     else {
       contours ??= bladeContours(p, rows)
       lamina(detail, item, contours[item.tile], profile, p)
@@ -238,7 +238,11 @@ function lamina(batch, item, outline, profile, p) {
   }
 }
 
-function fingers({ tube, blade }, count, { base, dir, side, axis, len, green, phase }) {
+function fingers(
+  { tube, blade },
+  { fingers: count = 3, fingerWidth = 1 },
+  { base, dir, side, axis, len, green, phase },
+) {
   const joint = offset(base, dir, 0.26 * len)
   tube(base, joint, 0.011 * len, 0.006 * len, green)
   for (let k = 0; k < count; k++) {
@@ -250,7 +254,7 @@ function fingers({ tube, blade }, count, { base, dir, side, axis, len, green, ph
       axis,
       ray,
       len * (0.72 - 0.22 * f * f),
-      ((len * 0.48) / Math.sqrt(count)) * 0.65,
+      ((len * 0.48) / Math.sqrt(count)) * 0.65 * fingerWidth,
       0.085 * len * sin(k + phase),
       len * 0.058,
       green,
@@ -265,7 +269,14 @@ function spray({ tube, blade, bead }, p, profile, { base, dir, side, axis, len, 
   const fern = p.shape === 'fern'
   const dense = conifer && !scales && tuft === 1
   const pairs = dense ? Math.round(profile.pairs * 1.36) : (profile.pairs ?? (profile.rows ?? 7) - 2)
-  const flat = ['Bald Cypress', 'Coast Redwood', 'Siberian Fir', 'Douglas Fir'].includes(p.species)
+  const flat = [
+    'English Yew',
+    'Dawn Redwood',
+    'Bald Cypress',
+    'Coast Redwood',
+    'Siberian Fir',
+    'Douglas Fir',
+  ].includes(p.species)
   const end = conifer ? 0.92 : terminal ? 0.68 : 0.81
   const bud = p.shape === 'pine' || p.species.endsWith('Spruce') || p.species === 'Douglas Fir'
   const twig = bud ? green.clone().lerp(new Color('#7b492a'), 0.75) : green
@@ -364,7 +375,9 @@ function spray({ tube, blade, bead }, p, profile, { base, dir, side, axis, len, 
             )
           }
       } else {
-        const half = fern ? (len * 0.35) / pairs : Math.min(0.103 * len, (len * 0.32) / pairs)
+        const half = fern
+          ? (len * 0.35) / pairs
+          : Math.min(0.103 * len, (len * (profile.leafletWidth ?? 0.32)) / pairs)
         blade(root, axis, ray, length, half, span * 0.14 * sin(i + phase), 0.08 * span, green, {
           rows: fern ? 6 : 9,
           cols: 4,

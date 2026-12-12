@@ -10,7 +10,7 @@ Each sample shows the first foliage tile at its nominal card proportions. The ch
 
 [See the habitat gallery](habitats.md) for Paper Birch, Black Tupelo, Mango, Tawa and the newer shrubs.
 
-[Inspect all 105 species in 3D](shoots.md). The tiles above show Balanced mode. Close-up reserves the fourth tile for the surfaces of the detailed meshes.
+Inspect [the first 105 trees](shoots.md) and [15 woodland additions](woodlands.md) in 3D. The tiles above show Balanced mode. Close-up reserves the fourth tile for the surfaces of the detailed meshes.
 
 ## What to inspect
 

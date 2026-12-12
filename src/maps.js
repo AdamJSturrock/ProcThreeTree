@@ -157,6 +157,18 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
           : 0
         const arch = pow(lobes, 0.64)
         switch (form) {
+          case 'elm': {
+            // Unequal basal lobes and two tooth sizes along each margin.
+            const base = 0.054 * (1 + side * (variant % 2 ? 1 : -1))
+            const progress = sat((f - base) / (1 - base))
+            outline = 0.91 * pow(sin(PI * progress), 0.56) * (1.27 - 0.61 * progress)
+            if (!progress) outline = -0.05
+            break
+          }
+          case 'chestnut':
+            outline =
+              pow(lobes, 0.54) * (1 - 0.33 * f) + 0.09 * pow(0.5 + 0.5 * cos(f * teeth * PI * 2), 6)
+            break
           case 'triangle':
             outline = 0.93 * pow(lobes, 0.245) * (1.36 - 1.24 * f)
             break
@@ -302,7 +314,11 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         const along = (radius * cos(delta)) / length
         const across = radius * abs(sin(delta))
         const maxWidth =
-          0.18 * (2 / half) ** 0.65 * pow(sin(PI * sat(along)), 0.89) * (0.86 + along * 0.22)
+          0.18 *
+          (profile.fingerWidth ?? 1) *
+          (2 / half) ** 0.65 *
+          pow(sin(PI * sat(along)), 0.89) *
+          (0.86 + along * 0.22)
         alpha = stem || (along > 0 && along < 1 && across < maxWidth) ? 1 : 0
         vein = exp(-across * 94) + 0.36 * exp(-abs(sin(26 * along - across * 15)) * 8)
       }
@@ -320,10 +336,11 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
       const plume = p.shape === 'brush' || p.shape === 'silk'
       const flame = p.shape === 'flame' || p.shape === 'silk'
       const flower = mixed && variant >= 2
-      if (!flower && p.shape === 'redbud') {
+      if (form === 'cordate' || (!flower && p.shape === 'redbud')) {
         const a = Math.atan2(signed, (f - 0.24) * 1.27)
         const rad = Math.hypot(signed, (f - 0.24) * 1.27)
-        const rim = 0.68 + 0.38 * cos(a) - 0.19 * cos(3 * a) + 0.077 * exp(-x * 16)
+        const margin = form === 'cordate' ? 0.024 * sin(a * teeth * 2) : 0
+        const rim = 0.68 + 0.38 * cos(a) - 0.19 * cos(3 * a) + 0.077 * exp(-x * 16) + margin
         const sinus = 0.035 + 0.203 * exp(-x * 6)
         alpha = stem || (f > sinus && f < 1 && rad < rim) ? 1 : 0
         vein = rib + 0.68 * exp(-abs(sin(5 * a)) * rad * 30) + 0.2 * exp(-network * 9)

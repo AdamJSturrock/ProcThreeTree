@@ -1,3 +1,4 @@
+import { woodlandRows } from './plants/woodlands.js'
 import { plantRows, plantVariants, plantKind as nonTreeKind, isCard } from './plants/catalog.js'
 import { rules, random } from './rules.js'
 
@@ -800,6 +801,7 @@ const rows = [
     'evergreen spreading windswept',
   ],
   ...plantRows,
+  ...woodlandRows,
 ]
 const freeze = Object.freeze
 const words = (s) => freeze(s.split(' '))

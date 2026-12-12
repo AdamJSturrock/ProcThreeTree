@@ -14,7 +14,7 @@ In **Shape**, choose **Inspect foliage** to switch to the full Close-up mesh and
 
 Every image on this page is a WebGL render. Each specimen is scaled to fit. A pine sample represents a shoot, a feather palm sample represents one leaflet and a flowering sample can be one floret from a larger cluster.
 
-All 105 presets were rendered and compared against species-specific reference descriptions. Direct visual checks of photographs in this pass covered Silver Birch, Red Maple, Golden Ash, Kapok, Douglas Fir, Black Spruce, Golden Wattle, Guanacaste and Date Palm. Other entries use photo descriptions and the [botanical reference index](foliage.md). The comparisons are qualitative. Season, cultivar and age vary, and no preset has been validated as a scan. Photo links open external sources and may change. No external photo is loaded by the generator or included in exports.
+[The next 15 trees](woodlands.md) have a separate gallery. The first 105 presets were rendered and compared against species-specific reference descriptions. Direct visual checks of photographs in this pass covered Silver Birch, Red Maple, Golden Ash, Kapok, Douglas Fir, Black Spruce, Golden Wattle, Guanacaste and Date Palm. Other entries use photo descriptions and the [botanical reference index](foliage.md). The comparisons are qualitative. Season, cultivar and age vary, and no preset has been validated as a scan. Photo links open external sources and may change. No external photo is loaded by the generator or included in exports.
 
 ## English Oak to Golden Chain Tree
 

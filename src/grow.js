@@ -1,3 +1,4 @@
+import { branchReach, woodlandCrowns } from './plants/woodlands.js'
 import { detailCanopy } from './canopy.js'
 import { growFlowers } from './plants/flowers.js'
 import { growCards, emptyBark } from './plants/cards.js'
@@ -130,14 +131,17 @@ export function grow(input = {}) {
   const h = p.height,
     wood = new Batch(32768),
     foliage = new Batch(Math.max(512, Math.ceil(p.branches * p.forks * p.density * 600))),
-    spruce = [
-      'Mexican Weeping Pine',
-      'Siberian Fir',
-      'Blue Spruce',
-      'Norway Spruce',
-      'Black Spruce',
-      'Douglas Fir',
-    ].includes(p.species),
+    crownForm = woodlandCrowns[p.species],
+    spruce =
+      crownForm?.spire ||
+      [
+        'Mexican Weeping Pine',
+        'Siberian Fir',
+        'Blue Spruce',
+        'Norway Spruce',
+        'Black Spruce',
+        'Douglas Fir',
+      ].includes(p.species),
     pine = p.shape === 'pine'
   const scale = h / 10,
     rows = p.detail === 'closeup' ? 3 : 2
@@ -264,6 +268,8 @@ export function grow(input = {}) {
         rad = radius * (1.75 - 0.76 * t + 0.13 * sin(PI * t * 1.9)) * (1 - 0.98 * t ** 10)
       if (!level && floss) rad = radius * (1 + 0.54 * sin(PI * min(1, t * 1.8))) * (1 - pow(t, 1.56))
       if (!level && dragon) rad = radius * (1 - 0.39 * t) * (1 - 0.97 * t ** 12)
+      // Sequoias retain a thick bole well above the lowest branches.
+      if (!level && p.species === 'Giant Sequoia') rad = radius * (1 - 0.97 * t ** 1.9)
       if (!level && redwood) rad = radius * (1 - 0.97 * t ** 1.35)
       const flare = level ? 0 : p.flare * Math.exp(-t * (bald ? 11 : 20))
       // Frame a real ring below the crown, even for leaning and swollen trunks.
@@ -423,7 +429,7 @@ export function grow(input = {}) {
     beech = p.species === 'European Hornbeam' || p.species === 'European Beech'
   const bush = shrubs[p.species]
   const coast = p.species === 'Monterey Cypress' ? radial((p.windAngle * PI) / 180) : null
-  let stemHeight = 0.97
+  let stemHeight = crownForm?.stem ?? 0.97
   if (grandidier) stemHeight = 0.804
   if (pohutukawa || silk || palo || fever) stemHeight = 0.68
   if (palm) stemHeight = 0.55 + p.start * 0.31
@@ -1168,6 +1174,7 @@ export function grow(input = {}) {
     if (p.species === 'Mango') profile = (0.98 + 0.22 * sin(PI * u)) * (1 - 0.57 * u)
     if (p.species === 'Black Tupelo') profile = pow(1 - u, 0.61) * (0.79 + 0.41 * sin(PI * u))
     if (p.species === 'Tawa') profile = 0.37 + 0.67 * pow(sin(PI * (0.1 + 0.89 * u)), 0.68)
+    if (crownForm) profile = branchReach(crownForm, u)
     const reach = h * p.spread * profile * (0.87 + (0.11 + 0.28 * p.irregularity) * r())
     let rise =
       spruce || cedar
@@ -1212,27 +1219,15 @@ export function grow(input = {}) {
       p.radius *
       (grandidier ? 0.46 - 0.2 * u : 0.48 - 0.405 * u) *
       (spruce || redwood ? 0.44 : gum || oak ? 1.04 : 1)
-    const main = limb(
-      base,
-      d,
-      radius,
-      12,
-      rows === 3 ? 24 : 16,
-      1,
-      stone || kapok || larch || patula
-        ? -0.12
-        : chain
-          ? 0.18
-          : spruce || redwood
-            ? -0.09
-            : willow
-              ? ghaf
-                ? 0.145
-                : 0.24
-              : umbrella
-                ? 0.11
-                : (oak ? 0.094 - 0.123 * u : 0) - 0.012 + 0.087 * r(),
-    )
+    let arch
+    if (crownForm) arch = crownForm.arch * (1 - 0.55 * u) + 0.027 * r()
+    else if (stone || kapok || larch || patula) arch = -0.12
+    else if (chain) arch = 0.18
+    else if (spruce || redwood) arch = -0.09
+    else if (willow) arch = ghaf ? 0.145 : 0.24
+    else if (umbrella) arch = 0.11
+    else arch = (oak ? 0.094 - 0.123 * u : 0) - 0.012 + 0.087 * r()
+    const main = limb(base, d, radius, 12, rows === 3 ? 24 : 16, 1, arch)
     // Exposed snags leave the oldest windward limbs bare.
     if (bristle && (i % 4 === 0 || (i % 3 === 0 && u > 0.64))) {
       const prong = radial(a - 0.6).multiplyScalar(h * 0.089)
@@ -1289,6 +1284,7 @@ export function grow(input = {}) {
         (0.98 + 0.28 * r())
       const forkDir = radial(phi).multiplyScalar(extension * (spruce ? 1 : p.spread < 0.2 ? 0.42 : 0.87))
       forkDir.y = extension * (spruce ? 0.1 + r() * 0.18 : 0.47 + p.lift * 0.55 + r() * 0.52)
+      if (crownForm) forkDir.y *= crownForm.forkLift
       if (oak) forkDir.y = extension * (0.15 + 0.68 * u + 0.54 * r() * 0.95 + 0.17 * sin(v * PI))
       if (layered || redwood || bald || larch || swiss || patula) forkDir.y *= 0.29
       if (silk) forkDir.y = h * (0.72 + u * 0.18 + 0.031 * r()) - anchor.y
