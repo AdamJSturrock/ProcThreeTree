@@ -106,3 +106,23 @@ test('root crowns stay at the soil line and the same seed produces matching atla
     assert.equal(new Set(tiles[0]).size, 3, species)
   }
 })
+
+test('all crop stages meet the soil without hanging blades buried in the ground', () => {
+  for (const { name: species, variants } of crops) {
+    for (const [i, variant] of variants.entries()) {
+      const recipe = rules({
+        species,
+        detail: 'closeup',
+        variant,
+        seed: 41 + i,
+        density: i === 2 ? 1.35 : 1,
+      })
+      const { foliage } = grow(recipe)
+      foliage.computeBoundingBox()
+      const y = foliage.boundingBox.min.y / recipe.height
+      // The lower rim of the runner and shaft may overlap the soil slightly.
+      assert.ok(y >= -0.03 && y <= 0.005, species + ' ' + variant + ' ' + y)
+      foliage.dispose()
+    }
+  }
+})

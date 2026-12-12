@@ -148,7 +148,9 @@ function draw(brush, p, s, rng) {
       const length = w * (wide ? 0.937 : f === 'rice' ? 0.422 : 0.576) * vary(0.49) * (1 - 0.41 * t * t)
       const width =
         (maize ? 0.032 : wide ? 0.026 : f === 'rice' ? 0.011 : 0.009) * (1 - 0.39 * t) * vary(0.27)
-      const rise = (wide ? 0.238 : 0.27) * t - 0.088 + (rng() - 0.5) * 0.169
+      // Let the drooping tips settle just above the soil. Keep the same
+      // random sequence and curvature above the lower pair of leaves.
+      const rise = Math.max(0.006 - node.y, (wide ? 0.238 : 0.27) * t - 0.088 + (rng() - 0.5) * 0.169)
       const col = green.clone().lerp(stemCol, 1 - t)
       leaf(
         node,
@@ -256,6 +258,7 @@ function draw(brush, p, s, rng) {
       d = radial(a),
       t = (i + 0.4) / count
     const root = at(origin, d, 0.068, 0.012)
+    if (!i) tube(origin, at(origin, up, 0.052), 0.078, 0.047, shade(green, 0.73), 10)
     const petiole = at(root, d, (0.11 + 0.476 * t) * vary(), (0.652 - 0.453 * t) * vary(0.16))
     stem(root, petiole, 0.012, 0.006, green, 0.07)
     for (let k = -1; k <= 1; k++) {
@@ -551,7 +554,10 @@ function draw(brush, p, s, rng) {
     if (f === 'cabbage') {
       // Outer wrapper leaves are concave. The inner rosette turns over
       // the head instead of opening into a second flat fan.
-      if (!i) fruit(at(origin, up, 0.485), up, 0.406, 0.414, shade(produce, 0.98), 'head')
+      if (!i) {
+        tube(origin, at(origin, up, 0.19), 0.082, 0.134, shade(green, 0.81), 12)
+        fruit(at(origin, up, 0.485), up, 0.406, 0.414, shade(produce, 0.98), 'head')
+      }
       const wrapper = i < Math.ceil(count * 0.55)
       const v = wrapper ? t / 0.55 : (t - 0.55) / 0.45
       const base = at(origin, d, wrapper ? 0.079 : 0.214, wrapper ? 0.135 : 0.224)
@@ -572,6 +578,7 @@ function draw(brush, p, s, rng) {
       return
     }
     if (f === 'lettuce') {
+      if (!i) tube(origin, at(origin, up, 0.049), 0.04, 0.064, green, 10)
       const col = green.clone().lerp(produce, t * 0.74)
       broad(
         at(origin, d, 0.043, 0.019),

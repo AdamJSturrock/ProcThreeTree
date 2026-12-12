@@ -1,8 +1,12 @@
-# TreeGen Studio 1.6.1
+# TreeGen Studio 1.6.2
 
-[Open the editor](https://samg-coder.github.io/ProcThreeTree/) · [Editor guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v1.6.1/docs/studio.md) · [Three.js integration](https://github.com/SamG-Coder/ProcThreeTree/blob/v1.6.1/docs/rendering.md)
+[Open the editor](https://samg-coder.github.io/ProcThreeTree/) · [Editor guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v1.6.2/docs/studio.md) · [Three.js integration](https://github.com/SamG-Coder/ProcThreeTree/blob/v1.6.2/docs/rendering.md)
 
 Generate 392 plant species and 20 procedural rocks, grow trees under different site conditions and assemble forests from tagged species. Export meshes, PBR textures, up to six mesh levels and optional relightable impostors.
+
+## New in 1.6.2
+
+- Keep lower grain leaves above ground and connect cabbage, lettuce and strawberry crowns to the soil. Check root height across all 160 crop and growth variant combinations.
 
 ## New in 1.6.1
 
