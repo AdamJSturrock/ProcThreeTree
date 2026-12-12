@@ -1,3 +1,4 @@
+import { plantKind } from '../src/plants/catalog.js'
 import { spanDistance } from './framing.js'
 import * as T from 'three'
 export function lights(scene) {
@@ -35,7 +36,10 @@ export function frame(tree, camera, aspect = 1, span = 0) {
     extent = box.getSize(new T.Vector3())
   // Fit the projected silhouette, including off-centre crowns, using a bounded
   // number of vertices. Leave room below the roots for the viewport toolbar.
-  const view = new T.Vector3(0.32, tree.recipe?.asset === 'rock' ? 0.58 : 0.14, 1).normalize()
+  const crop = plantKind[tree.recipe?.species] === 'crop'
+  const elevation =
+    tree.recipe?.asset === 'rock' ? 0.58 : crop ? Math.min(0.68, 0.19 + tree.recipe.spread * 0.39) : 0.14
+  const view = new T.Vector3(0.32, elevation, 1).normalize()
   const right = new T.Vector3().crossVectors(camera.up, view).normalize()
   const up = new T.Vector3().crossVectors(view, right)
   const tan = Math.tan((camera.fov * Math.PI) / 360)

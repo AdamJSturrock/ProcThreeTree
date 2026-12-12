@@ -1,8 +1,14 @@
-# TreeGen Studio 1.6.0
+# TreeGen Studio 1.6.1
 
-[Open the editor](https://samg-coder.github.io/ProcThreeTree/) · [Editor guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v1.6.0/docs/studio.md) · [Three.js integration](https://github.com/SamG-Coder/ProcThreeTree/blob/v1.6.0/docs/rendering.md)
+[Open the editor](https://samg-coder.github.io/ProcThreeTree/) · [Editor guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v1.6.1/docs/studio.md) · [Three.js integration](https://github.com/SamG-Coder/ProcThreeTree/blob/v1.6.1/docs/rendering.md)
 
 Generate 392 plant species and 20 procedural rocks, grow trees under different site conditions and assemble forests from tagged species. Export meshes, PBR textures, up to six mesh levels and optional relightable impostors.
+
+## New in 1.6.1
+
+- [Review all 32 crop models with their photo references](https://github.com/SamG-Coder/ProcThreeTree/blob/v1.6.1/docs/crops.md#photo-review). Grain heads, fruit clusters, runners, wrapper leaves and root crowns have new geometry.
+- Compare leaf veins, skin texture and surface roughness in the closer, more elevated crop view.
+- Distant cards now project the crop mesh from multiple angles with depth testing. The first three views match across Close-up and Balanced.
 
 ## New in 1.6.0
 

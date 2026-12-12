@@ -78,3 +78,31 @@ test('crop models have distinct repeatable 3D structures and populated distant c
   assert.equal(structures.size, 32)
   assert.equal(tiles.size, 32)
 })
+
+test('root crowns stay at the soil line and the same seed produces matching atlas views at both quality settings', () => {
+  for (const species of ['Beetroot', 'Onion', 'Carrot', 'Radish']) {
+    const p = rules({ species, detail: 'closeup' })
+    const { foliage } = grow(p)
+    foliage.computeBoundingBox()
+    assert.ok(foliage.boundingBox.min.y >= -p.height * 0.02, species)
+    assert.ok(foliage.boundingBox.min.y <= 0.001, species)
+  }
+  for (const species of ['Garden Strawberry', 'Barley', 'Cabbage', 'Pumpkin']) {
+    const tiles = ['closeup', 'balanced'].map((detail) => {
+      const tree = createTree({ species, seed: 28, resolution: 256, detail })
+      const { data, width } = tree.maps.leaf.albedo.image
+      const hashes = [0, 1, 2].map((n) => {
+        const hash = createHash('sha256')
+        for (let y = 3; y < width / 2 - 3; y++) {
+          const offset = 4 * ((y + ((n >> 1) * width) / 2) * width + ((n % 2) * width) / 2 + 3)
+          hash.update(data.subarray(offset, offset + 4 * (width / 2 - 6)))
+        }
+        return hash.digest('hex')
+      })
+      tree.dispose()
+      return hashes
+    })
+    assert.deepEqual(tiles[0], tiles[1], species)
+    assert.equal(new Set(tiles[0]).size, 3, species)
+  }
+})

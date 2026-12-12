@@ -1,3 +1,4 @@
+import { cropFinish } from './crop-surfaces.js'
 import { paintCrop } from './crop-geometry.js'
 import { basalLeaves } from './field-flowers.js'
 import { seedHead } from './spikelets.js'
@@ -798,16 +799,20 @@ function padCutouts({ n, albedo, orm }) {
 export function paintCover(p, field, tint, out) {
   if (!p.density) return
   const preset = cover[p.species]
-  const paint =
-    plantKind[p.species] === 'crop' ? paintCrop : plantKind[p.species] === 'grass' ? grass : flowers
+  const paint = plantKind[p.species] === 'grass' ? grass : flowers
   const fade = p.variant === 'dry' ? 0.86 : p.variant === 'faded' ? 0.46 : 0
   const base = mix(rgb(p.leaf), [192, 139, 66], fade)
   const tip = mix(rgb(p.tips), [224, 191, 136], fade)
   const mesh = isPatchMesh(p)
-  for (let id = 0; id < (mesh ? 3 : 4); id++) {
-    const rng = random(p.seed + id * 19541)
-    paint(painter(out, id, p), p, preset, rng, lit(base, 1 + (rng() - 0.5) * p.variation * 0.42), tip)
-  }
+  if (plantKind[p.species] === 'crop') paintCrop(out, p, preset, random(p.seed), mesh ? 3 : 4)
+  else
+    for (let id = 0; id < (mesh ? 3 : 4); id++) {
+      const rng = random(p.seed + id * 19541)
+      paint(painter(out, id, p), p, preset, rng, lit(base, 1 + (rng() - 0.5) * p.variation * 0.42), tip)
+    }
   padCutouts(out)
-  if (mesh) flowerSurface(p, preset.form, out)
+  if (mesh) {
+    flowerSurface(p, preset.form, out)
+    if (plantKind[p.species] === 'crop') cropFinish(p, preset.form, field, out)
+  }
 }

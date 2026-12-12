@@ -76,6 +76,7 @@ export function surfaces(batch, p) {
       rows = 8,
       cols = 4,
       phase = 0,
+      torsion = 0,
     } = {},
   ) {
     const across = dir.clone().cross(axis).normalize()
@@ -87,7 +88,11 @@ export function surfaces(batch, p) {
         const x = (i / cols) * 2 - 1
         const lift =
           fold * x * x + ripple * (sin(12 * t + phase + 6 * x) + 0.41 * sin(27 * t + 13 * x)) * t
-        const pos = shifted(mid, across, x * half).addScaledVector(axis, half * lift)
+        const twist = torsion * t * t
+        const pos = shifted(mid, across, x * half * cos(twist)).addScaledVector(
+          axis,
+          half * (lift + x * sin(twist)),
+        )
         if (notch) pos.addScaledVector(dir, -length * notch * t ** 6 * (1 - x * x))
         const light =
           (0.65 + 0.48 * Math.sqrt(t)) * (1 - 0.11 * abs(x) + 0.045 * sin(x * 12 + phase + t * 6))
