@@ -70,9 +70,25 @@ window.addEventListener('load', async () => {
   check(box.scrollWidth <= box.clientWidth + 1 && box.querySelector('svg[role=img]'), 'Growth layout')
   input('Years per step').value = '5'
   el('playGrowth').click()
-  await idle()
+  check(el('playGrowth').getAttribute('aria-pressed') === 'true', 'Playback did not start')
+  // The next animation frame can arrive after the 500 ms step timer on a
+  // software renderer. Pause as soon as the first mesh finishes building.
+  const busy = el('busy')
+  if (!busy.hidden)
+    await new Promise((resolve) => {
+      const observer = new MutationObserver(() => {
+        if (!busy.hidden) return
+        observer.disconnect()
+        resolve()
+      })
+      observer.observe(busy, { attributeFilter: ['hidden'] })
+    })
   el('playGrowth').click()
-  check(age() === 8 && stats() !== siteMesh, 'Playback')
+  check(
+    age() === 8 && stats() !== siteMesh,
+    'Playback at age ' + age() + ', mesh changed: ' + (stats() !== siteMesh),
+  )
+  check(el('playGrowth').getAttribute('aria-pressed') === 'false', 'Playback did not pause')
   await new Promise((resolve) => setTimeout(resolve, 620))
   check(age() === 8, 'Pause')
   el('undo').click()
