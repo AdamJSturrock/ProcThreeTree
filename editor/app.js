@@ -1508,6 +1508,10 @@ function inspector() {
         'tips',
       )
       field(foliage, 'Roughness', 'roughness')
+      if (kind === 'fern') {
+        field(foliage, 'Vein strength', 'veins')
+        field(foliage, 'Blemishes', 'spots')
+      }
       field(foliage, 'Variation', 'variation')
       previews()
       return

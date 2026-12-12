@@ -114,3 +114,60 @@ test('unfurl, arch and width update the full plant and the LOD texture through t
   assert.ok(mesh.attributes.color.array.some((x) => x !== 1))
   tree.dispose()
 })
+
+test('fern vein and wear controls survive projection without changing the cutout', () => {
+  for (const detail of ['closeup', 'balanced']) {
+    const p = rules({ species: 'Bird’s Nest Fern', resolution: 256, detail })
+    function sample(recipe) {
+      const { albedo, orm, normal } = generateMaps(recipe, 'leaf')
+      const rgba = albedo.image.data
+      // Only inspect the first two projections. Changes to the close-up
+      // tiles alone must not make this check pass.
+      const views = rgba.subarray(0, rgba.length / 2)
+      const rough = orm.image.data.filter((_, i) => i % 4 === 1 && rgba[i + 2] === 255)
+      return {
+        alpha: digest(views.filter((_, i) => i % 4 === 3)),
+        colour: digest(views),
+        normal: digest(normal.image.data),
+        roughness: rough.reduce((a, v) => a + v, 0) / rough.length,
+        range: Math.max(...rough) - Math.min(...rough),
+      }
+    }
+    const base = sample(p)
+    assert.ok(base.roughness > 155 && base.range > 32)
+    assert.deepEqual(sample(p), base)
+    for (const key of ['spots', 'veins']) {
+      const edit = { ...p, [key]: 0 }
+      const changed = sample(edit)
+      assert.equal(changed.alpha, base.alpha)
+      assert.notEqual(changed.colour, base.colour)
+      if (detail === 'closeup') assert.notEqual(changed.normal, base.normal)
+      assert.equal(partKey('geometry', p), partKey('geometry', edit))
+      assert.notEqual(partKey('leaf', p), partKey('leaf', edit))
+    }
+    const smooth = sample({ ...p, roughness: 0.25 })
+    assert.equal(smooth.colour, base.colour)
+    assert.ok(base.roughness - smooth.roughness > 70)
+  }
+})
+
+test('broad fronds have continuous positions and shading across texture boundaries', () => {
+  for (const { name: species } of ferns.slice(-4)) {
+    const { position, normal, uv } = grow({ species, detail: 'closeup' }).foliage.attributes
+    const positions = new Map()
+    let shared = 0
+    for (let i = 0; i < position.count; i++) {
+      const key = position.array.subarray(i * 3, i * 3 + 3).join(',')
+      const other = positions.get(key)
+      if (other !== undefined && Math.abs(uv.getY(i) - uv.getY(other)) > 0.2) {
+        shared++
+        assert.deepEqual(
+          normal.array.slice(i * 3, i * 3 + 3),
+          normal.array.slice(other * 3, other * 3 + 3),
+        )
+      }
+      positions.set(key, i)
+    }
+    assert.ok(shared > 0, species)
+  }
+})

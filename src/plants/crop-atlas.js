@@ -1,8 +1,9 @@
 // Rasterise the same surface stream as the close-up model. Project once per
 // angle directly into the atlas, sharing a small rolling vertex buffer across
 // all organs. Surface quads reference the current and previous rows only.
-export function projectedAtlas({ albedo, orm, height, n }, p, spread, views) {
+export function projectedAtlas({ albedo, orm, height, n }, p, spread, views, surface = null) {
   const cell = n / 2
+  const stride = surface ? 8 : 6
   const depth = new Float32Array(n * n).fill(-Infinity)
   const planes = Array.from({ length: views }, (_, i) => {
     // A fourth card replaces the surface panel only in the card-only profile.
@@ -12,7 +13,7 @@ export function projectedAtlas({ albedo, orm, height, n }, p, spread, views) {
       y: (i >> 1) * cell,
       c: Math.cos(angle),
       s: Math.sin(angle),
-      points: new Float32Array(256 * 6),
+      points: new Float32Array(256 * stride),
     }
   })
   const scale = ((cell - 4) * 0.49) / spread
@@ -20,7 +21,7 @@ export function projectedAtlas({ albedo, orm, height, n }, p, spread, views) {
   const buf = {
     count: 0,
     vertex(pos, normal, u, v, col) {
-      const k = (buf.count++ % 256) * 6
+      const k = (buf.count++ % 256) * stride
       col.convertLinearToSRGB()
       for (const { points: a, c, s } of planes) {
         a[k] = cell * 0.5 + scale * (pos.x * c + pos.z * s)
@@ -29,10 +30,14 @@ export function projectedAtlas({ albedo, orm, height, n }, p, spread, views) {
         a[k + 3] = col.r * 255
         a[k + 4] = col.g * 255
         a[k + 5] = col.b * 255
+        if (surface) {
+          a[k + 6] = surface.origin + (u - 0.5) * surface.scale
+          a[k + 7] = surface.origin + (v - 0.5) * surface.scale
+        }
       }
     },
     quad(i, j, k, l) {
-      if (l - i >= 256) throw RangeError('Crop surface exceeded the projection buffer')
+      if (l - i >= 256) throw RangeError('Plant surface exceeded the projection buffer')
       for (const view of planes) {
         triangle(view, i, j, k)
         triangle(view, i, k, l)
@@ -40,9 +45,9 @@ export function projectedAtlas({ albedo, orm, height, n }, p, spread, views) {
     },
   }
   function triangle({ x, y, points: v }, a, b, c) {
-    a = (a % 256) * 6
-    b = (b % 256) * 6
-    c = (c % 256) * 6
+    a = (a % 256) * stride
+    b = (b % 256) * stride
+    c = (c % 256) * stride
     const ax = v[a],
       ay = v[a + 1],
       ux = v[b] - ax,
@@ -81,6 +86,15 @@ export function projectedAtlas({ albedo, orm, height, n }, p, spread, views) {
         orm[k + 1] = 255 * (0.33 + 0.51 * p.roughness)
         orm[k + 3] = 255
         height[pixel] = 0.026 + 0.02 * z
+        if (surface) {
+          // Project pigment and roughness as well as vertex colour.
+          // Keep the card normals in the plane's own tangent space.
+          const u = Math.floor(w * v[a + 6] + s * v[b + 6] + t * v[c + 6])
+          const vTex = Math.floor(w * v[a + 7] + s * v[b + 7] + t * v[c + 7])
+          const texel = 4 * (vTex * surface.stride + u)
+          for (let m = 0; m < 3; m++) albedo[k + m] *= surface.albedo[texel + m] / 255
+          orm[k + 1] = surface.orm[texel + 1]
+        }
       }
   }
   return buf

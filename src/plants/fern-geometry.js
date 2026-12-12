@@ -1,3 +1,4 @@
+import { fernSurfaces } from './fern-surfaces.js'
 import { Color, Vector3 } from 'three'
 import { fernCover } from './ferns.js'
 import { projectedAtlas } from './crop-atlas.js'
@@ -35,7 +36,15 @@ function drawFern(batch, p, s, rng) {
   const strap = f === 'nest' || f === 'tongue'
   const lobed = f === 'blue' || f === 'paw'
   const fine = ['lady', 'copper', 'painted', 'leather', 'bracken', 'royal'].includes(f)
-  const light = green.clone().lerp(tip, 0.54)
+  // Vary surface placement independently of the shape RNG. Each species
+  // uses three blade tiles, with the remaining tile reserved for stipes.
+  const seams = []
+  let surface = p.seed
+  function bladeTile() {
+    const tile = (surface + Math.floor(surface * 0.618)) % 3
+    surface++
+    return tile === 2 ? 3 : tile
+  }
   let focus
   // Each row joins only the preceding row, so a projection needs no mesh
   // allocation. The four material panels stay clear of the three LOD views.
@@ -85,32 +94,46 @@ function drawFern(batch, p, s, rng) {
     const fan = style === 'fan',
       round = style === 'round',
       serrated = style === 'saw'
-    const rows = fan ? 4 : serrated ? 10 : round ? 6 : 5,
+    const panel = bladeTile()
+    const phase = 57 * root.y + 31 * root.x - 23 * root.z
+    const twist = p.variation * sin(phase)
+    const rows = fan ? 5 : serrated ? 10 : round ? 6 : 5,
       cols = fan ? 12 : 2
     for (let j = 0; j <= rows; j++) {
-      const t = j / rows
+      const t = round ? 0.5 - 0.5 * cos((PI * j) / rows) : j / rows
       const span = fan
-        ? 0.034 + sin(1.48 * t)
+        ? 0.05 + 0.88 * sin(1.77 * t)
         : 0.025 +
-          pow(max(0, sin(PI * t)), round ? 0.46 : 0.68) *
+          pow(max(0, sin(PI * t)), round ? 0.37 : serrated ? 0.54 : 0.62) *
             (1.19 - 0.46 * t) *
             (serrated && j % 2 ? 0.81 : 1)
       for (let i = 0; i <= cols; i++) {
         const x = (2 * i) / cols - 1
-        const notch = fan ? (0.24 * x * x + 0.125 * pow(0.5 + 0.5 * cos(x * 5 * PI), 3)) * t ** 5 : 0
+        const notch = fan ? 0.31 * x * x * t + 0.108 * pow(0.5 + 0.5 * cos(x * 4 * PI), 3) * t ** 4 : 0
         const lobule = style === 'small' ? 1 + 0.12 * sin(j * PI * 0.92 + x * 1.74 + roll * 4) : 1
-        const edge = width * x * span * lobule
-        const point = offset(root, axis, len * (t - notch) + edge * (0.13 * x + 0.09 * roll))
+        const edge = width * x * span * lobule * (1 + 0.078 * twist * sin(9 * t + x))
+        const point = offset(
+          root,
+          axis,
+          len * (t - notch) + edge * ((fan ? -0.04 : 0.14) * x + 0.09 * roll),
+        )
           .addScaledVector(across, len * 0.069 * sin(t * PI) * sin(roll * 8))
           .addScaledVector(across, edge)
           .addScaledVector(
             normal,
-            len * (0.061 * sin(PI * t) - 0.072 * t * t) + edge * (roll + 0.19 * x),
+            len * (0.061 * sin(PI * t) - 0.072 * t * t) +
+              edge * (roll + 0.15 * x + twist * (0.54 * t - 0.11)),
           )
         const c = col
           .clone()
           .multiplyScalar((0.74 + 0.37 * t) * (0.96 - 0.084 * x * x + 0.04 * sin(13 * t + roll)))
-        vertex(point, c, fan ? 3 : 0, i / cols, t, i, j, cols)
+        c.r *= 1 + 0.16 * twist
+        c.b *= 1 - 0.18 * twist
+        if (f === 'painted' && !dry) {
+          c.lerp(green, 0.48 * t ** 2)
+          c.lerp(purple, 0.43 * (1 - t) ** 3)
+        }
+        vertex(point, c, panel, i / cols, t * (0.93 + 0.07 * cos(phase)), i, j, cols)
       }
     }
   }
@@ -119,53 +142,68 @@ function drawFern(batch, p, s, rng) {
   function simpleBlade(path, side, normal, begin, col, phase, scale) {
     const juvenilePaw = f === 'paw' && sin(phase * 2.6) > 0.24
     const pairs = f === 'paw' ? max(1, 2 + Math.round(1.54 * jitter())) : s.pairs
-    const rows = lobed ? pairs * 16 + 16 : 42
-    const cols = 10
-    for (let j = 0; j <= rows; j++) {
-      const t = j / rows,
-        u = begin + (1 - begin) * t
-      const mid = path(u),
-        n = normal(u)
-      const angle = phase + u * 4
-      for (let i = 0; i <= cols; i++) {
-        const x = (2 * i) / cols - 1,
-          a = abs(x)
-        const lobe = pow(
-          0.5 + 0.5 * cos(2 * PI * (pairs * t + 0.058 * sin(7 * t) + 0.138 * Math.sign(x))),
-          0.82,
-        )
-        const finger = juvenilePaw ? 0 : lobe * clamp((0.84 - t) * 7) * clamp(t * 12)
-        const cut = lobed ? (0.224 + 0.91 * finger) * (0.95 + 0.24 * sin(phase + t * 14 + 3 * x)) : 1
-        const heart = f === 'tongue' ? 1.34 - 0.6 * t : f === 'nest' ? 0.59 + 0.85 * t : 1
-        const span =
-          s.width *
-          scale *
-          cut *
-          heart *
-          (0.012 + pow(max(0, sin(PI * t)), f === 'tongue' ? 0.33 : 0.53))
-        const ripple = sin(34 * t + 2 * x + phase) + 0.24 * sin(68 * t + 10 * x)
-        const edge = span * x * (1 + 0.068 * ripple)
-        const drift = lobed
-          ? (0.58 + 0.85 * t) * abs(edge)
-          : f === 'tongue'
-            ? -0.57 * span * a * (1 - t) ** 8
-            : 0
-        const pos = offset(mid, side, edge).addScaledVector(
-          n,
-          edge * (0.29 * x + 0.22 * sin(angle)) + 0.104 * span * a * a * ripple,
-        )
-        pos.addScaledVector(
-          path(min(1, u + 0.006))
-            .sub(path(max(0, u - 0.006)))
-            .normalize(),
-          drift,
-        )
-        const color = col
-          .clone()
-          .multiplyScalar((0.63 + 0.52 * sqrt(t)) * (1 + 0.04 * ripple - 0.07 * a))
-        if (i === cols / 2)
-          color.lerp(f === 'nest' ? charcoal : light, f === 'nest' ? 0.8 * (1 - t) : 0.38)
-        vertex(pos, color, 1, i / cols, t, i, j, cols)
+    // Lay a long blade across all three tiles, keeping the same triangle
+    // count as a continuous strip. Duplicate only the two UV boundaries.
+    const rows = lobed ? pairs * 6 + 6 : 24
+    const cols = 12
+    const handedness = sin(phase) < 0 ? -1 : 1
+    for (let section = 0; section < 3; section++) {
+      const panel = section === 2 ? 3 : section
+      if (section && batch.pos) seams.push([batch.count, cols + 1])
+      for (let j = 0; j <= rows; j++) {
+        const t = (section + j / rows) / 3,
+          u = begin + (1 - begin) * t
+        const mid = path(u),
+          n = normal(u)
+        const angle = phase + u * 4
+        const along = path(min(1, u + 0.006))
+          .sub(path(max(0, u - 0.006)))
+          .normalize()
+        for (let i = 0; i <= cols; i++) {
+          // Concentrate two narrow rows at the midrib. A continuous blade
+          // removes the cylindrical stem that used to sit on the lamina.
+          const across = (2 * i) / cols - 1
+          const x = Math.sign(across) * pow(abs(across), 1.62)
+          const a = abs(x)
+          const lobe = pow(
+            0.5 + 0.5 * cos(2 * PI * (pairs * t + 0.058 * sin(7 * t) + 0.138 * Math.sign(x))),
+            0.82,
+          )
+          const finger = juvenilePaw ? 0 : lobe * clamp((0.84 - t) * 7) * clamp(t * 12)
+          const cut = lobed ? (0.224 + 0.91 * finger) * (0.95 + 0.24 * sin(phase + t * 14 + 3 * x)) : 1
+          const heart = f === 'tongue' ? 1.34 - 0.6 * t : f === 'nest' ? 0.59 + 0.85 * t : 1
+          const span =
+            s.width *
+            scale *
+            cut *
+            heart *
+            (0.012 + pow(max(0, sin(PI * t)), f === 'tongue' ? 0.33 : 0.53))
+          const wave = (33 + 4 * sin(phase)) * t + phase + 2.3 * x + 0.9 * sin(14 * t + phase)
+          const ripple = sin(wave) + 0.27 * sin(1.84 * wave + 6 * x)
+          const edge = span * x * (1 + 0.046 * ripple + 0.055 * sin(11 * t + 2 * phase + x))
+          const drift = lobed
+            ? (0.58 + 0.85 * t) * abs(edge)
+            : f === 'tongue'
+              ? -0.57 * span * a * (1 - t) ** 8
+              : 0
+          const pos = offset(mid, side, edge).addScaledVector(
+            n,
+            edge * (0.24 * x + 0.32 * sin(angle) + 0.065 * cos(wave)) +
+              span * (0.14 * a * a * ripple + (i === cols / 2 ? 0.023 * (1 - t) : 0)),
+          )
+          pos.addScaledVector(along, drift)
+          const color = col
+            .clone()
+            .multiplyScalar((0.63 + 0.52 * sqrt(t)) * (1 + 0.04 * ripple - 0.07 * a))
+          const flush = sin(8 * t + phase + 1.7 * x) * (lobed ? 0.38 : 0.58)
+          color.r *= 1 + 0.22 * flush
+          color.b *= 1 - 0.18 * flush
+          if (i === cols / 2) {
+            if (f === 'nest') color.lerp(charcoal, 0.9 * (1 - t) ** 0.75)
+            else color.lerp(tip, 0.22 * (1 - t))
+          }
+          vertex(pos, color, panel, 0.5 + handedness * x * 0.5, j / rows, i, j, cols)
+        }
       }
     }
   }
@@ -175,7 +213,7 @@ function drawFern(batch, p, s, rng) {
     stem(path, along, 0.0024, 0.00058, f === 'painted' ? purple : color, 5, 3)
     for (let k = 0; k < segments; k++) {
       for (const sign of [-1, 1]) {
-        const t = (k + 0.44 + 0.15 * sign) / segments
+        const t = (k + 0.44 + 0.15 * sign + 0.105 * sin(k * turn + root.x * 41)) / segments
         const v = path(t)
         const phase = k * turn + sign * 1.18 + root.y * 11
         const dir = along
@@ -198,7 +236,7 @@ function drawFern(batch, p, s, rng) {
           (len / segments) * (style === 'round' ? 0.49 : 0.5),
           tint,
           style,
-          0.15 * sign + 0.1 * sin(phase),
+          0.17 * sign + 0.18 * sin(phase),
         )
       }
     }
@@ -313,8 +351,11 @@ function drawFern(batch, p, s, rng) {
         .normalize()
     const normal = (t) => tangent(t).cross(side).normalize()
     const freshMix =
-      f === 'copper' ? clamp(1.2 - 3.4 * age) : f === 'painted' ? 0.74 : 0.07 + 0.37 * (1 - age)
-    const color = mix(green, tip, freshMix).multiplyScalar(1 + 0.26 * jitter())
+      f === 'copper' ? clamp(1.2 - 3.4 * age) : f === 'painted' ? 0.74 : 0.025 + 0.29 * (1 - age) ** 1.4
+    const color = mix(green, tip, freshMix).multiplyScalar(1.06 - 0.21 * age + 0.32 * jitter())
+    const hue = sin(az * 3.1) * p.variation * (lobed ? 0.51 : 1)
+    color.r *= 0.89 + 0.24 * hue
+    color.b *= 1.13 - 0.27 * hue
     const stemColor = maiden
       ? charcoal
       : f === 'painted'
@@ -322,8 +363,18 @@ function drawFern(batch, p, s, rng) {
         : fertile && f !== 'deer'
           ? bronze
           : mix(green, tip, 0.44)
-    const thick = maiden ? 0.003 : strap ? 0.011 : 0.006
-    stem(path, side, thick, thick * 0.19, stemColor, 28)
+    const thick = maiden ? 0.0025 : strap ? 0.008 : 0.0048
+    const bare = (strap || lobed) && open > 0.064
+    if (bare)
+      stem(
+        (t) => path(t * s.stipe),
+        side,
+        thick,
+        thick * 0.68,
+        stemColor,
+        max(3, Math.ceil(28 * s.stipe)),
+      )
+    else stem(path, side, thick, thick * 0.19, stemColor, 28)
     const scale = (0.25 + 0.75 * open) * pWidth * vigor
     if (open < 0.99) {
       const top = path(1),
@@ -344,17 +395,18 @@ function drawFern(batch, p, s, rng) {
         const pairs = max(3, Math.round(s.pairs * (0.69 + 0.31 * open)))
         for (let k = 0; k < pairs; k++)
           for (const sign of [-1, 1]) {
-            const v = 1 - pow(1 - (k + 0.47 + 0.135 * sign) / pairs, fine ? 1.08 : 1.25)
+            const stagger = 0.12 * sin(k * turn + sign + az)
+            const v = 1 - pow(1 - (k + 0.47 + 0.135 * sign + stagger) / pairs, fine ? 1.08 : 1.25)
             const u = s.stipe + (1 - s.stipe) * v
             const root = path(u),
               axis = tangent(u),
               n = normal(u)
-            const pitch = f === 'sword' ? 0.41 : f === 'royal' ? 0.48 : 0.21
+            const pitch = (f === 'sword' ? 0.41 : f === 'royal' ? 0.48 : 0.21) + 0.7 * stagger
             const dir = side
               .clone()
               .multiplyScalar(sign)
               .addScaledVector(axis, pitch + 0.45 * v * v)
-              .addScaledVector(n, 0.11 * sin(az + v * 6))
+              .addScaledVector(n, 0.16 * sin(az + v * 6) + 0.55 * stagger)
               .normalize()
             const shape =
               f === 'ostrich'
@@ -364,7 +416,7 @@ function drawFern(batch, p, s, rng) {
                   : f === 'deer'
                     ? pow(sin(PI * v), 0.43)
                     : (0.55 + 0.48 * pow(sin(PI * v), 0.67)) * (1 - 0.86 * v ** 4)
-            const length = max(0.006, s.width * scale * shape * (1 + 0.072 * jitter()))
+            const length = max(0.006, s.width * scale * shape * (1 + 0.14 * jitter()))
             const col = shadePinna(color, v, k, sign)
             if (fertile && (f !== 'royal' || v > 0.58)) {
               const spores = f === 'deer' ? col : bronze
@@ -398,7 +450,7 @@ function drawFern(batch, p, s, rng) {
               )
             } else {
               const width =
-                (f === 'sword' ? 0.017 : f === 'deer' ? 0.021 : f === 'boston' ? 0.022 : 0.018) *
+                (f === 'sword' ? 0.013 : f === 'deer' ? 0.018 : f === 'boston' ? 0.016 : 0.015) *
                 scale *
                 (0.56 + 0.44 * shape)
               segment(
@@ -409,7 +461,7 @@ function drawFern(batch, p, s, rng) {
                 width,
                 col,
                 f === 'sword' || f === 'ostrich' ? 'saw' : 'round',
-                0.24 * sin(u * 7 + az),
+                0.33 * sin(u * 7 + az + 0.65 * sign),
               )
             }
           }
@@ -418,14 +470,17 @@ function drawFern(batch, p, s, rng) {
     if (batch.pos && !fertile && !juvenile) {
       const score = d.z - 0.48 * abs(age - 0.55)
       if (!focus || focus.score < score) {
-        const t = maiden ? 0.86 : 0.62
+        const t = maiden ? 0.86 : strap ? 0.51 : 0.62
         const point = path(t)
-        const view = normal(t).addScaledVector(up, 0.62).addScaledVector(d, 1.18).normalize()
+        const view = normal(t)
+          .addScaledVector(up, 0.62)
+          .addScaledVector(d, strap ? 0.35 : 1.18)
+          .normalize()
         focus = {
           score,
           point,
           view,
-          radius: max(0.13, s.width * scale * (fine ? 0.95 : 1.35)),
+          radius: max(0.13, s.width * scale * (fine ? 0.95 : strap ? 2.18 : 1.35)),
           range: [indexStart, batch.triangles * 3 - indexStart],
         }
       }
@@ -436,11 +491,11 @@ function drawFern(batch, p, s, rng) {
     if (f === 'painted') c.lerp(green, 0.28 * pow(sin(PI * t), 2))
     return c
   }
-  return { count, focus }
+  return { count, focus, seams }
 }
 export function growFern(p, batch, rng) {
   const s = fernCover[p.species]
-  const { count, focus } = drawFern(batch, p, s, rng)
+  const { count, focus, seams } = drawFern(batch, p, s, rng)
   const foliage = batch.geometry()
   const width = p.spread / s.spread
   const transform = (point) =>
@@ -461,42 +516,23 @@ export function growFern(p, batch, rng) {
   }
   foliage.computeBoundingSphere()
   foliage.computeVertexNormals()
+  // UV boundaries must not break the smooth highlight across a blade.
+  const normals = foliage.attributes.normal
+  const other = new Vector3()
+  for (const [start, width] of seams) {
+    for (let k = start; k < start + width; k++) {
+      pos
+        .fromBufferAttribute(normals, k)
+        .add(other.fromBufferAttribute(normals, k - width))
+        .normalize()
+      normals.setXYZ(k, pos.x, pos.y, pos.z)
+      normals.setXYZ(k - width, pos.x, pos.y, pos.z)
+    }
+  }
   return { foliage, leaves: count }
 }
-export function paintFern(out, p, s, rng, field, mesh) {
-  drawFern(projectedAtlas(out, p, s.spread, mesh ? 3 : 4), p, s, rng)
-  if (mesh) fernSurfaces(out, p, s, field)
-}
 
-// Leaflets, broad blades, stipes and maidenhair fans each have their own
-// venation. The same ridges drive the height field and the colour map.
-function fernSurfaces({ n, albedo, orm, height }, p, s, { noise }) {
-  const size = n / 4
-  const waxy = ['tongue', 'leather', 'nest', 'paw'].includes(s.form)
-  for (let panel = 0; panel < 4; panel++) {
-    for (let j = 0; j < size; j++)
-      for (let i = 0; i < size; i++) {
-        const u = (i + 0.5) / size,
-          v = (j + 0.5) / size
-        const x = abs(u - 0.5) * 2
-        const mottle = noise(u, v, 9, 17) - 0.5
-        const grain = noise(u, v, 53, 61) - 0.5
-        const warp = 0.13 * mottle + 0.08 * grain
-        const rib = panel > 1 ? 0 : Math.exp(-x * (panel === 1 ? 45 : 19)) * (1 - 0.68 * v)
-        const a =
-          panel === 2 ? u * 12 : panel === 3 ? u * (6 + 4 * v) : v * (panel === 1 ? 24 : 10) - x * 2.61
-        const vein = pow(abs(cos((a + warp) * PI)), 13)
-        const shade = 0.859 + 0.182 * mottle + 0.084 * grain + 0.172 * rib + 0.107 * vein
-        const pixel = ((panel >> 1) * size + n / 2 + j) * n + n / 2 + (panel % 2) * size + i
-        const k = pixel * 4
-        albedo[k] = 255 * (shade + 0.049 * mottle)
-        albedo[k + 1] = 255 * shade
-        albedo[k + 2] = 255 * (shade - 0.062 * mottle)
-        albedo[k + 3] = 255
-        height[pixel] = 0.009 * grain + 0.031 * vein + 0.119 * rib + 0.026 * mottle
-        orm[k] = 247
-        orm[k + 1] = 255 * ((waxy ? 0.115 : 0.241) + 0.58 * p.roughness + 0.047 * grain - 0.078 * vein)
-        orm[k + 3] = 255
-      }
-  }
+export function paintFern(out, p, s, rng, field, mesh) {
+  const surface = fernSurfaces(out, p, s, field, mesh)
+  drawFern(projectedAtlas(out, p, s.spread, mesh ? 3 : 4, surface), p, s, rng)
 }

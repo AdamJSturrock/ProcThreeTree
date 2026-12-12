@@ -13,6 +13,16 @@ Use **Plant type → Ferns** for the new groundcover models. The two existing tr
 - Try **Natural**, **Unfurling**, **Lush**, **Sparse** and **Dry** with the same seed. The opening control is a visual approximation. It does not simulate a plant's age.
 - The close-up model uses curved stems, separate leaflets or continuous blades, and surface maps for veins and roughness. The distant views project the same seeded shape onto transparent planes. Use the mobile profile for two crossed planes or use three planes for more coverage in a forest.
 
+## Fern materials
+
+![Bird’s Nest and Delta Maidenhair fronds. Version 1.7.0 on the left and 1.7.1 on the right.](fern-materials.webp)
+
+The left column shows 1.7.0. The right column shows 1.7.1 with the same seeds and lighting. [Bird’s Nest](https://samg-coder.github.io/ProcThreeTree/?species=Bird%E2%80%99s+Nest+Fern&focus=frond) has a tapered midrib and a wider inspection view. [Delta Maidenhair](https://samg-coder.github.io/ProcThreeTree/?species=Delta+Maidenhair&focus=frond) has rounded fans with scalloped edges.
+
+- Under **Material**, raise **Roughness** to soften highlights. This keeps a little sheen on the surface of a living leaf. Try **Dry** for a more weathered, matte finish.
+- Use **Vein strength** to adjust vein colour and relief. **Blemishes** controls the intensity of freckles and discoloured margins. The corresponding recipe values are `veins` and `spots`, both from 0 to 1.
+- The close-up mesh and projected cards share the colour and roughness patterns. Fine veins soften with distance. Broad leaves use three sections of the existing atlas for detail along the blade.
+
 ## Photo review
 
 The links in the middle column open the visual references used to check shape and colour. The models are procedural interpretations. The photos are external and are not part of the package.

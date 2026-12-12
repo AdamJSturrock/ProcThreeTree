@@ -1,8 +1,14 @@
-# TreeGen Studio 1.7.0
+# TreeGen Studio 1.7.1
 
-[Open the editor](https://samg-coder.github.io/ProcThreeTree/) · [Editor guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v1.7.0/docs/studio.md) · [Three.js integration](https://github.com/SamG-Coder/ProcThreeTree/blob/v1.7.0/docs/rendering.md)
+[Open the editor](https://samg-coder.github.io/ProcThreeTree/) · [Editor guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v1.7.1/docs/studio.md) · [Three.js integration](https://github.com/SamG-Coder/ProcThreeTree/blob/v1.7.1/docs/rendering.md)
 
 Generate 408 plant species and 20 procedural rocks, grow trees under different site conditions and assemble forests from tagged species. Export meshes, PBR textures, up to six mesh levels and optional relightable impostors.
+
+## New in 1.7.1
+
+- [Compare the fern materials](https://github.com/SamG-Coder/ProcThreeTree/blob/v1.7.1/docs/ferns.md#fern-materials). All 16 species have softer highlights, varied pigment, branching veins and fine edge wear.
+- Broad blades have integrated tapered midribs. Sword and Boston ferns have slimmer leaflets, while maidenhairs have rounded, scalloped fans.
+- Adjust **Vein strength** and **Blemishes** under **Material**. Distant views now pick up leaf colour and roughness from the same procedural surfaces.
 
 ## New in 1.7.0
 

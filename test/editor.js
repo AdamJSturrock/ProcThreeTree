@@ -358,6 +358,11 @@ window.addEventListener('load', async () => {
   await idle()
   check(el('perspective').innerText.includes('Frond') && !el('isolateShoot').hidden, 'Frond focus')
   el('inspectFrond').click()
+  el('matTab').click()
+  for (const label of ['Roughness', 'Vein strength', 'Blemishes']) {
+    check(document.querySelector('#panel input[aria-label="' + label + '"]'), 'Fern ' + label)
+  }
+  el('shapeTab').click()
   document.querySelector('#activeTags .clearFilters').click()
   choose('category', 'flora')
   check(+el('count').textContent === 100, 'Field collections')
