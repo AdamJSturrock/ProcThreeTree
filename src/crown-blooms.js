@@ -58,12 +58,38 @@ function template(p, batch) {
     form === 'rhododendron'
   const fire = form === 'firebush',
     magnolia = form === 'magnolia'
-  const dogwood =
-    form === 'bloom' && (p.species === 'Flowering Dogwood' || p.species === 'Kousa Dogwood')
-  const petals = dogwood ? 4 : pea ? 3 : fire ? 4 : magnolia ? 7 : 5
+  if (form === 'bloom' && (p.species === 'Flowering Dogwood' || p.species === 'Kousa Dogwood')) {
+    // With four bracts the generic kite edges touch, hiding all four gaps.
+    // Keep the notched tips on the American species, even on distant shoots.
+    const pointed = p.species === 'Kousa Dogwood'
+    const center = point(0, 0, 0.2)
+    const pollen = new Color(pointed ? '#adbf56' : '#dfc353')
+    brush.tube(base, center, 0.019, 0.021, green, 3)
+    brush.tube(center, point(0, 0, 0.307), 0.104, 0.078, pollen, 5)
+    for (let i = 0; i < 4; i++) {
+      const a = (i * PI) / 2
+      const z = i % 2 ? 0.3 : 0.246
+      const k = batch.count
+      const edge = pointed ? 0.41 : 0.48
+      batch.vertex(center, dir, 0.875, 0.52, colour)
+      batch.vertex(point(0.313, a - edge, z), dir, 0.77, 0.646, colour)
+      if (pointed) {
+        batch.vertex(point(0.538, a, z + 0.068), dir, 0.875, 0.73, colour)
+      } else {
+        batch.vertex(point(0.48, a - 0.218, z + 0.059), dir, 0.815, 0.72, colour)
+        batch.vertex(point(0.434, a, z + 0.035), dir, 0.875, 0.706, colour.clone().multiplyScalar(0.67))
+        batch.vertex(point(0.48, a + 0.218, z + 0.058), dir, 0.934, 0.72, colour)
+      }
+      batch.vertex(point(0.313, a + edge, z + 0.032), dir, 0.98, 0.646, colour)
+      batch.quad(k, k + 1, k + 2, k + 3)
+      if (!pointed) batch.quad(k, k + 3, k + 4, k + 5)
+    }
+    return
+  }
+  const petals = pea ? 3 : fire ? 4 : magnolia ? 7 : 5
   const throat = fire ? 0.65 : trumpet ? 0.56 : 0.22
   const size = fire ? 0.25 : pea ? 0.4 : 0.49
-  const tipHeight = dogwood ? 0.33 : fire ? 0.78 : trumpet ? 0.8 : pea ? 0.73 : magnolia ? 0.88 : 0.51
+  const tipHeight = fire ? 0.78 : trumpet ? 0.8 : pea ? 0.73 : magnolia ? 0.88 : 0.51
   const center = point(0, 0, throat)
   brush.tube(base, center, 0.018, fire ? 0.058 : 0.043, fire || trumpet ? colour : green, 3)
   const centreColour = colour.clone().lerp(new Color('#ffca56'), 0.25)

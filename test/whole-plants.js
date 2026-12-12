@@ -13,6 +13,8 @@ async function run() {
     'Sweet Orange',
     'Cherry Bloom',
     'Golden Wattle',
+    'Flowering Dogwood',
+    'Kousa Dogwood',
     'Coast Banksia',
     ...rockCatalog.map((s) => s.name),
   ]

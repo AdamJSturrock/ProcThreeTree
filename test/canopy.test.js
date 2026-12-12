@@ -15,6 +15,8 @@ test('close-up tree shoots stay inside the mesh and mesh LODs sample only card t
     'Apple Tree',
     'Sweet Orange',
     'Golden Wattle',
+    'Flowering Dogwood',
+    'Kousa Dogwood',
     'Silver Tree Fern',
   ]) {
     const tree = createTree({ species, detail: 'closeup', resolution: 128 })

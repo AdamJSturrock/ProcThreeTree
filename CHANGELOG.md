@@ -1,8 +1,12 @@
-# TreeGen Studio 1.5.0
+# TreeGen Studio 1.5.1
 
-[Open the editor](https://samg-coder.github.io/ProcThreeTree/) · [Editor guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v1.5.0/docs/studio.md) · [Three.js integration](https://github.com/SamG-Coder/ProcThreeTree/blob/v1.5.0/docs/rendering.md)
+[Open the editor](https://samg-coder.github.io/ProcThreeTree/) · [Editor guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v1.5.1/docs/studio.md) · [Three.js integration](https://github.com/SamG-Coder/ProcThreeTree/blob/v1.5.1/docs/rendering.md)
 
 Generate 360 plant species and 20 procedural rocks, grow trees under different site conditions and assemble forests from tagged species. Export meshes, PBR textures, up to six mesh levels and optional relightable impostors.
+
+## New in 1.5.1
+
+- Keep the four bracts separate across the entire canopy of [Flowering Dogwood](https://samg-coder.github.io/ProcThreeTree/?species=Flowering%20Dogwood) and [Kousa Dogwood](https://samg-coder.github.io/ProcThreeTree/?species=Kousa%20Dogwood). The outer blooms now retain the notched or pointed tips visible in the close-up.
 
 ## New in 1.5.0
 
