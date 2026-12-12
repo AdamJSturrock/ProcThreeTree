@@ -1,0 +1,97 @@
+.growth {
+  padding: 0 var(--pad);
+  border-bottom: 1px solid var(--line);
+}
+.growth .growthToggle {
+  width: 100%;
+  min-height: 48px;
+  font-size: 13.5px;
+  color: var(--ink);
+  font-weight: 630;
+  justify-content: flex-start;
+  padding: 0;
+}
+.growthToggle svg {
+  color: var(--accent);
+}
+.growthToggle span {
+  margin-left: auto;
+  width: 31px;
+  padding: 3px;
+  background: var(--line);
+  border-radius: 12px;
+}
+.growthToggle span::after {
+  content: '';
+  display: block;
+  width: 13px;
+  height: 13px;
+  background: var(--base);
+  border-radius: 50%;
+  box-shadow: 0 1px 3px #06180a38;
+}
+.growthToggle[aria-checked='true'] span {
+  background: var(--accent);
+}
+.growthToggle[aria-checked='true'] span::after {
+  transform: translateX(12px);
+}
+.growth .site {
+  padding-bottom: 16px;
+}
+.growth .site select {
+  width: 50%;
+}
+.growth .site p {
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.45;
+  margin: 12px 0 0;
+}
+.growthChart {
+  background: var(--well);
+  padding: 10px 12px;
+  border-radius: 9px;
+  margin-bottom: 12px;
+}
+.growthChart div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+}
+.growthChart span {
+  font:
+    11px 'IBM Plex Mono',
+    monospace;
+  color: var(--muted);
+}
+.growthChart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  color: var(--accent);
+  margin: 5px 0;
+}
+.timeControls {
+  display: flex;
+  gap: 7px;
+  margin: 9px 0 14px;
+}
+.timeControls button {
+  background: var(--well);
+  padding: 0 9px;
+}
+.timeControls .advance {
+  flex: 1;
+  background: var(--soft);
+  color: var(--accent);
+}
+.timeControls svg {
+  width: 15px;
+  height: 15px;
+}
+.growth .timeControls select {
+  width: 41%;
+  font-size: 12px;
+}

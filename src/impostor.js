@@ -227,7 +227,12 @@ export function createImpostor(
   }
   return mesh
 }
-export function createTreeLOD(tree, atlas, distance = tree.recipe.height * 6, options = {}) {
+export function createTreeLOD(
+  tree,
+  atlas,
+  distance = (tree.parameters ?? tree.recipe).height * 6,
+  options = {},
+) {
   const lod = new T.LOD()
   lod.addLevel(tree, 0)
   lod.addLevel(createImpostor(atlas, options), distance, 0.1)

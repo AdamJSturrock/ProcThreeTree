@@ -102,7 +102,7 @@ export function floor(scene, sun, renderer) {
   contact.renderOrder = 2
   scene.add(shadow, grid, contact)
   function adjust(tree, angle, elevation) {
-    const h = tree.recipe.height
+    const h = (tree.parameters ?? tree.recipe).height
     contact.scale.setScalar(h * 0.75)
     grid.material.uniforms.fade.value = h * 1.35
     sun.position.setFromSphericalCoords(

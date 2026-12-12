@@ -2,6 +2,10 @@
 
 [Open the editor](https://samg-coder.github.io/ProcThreeTree/) · [Download for offline use](https://samg-coder.github.io/ProcThreeTree/TreeGen.zip) · [Integration guide](rendering.md) · [Overview](../README.md)
 
+## Tree growth
+
+[Open the age controls](https://samg-coder.github.io/ProcThreeTree/?age=12). Turn on **Shape → Tree growth**, select a site and press **Grow**. Pause to edit or export a particular year. Switch growth off to return to your original settings. [See the controls, site comparisons and limits](growth.md).
+
 ## Theme and forests
 
 Use the sun or moon button in the toolbar to switch themes. The editor follows the system setting until you choose a theme, then remembers that choice locally. The theme changes the workspace. Lighting and the environment are controlled separately.

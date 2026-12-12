@@ -72,7 +72,7 @@ export function createTracer(renderer, tree, data) {
     nodeCount: data.nodeCount,
     resolution: size,
     iteration: 0,
-    epsilon: Math.max(0.00001, tree.recipe.height * 0.000004),
+    epsilon: Math.max(0.00001, (tree.parameters ?? tree.recipe).height * 0.000004),
   })
   set(output, { accumulation: target.texture, canvasSize, exposure: 1 })
   let count = 0,

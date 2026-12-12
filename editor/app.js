@@ -1,3 +1,4 @@
+import { growthPanel, growthFromURL } from './growth.js'
 import { isFlowerMesh, isTreeMesh, fruitShape, floweringShape } from '../src/plants/catalog.js'
 import { forestController } from './forest/controller.js'
 import { section, slider, choice, cardOptions } from './controls.js'
@@ -131,9 +132,11 @@ const lod = { profile: 'full', count: 3, system: 'depth', hysteresis: 8, format:
 const settings = () => ({ ...lod, ...bake })
 const atlasSettings = () => ({ ...bake, system: lod.system })
 const generate = generator()
+let timeline
 let current = Promise.resolve(),
   fitRequested = false
 const ready = async () => {
+  timeline?.pause()
   if (pending) rebuild()
   const job = current
   await job
@@ -319,10 +322,10 @@ function focusBark() {
     .copy(controls.target)
     .addScaledVector(view.normalize(), r * (1 + 3.9 / Math.min(1, camera.aspect)))
   camera.near = Math.max(0.001, r * 0.02)
-  camera.far = tree.recipe.height * 40
+  camera.far = tree.parameters.height * 40
   camera.updateProjectionMatrix()
   controls.minDistance = r * 1.16
-  controls.maxDistance = tree.recipe.height * 32
+  controls.maxDistance = tree.parameters.height * 32
   controls.update()
   plantFocus = false
   renderer.shadowMap.needsUpdate = true
@@ -405,10 +408,10 @@ function focusPlant() {
     (radius * 1.15) / (Math.tan((camera.fov * Math.PI) / 360) * Math.min(1, camera.aspect))
   camera.position.copy(controls.target).addScaledVector(new T.Vector3().fromArray(focus, 4), distance)
   camera.near = radius * 0.01
-  camera.far = tree.recipe.height * 40
+  camera.far = tree.parameters.height * 40
   camera.updateProjectionMatrix()
   controls.minDistance = radius * 0.34
-  controls.maxDistance = tree.recipe.height * 32
+  controls.maxDistance = tree.parameters.height * 32
   controls.update()
   plantButtons()
   renderer.shadowMap.needsUpdate = true
@@ -424,9 +427,19 @@ function resetView() {
   plantButtons()
   forkView = false
   barkButton()
-  controls.target.copy(frame(tree, camera, host.clientWidth / host.clientHeight))
-  controls.minDistance = recipe.height * 0.08
-  controls.maxDistance = recipe.height * 32
+  const aspect = host.clientWidth / host.clientHeight
+  if (timeline?.playing) {
+    // A fixed scale keeps the roots still and makes growth visible during playback.
+    const h = recipe.height * (recipe.habit === 'sapling' ? 0.63 : 1)
+    controls.target.set(0, h * 0.56, 0)
+    const distance = (h * 0.84) / (Math.tan((camera.fov * Math.PI) / 360) * Math.min(1, aspect))
+    camera.position.set(0.32, 0.14, 1).setLength(distance).add(controls.target)
+    camera.near = distance * 0.001
+    camera.far = distance * 50
+    camera.updateProjectionMatrix()
+  } else controls.target.copy(frame(tree, camera, aspect))
+  controls.minDistance = tree.parameters.height * 0.08
+  controls.maxDistance = Math.max(recipe.height, tree.parameters.height) * 32
   controls.update()
   dirty = true
   $('perspective').querySelector('span').textContent = 'Perspective'
@@ -443,7 +456,7 @@ function rebuild(fit = false) {
   pending = null
   fitRequested ||= fit
   stopBake()
-  const previousHeight = tree?.recipe.height
+  const previousHeight = tree?.parameters.height
   const previousFocus = tree?.getObjectByName('bark').geometry.userData.barkFocus
   const snapshot = { ...recipe }
   busy(true)
@@ -471,7 +484,7 @@ function rebuild(fit = false) {
           focusBark()
       } else if (plantFocus && (isFlowerMesh(recipe) || isTreeMesh(recipe)) && lod.profile === 'full') {
         if (fitRequested || result.changed.includes('geometry')) focusPlant()
-      } else if (plantFocus || fitRequested || previousHeight !== tree.recipe.height) resetView()
+      } else if (plantFocus || fitRequested || previousHeight !== tree.parameters.height) resetView()
       fitRequested = false
       relight()
       showMesh()
@@ -510,6 +523,7 @@ function history() {
 }
 const snapshotEdit = () => ({ recipe: { ...recipe }, profile: lod.profile })
 function record() {
+  timeline?.pause()
   const edit = snapshotEdit()
   if (JSON.stringify(undo.at(-1)) !== JSON.stringify(edit)) undo.push(edit)
   if (undo.length > 60) undo.shift()
@@ -529,6 +543,7 @@ function specimenDetail(name) {
   return 'balanced'
 }
 function apply(next, save = true) {
+  timeline?.pause()
   if (woods.active) meshMode()
   const clean = rules(next)
   if (save) record()
@@ -725,6 +740,7 @@ function list() {
     btn.onclick = () => {
       apply({
         species: name,
+        ...(item.isTree && recipe.growth && { growth: recipe.growth }),
         ...variantRecipe(item, $('plantVariant').value),
         ...(isCard(name) && { planes: recipe.planes ?? initialPlanes }),
         detail: specimenDetail(name),
@@ -772,6 +788,7 @@ function field(
       if (source === recipe) {
         if (done && +v !== recipe[key] && !pending) record()
         recipe[key] = v
+        timeline?.update()
         clearTimeout(pending)
         fitRequested ||= key === 'coastalExposure' || key === 'windAngle'
         if (done) rebuild()
@@ -1137,6 +1154,8 @@ function scenePanel(root) {
 }
 
 function inspector() {
+  timeline?.pause()
+  timeline = null
   $('seedRow').hidden = tab !== 'shape'
   const root = $('panel')
   root.replaceChildren()
@@ -1225,6 +1244,20 @@ function inspector() {
       field(patch, 'Density', 'density', 0.01, '', recipe, [0.15, 1.8])
       field(patch, 'Variation', 'variation')
       return
+    }
+    if (kind === 'tree') {
+      timeline = growthPanel(root, recipe, {
+        begin: record,
+        commit: flush,
+        change(done, playback) {
+          clearTimeout(pending)
+          if (playback) {
+            barkView = plantFocus = false
+          }
+          if (done) return rebuild(true)
+          pending = setTimeout(() => rebuild(true), 110)
+        },
+      })
     }
     if (recipe.species === 'Monterey Cypress') {
       const coast = section(root, 'Coastal growth', 'Wind')
@@ -1537,10 +1570,11 @@ $('forest').onclick = () => {
 }
 const filename = () =>
   woods.active ? woods.name : recipe.species.toLowerCase().replaceAll(' ', '-') + '-' + recipe.seed
-$('save').onclick = () =>
-  woods.active
-    ? woods.save()
-    : download(JSON.stringify({ ...recipe, lod: settings() }, null, 2), filename() + '.json')
+$('save').onclick = () => {
+  timeline?.pause()
+  if (woods.active) return woods.save()
+  download(JSON.stringify({ ...recipe, lod: settings() }, null, 2), filename() + '.json')
+}
 $('open').onclick = () => $('file').click()
 $('file').onchange = async (e) => {
   try {
@@ -1680,6 +1714,7 @@ const preferred = selected || (collectionKey === 'global' ? 'Ginkgo' : null)
 const initialItem = initial.find((item) => item.name === preferred) ?? initial[0]
 recipe = rules({
   species: initialItem?.name,
+  growth: growthFromURL(params),
   ...variantRecipe(initialItem, $('plantVariant').value),
   planes: initialPlanes,
   detail: options.detail.includes(params.get('detail'))

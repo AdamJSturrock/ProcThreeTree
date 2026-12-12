@@ -1,3 +1,4 @@
+import { growthParameters } from './growth.js'
 import * as T from 'three'
 import { meshAtlas } from './plants/catalog.js'
 import { createSpeciesPicker } from './catalog.js'
@@ -8,9 +9,12 @@ import { generateMaps } from './maps.js'
 export class ThreeJSTreeGen extends T.Group {
   constructor(input = {}, prepared = {}) {
     super()
-    const p = (this.recipe = rules(input))
+    this.recipe = rules(input)
+    // Shaders retain this object across editor builds. The serialised recipe
+    // stays at the user's unscaled dimensions for subsequent edits.
+    const p = (this.parameters = { ...growthParameters(this.recipe) })
     this.name = p.species
-    const { wood, foliage, leaves } = prepared.geometry ?? grow(p)
+    const { wood, foliage, leaves } = prepared.geometry ?? grow(this.recipe)
     this.stats = { leaves, triangles: (wood.index.count + foliage.index.count) / 3 }
     const time = { value: 0 },
       strength = { value: 0 }
@@ -21,6 +25,7 @@ export class ThreeJSTreeGen extends T.Group {
     this.maps = {}
     this.rebuildGeometry = (next) => {
       const spec = rules({ ...this.recipe, ...next })
+      const effective = growthParameters(spec)
       if (
         [
           ...(meshAtlas(spec) !== meshAtlas(this.recipe) ? ['detail'] : []),
@@ -33,6 +38,7 @@ export class ThreeJSTreeGen extends T.Group {
           'tips',
           'bark',
           'ridges',
+          'barkDevelopment',
           'scars',
           'lichen',
           'barkType',
@@ -42,7 +48,7 @@ export class ThreeJSTreeGen extends T.Group {
           'veins',
           'resolution',
           'barkResolution',
-        ].some((k) => spec[k] !== this.recipe[k])
+        ].some((k) => effective[k] !== p[k])
       )
         throw Error('Material changes require a new tree')
       const result = grow(spec)
@@ -51,7 +57,7 @@ export class ThreeJSTreeGen extends T.Group {
         mesh.geometry = mesh.name === 'bark' ? result.wood : result.foliage
         mesh.visible = mesh.geometry.index.count > 0
       }
-      Object.assign(this.recipe, spec)
+      this.syncRecipe(spec)
       this.stats = {
         leaves: result.leaves,
         triangles: (result.wood.index.count + result.foliage.index.count) / 3,
@@ -63,7 +69,7 @@ export class ThreeJSTreeGen extends T.Group {
       ['leaf', foliage],
     ]) {
       const isLeaf = kind === 'leaf'
-      const maps = (this.maps[kind] = prepared[kind] ?? generateMaps(p, kind))
+      const maps = (this.maps[kind] = prepared[kind] ?? generateMaps(this.recipe, kind))
       const material = new T.MeshStandardMaterial({
         name: kind,
         map: maps.albedo,
@@ -117,6 +123,17 @@ export class ThreeJSTreeGen extends T.Group {
       this.add(mesh)
     }
     this.bounds = prepared.geometry?.bounds ?? new T.Box3().setFromObject(this, true)
+  }
+  syncRecipe(recipe) {
+    const effective = growthParameters(recipe)
+    for (const [target, source] of [
+      [this.recipe, recipe],
+      [this.parameters, effective],
+    ]) {
+      for (const key of Object.keys(target)) if (!(key in source)) delete target[key]
+      Object.assign(target, source)
+    }
+    this.name = recipe.species
   }
   dispose() {
     for (const mesh of this.children) {

@@ -17,7 +17,8 @@
     "test:trace": "node test/gpu.js --trace && node test/gpu.js --editor --preview",
     "test:forest": "node test/gpu.js --editor --forest",
     "test:exports": "node test/gpu.js --roundtrip && node test/gpu.js --whole-plants",
-    "test:editor": "node test/gpu.js --editor"
+    "test:growth": "node test/gpu.js --editor --growth",
+    "test:editor": "node test/gpu.js --editor && npm run test:growth"
   },
   "peerDependencies": {
     "three": "^0.187.0"

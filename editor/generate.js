@@ -81,9 +81,7 @@ export function generator() {
     if (!tree) tree = new ThreeJSTreeGen(recipe, prepared)
     else {
       // Keep the two materials and their compiled programs across edits.
-      for (const key of Object.keys(tree.recipe)) if (!(key in recipe)) delete tree.recipe[key]
-      Object.assign(tree.recipe, recipe)
-      tree.name = recipe.species
+      tree.syncRecipe(recipe)
       const { wood, foliage, bounds, leaves } = prepared.geometry
       tree.bounds = bounds
       tree.stats = { leaves, triangles: (wood.index.count + foliage.index.count) / 3 }

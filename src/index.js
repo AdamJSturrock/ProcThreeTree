@@ -1,3 +1,5 @@
+export { simulateGrowth } from './growth.js'
+export { growthDefaults, growthLimits, growthSettings } from './growth-settings.js'
 export { grow } from './grow.js'
 export { generateMaps } from './maps.js'
 export { rules, presets, limits, options, plantLimits } from './rules.js'

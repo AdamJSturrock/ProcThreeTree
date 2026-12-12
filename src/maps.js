@@ -1,3 +1,4 @@
+import { growthParameters } from './growth.js'
 import { foliageMips } from './foliage-mips.js'
 import { flowerSurface } from './plants/flower-surface.js'
 import { isCard, isTreeMesh, floweringShape, fruitShape } from './plants/catalog.js'
@@ -12,7 +13,7 @@ const sat = (x) => Math.max(0, Math.min(1, x))
 const smooth = (x) => x * x * (3 - 2 * x)
 const mix = (a, b, k) => a + (b - a) * k
 export function generateMaps(input = {}, kind = 'bark') {
-  const p = rules(input),
+  const p = growthParameters(rules(input)),
     wood = kind === 'bark',
     n = (wood && p.barkResolution) || p.resolution,
     field = noiseSource(p.seed + 13)

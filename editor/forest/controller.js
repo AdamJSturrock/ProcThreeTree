@@ -1,6 +1,7 @@
+import { growthPanel, growthFromURL } from '../growth.js'
 import { forestDefaults, forestSettings, maxForestTrees } from '../../src/forest/plan.js'
 import { assembleForest, needsForestAtlas, groundCoverOnly } from '../../src/forest/render.js'
-import { speciesTags, findSpecies } from '../../src/catalog.js'
+import { speciesTags, findSpecies, plantKind } from '../../src/catalog.js'
 import { forestScene, forestView } from './landscape.js'
 import { forestNavigation } from './navigation.js'
 import { modelCache } from './cache.js'
@@ -61,6 +62,8 @@ export function forestController({
     preset = 'game',
     savedPool
   const config = { ...forestDefaults }
+  const growth = growthFromURL(new URLSearchParams(location.search))
+  if (growth) config.growth = growth
   const planes = new URLSearchParams(location.search).get('planes')
   if (cardOptions.some(([key]) => key === planes)) config.planes = planes
   const navigation = forestNavigation(camera, controls, renderer.domElement, redraw)
@@ -119,6 +122,9 @@ export function forestController({
       try {
         const { tags, species, variant, kind } = filters()
         config.variant = variant
+        $('forestGrowth').parentElement.hidden = !(savedPool ?? species).some(
+          (name) => plantKind[name] === 'tree',
+        )
         for (const btn of document.querySelectorAll('[data-biome]'))
           btn.setAttribute(
             'aria-pressed',
@@ -253,6 +259,7 @@ export function forestController({
         schedule()
       },
     )
+    growthPanel(root, config, { forest: true, change: (done) => schedule(done ? 0 : 280) })
   }
   function changeSeed(value) {
     config.seed = value
@@ -321,6 +328,7 @@ export function forestController({
         const settings = forestSettings(file.config)
         if (fields.some(([, key, , min, max]) => settings[key] < min || settings[key] > max))
           throw Error('Forest settings outside editor range')
+        delete config.growth
         Object.assign(config, settings)
         preset = qualityName
         setTags(tags, settings.variant, file.plantKind)

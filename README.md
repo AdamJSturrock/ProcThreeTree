@@ -19,6 +19,12 @@
 
 Set **Shape → Mesh detail** to **Mobile · low poly**, **Game**, **Balanced** or **Close-up**. Choose the texture size directly below it. [Compare the first 101 leaf profiles and their botanical references](docs/foliage.md).
 
+## Grow a tree over time
+
+[Start with a ten-year-old oak](https://samg-coder.github.io/ProcThreeTree/?species=English+Oak&age=10) and press **Grow** under **Shape → Tree growth**. Change the soil, weekly water, sunlight, terrain, fertility and wind exposure. The same seed develops from a sapling into an older tree with thicker limbs, weathered bark and a changing canopy. [Compare sites and use the Three.js API](docs/growth.md).
+
+[![One English Oak at four ages with the corresponding procedural bark](docs/growth.webp)](https://samg-coder.github.io/ProcThreeTree/?species=English+Oak&age=10)
+
 ## Generate a forest
 
 [Open Forest](https://samg-coder.github.io/ProcThreeTree/?view=forest&tags=boreal&seed=734&theme=dark) and combine library tags to choose a species pool. **Similar** keeps the same groves and trail while changing individual trees. **New layout** changes the distribution. Use the sun or moon in the toolbar to switch themes.

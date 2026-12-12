@@ -1,3 +1,4 @@
+import { growthSettings } from './growth-settings.js'
 import { plantPresets, plantKind, plantVariants, cardLayouts } from './plants/catalog.js'
 // Lengths other than height and radius are relative to a 10 m specimen.
 const base = {
@@ -2304,6 +2305,8 @@ export function rules(input = {}) {
       r[key] = v
     else throw Error('Invalid ' + key)
   }
+  if (!plantKind[species] && input.growth != null && input.growth !== false)
+    r.growth = growthSettings(input.growth)
   return r
 }
 export function random(seed) {

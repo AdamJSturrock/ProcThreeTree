@@ -1,3 +1,4 @@
+import { growthSettings } from '../growth-settings.js'
 import { plantVariants, cardLayouts } from '../plants/catalog.js'
 import { findSpecies, variantRecipe, speciesCatalog } from '../catalog.js'
 import { random, rules } from '../rules.js'
@@ -44,6 +45,7 @@ export function forestSettings(input) {
     }
     config[key] = value
   }
+  if (input.growth != null && input.growth !== false) config.growth = growthSettings(input.growth)
   return config
 }
 
@@ -266,6 +268,7 @@ export function planForest(query = {}, options = {}) {
     return Array.from({ length: config.variants }, () => ({
       species: item.name,
       ...variantRecipe(item, config.variant),
+      ...(item.isTree && config.growth && { growth: config.growth }),
       ...(!item.isTree && item.kind !== 'shrub' && config.planes && { planes: config.planes }),
       seed: Math.floor(genes() * 1000000),
     }))

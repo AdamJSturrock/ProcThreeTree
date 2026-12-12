@@ -131,6 +131,7 @@ export function createMeshLOD(tree, factor) {
   group.name = tree.name
   group.stats = counts.stats
   group.recipe = tree.recipe
+  group.parameters = tree.parameters
   group.maps = tree.maps
   for (const [i, { g }] of [bark, leaf].entries()) {
     const copy = tree.children[i].clone(false)

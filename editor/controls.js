@@ -30,6 +30,7 @@ export function slider(parent, title, key, step, unit, source, bounds, change, b
   num.onchange = () => set(num.value, true)
   parent.append(box)
   show()
+  return show
 }
 export function choice(parent, title, value, values, set) {
   const row = document.createElement('label')

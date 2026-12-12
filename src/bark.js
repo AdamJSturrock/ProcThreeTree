@@ -93,6 +93,7 @@ export function paintBark(p, field, tint, { albedo, orm, height, n }) {
   const sample = barkField(type, field, p.scars)
   const randomGrain = random(p.seed)
   const weather = p.weathering
+  const juvenile = 1 - smooth(p.barkDevelopment ?? 1)
   // Channel multipliers keep the chosen bark tint editable across peel stages.
   const layers = [
     [0.61, 0.56, 0.77],
@@ -254,6 +255,18 @@ export function paintBark(p, field, tint, { albedo, orm, height, n }) {
       value += (splinters + 0.13 * scuff) * weathered + 0.13 * rings + 0.17 * collar - 0.21 * core
       cavity = clamp(cavity + 0.42 * wound + 0.34 * core + 0.18 * pit * mask)
       exposed = clamp(exposed + 0.24 * scuff + 0.46 * core + 0.19 * collar)
+      if (juvenile) {
+        // Fine longitudinal fibres and small horizontal lenticels beneath
+        // the outer plates. Fade colour, relief and occlusion together.
+        const lenticel = smooth((noise(u, v, 24, 180) + 0.08 * grit - 0.73) * 8)
+        const skin = 0.46 + 0.11 * grain + 0.07 * streak + 0.045 * hair + 0.057 * lenticel
+        const mix = juvenile * (type === 'ringed' ? 0.42 : 0.92)
+        h += (skin - h) * mix
+        value += (0.88 + 0.23 * drift + 0.26 * grain + 0.24 * lenticel - value) * mix
+        cavity *= 1 - mix
+        exposed *= 1 - mix
+        ash *= 1 - mix
+      }
       // Pale crust around smaller islands of green growth. Their broken margins
       // are raised, with pores and cracks surviving in the exposed centre.
       const island = 0.61 * noise(u, v, 11, 13) + 0.24 * noise(u, v, 34, 39) + 0.15 * noise(u, v, 71, 85)

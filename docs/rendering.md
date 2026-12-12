@@ -2,6 +2,10 @@
 
 [Overview](../README.md) · [Editor guide](studio.md) · [Module source](../src/index.js)
 
+## Simulate growth
+
+Pass an optional `growth` object to `createTree`, `createTreeByTag` or `createForest`. [Tree growth](growth.md#threejs) covers the input ranges, annual history and the difference between the saved recipe and evaluated dimensions.
+
 ## Choose trees by tag
 
 ```js

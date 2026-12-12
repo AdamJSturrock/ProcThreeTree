@@ -1,3 +1,4 @@
+import { growthParameters } from '../src/growth.js'
 import * as T from 'three'
 import { meshAtlas } from '../src/plants/catalog.js'
 import { grow } from '../src/grow.js'
@@ -7,20 +8,23 @@ import { generateMaps, createMaps } from '../src/maps.js'
 // vertex tint must invalidate geometry as well as the corresponding texture.
 const fields = {
   geometry:
-    'species seed habit variant planes coastalExposure windAngle detail barkType barkScale scars height radius bend lean flare branches start spread lift twist forks irregularity density leafSize droop shape leaf tips variation weathering',
-  bark: 'seed resolution barkResolution bark barkType ridges roughness weathering lichen scars',
+    'species seed habit variant planes coastalExposure windAngle detail barkType barkScale scars development leanZ height radius bend lean flare branches start spread lift twist forks irregularity density leafSize droop shape leaf tips variation weathering',
+  bark: 'seed resolution barkResolution bark barkType barkDevelopment ridges roughness weathering lichen scars',
   leaf: 'species seed resolution shape leaf tips roughness spots veins',
 }
 export const parts = Object.keys(fields)
 export function partKey(part, recipe) {
   if (part === 'bark' && recipe.planes) return 'cutout'
+  recipe = growthParameters(recipe)
   const keys = fields[part] + (part === 'leaf' && recipe.planes ? ' variant density variation' : '')
-  return (keys + (part === 'leaf' && meshAtlas(recipe) ? ' detail' : ''))
-    .split(' ')
-    .map((k) =>
-      part === 'bark' && k === 'resolution' ? recipe.barkResolution || recipe.resolution : recipe[k],
-    )
-    .join('|')
+  return (
+    (keys + (part === 'leaf' && meshAtlas(recipe) ? ' detail' : ''))
+      .split(' ')
+      .map((k) =>
+        part === 'bark' && k === 'resolution' ? recipe.barkResolution || recipe.resolution : recipe[k],
+      )
+      .join('|') + (part === 'geometry' && recipe.growth ? '|' + JSON.stringify(recipe.growth) : '')
+  )
 }
 
 export function packGeometry(g, transfer) {

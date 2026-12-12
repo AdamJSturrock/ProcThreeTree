@@ -4,6 +4,10 @@
 
 ![A winding trail through birch, spruce and pine in TreeGen Studio](forest-studio.webp)
 
+## Tree age and site
+
+[Try a young boreal forest](https://samg-coder.github.io/ProcThreeTree/?view=forest&tags=boreal&age=18). **Tree growth** applies a shared age and site to the tree models. Mixed stands retain their original shrubs, grasses and flowers. The [growth guide](growth.md) covers the settings and how to use them in `createForest` and `planForest`.
+
 ## Camera controls
 
 [Fly above the canopy](https://samg-coder.github.io/ProcThreeTree/?view=forest&tags=boreal&count=10000&theme=dark) · [Start on the trail](https://samg-coder.github.io/ProcThreeTree/?view=forest&tags=boreal&count=10000&start=trail&theme=dark) · [Orbit the whole forest](https://samg-coder.github.io/ProcThreeTree/?view=forest&tags=boreal&count=10000&start=overview&camera=orbit)
