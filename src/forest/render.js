@@ -48,7 +48,7 @@ function batchFor(tree, instances, atlas) {
     mesh.name = tree.name + ' ' + name
     mesh.castShadow = mesh.receiveShadow = true
     mesh.instanceMatrix.array = matrices
-    if (name === 'leaf') {
+    if (name === 'leaf' || tree.recipe.asset === 'rock') {
       const tint = new T.Color()
       for (const [i, item] of instances.entries()) mesh.setColorAt(i, tint.fromArray(item.tint))
     }

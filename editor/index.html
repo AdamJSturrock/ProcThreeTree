@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>TreeGen Studio · Procedural trees for Three.js</title>
+    <title>TreeGen Studio · Procedural nature for Three.js</title>
     <meta
       name="description"
-      content="Design procedural trees, shrubs, grasses and flowers in WebGL2. Edit branches, bark and foliage, bake depth impostors and export GLB models and PBR textures."
+      content="Design procedural trees, shrubs, grasses, flowers and rocks in WebGL2. Edit branches, bark and foliage, bake depth impostors and export GLB models and PBR textures."
     />
     <link rel="icon" href="../docs/treegen.svg?inline" />
   </head>
@@ -27,10 +27,10 @@
       <div class="workspace">
         <button id="workspaceButton" aria-label="Workspace layout" aria-expanded="false" aria-controls="workspaceMenu" title="Workspace layout">@PanelsTopLeft <span>Workspace</span> @ChevronDown</button>
         <div class="popover" id="workspaceMenu" hidden>
-          <button id="toggleLibrary">@PanelLeft Plant library @Check</button>
+          <button id="toggleLibrary">@PanelLeft Asset library @Check</button>
           <button id="toggleInspector">@PanelRight Inspector @Check</button>
           <hr />
-          <button id="compareLayout">@TableProperties Compare species</button>
+          <button id="compareLayout">@TableProperties Compare assets</button>
           <button id="swapLayout">@ArrowLeftRight Swap sides</button>
           <button id="focusLayout">@Maximize Focus viewport <em>H</em></button>
           <button id="resetLayout">@RotateCcw Reset layout</button>
@@ -70,8 +70,8 @@
       <div id="exportMenu" class="popover" hidden>
         <button id="forestBuffers">@Boxes Forest meshlets <em>ZIP</em></button
         ><button id="bundle">@Layers2 LOD bundle <em>ZIP</em></button
-        ><button id="glb">@Box Plant model <em>GLB</em></button
-        ><button id="gltf">@Box Plant model <em>glTF</em></button
+        ><button id="glb">@Box 3D model <em>GLB</em></button
+        ><button id="gltf">@Box 3D model <em>glTF</em></button
         ><button id="obj">@Box Model + materials <em>OBJ ZIP</em></button
         ><button id="maps">@Images PBR textures <em>ZIP</em></button
         ><button id="atlas">@Layers2 Impostor atlas <em>ZIP</em></button
@@ -80,39 +80,46 @@
     </header>
     <main>
       <aside id="library">
-        <h2 class="panelBar">@GripVertical Plant library <small id="count">…</small></h2>
+        <h2 class="panelBar">@GripVertical Asset library <small id="count">…</small></h2>
         <div class="libraryBody">
         <div class="librarySearch">
         <div class="search">
           @Search<input
             type="search"
             id="search"
-            placeholder="Search plants…"
-            aria-label="Search species"
+            placeholder="Search assets…"
+            aria-label="Search assets"
           />
         </div>
           <button id="filterToggle" title="Show or hide filters" aria-label="Filters" aria-expanded="true" aria-controls="filters">@Funnel</button>
         </div>
         <div id="filters">
           <label class="picker"
-            ><span>Plant type</span>
-            <select id="plantKind" aria-label="Plant type">
-              <option value="">All plants</option>
+            ><span>Asset type</span>
+            <select id="plantKind" aria-label="Asset type">
+              <option value="">All assets</option>
               <option value="tree">Trees</option>
               <option value="shrub">Shrubs</option>
               <option value="grass">Grasses</option>
-              <option value="flower">Wildflowers</option></select
+              <option value="flower">Wildflowers</option>
+              <option value="rock">Rocks</option></select
             >@ChevronDown
           </label>
           <label class="picker"
-            ><span>Growth</span>
-            <select id="plantVariant" aria-label="Filter by growth variant"></select
+            ><span>Variant</span>
+            <select id="plantVariant" aria-label="Filter by variant"></select
             >@ChevronDown
           </label>
           <div id="groups">
             <label class="picker">
               <select id="category" aria-label="Filter by category or collection">
                 <option value="">All categories</option>
+                <optgroup label="Geology">
+                  <option value="rocks">All rocks · 20</option>
+                  <option value="boulders">Boulders · 8</option>
+                  <option value="stones">Stones · 6</option>
+                  <option value="pebbles">Pebbles · 6</option>
+                </optgroup>
                 <optgroup label="Collections">
                   <option value="landscapes">Wild landscapes · 24</option>
                   <option value="understorey">Understorey · 15</option>
@@ -126,6 +133,7 @@
                   <option value="global">Global collection</option>
                 </optgroup>
                 <optgroup label="Landscape palettes">
+                  <option value="riverbank">Rocky riverbank</option>
                   <option value="prairieMix">North American prairie</option>
                   <option value="heathMix">European heathland</option>
                   <option value="duneMix">Australian dunes</option>
@@ -145,12 +153,12 @@
             <button id="favourites" title="Show favourites" aria-label="Show favourites">@Star</button>
           </div>
           <label class="picker"
-            ><select id="addTag" aria-label="Add a species tag">
+            ><select id="addTag" aria-label="Add an asset tag">
               <option value="">Add tag…</option></select
             >@ChevronDown</label
           >
           <label class="picker"
-            ><select id="sortSpecies" aria-label="Sort species">
+            ><select id="sortSpecies" aria-label="Sort assets">
               <option value="default">Sort by…</option></select
             >@ChevronDown</label
           >
@@ -168,12 +176,14 @@
       <section id="stage">
         <div id="viewport"></div>
         <div class="top">
-          <button class="mobile" id="showTrees" title="Plant library">@Trees</button
+          <button class="mobile" id="showTrees" title="Asset library">@Trees</button
           ><button id="perspective">@Box <span>Perspective</span> @ChevronDown</button>
           <div id="forestCamera" role="group" aria-label="Forest camera">
             <button id="flyMode" aria-pressed="false" title="Free flight">Fly</button>
             <button id="orbitMode" aria-pressed="true" title="Rotate around a target">Orbit</button>
             <select id="flySpeed" aria-label="Flight speed">
+              <option value="0.1">0.1 m/s</option>
+              <option value="0.5">0.5 m/s</option>
               <option value="3">3 m/s</option>
               <option value="12" selected>12 m/s</option>
               <option value="40">40 m/s</option>
@@ -195,7 +205,7 @@
         <div id="flyHelp">Drag to look · WASD to move · Q / E down / up · Shift to boost</div>
         <div id="flyStick" aria-label="Move camera"><span></span></div>
         <div id="tools">
-          <button id="frame" title="Frame plant (F)">@Scan</button><i></i>
+          <button id="frame" title="Frame asset (F)">@Scan</button><i></i>
           <button id="grid" class="lit" title="Ground grid">@Grid3x3</button>
           <button id="wire" title="Wireframe">@Combine</button>
           <button id="light" title="Lighting">@Sun</button>
@@ -222,7 +232,7 @@
             <label for="forestSeed">Forest seed</label>
             <div class="forestSeed">
               <input id="forestSeed" type="number" step="1" min="0" max="999999" />
-              <button id="related" title="Keep the layout and vary individual plants">Similar</button>
+              <button id="related" title="Keep the layout and vary individual assets">Similar</button>
               <button id="newLayout" class="primary" title="Start a new seed family">
                 @Shuffle New layout
               </button>
@@ -246,7 +256,7 @@
             <h1 id="name">English Oak</h1>
             <div id="latin">Quercus robur</div>
           </div>
-          <button id="star" title="Favourite this species">@Star</button>
+          <button id="star" title="Favourite this asset">@Star</button>
         </div>
         <div class="tagList" id="specimenTags" aria-label="Species tags"></div>
         <nav>

@@ -6,7 +6,7 @@ export function getForestBuffers(forest) {
     meshes: tree.children
       .filter((m) => m.geometry.index.count)
       .map(({ name, geometry, material }) => ({
-        name,
+        name: tree.recipe.asset === 'rock' ? 'stone' : name,
         alphaTest: material.alphaTest,
         attributes: Object.fromEntries(
           Object.entries(geometry.attributes).map(([key, a]) => [

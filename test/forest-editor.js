@@ -49,8 +49,8 @@ window.addEventListener('load', async () => {
   check(original === bg(), 'Theme reset failed')
   tag('boreal')
   await el('forest').onclick()
-  slider('Plants', 16)
-  slider('Species limit', 2)
+  slider('Instances', 16)
+  slider('Asset limit', 2)
   slider('Variants each', 1)
   await idle()
   check(el('mix').children.length === 2 && models === 2, 'Incorrect forest palette ' + models)
@@ -108,7 +108,7 @@ window.addEventListener('load', async () => {
   await idle()
   check(el('mix').textContent === mix, 'Forest import')
   check(+el('forestCount').max === 100000, 'Tree count limit')
-  slider('Plants', 10000)
+  slider('Instances', 10000)
   await idle()
   check(
     el('stats').textContent.includes('10,000') && el('forestInfo').textContent.includes('Auto LOD'),
@@ -131,7 +131,7 @@ window.addEventListener('load', async () => {
   const layout = document.querySelector('select[aria-label="Ground cards"]')
   layout.value = 'hash'
   layout.onchange()
-  slider('Plants', 1000)
+  slider('Instances', 1000)
   await idle()
   check(el('stats').textContent.includes('8,000 tris'), 'Grass card budget')
   el('save').click()

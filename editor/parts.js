@@ -14,6 +14,20 @@ const fields = {
 }
 export const parts = Object.keys(fields)
 export function partKey(part, recipe) {
+  if (recipe.asset === 'rock') {
+    if (part === 'leaf') return 'stone-empty'
+    const keys =
+      part === 'geometry'
+        ? 'species seed variant detail height width depth roundness fractures layers pores'
+        : 'species seed variant resolution matrix mineral roundness fractures layers pores relief roughness grain lichen'
+    return (
+      'stone|' +
+      keys
+        .split(' ')
+        .map((k) => recipe[k])
+        .join('|')
+    )
+  }
   if (part === 'bark' && recipe.planes) return 'cutout'
   recipe = growthParameters(recipe)
   const keys = fields[part] + (part === 'leaf' && recipe.planes ? ' variant density variation' : '')
@@ -67,7 +81,12 @@ export function prepare(part, recipe) {
 }
 
 export function hydrate(part, recipe, data) {
-  if (part !== 'geometry') return createMaps(data, Math.sqrt(data.albedo.length / 4), part)
+  if (part !== 'geometry')
+    return createMaps(
+      data,
+      Math.sqrt(data.albedo.length / 4),
+      recipe.asset === 'rock' && part === 'bark' ? 'stone' : part,
+    )
   function unpack({ bounds, index, attribs, meshlets, userData, lodGrids }) {
     const g = new T.BufferGeometry()
     for (const [name, array, n] of attribs) g.setAttribute(name, new T.BufferAttribute(array, n))

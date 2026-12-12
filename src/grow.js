@@ -1,3 +1,4 @@
+import { rockGeometry } from './rocks/geometry.js'
 import { growthParameters } from './growth.js'
 import { branchReach, woodlandCrowns } from './plants/woodlands.js'
 import { detailCanopy } from './canopy.js'
@@ -118,6 +119,8 @@ export function cardGeometry(recipe) {
 }
 export function grow(input = {}) {
   const recipe = rules(input)
+  if (recipe.asset === 'rock')
+    return { wood: rockGeometry(recipe), foliage: new Batch(1).geometry(), leaves: 0 }
   if (isFlowerMesh(recipe))
     return {
       wood: emptyBark(new Batch(1)),

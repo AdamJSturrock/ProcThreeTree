@@ -61,7 +61,7 @@ export async function glb(tree, binary = true, collision = null) {
     // Standard glTF doesn't execute our bark shader or use the joint attribute.
     const geometry = visibleGeometry(mesh.geometry)
     const copy = new T.Mesh(geometry, mat)
-    copy.name = mesh.name
+    copy.name = tree.recipe.asset === 'rock' ? 'stone' : mesh.name
     group.add(copy)
   }
   const data = await new GLTFExporter().parseAsync(group, { binary })
@@ -70,17 +70,22 @@ export async function glb(tree, binary = true, collision = null) {
 async function textureEntries(tree, separateOpacity = false) {
   const files = { 'recipe.json': strToU8(JSON.stringify(plantProject(tree.recipe), null, 2)) }
   for (const [part, maps] of Object.entries(tree.maps)) {
+    if (tree.recipe.asset === 'rock' && part === 'leaf') continue
     if (tree.recipe.planes && part === 'bark') continue
     for (const [name, texture] of Object.entries(maps)) {
       // MTL readers multiply map_Kd alpha by map_d, cutting away thin blades twice.
       const rgbOnly = separateOpacity && part === 'leaf' && name === 'albedo'
       const blob = await png(canvasFrom(texture.image, true, rgbOnly ? 'rgb' : name))
-      files[part + '-' + name + '.png'] = new Uint8Array(await blob.arrayBuffer())
+      files[(tree.recipe.asset === 'rock' ? 'stone' : part) + '-' + name + '.png'] = new Uint8Array(
+        await blob.arrayBuffer(),
+      )
     }
   }
   if (tree.recipe.planes) return files
   const height = await png(canvasFrom(tree.maps.bark.orm.image, true, 'height'))
-  files['bark-height.png'] = new Uint8Array(await height.arrayBuffer())
+  files[tree.recipe.asset === 'rock' ? 'stone-height.png' : 'bark-height.png'] = new Uint8Array(
+    await height.arrayBuffer(),
+  )
   return files
 }
 async function atlasEntries(renderer, atlas, recipe) {
@@ -127,10 +132,12 @@ export async function atlasFiles(renderer, atlas, recipe) {
 
 async function objMaterials(tree) {
   const files = await textureEntries(tree, true)
-  const alpha = await png(canvasFrom(tree.maps.leaf.albedo.image, true, 'height'))
-  files['leaf-opacity.png'] = new Uint8Array(await alpha.arrayBuffer())
+  if (tree.recipe.asset !== 'rock') {
+    const alpha = await png(canvasFrom(tree.maps.leaf.albedo.image, true, 'height'))
+    files['leaf-opacity.png'] = new Uint8Array(await alpha.arrayBuffer())
+  }
   files['tree.mtl'] = strToU8(
-    (tree.recipe.planes ? ['leaf'] : ['bark', 'leaf'])
+    (tree.recipe.asset === 'rock' ? ['stone'] : tree.recipe.planes ? ['leaf'] : ['bark', 'leaf'])
       .map(
         (part) =>
           `newmtl ${part}

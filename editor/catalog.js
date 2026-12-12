@@ -1,9 +1,9 @@
-import { speciesCatalog } from '../src/catalog.js'
+import { assetCatalog } from '../src/catalog.js'
 
 // Keep existing gallery URLs usable after the new releases.
 const collection = (first, last) =>
   Object.fromEntries(
-    speciesCatalog
+    assetCatalog
       .slice(first, last)
       .map(({ name, botanicalName, type }) => [name, [botanicalName, type]]),
   )
@@ -15,6 +15,16 @@ export const canopyCollection = collection(56, 66)
 export const biomeCollection = collection(66, 86)
 export const centuryCollection = collection(86, 100)
 export const collections = {
+  rocks: collection(210, 230),
+  boulders: collection(210, 218),
+  stones: collection(218, 224),
+  pebbles: collection(224, 230),
+  riverbank: Object.fromEntries(
+    ['Humboldt Willow', 'Red Sesbania', 'Water Paspalum', 'Conglomerate Boulder'].map((name) => [
+      name,
+      catalog[name],
+    ]),
+  ),
   landscapes: collection(186, 210),
   prairieMix: collection(186, 190),
   heathMix: collection(190, 194),

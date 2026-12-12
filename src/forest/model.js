@@ -10,7 +10,7 @@ export function createForestModel(input, { detail = 0.12, resolution = 256, mesh
     throw RangeError('Expected forest detail in (0, 1]')
   const p = rules(input)
   const recipe =
-    detail === 1 || p.planes
+    detail === 1 || p.planes || p.asset === 'rock'
       ? p
       : {
           ...p,

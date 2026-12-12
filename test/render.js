@@ -2,7 +2,7 @@ import * as T from 'three'
 import { specimenDetail } from '../editor/detail.js'
 import {
   createTree,
-  presets,
+  assetCatalog,
   bakeImpostor,
   bakeImpostorAsync,
   createImpostor,
@@ -33,12 +33,16 @@ async function run() {
     return buf
   }
   if (makeThumbs) {
-    for (const [id, species] of Object.keys(presets).entries()) {
+    for (const [id, species] of assetCatalog.map((s) => s.name).entries()) {
       if (makeThumbs.includes('-')) {
         const [low, high] = makeThumbs.split('-').map(Number)
         if (id < low || id > high) continue
       }
-      const tree = createTree({ species, detail: specimenDetail(species), resolution: 256 })
+      const tree = createTree({
+        species,
+        detail: specimenDetail(species),
+        resolution: assetCatalog[id].kind === 'rock' ? 512 : 256,
+      })
       scene.add(tree)
       frame(tree, cam)
       read()

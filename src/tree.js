@@ -1,3 +1,4 @@
+import { isRock } from './rocks/catalog.js'
 import { growthParameters } from './growth.js'
 import * as T from 'three'
 import { meshAtlas } from './plants/catalog.js'
@@ -26,6 +27,13 @@ export class ThreeJSTreeGen extends T.Group {
     this.rebuildGeometry = (next) => {
       const spec = rules({ ...this.recipe, ...next })
       const effective = growthParameters(spec)
+      if (
+        p.asset === 'rock' &&
+        Object.keys(p).some(
+          (key) => !['height', 'depth', 'width', 'detail'].includes(key) && effective[key] !== p[key],
+        )
+      )
+        throw Error('Material changes require a new rock')
       if (
         [
           ...(meshAtlas(spec) !== meshAtlas(this.recipe) ? ['detail'] : []),
@@ -81,6 +89,7 @@ export class ThreeJSTreeGen extends T.Group {
         vertexColors: true,
       })
       material.onBeforeCompile = (shader) => {
+        if (p.asset === 'rock') return
         shader.uniforms.treeHeight = {
           get value() {
             return p.height
@@ -114,7 +123,8 @@ export class ThreeJSTreeGen extends T.Group {
       #include <opaque_fragment>`,
             )
       }
-      material.customProgramCacheKey = () => kind
+      material.customProgramCacheKey = () => (p.asset === 'rock' ? 'stone' : kind)
+      if (p.asset === 'rock' && !isLeaf) material.name = 'stone'
       const mesh = new T.Mesh(geo, material)
       mesh.name = kind
       mesh.castShadow = true
@@ -151,4 +161,10 @@ export function createTreeByTag(query, options = {}) {
   const next = createSpeciesPicker(query, options.seed ?? 0)
   const { species, habit, variant } = next()
   return createTree({ habit, variant, ...options, species })
+}
+
+export function createRock(input = {}) {
+  const recipe = { species: 'Granite Boulder', ...input }
+  if (!isRock(recipe.species)) throw new RangeError('Unknown rock preset')
+  return new ThreeJSTreeGen(recipe)
 }

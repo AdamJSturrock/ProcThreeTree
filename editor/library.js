@@ -6,11 +6,33 @@ const $ = (id) => document.getElementById(id)
 const format = new Intl.NumberFormat('en-US')
 const region = (value) =>
   value === 'usa' ? 'USA' : value.replaceAll('-', ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+const day = new Intl.DateTimeFormat('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })
+const clock = new Intl.DateTimeFormat('en-AU', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+const dateCell = (key, value) => {
+  const date = new Date(value)
+  return (
+    '<div class="stamp ' +
+    key +
+    '"><small>' +
+    columns[key][0] +
+    '</small><time datetime="' +
+    value +
+    '" title="' +
+    date.toLocaleString() +
+    '">' +
+    day.format(date) +
+    ' <b class="clock">' +
+    clock.format(date) +
+    '</b></time></div>'
+  )
+}
 const columns = {
+  created: ['Created', (item) => item.createdAt],
+  updated: ['Last updated', (item) => item.updatedAt],
   name: ['Name', (item) => item.name],
-  botanical: ['Botanical', (item) => item.botanicalName],
+  botanical: ['Scientific / family', (item) => item.botanicalName],
   type: ['Category', (item) => item.type],
-  kind: ['Plant type', (item) => item.kind],
+  kind: ['Asset type', (item) => item.kind],
   region: ['Region', (item) => item.regions[0]],
   height: ['Height', (item) => item.height],
   triangles: ['Triangles', (item) => stats[item.name].triangles],
@@ -30,7 +52,7 @@ const descriptions = {
 const collator = new Intl.Collator('en', { sensitivity: 'base' })
 const compare = (a, b) => (typeof a === 'number' ? a - b : collator.compare(a, b))
 
-export function setupLibrary(refresh, initialSort) {
+export function setupLibrary(refresh, initialSort, initialView) {
   const library = $('library'),
     trees = $('trees'),
     select = $('sortSpecies'),
@@ -42,7 +64,7 @@ export function setupLibrary(refresh, initialSort) {
     for (const desc of [false, true])
       select.add(new Option(name + (desc ? ' ↓' : ' ↑'), key + (desc ? '-desc' : '')))
   }
-  for (const key of ['name', 'type', ...metrics]) {
+  for (const key of ['name', 'type', ...metrics, 'created', 'updated']) {
     const button = document.createElement('button')
     button.dataset.key = key
     button.title = 'Sort by ' + (descriptions[key] ?? columns[key][0]).toLowerCase()
@@ -59,7 +81,7 @@ export function setupLibrary(refresh, initialSort) {
     header.hidden = view !== 'details'
     for (const button of views) button.setAttribute('aria-pressed', String(button.dataset.view === view))
     const [field, desc] = select.value.split('-')
-    select.title = 'Sort species · ' + select.selectedOptions[0].textContent
+    select.title = 'Sort assets · ' + select.selectedOptions[0].textContent
     for (const button of header.children) {
       button.querySelector('svg')?.remove()
       const active = button.dataset.key === field
@@ -86,7 +108,8 @@ export function setupLibrary(refresh, initialSort) {
   try {
     saved = JSON.parse(localStorage.getItem(storage))
   } catch {}
-  if (views.some((b) => b.dataset.view === saved?.view)) view = saved.view
+  const preferredView = initialView ?? saved?.view
+  if (views.some((b) => b.dataset.view === preferredView)) view = preferredView
   const sort = initialSort ?? saved?.sort
   if ([...select.options].some((option) => option.value === sort)) select.value = sort
   sync()
@@ -115,7 +138,8 @@ export function setupLibrary(refresh, initialSort) {
       const counts = stats[name]
       const unit = kind === 'flower' ? 'stems' : kind === 'grass' ? 'planes' : 'leaves'
       const place = region(regions[0]) + (regions.length > 1 ? ' +' + (regions.length - 1) : '')
-      const category = type.toLowerCase() === kind ? type : 'Tree · ' + type
+      const category =
+        kind === 'rock' ? 'Rock · ' + type : type.toLowerCase() === kind ? type : 'Tree · ' + type
       const cell = (key, value) =>
         '<div class="cell ' +
         key +
@@ -130,7 +154,9 @@ export function setupLibrary(refresh, initialSort) {
         .querySelector('span')
         .insertAdjacentHTML(
           'beforeend',
-          '<small>' + format.format(counts.leaves) + ' ' + unit + '</small>',
+          kind === 'rock'
+            ? '<small>Solid mesh</small>'
+            : '<small>' + format.format(counts.leaves) + ' ' + unit + '</small>',
         )
       button.insertAdjacentHTML(
         'beforeend',
@@ -145,7 +171,9 @@ export function setupLibrary(refresh, initialSort) {
           metrics
             .slice(1)
             .map((key) => cell(key, format.format(counts[key])))
-            .join(''),
+            .join('') +
+          dateCell('created', item.createdAt) +
+          dateCell('updated', item.updatedAt),
       )
       button.setAttribute(
         'aria-label',
@@ -158,7 +186,9 @@ export function setupLibrary(refresh, initialSort) {
           counts.triangles + ' triangles',
           counts.game + ' game triangles',
           counts.mobile + ' mobile triangles',
-          counts.leaves + ' ' + unit,
+          kind === 'rock' ? 'solid mesh' : counts.leaves + ' ' + unit,
+          'Created ' + new Date(item.createdAt).toLocaleString(),
+          'Last updated ' + new Date(item.updatedAt).toLocaleString(),
         ].join(', '),
       )
     },

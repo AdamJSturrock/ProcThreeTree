@@ -1,3 +1,4 @@
+import { isRock, rockRules, rockLimits } from './rocks/catalog.js'
 import { growthSettings } from './growth-settings.js'
 import { plantPresets, plantKind, plantVariants, cardLayouts } from './plants/catalog.js'
 // Lengths other than height and radius are relative to a 10 m specimen.
@@ -2274,6 +2275,7 @@ export const options = {
   barkResolution: [0, 256, 512, 1024, 2048],
 }
 export function plantLimits(species, key) {
+  if (isRock(species)) return rockLimits[key]
   if (plantKind[species]) {
     if (key === 'height') return plantKind[species] === 'shrub' ? [0.15, 6] : [0.08, 3]
     if (key === 'radius') return [0.002, 0.2]
@@ -2281,6 +2283,7 @@ export function plantLimits(species, key) {
   return limits[key]
 }
 export function rules(input = {}) {
+  if (isRock(input.species)) return rockRules(input, options)
   const species = Object.hasOwn(presets, input.species) ? input.species : 'English Oak'
   const r = { ...base, ...presets[species], species }
   for (const key of Object.keys(r)) {

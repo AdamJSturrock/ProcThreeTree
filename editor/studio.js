@@ -12,7 +12,7 @@ export function frame(tree, camera, aspect = 1) {
     extent = box.getSize(new T.Vector3())
   // Fit the projected silhouette, including off-centre crowns, using a bounded
   // number of vertices. Leave room below the roots for the viewport toolbar.
-  const view = new T.Vector3(0.32, 0.14, 1).normalize()
+  const view = new T.Vector3(0.32, tree.recipe?.asset === 'rock' ? 0.58 : 0.14, 1).normalize()
   const right = new T.Vector3().crossVectors(camera.up, view).normalize()
   const up = new T.Vector3().crossVectors(view, right)
   const tan = Math.tan((camera.fov * Math.PI) / 360)
@@ -102,8 +102,11 @@ export function floor(scene, sun, renderer) {
   contact.renderOrder = 2
   scene.add(shadow, grid, contact)
   function adjust(tree, angle, elevation) {
-    const h = (tree.parameters ?? tree.recipe).height
-    contact.scale.setScalar(h * 0.75)
+    const p = tree.parameters ?? tree.recipe
+    const rock = p.asset === 'rock'
+    const h = p.height * (rock ? Math.max(1, p.width, p.depth) : 1)
+    sun.shadow.normalBias = rock ? h * 0.001 : 0.028
+    contact.scale.setScalar(h * (rock ? 1.6 : 0.75))
     grid.material.uniforms.fade.value = h * 1.35
     sun.position.setFromSphericalCoords(
       h * 2,

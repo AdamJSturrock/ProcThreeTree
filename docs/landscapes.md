@@ -2,7 +2,7 @@
 
 [Browse all 24 additions](https://samg-coder.github.io/ProcThreeTree/?collection=landscapes) · [Compare them on Mobile](https://samg-coder.github.io/ProcThreeTree/?collection=landscapes&profile=mobile)
 
-Six habitat tags in the original 186 presets lacked one or more plant types. Each row adds a tree, a shrub, a grass and a wildflower, from left to right. Pick a palette under **Plant library → All categories → Landscape palettes**, then switch to **Forest** to use those four species together.
+Six habitat tags in the original 186 presets lacked one or more plant types. Each row adds a tree, a shrub, a grass and a wildflower, from left to right. Pick a palette under **Asset library → All categories → Landscape palettes**, then switch to **Forest** to use those four species together.
 
 ![Six rows showing the new presets in catalogue order](landscapes.webp)
 

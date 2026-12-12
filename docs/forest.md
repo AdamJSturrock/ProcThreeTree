@@ -18,12 +18,14 @@ Choose **Orbit** for rotation, panning and zoom around a target. Switch modes in
 
 ## In the editor
 
+[Open a rocky riverbank](https://samg-coder.github.io/ProcThreeTree/?view=forest&collection=riverbank&seed=734&count=80) to scatter conglomerate boulders among willows, shrubs and grass. **Asset limit** controls how many different presets can appear. Choose **Rocks** in the type filter to generate a rock field.
+
 If a query matches trees as well as smaller plants, the generator picks a tree first and favours species with similar tags. Use the **Groundcover** tag to limit the pool to grasses and flowers.
 
 1. Choose **Forest**. Filter the library with tags, search, type, collections or favourites. The check marks show the species in use. Selecting a card opens that individual species in the tree editor.
 2. Use **Grouping** to concentrate relatives in groves. **Variation** controls differences in stature, crown width, foliage colour and orientation. **Variants each** changes how many distinct tree meshes a species can use.
 3. Select **Similar** to vary individual trees while keeping the terrain, clearings and species groups. Seeds 700–799 belong to one family. **New layout** advances to another family.
-4. Choose **Canopy**, **Trail** or **Overview** to frame the scene. The **Geometry** selector changes the shared models for the whole stand. Set **Plants** by typing an exact count from 1 to 100,000 or use the preset buttons. The editor supports six species and three variants per species.
+4. Choose **Canopy**, **Trail** or **Overview** to frame the scene. The **Geometry** selector changes the shared models for the whole stand. Set **Instances** by typing an exact count from 1 to 100,000 or use the preset buttons. The editor supports six species and three variants per species.
 5. **Save** stores a compact JSON recipe with the eligible species. **Open** restores the recipe. Changing the library filters replaces the saved pool. **Export → Forest meshlets** downloads geometry, textures and transforms for the trees. **Viewport** saves the rendered view.
 
 [Try 1,000 groundcover plants](https://samg-coder.github.io/ProcThreeTree/?view=forest&tags=groundcover&count=1000&theme=dark). Use **Ground cards** to change how grass and flowers are rendered. Grass and flowers use instanced cards and skip the distant atlas bake even when mixed with trees. **Variants each** sets the number of shared seeds per species. The growth variant filter selects a form such as dry grass or peak bloom.
@@ -58,7 +60,7 @@ Use a lit, Y-up scene in metres. Pass a tag string, an array of required tags or
 | --- | --- | --- |
 | seed | 734 | Integer 0–999999. Each block of 100 shares a layout. |
 | count | 96 | 1–100,000 placements |
-| speciesLimit | 4 | 1–210 species, capped by matches and count |
+| speciesLimit | 4 | 1–230 assets, capped by matches and count |
 | species | All matches | Optional array of allowed species names |
 | variant | Species default | Use a compatible [growth variant](plants.md) |
 | planes | Species default | Ground cards use flat, cross, star or hash layouts |

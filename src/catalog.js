@@ -1,3 +1,5 @@
+import { modelDates } from './model-dates.js'
+import { rockRecords, rockVariants } from './rocks/catalog.js'
 import { plantRows, plantVariants, plantKind as nonTreeKind, isCard } from './plants/catalog.js'
 import { rules, random } from './rules.js'
 
@@ -831,6 +833,8 @@ export const speciesCatalog = freeze(
     return freeze({
       id,
       name,
+      createdAt: modelDates[name]?.[0],
+      updatedAt: modelDates[name]?.[1],
       botanicalName,
       kind,
       isTree: kind === 'tree',
@@ -872,6 +876,10 @@ const asTags = (input = []) => (Array.isArray(input) ? input : [input]).map(norm
 const alphabetic = (a, b) => a.name.localeCompare(b.name, 'en')
 const orders = {
   default: (a, b) => a.id - b.id,
+  created: (a, b) => a.createdAt.localeCompare(b.createdAt) || alphabetic(a, b),
+  'created-desc': (a, b) => b.createdAt.localeCompare(a.createdAt) || alphabetic(a, b),
+  updated: (a, b) => a.updatedAt.localeCompare(b.updatedAt) || alphabetic(a, b),
+  'updated-desc': (a, b) => b.updatedAt.localeCompare(a.updatedAt) || alphabetic(a, b),
   name: alphabetic,
   'name-desc': (a, b) => alphabetic(b, a),
   height: (a, b) => a.height - b.height || alphabetic(a, b),
@@ -882,7 +890,7 @@ const orders = {
 export const speciesSorts = freeze(Object.keys(orders))
 
 // Return metadata only. No meshes, textures or Three.js context are needed.
-export function findSpecies(query = {}) {
+function searchRecords(records, query = {}) {
   if (typeof query === 'string' || Array.isArray(query)) query = { tags: query }
   const { kind, variant, tags, anyTags, excludeTags, sort = 'default', search = '' } = query
   if (!Object.hasOwn(orders, sort)) throw new RangeError('Unknown species order ' + sort)
@@ -890,7 +898,7 @@ export function findSpecies(query = {}) {
     any = asTags(anyTags),
     excluded = asTags(excludeTags)
   const text = normalise(search)
-  const matches = speciesCatalog.filter((item) => {
+  const matches = records.filter((item) => {
     const has = (tag) => item.tags.includes(tag)
     return (
       (!kind || item.kind === normalise(kind) || (kind === 'bush' && item.kind === 'shrub')) &&
@@ -927,3 +935,24 @@ export function variantRecipe(item, variant) {
   if (!variant || !item?.variants.includes(variant)) return {}
   return item.isTree ? { habit: variant } : { variant }
 }
+
+// Keep plant-only queries stable when scene assets are added.
+export const rockCatalog = freeze(rockRecords(speciesCatalog.length, modelDates))
+export const assetCatalog = freeze([...speciesCatalog, ...rockCatalog])
+export const assetKind = freeze(Object.fromEntries(assetCatalog.map((s) => [s.name, s.kind])))
+export const assetVariants = freeze({ ...plantVariants, rock: rockVariants })
+export const assetTags = freeze([...new Set(assetCatalog.flatMap((s) => s.tags))].sort())
+export const assetTagGroups = freeze({
+  Stone: freeze(['rock', 'boulder', 'stone', 'pebble', 'igneous', 'metamorphic', 'sedimentary']),
+  ...tagGroups,
+  Regions: freeze([...tagGroups.Regions, 'global']),
+  Habitats: freeze([...new Set(assetCatalog.flatMap((s) => s.habitats))].sort()),
+  Traits: freeze(
+    [...new Set(assetCatalog.flatMap((s) => s.traits))]
+      .filter((t) => !['igneous', 'metamorphic', 'sedimentary'].includes(t))
+      .sort(),
+  ),
+})
+export const findSpecies = (query) => searchRecords(speciesCatalog, query)
+export const findRocks = (query) => searchRecords(rockCatalog, query)
+export const findAssets = (query) => searchRecords(assetCatalog, query)

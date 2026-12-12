@@ -12,7 +12,7 @@
 
 ## Choose a plant
 
-Use **Plant library → All plants** to select a type, then choose a growth variant. Add regional, habitat and trait tags to narrow the selection. For example, **Shrubs** with **Australia** and **Yellow** finds Hairpin Banksia. Click a thumbnail to apply the selection. **Shape** changes the current specimen, while **Forest** uses the filtered pool.
+Use **Asset library → All assets** to select a type, then choose a growth variant. Add regional, habitat and trait tags to narrow the selection. For example, **Shrubs** with **Australia** and **Yellow** finds Hairpin Banksia. Click a thumbnail to apply the selection. **Shape** changes the current specimen, while **Forest** uses the filtered pool.
 
 | Type | Species | Growth variants |
 | --- | ---: | --- |

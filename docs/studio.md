@@ -4,29 +4,35 @@
 
 ## Arrange your workspace
 
-On desktop, drag **Plant library** or **Inspector** by its title bar to float the panel. Drop it on either screen edge to dock it. Double-click the title bar to switch between docked and floating. Press **Esc** to cancel a drag.
+On desktop, drag **Asset library** or **Inspector** by its title bar to float the panel. Drop it on either screen edge to dock it. Double-click the title bar to switch between docked and floating. Press **Esc** to cancel a drag.
 
 - Resize from the inner edge of a docked panel or the bottom-right corner of a floating one. Double-click the divider to reset its width. With a divider focused, use the arrow keys to resize it. Hold Shift for larger steps.
 - Close a panel with its header button. Reopen it from the viewport edge or the **Workspace** menu beside Undo and Redo. Use **H** for an unobstructed view.
-- **Workspace → Compare species** widens the library and switches to Details. **Swap sides** docks the panels on opposite sides. **Reset layout** restores the default panel positions without changing the plant.
+- **Workspace → Compare assets** widens the library and switches to Details. **Swap sides** docks the panels on opposite sides. **Reset layout** restores the default panel positions without changing the plant.
 - On phones and smaller tablets, use the tree and sliders icons above the viewport. Drag a drawer's inside edge to resize it. Swipe the title bar towards the outer edge or tap **×** to close. The funnel beside Search shows the extra filters.
 
 The browser remembers panel sizes, positions, visibility, library view and sort order locally when storage is available. Drawer widths are independent of the desktop arrangement.
 
-## Compare plant presets
+## Compare presets
 
 ![Comparing tree geometry and mobile triangle counts in the expanded library](workspace.webp)
 
-Choose **Grid** for thumbnails, **List** for common and botanical names or **Details** to compare preset measurements. In Details, click a column heading to sort, then click again to reverse. On narrower panels the values stack below the plant name. The sort menu above the view buttons offers all fields in every layout.
+Choose **Grid** for thumbnails, **List** for common and botanical names or **Details** to compare preset measurements. In Details, click a column heading to sort, then click again to reverse. On narrower panels the values stack below the model name. The sort menu above the view buttons offers all fields in every layout.
 
 | Field | Meaning |
 | --- | --- |
-| Category / Plant type | The category distinguishes conifers, broadleaf trees, palms and other groups. Plant type groups trees, shrubs, grasses and flowers. |
+| Category / Asset type | The category distinguishes conifers, broadleaf trees, palms and other groups. Asset type groups trees, shrubs, grasses, flowers and rocks. |
 | Region | First listed region. A + number indicates additional regions. Use tags to search all regions. |
 | Height | Height parameter of the preset, in metres. |
 | Tris | Triangle count at the preset seed and default inspection detail. |
 | Game / Mobile | Triangle counts for the first mesh level when opening the preset with each quality profile. |
 | Foliage | Leaf count for woody plants, stems for flowers and planes for grasses. |
+| Created | First introduction of the preset. |
+| Last updated | Last revision of that preset's recipe, profile, catalogue metadata or thumbnail. |
+
+Click **Created** or **Last updated** to sort from oldest to newest. Click again to reverse. The editor shows local dates and times and sorts by the full UTC timestamp. Opening a model, editing a seed or saving a personal project leaves these catalogue timestamps unchanged. Use **Projects** for personal saves.
+
+[Browse the 20 rocks](rocks.md) or [open the most recently changed models](https://samg-coder.github.io/ProcThreeTree/?library=details&sort=updated-desc).
 
 Counts are precomputed. Changing the view or sort order does not rebuild the scene. A different seed, growth settings, card layout or material detail can change the result. Check the status bar for the actual model on screen.
 
@@ -70,7 +76,7 @@ Select **Trees**, **Shrubs**, **Grasses** or **Wildflowers** in the plant librar
 
 Search by common or botanical name, filter by category or star a favourite. Grid, List and Details use the same filters. Favourites stay on this device when the browser allows local storage.
 
-Use **Add tag** to combine regions, habitats, tree types, visible traits, bark and foliage. Every selected tag must match. The tags below the current species name are clickable. Select **+** to reveal the remaining tags, remove an active tag with **×**, or choose **Clear filters** to return to all 210 species. Sort by name, preset height, type, category, first region or geometry statistics. Filtering leaves the current tree in the viewport until you select another.
+Use **Add tag** to combine regions, habitats, tree types, visible traits, bark and foliage. Every selected tag must match. The tags below the current species name are clickable. Select **+** to reveal the remaining tags, remove an active tag with **×**, or choose **Clear filters** to return to all 230 assets. Sort by name, preset height, type, category, first region or geometry statistics. Filtering leaves the current tree in the viewport until you select another.
 
 Open [European conifers, tallest first](https://samg-coder.github.io/ProcThreeTree/?tags=europe,conifer&sort=height-desc) for a worked example. Locations and habitats are suggestions for scene design. A species can have several regions and the tags do not describe its entire range.
 

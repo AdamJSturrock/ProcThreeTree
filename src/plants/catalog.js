@@ -90,7 +90,7 @@ export const plantKind = Object.fromEntries(
   plantRows.filter(([name]) => !trees[name]).map(([name, , type]) => [name, type.toLowerCase()]),
 )
 export const isFlowerMesh = (p) => p.detail === 'closeup' && plantKind[p.species] === 'flower'
-export const isTreeMesh = (p) => p.detail === 'closeup' && !plantKind[p.species]
+export const isTreeMesh = (p) => p.asset !== 'rock' && p.detail === 'closeup' && !plantKind[p.species]
 export const meshAtlas = (p) => isFlowerMesh(p) || isTreeMesh(p)
 export const fruitShape = (s) => s === 'apple' || s === 'citrus'
 export const floweringShape = (s) =>

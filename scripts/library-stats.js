@@ -1,5 +1,6 @@
+import './model-dates.js'
 import { writeFileSync, readFileSync } from 'node:fs'
-import { grow, rules, speciesCatalog, planTreeLODs } from '../src/index.js'
+import { grow, rules, assetCatalog, planTreeLODs } from '../src/index.js'
 import { specimenDetail } from '../editor/detail.js'
 
 // Count real triangles at the default seed, without textures or a GPU. A small
@@ -10,7 +11,7 @@ function measure(species, detail) {
   const stats = { triangles: (wood.index.count + foliage.index.count) / 3, leaves }
   return { recipe, stats, children: [{ geometry: wood }, { geometry: foliage }] }
 }
-const rows = speciesCatalog.map(({ name }) => {
+const rows = assetCatalog.map(({ name }) => {
   const model = measure(name, specimenDetail(name))
   const reduced = model.recipe.detail === 'balanced' ? model : measure(name, 'balanced')
   const count = (profile) => planTreeLODs(reduced, { profile }).levels[0].triangles

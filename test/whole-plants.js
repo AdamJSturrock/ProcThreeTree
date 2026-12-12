@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { createTree, findSpecies } from '../src/index.js'
+import { createTree, findSpecies, rockCatalog } from '../src/index.js'
 import { glb } from '../editor/export.js'
 import { frame, lights } from '../editor/studio.js'
 async function run() {
@@ -14,6 +14,7 @@ async function run() {
     'Cherry Bloom',
     'Golden Wattle',
     'Coast Banksia',
+    ...rockCatalog.map((s) => s.name),
   ]
   const results = []
   for (const [id, species] of plants.entries()) {

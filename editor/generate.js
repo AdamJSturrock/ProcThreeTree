@@ -78,8 +78,10 @@ export function generator() {
       const i = changed.indexOf(part)
       prepared[part] = i < 0 ? cache[part].resource : hydrate(part, recipe, incoming[i])
     }
-    if (!tree) tree = new ThreeJSTreeGen(recipe, prepared)
-    else {
+    if (!tree || tree.recipe.asset !== recipe.asset) {
+      if (tree) for (const mesh of tree.children) mesh.material.dispose()
+      tree = new ThreeJSTreeGen(recipe, prepared)
+    } else {
       // Keep the two materials and their compiled programs across edits.
       tree.syncRecipe(recipe)
       const { wood, foliage, bounds, leaves } = prepared.geometry

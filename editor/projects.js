@@ -1,6 +1,6 @@
-import { findSpecies, plantKind, speciesTags } from '../src/catalog.js'
+import { findAssets, assetKind, assetTags, assetCatalog } from '../src/catalog.js'
 import { forestSettings } from '../src/forest/plan.js'
-import { presets, rules } from '../src/rules.js'
+import { rules } from '../src/rules.js'
 import { validateLODOptions } from '../src/lod.js'
 
 export const defaults = Object.freeze({
@@ -53,29 +53,29 @@ export function readProject(input) {
       !object(input.config) ||
       !Array.isArray(species) ||
       !species.length ||
-      species.length > Object.keys(presets).length ||
-      !species.every((s) => typeof s === 'string' && Object.hasOwn(presets, s)) ||
+      species.length > assetCatalog.length ||
+      !species.every((s) => typeof s === 'string' && Object.hasOwn(assetKind, s)) ||
       !Array.isArray(tags) ||
-      tags.length > speciesTags.length ||
-      !tags.every((t) => speciesTags.includes(t)) ||
-      !['', 'tree', 'shrub', 'flower', 'grass'].includes(kind) ||
+      tags.length > assetTags.length ||
+      !tags.every((t) => assetTags.includes(t)) ||
+      !['', 'tree', 'shrub', 'flower', 'grass', 'rock'].includes(kind) ||
       !['mobile', 'game', 'high'].includes(preset)
     )
       throw Error('Invalid forest recipe or unknown species.')
     const config = forestSettings(input.config)
     if (config.variants > 3 || config.speciesLimit > 6 || config.spacing > 2 || config.spacing < 0.6)
       throw Error('Forest settings exceed editor limits.')
-    const available = new Set(findSpecies({ tags, kind, variant: config.variant }).map((s) => s.name))
+    const available = new Set(findAssets({ tags, kind, variant: config.variant }).map((s) => s.name))
     if (
       !species.some((name) => available.has(name)) ||
-      species.some((name) => kind && plantKind[name] !== kind)
+      species.some((name) => kind && assetKind[name] !== kind)
     )
-      throw Error('No compatible plants in this forest.')
+      throw Error('No compatible assets in this forest.')
     return { kind: input.kind, version: 1, plantKind: kind, tags, species, config, preset }
   }
   if (input.kind !== undefined && input.kind !== 'treegen-plant') throw Error('Unknown project type.')
-  if (typeof input.species !== 'string' || !Object.hasOwn(presets, input.species))
-    throw Error('Unknown plant species.')
+  if (typeof input.species !== 'string' || !Object.hasOwn(assetKind, input.species))
+    throw Error('Unknown model.')
   // Legacy unversioned recipes use the same top-level species and seed fields.
   return plantProject(rules(input), readLOD(input.lod))
 }

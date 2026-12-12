@@ -1,3 +1,4 @@
+import { paintStone } from './rocks/material.js'
 import { growthParameters } from './growth.js'
 import { foliageMips } from './foliage-mips.js'
 import { flowerSurface } from './plants/flower-surface.js'
@@ -14,11 +15,11 @@ const smooth = (x) => x * x * (3 - 2 * x)
 const mix = (a, b, k) => a + (b - a) * k
 export function generateMaps(input = {}, kind = 'bark') {
   const p = growthParameters(rules(input)),
-    wood = kind === 'bark',
+    wood = kind === 'bark' || kind === 'stone',
     n = (wood && p.barkResolution) || p.resolution,
     field = noiseSource(p.seed + 13)
   // Keep a stable two-material API without synthesising unused bark for cutouts.
-  if (wood && p.planes)
+  if ((wood && p.planes) || (!wood && p.asset === 'rock'))
     return createMaps(
       {
         albedo: new Uint8Array([255, 255, 255, 255]),
@@ -33,8 +34,9 @@ export function generateMaps(input = {}, kind = 'bark') {
   const albedo = rgba(),
     normal = rgba(),
     orm = rgba()
-  const tint = new T.Color(wood ? p.bark : p.leaf).convertLinearToSRGB().toArray()
-  const paint = wood ? paintBark : isCard(p.species) ? paintCover : paintLeaves
+  const tint = new T.Color(p.matrix ?? (wood ? p.bark : p.leaf)).convertLinearToSRGB().toArray()
+  const paint =
+    p.asset === 'rock' ? paintStone : wood ? paintBark : isCard(p.species) ? paintCover : paintLeaves
   const buffers = { albedo, orm, height, n }
   paint(p, field, tint, buffers)
   if (!wood && isTreeMesh(p)) flowerSurface(p, p.shape, buffers)
@@ -51,7 +53,7 @@ export function generateMaps(input = {}, kind = 'bark') {
       normal[i * 4 + 3] = 255
     }
   if (wood) bakeCavities(height, orm, n)
-  return createMaps({ albedo, normal, orm }, n, kind)
+  return createMaps({ albedo, normal, orm }, n, p.asset === 'rock' ? 'stone' : kind)
 }
 // Compare the height with the surrounding surface at three physical scales.
 // The toroidal addressing matches texture wrapping, including the four corners.
@@ -550,7 +552,7 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
 }
 
 export function createMaps({ albedo, normal, orm, mips }, n, kind) {
-  const wood = kind === 'bark'
+  const wood = kind === 'bark' || kind === 'stone'
   function texture(data, name) {
     const tex = new T.DataTexture(new Uint8Array(data.buffer), n, n)
     tex.name = kind + '-' + name

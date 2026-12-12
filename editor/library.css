@@ -358,3 +358,66 @@
     min-height: 31px;
   }
 }
+
+/* Dates share a second line in drawers and become columns in a wide library. */
+#trees.details .stamp {
+  grid-column: span 2;
+  font-size: 11px;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+#trees.details .stamp small {
+  font-size: 10px;
+  margin: 0 0 2px;
+}
+#trees.details .clock {
+  font-weight: 450;
+  color: var(--muted);
+}
+#trees.details time {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 5px;
+}
+#detailHead button:is([data-key='created'], [data-key='updated']) {
+  display: flex;
+  grid-column: span 2;
+}
+@container library (min-width:620px) {
+  #trees.details .tree .created,
+  #detailHead button[data-key='created'] {
+    grid-column: 2/4;
+    justify-content: flex-start;
+  }
+  #trees.details .tree .updated,
+  #detailHead button[data-key='updated'] {
+    grid-column: 4/-1;
+    justify-content: flex-start;
+  }
+  #trees.details .stamp {
+    display: flex;
+    gap: 6px;
+    align-items: baseline;
+  }
+}
+@container library (min-width:870px) {
+  #detailHead,
+  #trees.details .tree {
+    grid-template-columns: 42px minmax(126px, 1.6fr) minmax(
+        98px,
+        1.15fr
+      ) 0.76fr 0.79fr 0.78fr 0.78fr 94px 102px;
+  }
+  #trees.details .tree .stamp,
+  #detailHead button:is([data-key='created'], [data-key='updated']) {
+    grid-column: auto;
+    justify-content: flex-end;
+  }
+  #trees.details .stamp small {
+    display: none;
+  }
+  #trees.details time {
+    display: grid;
+    text-align: right;
+  }
+}

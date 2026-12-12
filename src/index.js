@@ -14,3 +14,5 @@ export { createForestModel } from './forest/model.js'
 export { getForestBuffers } from './forest/buffers.js'
 export { plantVariants, cardLayouts, isCard } from './plants/catalog.js'
 export { createTreeColliders } from './colliders.js'
+
+export { rockPresets, rockLimits, rockVariants, isRock } from './rocks/catalog.js'

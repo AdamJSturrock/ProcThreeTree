@@ -4,6 +4,7 @@ import {
   createTree,
   rules,
   presets,
+  rockPresets,
   generateMaps,
   grow,
   atlasInfo,
@@ -94,7 +95,7 @@ import {
 import { options, ThreeJSTreeGen } from '../src/index.js'
 
 test('catalogue matches the module and all growth forms have distinct skeletons', () => {
-  assert.deepEqual(Object.keys(catalog), Object.keys(presets))
+  assert.deepEqual(Object.keys(catalog), [...Object.keys(presets), ...Object.keys(rockPresets)])
   const samples = options.habit.map(
     (habit) => grow({ habit, density: 0 }).wood.attributes.position.array,
   )

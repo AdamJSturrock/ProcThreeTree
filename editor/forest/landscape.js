@@ -47,8 +47,8 @@ function terrain({ site, instances }, rng) {
   const { position } = geometry.attributes
   const distances = contactDistances(site, instances, position, segments)
   const colours = new T.BufferAttribute(new Float32Array(position.count * 3), 3)
-  const green = new T.Color(0x778444),
-    gold = new T.Color(0xb4a96c),
+  const green = new T.Color(site.rockOnly ? 0x81786a : 0x778444),
+    gold = new T.Color(site.rockOnly ? 0xb6a792 : 0xb4a96c),
     dust = new T.Color(0xcba775),
     c = new T.Color()
   for (let i = 0; i < position.count; i++) {
@@ -132,15 +132,22 @@ export function forestScene(forest) {
   const shadow = sun.shadow
   shadow.mapSize.set(2048, 2048)
   shadow.bias = -0.00027
-  shadow.normalBias = 0.033
+  shadow.normalBias = Math.min(0.033, plan.site.spacing * 0.008)
   shadow.radius = 1.8
   const w = r * 1.3 + forest.bounds.max.y * 0.5
-  Object.assign(shadow.camera, { left: -w, right: w, top: w, bottom: -w, near: 0.1, far: r * 5 + 60 })
+  Object.assign(shadow.camera, {
+    left: -w,
+    right: w,
+    top: w,
+    bottom: -w,
+    near: Math.min(0.1, r * 0.05),
+    far: r * 5 + (plan.site.rockOnly ? w * 2 : 60),
+  })
   shadow.camera.updateProjectionMatrix()
   scene.background = new T.Color(0xd5e4eb)
   scene.fog = new T.Fog(scene.background, r * 0.75, r * 3.45)
   const ground = [terrain(plan, rng)]
-  if (!groundCoverOnly(forest.plan)) ground.push(meadow(plan, rng))
+  if (!plan.site.rockOnly && !groundCoverOnly(forest.plan)) ground.push(meadow(plan, rng))
   for (const mesh of ground) mesh.receiveShadow = true
   scene.add(...ground)
   scene.dispose = () => {
@@ -161,7 +168,7 @@ export function forestView(forest, camera, mode) {
     h = forest.bounds.max.y
   const target = new T.Vector3(0, h * 0.24, 0)
   camera.fov = 48
-  camera.near = groundCoverOnly(forest.plan) ? 0.008 : 0.045
+  camera.near = Math.min(site.spacing * 0.04, groundCoverOnly(forest.plan) ? 0.008 : 0.045)
   camera.far = Math.max(300, r * 14 + h * 4)
   camera.position.set(0.24 * r, 0.74 * r + h * 0.35, 1.36 * r)
   // Keep Canopy close enough to fly straight into a large stand. Overview
@@ -179,11 +186,16 @@ export function forestView(forest, camera, mode) {
     const z = 0.8 * r,
       x = trailCentre(site, z)
     camera.fov = 68
-    camera.position.set(x, forestHeight(site, x, z) + 1.65, z)
+    const eye = site.rockOnly ? Math.min(1.65, site.spacing * 1.5) : 1.65
+    camera.position.set(x, forestHeight(site, x, z) + eye, z)
     const lookAhead = Math.min(0.8 * r, site.spacing * 5)
     const goal = z - lookAhead,
       tx = trailCentre(site, goal)
-    target.set(tx, forestHeight(site, tx, goal) + 1.65 + lookAhead * 0.125, goal)
+    target.set(
+      tx,
+      forestHeight(site, tx, goal) + eye + lookAhead * (site.rockOnly ? -0.18 : 0.125),
+      goal,
+    )
   }
   if (mode === 'overview' || (mode === 'canopy' && forest.stats.trees < 8)) {
     const size = forest.bounds.getBoundingSphere(new T.Sphere())

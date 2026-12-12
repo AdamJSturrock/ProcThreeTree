@@ -1,11 +1,11 @@
 <div align="center">
   <img src="docs/treegen.svg" width="54" alt="">
   <h1>TreeGen Studio</h1>
-  <p>Procedural trees, shrubs, grasses and flowers with editable PBR materials, game LODs and relightable impostors for Three.js.</p>
+  <p>Procedural trees, shrubs, grasses, flowers and rocks with editable PBR materials, game LODs and relightable impostors for Three.js.</p>
   <p>
     <a href="https://samg-coder.github.io/ProcThreeTree/"><strong>Open the editor</strong></a> &nbsp; · &nbsp;
     <a href="https://samg-coder.github.io/ProcThreeTree/TreeGen.zip">Download offline ZIP</a> &nbsp; · &nbsp;
-    <a href="https://github.com/SamG-Coder/ProcThreeTree/releases/tag/v1.2.0">v1.2.0 release</a> &nbsp; · &nbsp;
+    <a href="https://github.com/SamG-Coder/ProcThreeTree/releases/tag/v1.3.0">v1.3.0 release</a> &nbsp; · &nbsp;
     <a href="docs/studio.md">Editor guide</a> &nbsp; · &nbsp;
     <a href="docs/rendering.md">Three.js integration</a>
   </p>
@@ -14,7 +14,7 @@
 
 [![Boreal forest in TreeGen Studio’s dark theme](docs/forest-studio.webp)](https://samg-coder.github.io/ProcThreeTree/?view=forest&tags=boreal&seed=734&theme=dark)
 
-**TreeGen Studio** runs in a WebGL2 browser. Start with one of [210 species](docs/studio.md#species-library), change the seed to grow a new specimen, then adjust its branches, bark and foliage. The editor generates the geometry and textures locally. For offline use, extract the ZIP and open `TreeGen.html`.
+**TreeGen Studio** runs in a WebGL2 browser. Choose from [210 plant species](docs/studio.md#species-library) and [20 rocks, stones and pebbles](docs/rocks.md). Change the seed for a new shape and edit its material. The editor generates the geometry and textures locally. For offline use, extract the ZIP and open `TreeGen.html`.
 
 **ThreeJSTreeGen** is the module behind the editor. Load a saved recipe into your own scene, use a full mesh near the camera and switch to a two-triangle impostor in the distance.
 
@@ -22,9 +22,9 @@ Set **Shape → Mesh detail** to **Mobile · low poly**, **Game**, **Balanced** 
 
 Use [**Projects**](docs/studio.md#save-recover-and-share) to recover a recent design, copy a shareable link or save a recipe. For game physics, choose **LODs → Collision** to export [capsules fitted to the trunk and main limbs](docs/rendering.md#tree-collision).
 
-## Compare plants and arrange the editor
+## Compare assets and arrange the editor
 
-Choose **Details** in the plant library to sort 210 presets by category, region, height, foliage or triangle counts for different quality profiles. On desktop, **Workspace → Compare species** expands the table. Drag a panel by its title bar to move it, or drag its edge to resize it. On mobile, tap the tree or sliders icon to open a resizable drawer. [Workspace controls and preset measurements](docs/studio.md#arrange-your-workspace)
+Open [**Details**](https://samg-coder.github.io/ProcThreeTree/?library=details&sort=updated-desc) to sort 230 models by creation time, last update, category, region, height, foliage or triangle counts. On desktop, **Workspace → Compare assets** expands the table. Drag a panel by its title bar to move it, or drag its edge to resize it. On mobile, tap the tree or sliders icon to open a resizable drawer. [Workspace controls and preset measurements](docs/studio.md#arrange-your-workspace)
 
 ## Grow a tree over time
 
@@ -71,6 +71,14 @@ Each call to `next()` returns a species name and a tree seed. [See the query API
 [Open Path trace](https://samg-coder.github.io/ProcThreeTree/?view=path) and choose a skybox and ground in **Scene**. Try snow under a clear sky, sand at golden hour or earth at blue hour. The ground casts reflected light onto the trunk and leaves. Use a built-in sky or drop in an equirectangular panorama with **Load panorama**.
 
 Orbit the tree, then hold still as the image refines. Click the sample counter to pause and use **Export → Viewport** to save a PNG. [Lighting and quality controls](docs/studio.md#path-tracing)
+
+## 20 rocks, stones and pebbles
+
+[Open the rock collection](https://samg-coder.github.io/ProcThreeTree/?collection=rocks) · [Try a rocky riverbank](https://samg-coder.github.io/ProcThreeTree/?collection=riverbank&view=forest&count=80&seed=734) · [Material controls and Three.js API](docs/rocks.md)
+
+[![Twenty procedural rock presets rendered in Three.js](docs/rocks.webp)](docs/rocks.md)
+
+Choose a finish, cut fractures into the surface, adjust the mineral colours and inspect the normal and height maps. Each rock uses one visible mesh and one draw call. The Mobile profile starts at 588 triangles.
 
 ## 210 plant species
 
@@ -155,10 +163,10 @@ For the complete 3D specimen, select **Close-up · 3D** and export GLB. [Compare
 
 ## Add a tree to Three.js
 
-Install the versioned [library archive](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v1.2.0/threejs-tree-gen-1.2.0.tgz) alongside Three.js r187.
+Install the versioned [library archive](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v1.3.0/threejs-tree-gen-1.3.0.tgz) alongside Three.js r187.
 
 ```sh
-npm install three@0.187.0 https://github.com/SamG-Coder/ProcThreeTree/releases/download/v1.2.0/threejs-tree-gen-1.2.0.tgz
+npm install three@0.187.0 https://github.com/SamG-Coder/ProcThreeTree/releases/download/v1.3.0/threejs-tree-gen-1.3.0.tgz
 ```
 
 In an existing, lit Three.js scene, pass a recipe object or the JSON saved by the editor.

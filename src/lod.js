@@ -27,8 +27,10 @@ function grids(tree, factor, emit) {
     if (!distant || level < 3) {
       const minRows = distant ? [5, 2] : [9, 3]
       const minSides = distant ? [5, 3] : [8, 5]
-      const h = Math.min(rows, Math.max(minRows[level] ?? 1, Math.round(rows * step)))
-      const w = Math.min(cols, Math.max(minSides[level] ?? 3, Math.round(cols * step)))
+      // The six rock charts share edges even where a row meets a column.
+      const stone = tree.recipe.asset === 'rock'
+      const h = Math.min(rows, Math.max(stone ? 2 : (minRows[level] ?? 1), Math.round(rows * step)))
+      const w = stone ? h : Math.min(cols, Math.max(minSides[level] ?? 3, Math.round(cols * step)))
       grid(start, rows, cols, h, w)
     }
     start += (rows + 1) * (cols + 1)
@@ -69,7 +71,14 @@ function grids(tree, factor, emit) {
   }
 }
 
-function writer(source, counts) {
+// Mirror the samples about the centre so reverse-oriented edges choose
+// the same vertex at half-step ties.
+function gridIndex(i, total, steps) {
+  return i * 2 > steps
+    ? total - Math.round(((steps - i) * total) / steps)
+    : Math.round((i * total) / steps)
+}
+function writer(source, counts, stone = false) {
   const g = new T.BufferGeometry()
   const attr = Object.entries(source.attributes).map(([key, a]) => {
     const out = new a.array.constructor(counts.vertices * a.itemSize)
@@ -86,9 +95,9 @@ function writer(source, counts) {
   function write(start, rows, cols, h, w, scale) {
     const anchor = (start + 1) * 3
     for (let y = 0; y <= h; y++) {
-      const row = start + Math.round((y * rows) / h) * (cols + 1)
+      const row = start + (stone ? gridIndex(y, rows, h) : Math.round((y * rows) / h)) * (cols + 1)
       for (let x = 0; x <= w; x++) {
-        const pick = row + Math.round((x * cols) / w)
+        const pick = row + (stone ? gridIndex(x, cols, w) : Math.round((x * cols) / w))
         const id = vertex++
         for (let j = 0; j < attr.length; j++) {
           const [input, output, n] = attr[j]
@@ -119,7 +128,7 @@ function writer(source, counts) {
 export function createMeshLOD(tree, factor) {
   if (!(Number.isFinite(factor) && factor > 0 && factor < 1)) throw RangeError('Invalid mesh detail')
   const counts = grids(tree, factor)
-  const bark = writer(tree.children[0].geometry, counts.bark)
+  const bark = writer(tree.children[0].geometry, counts.bark, tree.recipe.asset === 'rock')
   // Detailed petals are not a regular card grid. Reconstruct the patch
   // from its seed and use the cutouts in the same material.
   const cards = isFlowerMesh(tree.recipe) ? cardGeometry(tree.recipe) : null

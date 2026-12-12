@@ -50,6 +50,8 @@ async function run() {
     'Yellow Flag Iris',
     'Cherry Bloom',
     'Wood Millet',
+    'Red Sandstone',
+    'River Basalt',
   ].entries()) {
     const tree = createTree({ species, detail: 'closeup', resolution: 256 })
     frame(tree, camera)

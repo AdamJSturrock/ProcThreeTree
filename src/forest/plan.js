@@ -1,6 +1,6 @@
 import { growthSettings } from '../growth-settings.js'
-import { plantVariants, cardLayouts } from '../plants/catalog.js'
-import { findSpecies, variantRecipe, speciesCatalog } from '../catalog.js'
+import { cardLayouts } from '../plants/catalog.js'
+import { findSpecies, findAssets, assetVariants, variantRecipe, assetCatalog } from '../catalog.js'
 import { random, rules } from '../rules.js'
 
 export const forestDefaults = Object.freeze({
@@ -20,7 +20,7 @@ export const maxForestTrees = 100000
 const ranges = {
   seed: [0, 999999],
   count: [1, maxForestTrees],
-  speciesLimit: [1, speciesCatalog.length],
+  speciesLimit: [1, assetCatalog.length],
   variants: [1, 8],
   spacing: [0.6, 2],
   grouping: [0, 1],
@@ -34,7 +34,7 @@ export function forestSettings(input) {
     if (key === 'planes') {
       if (value !== '' && !Object.hasOwn(cardLayouts, value)) throw RangeError('Invalid card layout')
     } else if (key === 'variant') {
-      if (value !== '' && !Object.values(plantVariants).some((v) => v.includes(value)))
+      if (value !== '' && !Object.values(assetVariants).some((v) => v.includes(value)))
         throw RangeError('Invalid variant')
     } else if (key === 'trail') {
       if (typeof value !== 'boolean') throw TypeError('Expected a boolean trail option')
@@ -57,7 +57,10 @@ const choose = (items, rng) => items[Math.floor(rng() * items.length)]
 // shared habitats and regions, keeping the result independent of UI ordering.
 function palette(query, names, limit, rng, variant) {
   const allowed = names && new Set(names)
-  const pool = findSpecies(query)
+  // Preserve the distribution of existing plant-only scenes unless a
+  // list of assets or a geology filter explicitly requests rocks.
+  const plants = names || query?.anyTags ? [] : findSpecies(query)
+  const pool = (plants.length ? plants : findAssets(query))
     .filter((s) => (!allowed || allowed.has(s.name)) && (!variant || s.variants.includes(variant)))
     .sort((a, b) => a.id - b.id)
   if (!pool.length) throw RangeError('No species match the forest filters')
@@ -107,7 +110,7 @@ export function trailDistance(site, x, z) {
 function makeSite(species, config, rng) {
   const widths = species.map(({ name }) => {
     const p = rules({ species: name })
-    return p.height * p.spread
+    return p.height * (p.asset === 'rock' ? Math.max(p.width, p.depth) : p.spread)
   })
   const typical = widths.reduce((sum, n) => sum + n, 0) / widths.length
   const spacing = typical * config.spacing * 1.12
@@ -115,6 +118,7 @@ function makeSite(species, config, rng) {
   return {
     radius,
     spacing,
+    rockOnly: species.every((item) => item.kind === 'rock'),
     phase: rng() * Math.PI * 2,
     amplitude: radius * 0.19 * config.relief,
     trailWidth: config.trail ? Math.min(radius * 0.08, spacing * 0.32) : 0,
@@ -230,7 +234,9 @@ function populate(points, groups, config, site, rng, species) {
       group: group.id,
       model: group.species * variants + sibling,
       x,
-      y: forestHeight(site, x, z),
+      y:
+        forestHeight(site, x, z) -
+        (species[group.species].kind === 'rock' ? species[group.species].height * scale * 0.12 : 0),
       z,
       yaw,
       height: scale,
@@ -269,7 +275,7 @@ export function planForest(query = {}, options = {}) {
       species: item.name,
       ...variantRecipe(item, config.variant),
       ...(item.isTree && config.growth && { growth: config.growth }),
-      ...(!item.isTree && item.kind !== 'shrub' && config.planes && { planes: config.planes }),
+      ...(['grass', 'flower'].includes(item.kind) && config.planes && { planes: config.planes }),
       seed: Math.floor(genes() * 1000000),
     }))
   })

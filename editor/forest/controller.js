@@ -13,8 +13,8 @@ import './style.css'
 
 const $ = (id) => document.getElementById(id)
 const fields = [
-  ['Plants', 'count', 1, 1, maxForestTrees],
-  ['Species limit', 'speciesLimit', 1, 1, 6],
+  ['Instances', 'count', 1, 1, maxForestTrees],
+  ['Asset limit', 'speciesLimit', 1, 1, 6],
   ['Variants each', 'variants', 1, 1, 3],
   ['Grouping', 'grouping', 0.01, 0, 1],
   ['Variation', 'variation', 0.01, 0, 1],
@@ -75,7 +75,7 @@ export function forestController({
       btn.setAttribute('aria-pressed', String(btn.dataset.forestView === mode))
     if (!forest) return
     controls.target.copy(forestView(forest, camera, view))
-    controls.minDistance = 0.24
+    controls.minDistance = Math.min(0.24, forest.plan.site.spacing * 0.2)
     controls.maxDistance = Math.max(
       camera.position.distanceTo(controls.target) * 2,
       forest.plan.site.radius * 5,
@@ -89,7 +89,7 @@ export function forestController({
       `<span>${svg(icon)}<strong>${n.toLocaleString('en-US')}</strong> ${label}</span>`
     const { trees, triangles, drawCalls } = forest.stats
     $('stats').innerHTML =
-      entry('Trees', trees, 'plants') +
+      entry('Trees', trees, 'instances') +
       entry('Triangle', triangles, 'tris') +
       entry('Boxes', drawCalls, 'draws')
   }
@@ -102,7 +102,7 @@ export function forestController({
     $('forestInfo').textContent =
       new Set(forest.plan.instances.map((item) => item.model)).size +
       (forest.updateLOD ? ' models · Auto LOD · ' : ' shared models · ') +
-      Math.round(forest.plan.site.radius * 2) +
+      (forest.plan.site.radius * 2).toFixed(forest.plan.site.radius < 1 ? 2 : 0) +
       ' m across'
   }
   function disposeScene() {
@@ -147,7 +147,7 @@ export function forestController({
           ? await cache.bake(
               renderer,
               models,
-              (i, n) => ($('busy').textContent = 'Baking distant plants ' + i + ' / ' + n),
+              (i, n) => ($('busy').textContent = 'Baking distant assets ' + i + ' / ' + n),
             )
           : null
         if (id !== revision) return
@@ -157,6 +157,7 @@ export function forestController({
         if (
           previous &&
           previous.site.phase === plan.site.phase &&
+          previous.site.rockOnly === plan.site.rockOnly &&
           groundCoverOnly(previous) === groundCoverOnly(plan) &&
           previous.site.radius === plan.site.radius &&
           ['count', 'spacing', 'grouping', 'trail', 'relief', 'speciesLimit'].every(
@@ -204,7 +205,7 @@ export function forestController({
     root.replaceChildren()
     seed.value = config.seed
     const layout = section(root, 'Distribution', 'Waypoints')
-    choice(layout, 'Ground cards', config.planes, [['', 'Species default'], ...cardOptions], (v) => {
+    choice(layout, 'Ground cards', config.planes, [['', 'Preset default'], ...cardOptions], (v) => {
       config.planes = v
       schedule()
     })
@@ -224,7 +225,7 @@ export function forestController({
         for (const n of [100, 1000, 10000, 50000, maxForestTrees]) {
           const button = document.createElement('button')
           button.textContent = n >= 1000 ? n / 1000 + 'k' : n
-          button.title = n.toLocaleString('en-US') + ' plants'
+          button.title = n.toLocaleString('en-US') + ' instances'
           button.onclick = () => {
             number.value = n
             number.onchange()

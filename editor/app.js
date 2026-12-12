@@ -13,14 +13,13 @@ import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import {
   options,
-  findSpecies,
-  tagGroups,
-  speciesCatalog,
-  speciesTags,
+  findAssets,
+  assetTagGroups,
+  assetCatalog,
+  assetTags,
   rules,
-  presets,
-  plantKind,
-  plantVariants,
+  assetKind,
+  assetVariants,
   plantLimits,
   isCard,
   cardLayouts,
@@ -172,24 +171,29 @@ function stats() {
     entry('Triangle', isAtlas ? 2 : shown.stats.triangles, 'tris') +
     (isAtlas
       ? entry('Layers2', atlas.views, 'views') + entry('HardDrive', mb(atlas.bytes), '')
-      : entry(
-          'Leaf',
-          shown.stats.leaves,
-          isFlowerMesh(recipe) && !preview && level === 0 && lod.profile === 'full'
-            ? 'stems'
-            : recipe.planes
-              ? 'planes'
-              : 'leaves',
-        ) + entry('Boxes', shown.children.filter((c) => c.visible).length, 'draw calls'))
+      : recipe.asset === 'rock'
+        ? entry('Boxes', 1, 'draw call')
+        : entry(
+            'Leaf',
+            shown.stats.leaves,
+            isFlowerMesh(recipe) && !preview && level === 0 && lod.profile === 'full'
+              ? 'stems'
+              : recipe.planes
+                ? 'planes'
+                : 'leaves',
+          ) + entry('Boxes', shown.children.filter((c) => c.visible).length, 'draw calls'))
 
   if (path.active)
     $('stats').innerHTML =
       entry('Triangle', tree.stats.triangles, 'tris') +
-      entry(
-        'Leaf',
-        tree.stats.leaves,
-        isFlowerMesh(recipe) ? 'stems' : recipe.planes ? 'planes' : 'leaves',
-      )
+      (recipe.asset === 'rock'
+        ? entry('Boxes', 1, 'mesh')
+        : entry(
+            'Leaf',
+            tree.stats.leaves,
+            isFlowerMesh(recipe) ? 'stems' : recipe.planes ? 'planes' : 'leaves',
+          ))
+
   $('status').textContent = isAtlas ? 'Impostor' : chain || preview ? 'LOD ' + level : 'Mesh'
   $('mesh').classList.toggle('active', !isAtlas && !path.active)
   $('trace').classList.toggle('active', path.active)
@@ -198,7 +202,7 @@ function stats() {
   $('grid').disabled = $('spin').disabled = path.active
   $('bill').classList.toggle('active', isAtlas)
   $('wire').disabled = isAtlas || path.active
-  $('wind').disabled = isAtlas || path.active
+  $('wind').disabled = isAtlas || path.active || recipe.asset === 'rock'
 }
 let baking
 function stopBake() {
@@ -351,7 +355,7 @@ function plantButtons() {
         svg('Focus') +
         (plantFocus === key
           ? key === 'bloom'
-            ? 'Frame plant'
+            ? 'Frame asset'
             : 'Frame tree'
           : 'Inspect ' + focusName(key).toLowerCase())
   }
@@ -472,7 +476,8 @@ function rebuild(fit = false) {
     .then((result) => {
       if (!result) return
       if (tree) meshMode(true, true)
-      else {
+      if (tree !== result.tree) {
+        if (tree) scene.remove(tree)
         tree = result.tree
         scene.add(tree)
       }
@@ -585,7 +590,7 @@ $('star').onclick = () => {
 const activeTags = new Set()
 const titleCase = (tag) =>
   tag === 'usa' ? 'USA' : tag.replaceAll('-', ' ').replace(/\b\w/g, (c) => c.toUpperCase())
-for (const [label, values] of Object.entries(tagGroups)) {
+for (const [label, values] of Object.entries(assetTagGroups)) {
   const group = document.createElement('optgroup')
   group.label = label
   for (const value of values) group.append(new Option(titleCase(value), value))
@@ -607,11 +612,11 @@ function syncVariants(value = $('plantVariant').value) {
     const supported =
       !option.value ||
       !kind ||
-      (group ? Object.keys(group).some((name) => plantKind[name] === kind) : kind === 'tree')
+      (group ? Object.keys(group).some((name) => assetKind[name] === kind) : kind === 'tree')
     option.disabled = !supported
     if (!supported && option.selected) category.value = ''
   }
-  const choices = plantVariants[kind] ?? [...new Set(Object.values(plantVariants).flat())]
+  const choices = assetVariants[kind] ?? [...new Set(Object.values(assetVariants).flat())]
   $('plantVariant').replaceChildren(
     new Option('All variants', ''),
     ...choices.map((v) => new Option(titleCase(v), v)),
@@ -624,7 +629,7 @@ $('plantKind').onchange = () => {
 }
 $('plantVariant').onchange = filterChanged
 function setTags(tags, variant = '', kind = '') {
-  $('plantKind').value = Object.hasOwn(plantVariants, kind) ? kind : ''
+  $('plantKind').value = Object.hasOwn(assetVariants, kind) ? kind : ''
   syncVariants(variant)
   activeTags.clear()
   for (const tag of tags) activeTags.add(tag)
@@ -658,7 +663,7 @@ function matchedSpecies() {
   const collection = Object.hasOwn(collections, filter) ? collections[filter] : null
   const starred = $('favourites').classList.contains('selected')
   return library.sort(
-    findSpecies({
+    findAssets({
       kind: $('plantKind').value,
       variant: $('plantVariant').value,
       tags: [...activeTags],
@@ -674,7 +679,7 @@ $('favourites').onclick = () => {
   $('favourites').classList.toggle('selected')
   filterChanged()
 }
-const library = setupLibrary(list, params.get('sort'))
+const library = setupLibrary(list, params.get('sort'), params.get('library'))
 setupWorkspace(main, library)
 function list() {
   $('name').textContent = recipe.species
@@ -684,7 +689,7 @@ function list() {
 
   $('seed').value = recipe.seed
   const box = $('trees')
-  const currentSpecies = speciesCatalog.find((s) => s.name === recipe.species)
+  const currentSpecies = assetCatalog.find((s) => s.name === recipe.species)
   const visibleTags = [
     ...new Set([
       currentSpecies.kind,
@@ -731,7 +736,7 @@ function list() {
       ? woods.forest?.plan.models.some((m) => m.species === name)
       : recipe.species === name
     btn.className = 'tree' + (selected ? ' selected' : '')
-    if (woods.active) btn.title += '\nOpen individual plant'
+    if (woods.active) btn.title += '\nOpen individual asset'
     const url = new URL(`./images/${i}.webp`, import.meta.url).href
     btn.innerHTML = `<img draggable="false" alt="" src="${url}"><span>${name}<em>${latin}</em></span>${svg('Check')}`
     btn.setAttribute('aria-pressed', String(!!selected))
@@ -760,7 +765,7 @@ function list() {
     box.innerHTML =
       '<p class="empty">' +
       ($('favourites').classList.contains('selected')
-        ? 'Star a species to keep it here.'
+        ? 'Star an asset to keep it here.'
         : 'No matching species.') +
       '</p>'
 }
@@ -789,7 +794,8 @@ function field(
         recipe[key] = v
         timeline?.update()
         clearTimeout(pending)
-        fitRequested ||= key === 'coastalExposure' || key === 'windAngle'
+        fitRequested ||=
+          key === 'coastalExposure' || key === 'windAngle' || key === 'width' || key === 'depth'
         if (done) rebuild()
         else pending = setTimeout(() => rebuild(), 64)
       } else {
@@ -838,7 +844,8 @@ function previews() {
     ]) {
       const cell = document.createElement('button')
       const texture = k === 'height' ? maps.orm : maps[k]
-      const filenameStem = k === 'height' ? 'bark-height' : texture.name
+      const filenameStem =
+        k === 'height' ? (recipe.asset === 'rock' ? 'stone-height' : 'bark-height') : texture.name
       const image = texture.image
       const thumb = document.createElement('canvas')
       thumb.width = thumb.height = 176
@@ -1018,7 +1025,7 @@ function lodPanel(root) {
       projects.remember()
     },
   )
-  if (plantKind[recipe.species] === 'tree') {
+  if (assetKind[recipe.species] === 'tree') {
     choice(
       box,
       'Collision',
@@ -1193,7 +1200,7 @@ function inspector() {
   root.replaceChildren()
   for (const id of ['shape', 'mat', 'imp', 'scene']) $(id + 'Tab').classList.toggle('active', id === tab)
   if (tab === 'scene') return scenePanel(root)
-  const kind = plantKind[recipe.species] ?? 'tree'
+  const kind = assetKind[recipe.species] ?? 'tree'
   const card = isCard(recipe.species)
   if (tab === 'shape') {
     const habit = document.createElement('div')
@@ -1201,9 +1208,9 @@ function inspector() {
     if (kind !== 'tree') {
       choice(
         habit,
-        'Growth variant',
+        kind === 'rock' ? 'Finish' : 'Growth variant',
         recipe.variant,
-        plantVariants[kind].map((v) => [v, titleCase(v)]),
+        assetVariants[kind].map((v) => [v, titleCase(v)]),
         (v) => {
           record()
           recipe.variant = v
@@ -1262,6 +1269,18 @@ function inspector() {
       },
     )
     root.append(habit)
+    if (kind === 'rock') {
+      const stone = section(root, 'Dimensions', 'Boxes')
+      field(stone, 'Height', 'height', 0.001, 'm')
+      field(stone, 'Width / height', 'width')
+      field(stone, 'Depth / height', 'depth')
+      const form = section(root, 'Erosion', 'Layers2')
+      field(form, 'Roundness', 'roundness')
+      field(form, 'Fractures', 'fractures')
+      field(form, 'Layering', 'layers')
+      field(form, 'Porosity', 'pores')
+      return
+    }
     if (kind === 'tree')
       inspection(
         habit,
@@ -1315,6 +1334,18 @@ function inspector() {
     field(leaves, 'Leaf scale', 'leafSize', 0.01)
     field(leaves, 'Droop', 'droop')
   } else if (tab === 'mat') {
+    if (kind === 'rock') {
+      const stone = section(root, 'Stone surface', 'Layers2')
+      stone.insertAdjacentHTML('beforeend', '<div class="tiles" data-kind="bark"></div>')
+      tint(stone, 'Base colour', 'matrix')
+      tint(stone, 'Mineral colour', 'mineral')
+      field(stone, 'Grain frequency', 'grain')
+      field(stone, 'Surface relief', 'relief')
+      field(stone, 'Roughness', 'roughness')
+      field(stone, 'Lichen', 'lichen')
+      previews()
+      return
+    }
     if (card) {
       const foliage = section(
         root,
@@ -1752,9 +1783,9 @@ for (const value of (params.get('tags') || '').split(',')) {
     .trim()
     .toLowerCase()
     .replace(/[\s_]+/g, '-')
-  if (speciesTags.includes(tag)) activeTags.add(tag)
+  if (assetTags.includes(tag)) activeTags.add(tag)
 }
-if (Object.hasOwn(plantVariants, params.get('kind'))) $('plantKind').value = params.get('kind')
+if (Object.hasOwn(assetVariants, params.get('kind'))) $('plantKind').value = params.get('kind')
 syncVariants(params.get('variant'))
 const initialPlanes = Object.hasOwn(cardLayouts, params.get('planes')) ? params.get('planes') : undefined
 if (['mobile', 'game'].includes(params.get('profile'))) lod.profile = params.get('profile')
@@ -1778,13 +1809,13 @@ if (params.get('view') === 'path') tab = 'scene'
 if (params.get('view') === 'lod') tab = 'imp'
 if (
   params.get('focus') === 'flower' &&
-  plantKind[recipe.species] === 'flower' &&
+  assetKind[recipe.species] === 'flower' &&
   lod.profile === 'full'
 ) {
   recipe.detail = 'closeup'
   plantFocus = 'bloom'
 }
-if (plantKind[recipe.species] === 'tree' && lod.profile === 'full' && !startOnBark) {
+if (assetKind[recipe.species] === 'tree' && lod.profile === 'full' && !startOnBark) {
   const focus = params.get('focus')
   if (
     focus === 'foliage' ||
@@ -1795,7 +1826,7 @@ if (plantKind[recipe.species] === 'tree' && lod.profile === 'full' && !startOnBa
     plantFocus = focus === 'foliage' ? 'leaf' : 'organ'
   }
 }
-if (startOnBark && !recipe.planes) {
+if (startOnBark && !recipe.planes && !recipe.asset) {
   tab = 'mat'
   barkView = true
   recipe = rules({ ...recipe, detail: 'closeup', barkResolution: 1024 })

@@ -6,7 +6,7 @@ const $ = (id) => document.getElementById(id)
 const key = 'treegen.recent.v1'
 const label = (p) =>
   p.kind === 'treegen-forest'
-    ? 'Forest · ' + p.config.count.toLocaleString() + ' plants'
+    ? 'Forest · ' + p.config.count.toLocaleString() + ' instances'
     : p.species + (p.growth ? ' · ' + p.growth.age + ' yr' : '')
 const caption = (p) => label(p) + ' · Seed ' + (p.seed ?? p.config.seed)
 

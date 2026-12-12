@@ -235,7 +235,7 @@ export function setupWorkspace(main, library) {
   for (const name of names) {
     const el = $(name),
       bar = el.querySelector('.panelBar')
-    const label = name === 'library' ? 'plant library' : 'inspector'
+    const label = name === 'library' ? 'asset library' : 'inspector'
     const float = button(bar, name + 'Float', 'Float panel', 'AppWindow')
     const close = button(bar, name + 'Close', 'Close ' + label, 'X')
     const reopen = button(main, name + 'Open', 'Show ' + label, 'PanelLeftOpen')

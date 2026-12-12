@@ -33,7 +33,7 @@ export function distanceBatch(tree, atlas, matrices, colours) {
     const mesh = new T.InstancedMesh(geometry, material, Math.min(far.count, nearBudget))
     mesh.receiveShadow = true
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
-    if (name === 'leaf') mesh.setColorAt(0, tint)
+    if (name === 'leaf' || tree.recipe.asset === 'rock') mesh.setColorAt(0, tint)
     mesh.count = 0
     mesh.visible = false
     mesh.frustumCulled = false

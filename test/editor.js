@@ -31,8 +31,8 @@ window.addEventListener('load', async () => {
   )
   check(repo.getBoundingClientRect().left > el('mode').getBoundingClientRect().right, 'Header overlap')
   await Promise.all(Array.from(document.images, (img) => img.decode()))
-  check(document.images.length === 210, 'Missing thumbnails')
-  check(new Set(Array.from(document.images, (img) => img.src)).size === 210, 'Duplicate thumbnails')
+  check(document.images.length === 230, 'Missing thumbnails')
+  check(new Set(Array.from(document.images, (img) => img.src)).size === 230, 'Duplicate thumbnails')
   const idle = async () => {
     while (!el('busy').hidden) await new Promise(requestAnimationFrame)
   }
@@ -71,6 +71,22 @@ window.addEventListener('load', async () => {
   const sorted = (key) => el('detailHead').querySelector('[data-key="' + key + '"]')
   el('detailView').click()
   check(el('trees').firstChild.innerText.includes('216,196'), 'Missing preset geometry')
+  for (const key of ['created', 'updated']) {
+    for (const desc of [false, true]) {
+      sorted(key).click()
+      const dates = Array.from(el('trees').querySelectorAll('.' + key + ' time'), (t) =>
+        Date.parse(t.dateTime),
+      )
+      check(
+        dates.length === 230 &&
+          dates.every(
+            (n, i) => Number.isFinite(n) && (!i || (desc ? n <= dates[i - 1] : n >= dates[i - 1])),
+          ) &&
+          dates[0] !== dates.at(-1),
+        key + ' chronological sort',
+      )
+    }
+  }
   sorted('type').click()
   check(el('sortSpecies').value === 'type', 'Category sort')
   sorted('triangles').click()
@@ -89,7 +105,7 @@ window.addEventListener('load', async () => {
     Number(cell.textContent.replace(/\D/g, '')),
   )
   check(
-    mobileCounts.length === 210 &&
+    mobileCounts.length === 230 &&
       mobileCounts.every((n, i) => n > 0 && (!i || n >= mobileCounts[i - 1])),
     'Mobile stats',
   )
@@ -245,6 +261,32 @@ window.addEventListener('load', async () => {
     choose('category', palette + 'Mix')
     check(+el('count').textContent === 4, palette + ' palette')
   }
+  choose('category', 'rocks')
+  check(+el('count').textContent === 20, 'Missing rocks')
+  choose('plantKind', 'rock')
+  choose('category', 'pebbles')
+  check(+el('count').textContent === 6, 'Pebble filter')
+  el('trees').firstElementChild.click()
+  await idle()
+  check(
+    el('name').textContent === 'River Basalt' &&
+      el('wind').disabled &&
+      el('stats').textContent.includes('1 draw call'),
+    'Rock selection ' +
+      el('name').textContent +
+      ' ' +
+      el('wind').disabled +
+      ' ' +
+      el('stats').textContent,
+  )
+  el('matTab').click()
+  check(!el('inspectBark') && document.querySelectorAll('.tiles canvas').length === 4, 'Stone PBR maps')
+  el('shapeTab').click()
+  choose('plantKind', '')
+  choose('category', '')
+  el('trees').firstElementChild.click()
+  await idle()
+  check(!el('wind').disabled && el('name').textContent === 'English Oak', 'Restore plant mode')
   choose('category', 'century')
   check(+el('count').textContent === 14, 'Latest species count')
   choose('category', 'biomes')
@@ -271,10 +313,10 @@ window.addEventListener('load', async () => {
   choose('addTag', 'australia')
   check(+el('count').textContent === 0, 'Conflicting tags should give an empty result')
   document.querySelector('#activeTags .clearFilters').click()
-  check(+el('count').textContent === 210, 'Clear filters')
+  check(+el('count').textContent === 230, 'Clear filters')
   choose('sortSpecies', 'default')
   el('specimenTags').firstElementChild.click()
-  check(+el('count').textContent < 210, 'Specimen tags inactive')
+  check(+el('count').textContent < 230, 'Specimen tags inactive')
   el('activeTags').firstElementChild.click()
   choose('category', 'woodlands')
   check(

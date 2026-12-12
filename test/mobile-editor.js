@@ -10,6 +10,11 @@ window.addEventListener('load', async () => {
   check(innerWidth <= 880 && el('showTrees').offsetWidth, 'Missing mobile controls')
   el('showTrees').click()
   el('detailView').click()
+  el('detailHead').querySelector('[data-key=updated]').click()
+  check(
+    el('sortSpecies').value === 'updated' && el('trees').querySelectorAll('time').length === 460,
+    'Mobile date sort',
+  )
   el('sortSpecies').value = 'mobile-desc'
   el('sortSpecies').onchange()
   check(el('trees').firstChild.innerText.includes('Norfolk Island Pine'), 'Mobile sort')
