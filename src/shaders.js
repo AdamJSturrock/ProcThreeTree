@@ -60,6 +60,10 @@ const common = `
 uniform float grid,tile,radius;
 varying vec3 point;
 flat varying vec3 towardEye;
+flat varying vec3 localEye;
+#ifdef ADAPTIVE_VIEW
+flat varying float detail;
+#endif
 flat varying mat3 rotation;
 flat varying vec3 eyeCenter;
 flat varying float extent;
@@ -91,7 +95,15 @@ void main(){
  #ifdef USE_FOG
  vFogDepth=-eyeCenter.z;
  #endif
- towardEye=normalize(inverse(rotation)*(isOrthographic?vec3(0,0,1):-eyeCenter));
+ // Transform the eye into this tree's capture space, including its yaw
+ // and non-uniform scale. An orthographic pass has parallel view rays.
+ localEye=inverse(rotation)*(isOrthographic?vec3(0,0,1):-eyeCenter);
+ towardEye=normalize(localEye);
+ #ifdef ADAPTIVE_VIEW
+ float size=radius*max(scale,max(length(mv[1].xyz),length(mv[2].xyz)));
+ float fraction=size*projectionMatrix[1][1]/(isOrthographic?1.:max(.001,length(eyeCenter)));
+ detail=smoothstep(.055,.115,fraction);
+ #endif
  float zoom=isOrthographic?1.:inversesqrt(max(.5,1.-extent*extent/dot(eyeCenter,eyeCenter)));
  point=basis(towardEye)*vec3(position.xy*zoom/radius,0.);
  gl_Position=projectionMatrix*vec4(eyeCenter+rotation*point*extent,1.);
@@ -136,12 +148,23 @@ void tap(vec2 id,float weight,vec3 ray){
  vec4 c=texture2D(pigment,uv),s=texture2D(details,uv);
  float denom=max(.35,v.z);
  #ifndef FAST_VIEW
+ #ifdef ADAPTIVE_VIEW
+ if(detail>0.){
+ #endif
  // Reproject the first hit along the actual view ray into the capture plane.
  float z=c.a>.06?1.-2.*s.b/c.a:0.;
  vec2 corrected=coord(id,q.xy+v.xy*((z-q.z)/denom));
  vec4 cc=texture2D(pigment,corrected),ss=texture2D(details,corrected);
+ #ifdef ADAPTIVE_VIEW
+ if(cc.a>.05){c=mix(c,cc,detail);s=mix(s,ss,detail);}
+ else weight*=1.-.28*detail;
+ #else
  if(cc.a>.05){c=cc;s=ss;}
  else weight*=.72;
+ #endif
+ #ifdef ADAPTIVE_VIEW
+ }
+ #endif
  #endif
  if(c.a<.04)return;
  s/=c.a;
@@ -160,7 +183,7 @@ void main(){
  vec3 d=normalize(vec3(towardEye.x,max(0.,towardEye.y),towardEye.z)+vec3(0,.00001,0));
  d/=dot(abs(d),vec3(1));
  vec2 p=(.5+.5*vec2(d.x+d.z,d.x-d.z))*(grid-1.);
- vec3 ray=isOrthographic?towardEye:normalize(inverse(rotation)*(-eyeCenter)-point*extent);
+ vec3 ray=isOrthographic?towardEye:normalize(localEye-point*extent);
  #ifdef SINGLE_VIEW
  tap(vec2(0),1.,ray);
  #elif defined(RING_VIEW)
@@ -170,10 +193,22 @@ void main(){
  #elif defined(FAST_VIEW)
  tap(floor(p+.5),1.,ray);
  #else
+ #ifdef ADAPTIVE_VIEW
+ // Fade out the secondary captures as the projected tree shrinks.
+ // Distant instances use a single pair of texture reads.
+ if(detail<=0.){tap(floor(p+.5),1.,ray);}
+ else {
+ #endif
  vec2 a=min(floor(p),vec2(grid-2.)),f=p-a;
+ #ifdef ADAPTIVE_VIEW
+ f=mix(floor(f+.5),f,detail);
+ #endif
  tap(a,1.-max(f.x,f.y),ray);
  tap(a+(f.x>f.y?vec2(1,0):vec2(0,1)),abs(f.x-f.y),ray);
  tap(a+1.,min(f.x,f.y),ray);
+ #ifdef ADAPTIVE_VIEW
+ }
+ #endif
  #endif
  if(coverage<.39) discard;
  #ifndef DEPTH_ONLY

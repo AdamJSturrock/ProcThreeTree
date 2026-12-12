@@ -208,3 +208,48 @@ test('adaptive draws promote nearby trees and keep the exported transforms stabl
   forest.dispose()
   model.dispose()
 })
+
+test('camera direction, canopy height and zoom determine the active trees in a transformed grove', () => {
+  const plan = planForest('boreal', { count: 2, speciesLimit: 1, variants: 1 })
+  const model = createForestModel(plan.models[0], { resolution: 128, detail: 0.023 })
+  const atlas = {
+    center: new T.Vector3(0, 12, 0),
+    radius: 12,
+    grid: 5,
+    tile: 128,
+    system: 'depth',
+    target: { textures: [null, null] },
+  }
+  for (const [i, item] of plan.instances.entries())
+    Object.assign(item, { x: 0, y: 0, z: i ? 62 : -62, width: 0.8, height: 1.25, depth: 1 })
+  const forest = assembleForest(plan, [model], [atlas])
+  forest.position.set(120, 20, 45)
+  forest.rotation.y = Math.PI / 2
+  forest.scale.setScalar(2)
+  const camera = new T.PerspectiveCamera(60, 1, 0.1, 1000)
+  camera.position.copy(forest.localToWorld(new T.Vector3(0, 15, 0)))
+  const batch = forest.batches[0]
+  assert.equal(batch.far.material.defines.ADAPTIVE_VIEW, 1)
+  assert.deepEqual([...batch.spheres.slice(0, 3)], [0, 15, -62])
+  for (const i of [0, 1]) {
+    camera.lookAt(forest.localToWorld(new T.Vector3(0, 15, i ? 62 : -62)))
+    assert.ok(forest.updateLOD(camera))
+    assert.deepEqual(batch.active, [i])
+    assert.equal(forest.updateLOD(camera), false)
+  }
+  camera.zoom = 0.45
+  camera.updateProjectionMatrix()
+  forest.updateLOD(camera)
+  assert.deepEqual(batch.active, [])
+  const map = new T.OrthographicCamera(-100, 100, 100, -100, 1, 2000)
+  map.position.copy(camera.position)
+  map.quaternion.copy(camera.quaternion)
+  forest.updateLOD(map)
+  assert.deepEqual(batch.active, [])
+  map.zoom = 2
+  map.updateProjectionMatrix()
+  forest.updateLOD(map)
+  assert.deepEqual(batch.active, [1])
+  forest.dispose()
+  model.dispose()
+})

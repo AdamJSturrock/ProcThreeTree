@@ -31,6 +31,8 @@ scene.add(forest)
 const { models, batches } = getForestBuffers(forest)
 ```
 
+[Fly through the forest](https://samg-coder.github.io/ProcThreeTree/?view=forest&count=10000&tags=boreal&start=trail&theme=dark) with **WASD**, drag to look, use **Q/E** to descend or climb and hold **Shift** to boost. Switch to **Orbit** at the top left of the viewport.
+
 Type a tree count or choose a preset up to [100,000 trees](https://samg-coder.github.io/ProcThreeTree/?view=forest&tags=boreal&count=100000&theme=dark). Above 240 trees, the editor automatically uses impostors for distant trees. The export keeps the complete layout, renderer-neutral meshlet buffers, PBR textures and transforms. [Forest controls, custom terrain and WebGPU buffer layouts](docs/forest.md)
 
 ## Find species for a scene

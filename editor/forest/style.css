@@ -133,3 +133,91 @@ body.forest :is(.history, #perspective, #grid, #wire, #light) {
 #mix > div {
   grid-template-columns: 1.8fr 1fr 46px;
 }
+
+body:not(.forest) #forestCamera,
+body:not(.flying) :is(#flySpeed, #flyHelp),
+body.flying #spin,
+#flyStick {
+  display: none;
+}
+#forestCamera,
+#flyHelp {
+  color: var(--ink);
+  background: light-dark(#ffffffee, #17201ef2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 2px 5px #14251e12;
+}
+#forestCamera {
+  display: flex;
+  padding: 3px;
+  align-items: center;
+  gap: 2px;
+}
+#forestCamera button,
+#forestCamera select {
+  font-size: 12px;
+  min-height: 28px;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  border-radius: 7px;
+}
+#forestCamera select {
+  width: auto;
+  padding: 0 4px;
+  cursor: pointer;
+}
+#forestCamera button[aria-pressed='true'] {
+  background: var(--soft);
+  color: var(--accent);
+}
+#flyHelp {
+  position: absolute;
+  bottom: 86px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 7px 11px;
+  font-size: 11px;
+  pointer-events: none;
+  white-space: nowrap;
+}
+@media (any-pointer: coarse) {
+  #flyHelp {
+    display: none;
+  }
+  body.flying #flyStick {
+    display: grid;
+    place-items: center;
+    position: absolute;
+    bottom: 88px;
+    left: 18px;
+    width: 86px;
+    height: 86px;
+    border: 1px solid #ffffff99;
+    background: #12291f66;
+    border-radius: 50%;
+    touch-action: none;
+  }
+  #flyStick span {
+    width: 33px;
+    height: 33px;
+    border-radius: 50%;
+    background: #ffffffe6;
+  }
+}
+@media (max-width: 1080px) {
+  #forestCamera button {
+    padding-inline: 8px;
+  }
+  #flyHelp {
+    font-size: 10px;
+  }
+}
+@media (max-width: 440px) {
+  #flyHelp,
+  body.forest #gizmo {
+    display: none;
+  }
+}

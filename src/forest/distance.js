@@ -6,11 +6,26 @@ import { createImpostor } from '../impostor.js'
 const nearBudget = 80
 
 export function distanceBatch(tree, atlas, matrices, colours) {
-  const far = createImpostor(atlas, { matrices, castShadow: true })
+  const far = createImpostor(atlas, { matrices, castShadow: true, adaptive: true })
   const tint = new T.Color()
   for (let i = 0; i < far.count; i++) far.setColorAt(i, tint.fromArray(colours, 4 * i))
   far.instanceColor.setUsage(T.DynamicDrawUsage)
-  far.computeBoundingBox()
+  // The display quad is centred on the model's bounding sphere, not its origin.
+  // Cache the transformed centre and radius for camera and frustum tests.
+  const spheres = new Float32Array(far.count * 4)
+  const matrix = new T.Matrix4(),
+    sphere = new T.Sphere()
+  far.boundingBox = new T.Box3()
+  let maxRadius = 0
+  for (let id = 0; id < far.count; id++) {
+    far.getMatrixAt(id, matrix)
+    sphere.copy(far.geometry.boundingSphere).applyMatrix4(matrix)
+    sphere.center.toArray(spheres, 4 * id)
+    spheres[4 * id + 3] = sphere.radius
+    maxRadius = Math.max(maxRadius, sphere.radius)
+    far.boundingBox.expandByPoint(sphere.center)
+  }
+  far.boundingBox.expandByScalar(maxRadius)
   far.boundingSphere = far.boundingBox.getBoundingSphere(new T.Sphere())
   const near = []
   for (const { geometry, material, name } of tree.children) {
@@ -24,12 +39,12 @@ export function distanceBatch(tree, atlas, matrices, colours) {
     mesh.frustumCulled = false
     near.push(mesh)
   }
-  return { far, near, active: [], draws: [far, ...near] }
+  return { far, near, spheres, maxRadius, active: [], draws: [far, ...near] }
 }
 
 function setNear(batch, indices) {
   const { near, far, matrices, colours, active } = batch
-  if (indices.length === active.length && indices.every((v, i) => v === active[i])) return
+  if (indices.length === active.length && indices.every((v, i) => v === active[i])) return false
   const colour = far.instanceColor
   for (const id of active) {
     colour.setXYZ(id, colours[id * 4], colours[id * 4 + 1], colours[id * 4 + 2])
@@ -51,40 +66,59 @@ function setNear(batch, indices) {
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
   }
   batch.active = indices
+  return true
 }
 
 export function distanceUpdates(forest) {
   const eye = new T.Vector3(),
-    previous = new T.Vector3(Infinity, 0, 0)
-  const spacing = forest.plan.site.spacing
+    sphere = new T.Sphere()
+  const clip = new T.Matrix4(),
+    previous = new T.Matrix4(),
+    frustum = new T.Frustum()
   return (camera) => {
     forest.worldToLocal(camera.getWorldPosition(eye))
-    if (eye.distanceToSquared(previous) < (0.12 * spacing) ** 2) return false
-    previous.copy(eye)
+    clip
+      .multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+      .multiply(forest.matrixWorld)
+    if (clip.equals(previous)) return false
+    previous.copy(clip)
+    frustum.setFromProjectionMatrix(clip, camera.coordinateSystem, camera.reversedDepth)
+    // Prefer large visible crowns. The wider exit band keeps meshes stable
+    // at the threshold and when the camera pans across a dense grove.
+    const ortho = camera.isOrthographicCamera
+    const projection = camera.projectionMatrix.elements[5]
+    const range = Math.max(3, projection / 0.38)
+    const orthoScale = ortho ? forest.matrixWorld.getMaxScaleOnAxis() * projection : 0
     const candidates = []
     const chosen = forest.batches.map(() => [])
     for (const [batchIndex, batch] of forest.batches.entries()) {
-      const { matrices, far } = batch
-      const limit = Math.max(4.5 * spacing, far.geometry.boundingSphere.radius * 2.8) ** 2
-      // Skip the entire scan in overview.
-      if (far.boundingBox.distanceToPoint(eye) ** 2 > limit) continue
-      for (let i = 0; i < matrices.length; i += 16) {
-        const distance =
-          (matrices[i + 12] - eye.x) ** 2 +
-          (matrices[i + 13] - eye.y) ** 2 +
-          (matrices[i + 14] - eye.z) ** 2
-        if (distance < limit) candidates.push({ batchIndex, id: i / 16, distance })
+      const { spheres, maxRadius, far } = batch
+      if (!frustum.intersectsBox(far.boundingBox)) continue
+      if (!ortho && far.boundingBox.distanceToPoint(eye) > range * maxRadius * 1.15) continue
+      for (let i = 0; i < spheres.length; i += 4) {
+        sphere.center.fromArray(spheres, i)
+        const r = (sphere.radius = spheres[i + 3])
+        const d2 = sphere.center.distanceToSquared(eye)
+        const id = i / 4
+        const keep = far.instanceColor.getY(id) === 0 ? 1.15 : 1
+        if (ortho ? r * orthoScale * keep < 0.38 : d2 > (r * range * keep) ** 2) continue
+        if (!frustum.intersectsSphere(sphere)) continue
+        candidates.push({ batchIndex, id, distance: d2 / (r * keep) ** 2 })
       }
     }
     candidates.sort((a, b) => a.distance - b.distance)
     for (const { batchIndex, id } of candidates.slice(0, nearBudget)) chosen[batchIndex].push(id)
+    let changed = forest.stats.nearTrees === undefined
     let triangles = forest.stats.trees * 2,
       drawCalls = forest.batches.length
     for (const [i, batch] of forest.batches.entries()) {
-      setNear(
-        batch,
-        chosen[i].sort((a, b) => a - b),
+      if (
+        setNear(
+          batch,
+          chosen[i].sort((a, b) => a - b),
+        )
       )
+        changed = true
       for (const mesh of batch.near)
         if (mesh.visible) {
           triangles += (mesh.count * mesh.geometry.index.count) / 3
@@ -96,6 +130,6 @@ export function distanceUpdates(forest) {
       drawCalls,
       nearTrees: Math.min(candidates.length, nearBudget),
     })
-    return true
+    return changed
   }
 }

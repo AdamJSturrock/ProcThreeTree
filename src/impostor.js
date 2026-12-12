@@ -170,15 +170,20 @@ export async function bakeImpostorAsync(renderer, tree, options = {}) {
 }
 
 // The same textures serve every placement. Transforms may use different scale factors along each axis.
-export function createImpostor(atlas, { matrices, fast = false, castShadow = false } = {}) {
+export function createImpostor(
+  atlas,
+  { matrices, fast = false, castShadow = false, adaptive = false } = {},
+) {
   const { center, radius, target, grid, tile } = atlas
   const geometry = new T.PlaneGeometry(2 * radius, 2 * radius)
   geometry.boundingSphere = new T.Sphere(center.clone(), radius * 1.08)
+  geometry.boundingBox = geometry.boundingSphere.getBoundingBox(new T.Box3())
   const material = new T.ShaderMaterial({
     lights: true,
     fog: true,
     defines: {
       ...((fast || (atlas.system && atlas.system !== 'depth')) && { FAST_VIEW: 1 }),
+      ...(adaptive && !fast && atlas.system === 'depth' && { ADAPTIVE_VIEW: 1 }),
       ...(atlas.system === 'billboard' && { SINGLE_VIEW: 1 }),
       ...(atlas.system === 'ring' && { RING_VIEW: 1 }),
     },

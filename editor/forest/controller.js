@@ -2,6 +2,7 @@ import { forestDefaults, forestSettings, maxForestTrees } from '../../src/forest
 import { assembleForest, forestMeshLimit } from '../../src/forest/render.js'
 import { speciesTags, findSpecies } from '../../src/catalog.js'
 import { forestScene, forestView } from './landscape.js'
+import { forestNavigation } from './navigation.js'
 import { modelCache } from './cache.js'
 import { meshletBundle } from './export.js'
 import { download } from '../export.js'
@@ -60,6 +61,7 @@ export function forestController({
     preset = 'game',
     savedPool
   const config = { ...forestDefaults }
+  const navigation = forestNavigation(camera, controls, renderer.domElement, redraw)
   const seed = $('forestSeed')
   function frame(mode = view) {
     view = mode
@@ -72,7 +74,8 @@ export function forestController({
       camera.position.distanceTo(controls.target) * 2,
       forest.plan.site.radius * 5,
     )
-    controls.update()
+    if (controls.enabled) controls.update()
+    navigation.frame(forest.plan.site, view)
     redraw()
   }
   function updateCounts() {
@@ -159,7 +162,7 @@ export function forestController({
           !previous ||
           previous.site.radius !== plan.site.radius ||
           previous.site.phase !== plan.site.phase ||
-          view === 'trail'
+          previous.site.amplitude !== plan.site.amplitude
         )
           frame()
         legend(plan)
@@ -272,13 +275,14 @@ export function forestController({
     get forest() {
       return forest
     },
+    update: navigation.update,
     render() {
       if (!scene) {
         renderer.clear()
         return
       }
       const r = forest.plan.site.radius
-      const offset = Math.max(0, controls.getDistance() - 1.65 * r)
+      const offset = Math.max(0, camera.position.length() - 1.65 * r)
       scene.fog.near = 0.75 * r + offset
       scene.fog.far = 3.45 * r + offset
       if (forest.updateLOD?.(camera)) updateCounts()
@@ -322,7 +326,9 @@ export function forestController({
       $('status').textContent = 'Forest'
       $('stats').textContent = $('timing').textContent = ''
       panel()
-      frame('canopy')
+      navigation.enter()
+      const start = new URLSearchParams(location.search).get('start')
+      frame(['trail', 'overview'].includes(start) ? start : 'canopy')
       schedule(0)
     },
     save() {
@@ -340,6 +346,7 @@ export function forestController({
     exit() {
       ++revision
       clearTimeout(timer)
+      navigation.exit()
       cache.dispose()
       cache = savedPool = null
       disposeScene()

@@ -1206,7 +1206,7 @@ toggle('wire', (on) => {
 $('frame').onclick = resetView
 $('full').onclick = () => {
   main.classList.toggle('clean')
-  requestAnimationFrame(barkView ? focusBark : resetView)
+  if (!woods.active) requestAnimationFrame(barkView ? focusBark : resetView)
 }
 for (const [id, menu] of [
   ['export', 'exportMenu'],
@@ -1442,7 +1442,8 @@ list()
 inspector()
 history()
 function render(t) {
-  controls.update()
+  if (controls.enabled) controls.update()
+  else if (woods.active) woods.update(t)
   if (tree && wind && !quad) {
     const target = woods.forest ?? tree
     target.updateWind(t * 0.001, 0.78)

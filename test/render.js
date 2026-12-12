@@ -166,6 +166,42 @@ async function run() {
   standalone.dispose()
   loaded.dispose()
   sun.intensity = 3.28
+  // A transformed instance should choose the same views as a separate
+  // depth impostor, even when the eye moves without turning the camera.
+  const pose = new T.Matrix4()
+    .makeRotationY(1.4)
+    .scale(new T.Vector3(0.8, 1.2, 1))
+    .setPosition(3, 0, -2)
+  const adaptive = createImpostor(atlas, { matrices: [pose], adaptive: true })
+  const reference = createImpostor(atlas)
+  reference.applyMatrix4(pose)
+  scene.add(adaptive, reference)
+  const aim = atlas.center.clone().applyMatrix4(pose)
+  cam.position.copy(aim).add(new T.Vector3(0, 0, 52))
+  cam.lookAt(aim)
+  for (const offset of [
+    [-5, 0, 52],
+    [5, 4, 52],
+    [0, 44, 11],
+  ]) {
+    cam.position.copy(aim).add(new T.Vector3(...offset))
+    if (offset[1] > 10) cam.lookAt(aim)
+    reference.visible = true
+    adaptive.visible = false
+    const expected = read()
+    reference.visible = false
+    adaptive.visible = true
+    const actual = read()
+    const visible = expected.filter((v, i) => i % 4 === 3 && v > 0).length
+    const errors = actual.filter((v, i) => Math.abs(v - expected[i]) > 8).length
+    check(
+      visible > 200 && errors < visible * 0.05,
+      'Eye-relative sampling failed ' + offset + ' ' + errors,
+    )
+  }
+  scene.remove(adaptive, reference)
+  adaptive.dispose()
+  reference.dispose()
   const matrices = Array.from({ length: 100 }, (_, i) =>
     new T.Matrix4()
       .makeRotationY(i)

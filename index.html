@@ -117,8 +117,18 @@
         <div id="viewport"></div>
         <div class="top">
           <button class="mobile" id="showTrees" title="Tree library">@Trees</button
-          ><button id="perspective">@Box <span>Perspective</span> @ChevronDown</button
-          ><button class="mobile" id="showControls" title="Inspector">@SlidersHorizontal</button>
+          ><button id="perspective">@Box <span>Perspective</span> @ChevronDown</button>
+          <div id="forestCamera" role="group" aria-label="Forest camera">
+            <button id="flyMode" aria-pressed="false" title="Free flight">Fly</button>
+            <button id="orbitMode" aria-pressed="true" title="Rotate around a target">Orbit</button>
+            <select id="flySpeed" aria-label="Flight speed">
+              <option value="3">3 m/s</option>
+              <option value="12" selected>12 m/s</option>
+              <option value="40">40 m/s</option>
+              <option value="100">100 m/s</option>
+            </select>
+          </div>
+          <button class="mobile" id="showControls" title="Inspector">@SlidersHorizontal</button>
         </div>
         <div id="viewMenu" class="popover" hidden></div>
         <div id="gizmo"></div>
@@ -130,6 +140,8 @@
             ><button data-env="dark">Dark</button>
           </div>
         </div>
+        <div id="flyHelp">Drag to look · WASD to move · Q / E down / up · Shift to boost</div>
+        <div id="flyStick" aria-label="Move camera"><span></span></div>
         <div id="tools">
           <button id="frame" title="Frame tree (F)">@Scan</button><i></i>
           <button id="grid" class="lit" title="Ground grid">@Grid3x3</button>

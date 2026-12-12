@@ -93,7 +93,7 @@ export function assembleForest(plan, models, atlases) {
   return forest
 }
 
-export const forestAtlasOptions = Object.freeze({ system: 'nearest', grid: 5, tile: 96, supersample: 1 })
+export const forestAtlasOptions = Object.freeze({ system: 'depth', grid: 5, tile: 128, supersample: 1 })
 export const forestMeshLimit = 240
 export function createForest(query = {}, options = {}) {
   const plan = planForest(query, options)

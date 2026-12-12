@@ -2,6 +2,21 @@ const report = (body) => fetch('/result', { method: 'POST', body })
 window.onerror = (message, url, line, col, error) => report('FAIL ' + message + ' ' + error?.stack)
 window.onunhandledrejection = (e) => report('FAIL ' + String(e.reason))
 console.error = (...args) => report('FAIL ' + args.join(' '))
+// Read the view sent to WebGL so the test also catches a reset on resize.
+let view
+const gl = WebGL2RenderingContext.prototype
+const locationOf = gl.getUniformLocation,
+  upload = gl.uniformMatrix4fv
+const views = new WeakSet()
+gl.getUniformLocation = function (program, name) {
+  const location = locationOf.call(this, program, name)
+  if (location && name === 'viewMatrix') views.add(location)
+  return location
+}
+gl.uniformMatrix4fv = function (location, transpose, matrix, ...rest) {
+  if (views.has(location)) view = Array.from(matrix)
+  return upload.call(this, location, transpose, matrix, ...rest)
+}
 let models = 0
 const send = Worker.prototype.postMessage
 Worker.prototype.postMessage = function (job, ...rest) {
@@ -39,6 +54,34 @@ window.addEventListener('load', async () => {
   slider('Variants each', 1)
   await idle()
   check(el('mix').children.length === 2 && models === 2, 'Incorrect forest palette ' + models)
+  const tick = () => new Promise(requestAnimationFrame)
+  await tick()
+  check(el('flyMode').getAttribute('aria-pressed') === 'true', 'Fly default')
+  const key = (type, code, target = document.body) =>
+    target.dispatchEvent(new KeyboardEvent(type, { code, bubbles: true }))
+  const same = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 0.0001)
+  const start = view
+  key('keydown', 'KeyW', el('forestCount'))
+  await tick()
+  key('keyup', 'KeyW')
+  check(same(start, view), 'Typing moved the camera')
+  key('keydown', 'KeyW')
+  await tick()
+  await tick()
+  key('keyup', 'KeyW')
+  check(!same(start, view), 'Fly did not move')
+  const moved = view
+  el('full').click()
+  await tick()
+  await tick()
+  check(same(moved, view), 'Fullscreen reset the camera')
+  el('orbitMode').click()
+  await tick()
+  check(same(moved, view) && el('orbitMode').getAttribute('aria-pressed') === 'true', 'Orbit jump')
+  el('full').click()
+  el('flyMode').click()
+  await tick()
+  check(same(moved, view), 'Fly jump')
   const mix = el('mix').textContent
   el('related').click()
   await idle()
@@ -82,6 +125,7 @@ window.addEventListener('load', async () => {
     el('status').textContent === 'Mesh' && !document.body.classList.contains('forest'),
     'Failed to exit forest',
   )
+  check(!document.body.classList.contains('flying'), 'Leaked flight mode')
   el('shapeTab').click()
   const shape = () => document.querySelector('select[aria-label="Mesh detail"]')
   shape().value = 'game'

@@ -4,6 +4,14 @@
 
 ![A winding trail through birch, spruce and pine in TreeGen Studio](forest-studio.webp)
 
+## Camera controls
+
+[Fly above the canopy](https://samg-coder.github.io/ProcThreeTree/?view=forest&tags=boreal&count=10000&theme=dark) · [Start on the trail](https://samg-coder.github.io/ProcThreeTree/?view=forest&tags=boreal&count=10000&start=trail&theme=dark) · [Orbit the whole forest](https://samg-coder.github.io/ProcThreeTree/?view=forest&tags=boreal&count=10000&start=overview&camera=orbit)
+
+**Fly** is the default. Drag to look around. Use **WASD** to move, **Q** to descend and **E** to climb. Scroll to travel along the view direction. Pick a speed from 3 to 100 m/s and hold **Shift** for a 4× boost. On touchscreens use the left stick to move and drag the view to steer. The camera stays above terrain but passes through branches.
+
+Choose **Orbit** for rotation, panning and zoom around a target. Switch modes in the viewport or toggle the panels with **H** while keeping the current view. **F** returns to the selected starting view.
+
 ## In the editor
 
 1. Choose **Forest**. Filter the library with tags, search, type, collections or favourites. The check marks show the species in use. Selecting a card opens that individual species in the tree editor.
@@ -56,7 +64,7 @@ Use a lit, Y-up scene in metres. Pass a tag string, an array of required tags or
 
 ### Large stands in WebGL2
 
-Pass a standard Three.js WebGLRenderer to get the same distance switching as the editor. When there are more than 240 trees, each shared model gets a 5 × 5 atlas of 96 px views with colour, normals and depth. The renderer draws a two-triangle impostor per distant tree and promotes up to 80 nearby trees to the selected mesh quality. The shadow pass continues to use the impostors. Transitions use a hard switch and can be visible.
+Pass a standard Three.js WebGLRenderer to get the same distance switching as the editor. When there are more than 240 trees, each shared model gets a 5 × 5 atlas of 128 px views with colour, normals and depth. The renderer draws a two-triangle impostor per distant tree and promotes up to 80 nearby trees to the selected mesh quality. Each instance transforms the camera into its own local coordinates. Larger impostors blend up to three depth-corrected views. Small, distant trees sample the closest capture. Turning or zooming the camera updates the visible mesh selection using the transformed crown bounds. A 15% margin limits repeated switching. The shadow pass continues to use the impostors. Transitions use a hard switch and can be visible.
 
 ```js
 const grove = createForest('boreal', { count: 10000, seed: 734, renderer })

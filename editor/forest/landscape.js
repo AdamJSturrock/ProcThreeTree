@@ -162,6 +162,17 @@ export function forestView(forest, camera, mode) {
   camera.near = 0.045
   camera.far = Math.max(300, r * 14 + h * 4)
   camera.position.set(0.24 * r, 0.74 * r + h * 0.35, 1.36 * r)
+  // Keep Canopy close enough to fly straight into a large stand. Overview
+  // remains a fit-to-bounds shot regardless of the number of trees.
+  if (mode === 'canopy' && forest.updateLOD) {
+    const height = forest.models.reduce((max, tree) => Math.max(max, tree.bounds.max.y), 0)
+    const z = 0.68 * r,
+      x = trailCentre(site, z)
+    const span = Math.min(0.95 * r, height * 3.5)
+    camera.fov = 60
+    camera.position.set(x, forestHeight(site, x, z) + height * 1.65, z)
+    target.set(x, forestHeight(site, x, z - span) + height * 0.52, z - span)
+  }
   if (mode === 'trail') {
     const z = 0.8 * r,
       x = trailCentre(site, z)
