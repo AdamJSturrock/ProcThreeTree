@@ -180,7 +180,7 @@ test('four leaf silhouettes stay inside their quadrants and vary with profile', 
 })
 
 test('all collections preserve branch placement when foliage is removed', () => {
-  assert.equal(Object.keys(presets).length, 561)
+  assert.equal(Object.keys(presets).length, 856)
   assert.equal(Object.keys(globalCollection).length, 10)
   assert.equal(Object.keys(latestCollection).length, 10)
   assert.equal(Object.keys(forestCollection).length, 20)
@@ -234,7 +234,7 @@ test('bark scale preserves leaf positions, closes the UV seam and reuses materia
   tree.dispose()
 })
 
-test('all seven bark finishes produce distinct seeded PBR surfaces', () => {
+test('all 25 bark finishes produce distinct seeded PBR surfaces', () => {
   const hashes = new Set()
   for (const barkType of options.barkType) {
     const recipe = { barkType, resolution: 128 }

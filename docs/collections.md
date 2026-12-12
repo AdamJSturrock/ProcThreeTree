@@ -2,7 +2,7 @@
 
 [Open all 72 models](https://samg-coder.github.io/ProcThreeTree/?collection=expansion) · [Compare triangle counts](https://samg-coder.github.io/ProcThreeTree/?collection=expansion&library=details&sort=mobile) · [Browse the original nature collections](nature.md)
 
-Choose **Asset library → All categories → All new models · 72** or choose a collection from the same menu. The gallery follows catalogue order. Each model is framed individually. Use **Compare → True scale** to inspect relative sizes.
+Choose **Asset library → All categories → Nature expansion · 72** or choose a collection from the same menu. The gallery follows catalogue order. Each model is framed individually. Use **Compare → True scale** to inspect relative sizes.
 
 ![All 72 models in nine labelled rows](collections.webp)
 
@@ -127,7 +127,7 @@ Move between Close-up and Mobile to see how Brain Coral keeps its winding channe
 
 ## Placement and export
 
-The catalogue has 561 plants, 54 scenery assets and 25 rocks and formations. The original IDs 0–567 are unchanged. Use `findAssets` for the complete set. `findSpecies` excludes rocks and scenery, including fungi, lichens, shore debris and reef models.
+The catalogue has 856 plants, 54 scenery assets and 25 rocks and formations. The original IDs 0–567 are unchanged. Use `findAssets` for the complete set. `findSpecies` excludes rocks and scenery, including fungi, lichens, shore debris and reef models.
 
 ```js
 import { createTree, findAssets, planForest } from 'threejs-tree-gen'

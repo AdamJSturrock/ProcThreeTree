@@ -89,7 +89,7 @@
   color: var(--muted);
 }
 #trees .tree.selected svg {
-  color: light-dark(white, #133a2a);
+  color: var(--base);
 }
 #detailHead,
 #trees.details .tree {

@@ -42,7 +42,7 @@
         ><button id="trace">@Sun Path trace</button><button id="bill">@Layers2 Impostor</button>
       </div>
       <div class="actions">
-        <button id="theme" aria-label="Dark theme">@Moon</button>
+        <button id="theme" aria-label="Editor theme" aria-expanded="false" aria-controls="themePicker" popovertarget="themePicker">@Palette</button>
         <a
           id="github"
           href="https://github.com/SamG-Coder/ProcThreeTree"
@@ -81,6 +81,14 @@
         ><button id="snap">@Camera Viewport <em>PNG</em></button>
       </div>
     </header>
+    <div id="themePicker" popover="auto" role="group" aria-labelledby="themeTitle">
+      <div class="themeHead">
+        <strong id="themeTitle">Editor theme</strong>
+        <button popovertarget="themePicker" popovertargetaction="hide" aria-label="Close themes">@X</button>
+      </div>
+      <button data-choice="system">@Monitor Follow system <small id="systemTheme"></small>@Check</button>
+      <div id="themeGrid"></div>
+    </div>
     <main>
       <aside id="library">
         <h2 class="panelBar">@GripVertical Asset library <small id="count">…</small></h2>
@@ -119,8 +127,12 @@
             <label class="picker">
               <select id="category" aria-label="Filter by category or collection">
                 <option value="">All categories</option>
+                <optgroup id="treeOptions" label="Tree collections">
+                  <option value="arboretum">All new trees · 295</option>
+                  <option value="specimens">Bark and leaf studies · 24</option>
+                </optgroup>
                 <optgroup id="newOptions" label="New collections">
-                  <option value="expansion">All new models · 72</option>
+                  <option value="expansion">Nature expansion · 72</option>
                 </optgroup>
                 <optgroup id="natureOptions" label="Nature collections">
                   <option value="nature">All nature collections · 140</option>

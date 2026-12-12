@@ -23,7 +23,7 @@ import { plantProject, readProject } from '../editor/projects.js'
 import { objSnapshot } from '../editor/model-export.js'
 
 const hash = (array) => createHash('sha256').update(array).digest('hex')
-const additions = assetCatalog.slice(428)
+const additions = assetCatalog.slice(428, 640)
 test('all nature collections resolve to stable unique species and scene IDs', () => {
   assert.equal(additions.length, 212)
   assert.equal(Object.keys(collections.nature).length, 140)
@@ -43,7 +43,7 @@ test('all nature collections resolve to stable unique species and scene IDs', ()
   assert.equal(new Set(assetCatalog.map((s) => s.name)).size, assetCatalog.length)
   for (const key of ['arid', 'jungle', 'forestFloor'])
     assert.equal(Object.keys(collections[key]).length, 24)
-  assert.equal(findSpecies({ kind: 'tree' }).length, 205)
+  assert.equal(findSpecies({ kind: 'tree' }).length, 500)
   assert.equal(findSpecies('fungus').length, 0)
   assert.equal(findAssets({ kind: 'fungus' }).length, 16)
   assert.equal(findAssets('formation').length, 5)

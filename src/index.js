@@ -1,3 +1,4 @@
+export { foliageProfile, foliageProfiles } from './foliage.js'
 export { simulateGrowth } from './growth.js'
 export { growthDefaults, growthLimits, growthSettings } from './growth-settings.js'
 export { grow } from './grow.js'

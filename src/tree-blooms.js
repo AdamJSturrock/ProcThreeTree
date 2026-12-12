@@ -1,4 +1,6 @@
 const fruitProfiles = {
+  'Surinam Cherry': ['ribbed', 0.425, 0.343],
+  'American Persimmon': ['persimmon', 0.389, 0.371],
   'Pear Tree': ['pear', 0.303, 0.423],
   'Avocado Tree': ['avocado', 0.318, 0.448],
   'Lemon Tree': ['lemon', 0.326, 0.446],
@@ -29,6 +31,33 @@ export function treeBloom(
   const form = p.shape
   const start = shift(base, dir, len * 0.2)
   tube(base, start, 0.018 * len, 0.012 * len, green)
+  if (form === 'cone') {
+    const core = shift(base, dir, len * 0.54)
+    bead(core, dir, len * 0.177, len * 0.398, colour, compact ? 8 : 16, compact ? 5 : 10, 'cone')
+    const n = compact ? 13 : 39
+    for (let i = 0; i < n; i++) {
+      const u = (i + 0.5) / n,
+        ray = around(i * turn)
+      const root = shift(shift(start, dir, len * 0.65 * u), ray, len * 0.116 * sin(PI * u))
+      const axis = ray
+        .clone()
+        .multiplyScalar(0.84 - 0.52 * u)
+        .addScaledVector(dir, 0.71)
+        .normalize()
+      blade(
+        root,
+        ray.clone().cross(dir).normalize(),
+        axis,
+        len * (0.22 - 0.09 * u),
+        0.085 * len,
+        0.035 * len,
+        0.026 * len,
+        colour.clone().multiplyScalar(0.75 + 0.45 * u),
+        { rows: compact ? 2 : 4, cols: 2, shape: 0.42, fold: 0.67 },
+      )
+    }
+    return
+  }
   if (fruitShape(form)) {
     const apple = form === 'apple'
     const [profile, radius, half] = fruitProfiles[p.species] ?? [form, apple ? 0.41 : 0.39, 0.39]

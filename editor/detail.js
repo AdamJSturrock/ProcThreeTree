@@ -1,3 +1,4 @@
+import { customOrgan } from '../src/designer.js'
 import { plantKind } from '../src/catalog.js'
 import { presets } from '../src/rules.js'
 import { floweringShape, fruitShape } from '../src/plants/catalog.js'
@@ -8,7 +9,8 @@ export function specimenDetail(name, profile = 'full') {
   const shape = presets[name]?.shape
   if (
     ['flower', 'crop', 'fern'].includes(plantKind[name]) ||
-    (plantKind[name] === 'tree' && (floweringShape(shape) || fruitShape(shape)))
+    (plantKind[name] === 'tree' &&
+      (floweringShape(shape) || fruitShape(shape) || customOrgan(presets[name])))
   )
     return 'closeup'
   return 'balanced'

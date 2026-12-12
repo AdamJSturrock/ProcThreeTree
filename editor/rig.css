@@ -30,7 +30,7 @@
   flex-direction: column;
   min-height: clamp(450px, 58dvh, 600px);
   padding: 14px;
-  background: radial-gradient(ellipse at 50% 38%, light-dark(#f9fbf9, #35443f), var(--well) 72%);
+  background: radial-gradient(ellipse at 50% 38%, var(--control), var(--well) 72%);
   border-radius: 12px;
   text-align: center;
 }

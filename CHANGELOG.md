@@ -1,8 +1,16 @@
-# TreeGen Studio 2.4.0
+# TreeGen Studio 2.5.0
 
-[Try a rigged oak](https://samg-coder.github.io/ProcThreeTree/?view=rig&species=English+Oak&profile=game&v=2.4.0) · [Skeletal mesh guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.4.0/docs/skinning.md) · [Studio import guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.4.0/docs/exports.md#roblox-studio) · [Three.js integration](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.4.0/docs/rendering.md)
+[Open the new trees](https://samg-coder.github.io/ProcThreeTree/?collection=arboretum&v=2.5.0) · [Try Midnight](https://samg-coder.github.io/ProcThreeTree/?collection=specimens&species=Manna+Gum&theme=midnight&v=2.5.0) · [Editor guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.5.0/docs/studio.md) · [Three.js integration](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.5.0/docs/rendering.md)
 
-Choose from 640 models in the browser. For offline use, extract `TreeGen.zip` and open `TreeGen.html` in a WebGL2 browser.
+Extract `TreeGen.zip` and open `TreeGen.html` for offline use. Install the library from `threejs-tree-gen-2.5.0.tgz`.
+
+## New in 2.5.0
+
+- Browse 295 additional trees, including 24 material studies. The catalogue now has 500 trees and 935 assets. Existing asset IDs remain stable.
+- Select from 25 procedural bark surfaces. Adjust the grain, furrows, rough base and young bark. Raised strips follow the trunk during skeletal animation.
+- Transfer foliage between 560 trees and shrubs. Edit leaf outlines, veins, margins, spacing, curvature and growth. Add flowers, fruit or cones and set leaf roughness independently of bark.
+- Choose eight editor themes from the palette button. Hover or use the keyboard to preview them, or follow the system setting. Preferences stay on your device.
+- Windswept trees in a mixed stand now face a common prevailing wind. Existing recipes still load. Retuned procedural surfaces may change the appearance of older designs.
 
 ## New in 2.4.0
 
@@ -137,10 +145,10 @@ Choose from 640 models in the browser. For offline use, extract `TreeGen.zip` an
 
 ## Downloads
 
-Extract **TreeGen.zip** and open **TreeGen.html** in a WebGL2 browser. For the library, download **threejs-tree-gen-1.3.0.tgz** and run the following command from your app.
+Extract **TreeGen.zip** and open **TreeGen.html** in a WebGL2 browser. For the library, download **threejs-tree-gen-2.5.0.tgz** and run the following command from your app.
 
 ```sh
-npm install three@0.187.0 ./threejs-tree-gen-1.3.0.tgz
+npm install three@0.187.0 ./threejs-tree-gen-2.5.0.tgz
 ```
 
 **SHA256SUMS** covers both downloads and the deployed editor. The ZIP contains the same HTML as the site's index.html.

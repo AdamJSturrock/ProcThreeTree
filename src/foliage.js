@@ -1,3 +1,6 @@
+import { arboretumLeaves } from './plants/arboretum.js'
+import { specimenLeaves } from './plants/specimens.js'
+import { profileKeys } from './designer.js'
 import { simple, spray, pinnate } from './plants/profiles.js'
 import { floraLeaves } from './plants/field.js'
 import { presets } from './rules.js'
@@ -5,6 +8,8 @@ import { presets } from './rules.js'
 const fan = (width, fingers, split) => ({ width, fingers, split })
 export const foliageProfiles = {
   ...floraLeaves,
+  ...specimenLeaves,
+  ...arboretumLeaves,
   'Wollemi Pine': spray(0.391, 15, 0.09),
   'Bunya Pine': { width: 0.278, scales: true, rows: 14, rise: 0.65 },
   'Cedar of Lebanon': spray(0.354, 8, 0.36, 5),
@@ -211,9 +216,80 @@ export const foliageProfiles = {
   'Traveller’s Tree': { width: 0.18 },
   'Quiver Tree': { width: 0.119 },
 }
-const custom = {}
-export function foliageProfile({ species, shape }) {
-  return (presets[species]?.shape ?? 'oak') === shape ? (foliageProfiles[species] ?? custom) : custom
+// Use a complete reference for a user-selected family. Species sources
+// keep their own geometry and finer botanical choices in both detail levels.
+const familySources = {
+  oak: 'English Oak',
+  maple: 'Japanese Maple',
+  oval: 'American Elm',
+  pine: 'Scots Pine',
+  needle: 'Norway Spruce',
+  lance: 'Tasmanian Blue Gum',
+  compound: 'Black Walnut',
+  scale: 'Hinoki Cypress',
+  palmate: 'Horse Chestnut',
+  pleated: 'Bismarck Palm',
+  fern: 'Silver Tree Fern',
+  round: 'Quaking Aspen',
+  star: 'Sweetgum',
+  fan: 'Ginkgo',
+  frond: 'Coconut Palm',
+  bloom: 'Cherry Bloom',
+  sword: "Dragon's Blood Tree",
+  flame: 'Royal Poinciana',
+  redbud: 'Eastern Redbud',
+  magnolia: 'Southern Magnolia',
+  floss: 'Silk Floss Tree',
+  raceme: 'Golden Chain Tree',
+  brush: 'Pōhutukawa',
+  silk: 'Persian Silk Tree',
+  tulip: 'American Tulip Tree',
+  wattle: 'Golden Wattle',
+  firebush: 'Chilean Firebush',
+  succulent: 'Quiver Tree',
+  paddle: 'Traveller’s Tree',
+  seagrape: 'Sea Grape',
+  rhododendron: 'Himalayan Rhododendron',
+  apple: 'Apple Tree',
+  citrus: 'Sweet Orange',
+}
+export function foliageProfile(p) {
+  const { species, shape } = p
+  const donor =
+    p.leafSource && p.leafSource !== 'native'
+      ? p.leafSource
+      : (presets[species]?.shape ?? 'oak') === shape
+        ? species
+        : familySources[shape]
+  const profile = { ...foliageProfiles[donor] }
+  if (shape === 'needle' || shape === 'pine') {
+    profile.pairs ??= shape === 'pine' ? 7 : 14
+    profile.rise ??= 0.37
+  }
+  if (shape === 'compound') {
+    profile.pairs ??= 6
+    profile.terminal ??= true
+  }
+  for (const [key, prop] of Object.entries(profileKeys)) {
+    if (p[key] !== undefined && p[key] !== null) profile[prop] = p[key]
+  }
+  if (p.leafForm && p.leafForm !== 'native') profile.form = p.leafForm
+  if (p.terminalLeaf && p.terminalLeaf !== 'native') profile.terminal = p.terminalLeaf === 'present'
+  if (p.margin === 'entire') {
+    profile.teeth = 0
+    profile.tooth = 0
+  }
+  const maturity =
+    (p.leafAge ?? 1) * (profile.juvenile ? (p.development ?? (p.habit === 'sapling' ? 0.15 : 1)) : 1)
+  if (maturity < 1) {
+    profile.youth = 1 - maturity
+    if (profile.width) profile.width *= 1 - profile.youth * (profile.juvenile ? 0.68 : 0.24)
+    if (profile.juvenile) {
+      profile.form = 'strap'
+      profile.teeth = 14
+    }
+  }
+  return profile
 }
 
 const { abs, cos, exp, max, min, PI, pow, round, sin } = Math

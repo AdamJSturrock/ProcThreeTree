@@ -8,6 +8,14 @@ window.addEventListener('load', async () => {
   }
   while (!el('busy').hidden) await new Promise(requestAnimationFrame)
   check(innerWidth <= 880 && el('showTrees').offsetWidth, 'Missing mobile controls')
+  el('theme').click()
+  const themes = el('themePicker').getBoundingClientRect()
+  check(
+    themes.width > 0 && themes.left >= 0 && themes.right <= innerWidth && themes.bottom <= innerHeight,
+    'Theme picker outside viewport',
+  )
+  el('themeGrid').querySelector('[data-choice="midnight"]').click()
+  check(document.documentElement.dataset.theme === 'midnight', 'Touch theme choice')
   const scale = el('viewScale')
   check(
     scale.offsetWidth > 0 &&
@@ -42,7 +50,7 @@ window.addEventListener('load', async () => {
   el('detailView').click()
   el('detailHead').querySelector('[data-key=updated]').click()
   check(
-    el('sortSpecies').value === 'updated' && el('trees').querySelectorAll('time').length === 2 * 640,
+    el('sortSpecies').value === 'updated' && el('trees').querySelectorAll('time').length === 2 * 935,
     'Mobile date sort',
   )
   el('sortSpecies').value = 'mobile-desc'

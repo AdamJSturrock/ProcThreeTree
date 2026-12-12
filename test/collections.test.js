@@ -14,7 +14,7 @@ import {
 import { collections, newCollections } from '../editor/catalog.js'
 
 const hash = (bytes) => createHash('sha256').update(bytes).digest('hex')
-const added = assetCatalog.slice(568)
+const added = assetCatalog.slice(568, 640)
 test('every model has a collection and the original 568 IDs retain their names', () => {
   // v2.1.0 names in thumbnail order. Changing an ID breaks projects and forest families.
   assert.equal(
@@ -44,7 +44,7 @@ test('every model has a collection and the original 568 IDs retain their names',
     assert.equal(image.toString('ascii', 8, 12), 'WEBP')
     thumbnails.add(hash(image))
   }
-  assert.equal(thumbnails.size, 640)
+  assert.equal(thumbnails.size, 935)
 })
 
 test('search combines words from tags and names, and botanical and scenery filters stay separate', () => {

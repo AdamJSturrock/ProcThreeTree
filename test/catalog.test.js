@@ -32,10 +32,19 @@ test('species queries combine required, optional and excluded tags with stable s
       'Coast Redwood',
       'Douglas Fir',
       'Sitka Spruce',
+      'Loblolly Pine',
       'Western Redcedar',
+      'Radiata Pine',
       'Western Hemlock',
+      'Lodgepole Pine',
+      'Red Pine',
+      'White Spruce',
+      'Balsam Fir',
+      'Bishop Pine',
       'Jack Pine',
+      'Pitch Pine',
       'Monterey Cypress',
+      'Torrey Pine',
     ],
   )
   assert.equal(findSpecies('boreal').length, findSpecies(['BOREAL']).length)
@@ -72,8 +81,12 @@ test('new species support accent-insensitive search and tagged forest selection'
       [name],
     )
   }
+  assert.deepEqual(
+    findSpecies(['tree', 'new-zealand', 'flowering']).map((t) => t.name),
+    ['Pōhutukawa', 'Kōwhai'],
+  )
   for (const [tags, name] of [
-    [['tree', 'new-zealand', 'flowering'], 'Pōhutukawa'],
+    [['tree', 'new-zealand', 'flowering', 'red'], 'Pōhutukawa'],
     [['south-america', 'conifer', 'umbrella'], 'Paraná Pine'],
     [['himalayas', 'white-bark'], 'Himalayan Birch'],
     [['africa', 'green-bark'], 'Fever Tree'],

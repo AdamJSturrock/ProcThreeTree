@@ -1,3 +1,14 @@
+import { arboretumPresets } from './plants/arboretum.js'
+import {
+  bladeDefaults,
+  designerDefaults,
+  designerOptions,
+  designerLimits,
+  profileKeys,
+  integers,
+} from './designer.js'
+import { finish } from './plants/finishes.js'
+import { specimenPresets } from './plants/specimens.js'
 import { naturePresets, isNature, natureLimits, natureRecipe } from './nature/catalog.js'
 import { isRock, rockRules, rockLimits } from './rocks/catalog.js'
 import { growthSettings } from './growth-settings.js'
@@ -2203,8 +2214,22 @@ export const presets = {
   },
   ...plantPresets,
   ...naturePresets,
+  ...specimenPresets,
+  ...arboretumPresets,
+}
+const sources = []
+for (const [name, p] of Object.entries(presets)) {
+  if (p.asset || p.planes) continue
+  sources.push(name)
+  presets[name] = {
+    ...p,
+    ...finish(name, p, plantKind[name] === 'shrub'),
+    ...specimenPresets[name],
+    ...arboretumPresets[name],
+  }
 }
 export const limits = {
+  ...designerLimits,
   frondWidth: [0.4, 1.6],
   frondArch: [0.3, 1.5],
   unfurl: [0, 1],
@@ -2274,7 +2299,8 @@ export const options = {
     'apple',
     'citrus',
   ],
-  barkType: ['furrowed', 'paper', 'plate', 'mottled', 'ringed', 'fine', 'rainbow'],
+  ...designerOptions,
+  leafSource: ['native', ...sources.sort()],
   habit: plantVariants.tree,
   resolution: [128, 256, 512, 1024, 2048],
   barkResolution: [0, 256, 512, 1024, 2048],
@@ -2293,21 +2319,28 @@ export function rules(input = {}) {
   if (isNature(input.species)) return natureRecipe(input, options)
   if (isRock(input.species)) return rockRules(input, options)
   const species = Object.hasOwn(presets, input.species) ? input.species : 'English Oak'
-  const r = { ...base, ...presets[species], species }
+  const woody = !presets[species].planes
+  const r = { ...base, ...(woody ? designerDefaults : {}), ...presets[species], species }
+  // A sparse leafSource recipe gets the same blade as the inspector's source picker.
+  if (woody && input.leafSource && sources.includes(input.leafSource)) {
+    const donor = presets[input.leafSource]
+    for (const key of Object.keys(bladeDefaults)) r[key] = donor[key] ?? bladeDefaults[key]
+  }
   for (const key of Object.keys(r)) {
     if (key === 'species') continue
     const v = input[key]
     if (v === undefined) continue
+    if (v === null && Object.hasOwn(profileKeys, key)) {
+      r[key] = null
+      continue
+    }
     if (key === 'variant') {
       if (!plantVariants[plantKind[species]].includes(v)) throw Error('Invalid plant variant')
       r.variant = v
     } else if (Object.hasOwn(limits, key)) {
       const [lo, hi] = plantLimits(species, key)
       if (!Number.isFinite(v)) throw Error('Invalid ' + key)
-      r[key] = Math.max(
-        lo,
-        Math.min(hi, ['seed', 'branches', 'forks'].includes(key) ? Math.round(v) : v),
-      )
+      r[key] = Math.max(lo, Math.min(hi, integers.has(key) ? Math.round(v) : v))
     } else if (
       Object.hasOwn(options, key)
         ? options[key].includes(v)
@@ -2315,6 +2348,20 @@ export function rules(input = {}) {
     )
       r[key] = v
     else throw Error('Invalid ' + key)
+  }
+  if (woody && r.leafSource !== 'native') r.shape = presets[r.leafSource].shape ?? 'oak'
+  // Full recipes saved by v2.4 used a single surface roughness, with a
+  // remapping for the foliage. Sparse inputs keep the new independent defaults.
+  if (
+    woody &&
+    input.leafRoughness === undefined &&
+    input.roughness !== undefined &&
+    input.barkType !== undefined &&
+    input.shape !== undefined &&
+    input.resolution !== undefined &&
+    input.spots !== undefined
+  ) {
+    r.leafRoughness = 0.31 + 0.29 * r.roughness
   }
   if (!plantKind[species] && input.growth != null && input.growth !== false)
     r.growth = growthSettings(input.growth)

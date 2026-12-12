@@ -57,7 +57,7 @@ export function flowerSurface(p, form, { n, height, albedo, orm }) {
         albedo[4 * k + 3] = 255
         height[k] = depth
         orm[4 * k] = 245
-        orm[4 * k + 1] = 255 * (0.25 + 0.55 * p.roughness + 0.06 * grain)
+        orm[4 * k + 1] = 255 * ((p.leafRoughness ?? 0.25 + 0.55 * p.roughness) + 0.06 * grain)
         orm[4 * k + 3] = 255
       }
 }

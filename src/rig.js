@@ -28,7 +28,8 @@ function branches(wood) {
     }
     paths.push(path)
     start += (rows + 1) * (sides + 1)
-    if (path.pinned) continue
+    // Open bark strips inherit the weights of their attachment ring.
+    if (path.pinned || grids[i + 2] === 4) continue
     const ring = (row) => {
       const first = path.start + (extra + row) * (sides + 1)
       const point = new T.Vector3(),

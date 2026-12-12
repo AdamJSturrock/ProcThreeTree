@@ -1,3 +1,4 @@
+import { coarse } from './designer.js'
 import { ShaderChunk } from 'three'
 
 // Keep the normal frame and mip gradients from the undisplaced UV. Differencing
@@ -7,7 +8,7 @@ vec2 barkUV = vMapUv;
 vec2 barkDx = dFdx(barkUV), barkDy = dFdy(barkUV);
 float barkShadow = 1.0;
 float footprint = max(length(barkDx),length(barkDy));
-float detail = 1.0 - smoothstep(0.0025, 0.009, footprint);
+float detail = (1.0-vSkin) * (1.0 - smoothstep(0.0025, 0.009, footprint));
 if (detail > 0.0 && barkDepth > 0.0 && gl_FrontFacing) {
   vec3 viewRay = (isOrthographic ? vec3(0.,0.,1.) : normalize(vViewPosition)) * tbn;
   float depth = barkDepth * detail * smoothstep(0.08,0.38,viewRay.z);
@@ -60,13 +61,20 @@ if(vJoint.z > 0.0) {
   barkN.xyz = mix(barkN.xyz, mapped*0.5+0.5,blend);
   barkShadow = mix(barkShadow,1.0,blend);
 }
+if(vSkin>0.0) {
+ // Coarser mips suppress mature fissures on the softer, younger bark.
+ vec4 soft = textureGrad(map,barkUV,barkDx*12.0,barkDy*12.0);
+ albedo = mix(albedo,soft,vSkin);
+ barkN.xyz = mix(barkN.xyz,vec3(.5,.5,1.),.93*vSkin);
+ barkPacked.rg = mix(barkPacked.rg,vec2(.97,.58),.8*vSkin);
+}
 diffuseColor *= albedo;
 `
 
 export function applyBarkShader(shader, recipe) {
   shader.uniforms.barkDepth = {
     get value() {
-      const rough = recipe.barkType === 'furrowed' || recipe.barkType === 'plate'
+      const rough = coarse.has(recipe.barkType)
       return (rough ? 0.022 : 0.011) * recipe.ridges
     },
   }
@@ -81,10 +89,13 @@ export function applyBarkShader(shader, recipe) {
     key + '\n#if UNROLLED_LOOP_INDEX == 0\ndirectLight.color *= barkShadow;\n#endif\n',
   )
   shader.vertexShader =
-    'attribute vec3 joint; varying vec3 vJoint;\n' +
-    shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvJoint = joint;')
+    'attribute vec3 joint; attribute float youngSkin; varying float vSkin; varying vec3 vJoint;\n' +
+    shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      '#include <begin_vertex>\nvJoint = joint; vSkin=youngSkin;',
+    )
   shader.fragmentShader =
-    'varying vec3 vJoint; uniform float barkDepth;\n' +
+    'varying float vSkin; varying vec3 vJoint; uniform float barkDepth;\n' +
     shader.fragmentShader
       .replace('#include <normal_fragment_begin>', '')
       .replace('#include <map_fragment>', '#include <normal_fragment_begin>\n' + trace)

@@ -1,3 +1,5 @@
+import { peelBark } from './peeling.js'
+import { coarse, customOrgan, organShape } from './designer.js'
 import { conditionShape, fracture, deposit, topple } from './conditions.js'
 import { growNature } from './nature/geometry.js'
 import { growFern } from './plants/fern-geometry.js'
@@ -159,10 +161,11 @@ export function grow(input = {}) {
     rows = p.detail === 'closeup' ? 3 : 2
   const bands = p.barkType === 'paper' || p.barkType === 'ringed'
   const surfaceNoise = noiseSource(p.seed + 13)
-  const relief =
-    p.barkType === 'furrowed' || p.barkType === 'plate'
-      ? barkField(p.barkType, surfaceNoise, p.scars)
-      : null
+  const relief = coarse.has(p.barkType) ? barkField(p.barkType, surfaceNoise, p.scars, p) : null
+  const young = new T.Color(p.youngBark)
+  const old = new T.Color(p.bark)
+  for (const c of ['r', 'g', 'b']) young[c] = Math.min(5, young[c] / Math.max(0.025, old[c]))
+  const skin = []
   const grids = [],
     joints = []
   let parent, forkFocus
@@ -347,6 +350,17 @@ export function grow(input = {}) {
           }
           stain = surfaceNoise.noise(s / sides, t, 8, 6) - 0.5
         }
+        const upper =
+          p.barkTransition < 1
+            ? T.MathUtils.smoothstep(
+                points[i].y / h + 0.062 * stain,
+                p.barkTransition - 0.052,
+                p.barkTransition + 0.074,
+              )
+            : 0
+        const age = Math.max(upper, Math.min(1, (level + t) * 0.44) * p.twigSmooth)
+        skin[b] = age
+        reliefOffset *= 1 - age
         const split =
           !level && p.habit === 'lightning'
             ? max(
@@ -368,6 +382,9 @@ export function grow(input = {}) {
         const ao = (0.6 + 0.4 * min(1, t * 7)) * (0.68 + 0.32 * min(1, ring.y / (0.06 * h)))
         const tint = ao * (1 + stain * 0.49)
         c.setRGB(tint * (1 - 0.52 * moss), tint * (1 + 0.09 * moss), tint * (1 - 0.45 * moss))
+        if (age > 0)
+          for (const ch of ['r', 'g', 'b'])
+            c[ch] *= 1 + (young[ch] - 1) * age * (upper > 0.001 ? 1 : 0.38)
         if (split > 0.04) c.setRGB(1.64, 1.24, 0.56).multiplyScalar(split > 0.76 ? 0.096 : 1)
         if (p.habit === 'charred')
           c.multiplyScalar(0.59 + 0.31 * cos(a * 8 + t * 7) + 0.18 * sin(t * 93))
@@ -677,19 +694,24 @@ export function grow(input = {}) {
       silk: 0.41,
     }[p.shape]
   const reproductive = p.development === undefined || p.development > 0.16
-  const fruit = p.shape === 'apple' || p.shape === 'citrus'
+  const extra = customOrgan(p)
+  const organ = organShape(p)
+  const fruit = !extra && (organ === 'apple' || organ === 'citrus')
   const plumes =
-    p.shape === 'rhododendron' ||
-    p.shape === 'wattle' ||
-    p.shape === 'firebush' ||
-    p.shape === 'silk' ||
-    p.shape === 'brush'
+    p.organ === 'native' &&
+    (p.shape === 'rhododendron' ||
+      p.shape === 'wattle' ||
+      p.shape === 'firebush' ||
+      p.shape === 'silk' ||
+      p.shape === 'brush')
   const mixedFlowers =
-    (bush && p.shape === 'bloom') || fruit || p.shape === 'redbud' || p.shape === 'raceme'
+    extra ||
+    (p.organ === 'native' &&
+      ((bush && p.shape === 'bloom') || fruit || p.shape === 'redbud' || p.shape === 'raceme'))
   // Large fan leaves need curved ribs even in Balanced mode. Sample the
   // pleated tile as a radial grid with a short petiole at its centre.
   const detail = isTreeMesh(p)
-  const curvedFans = fanPalm && p.shape === 'pleated'
+  const curvedFans = fanPalm && p.shape === 'pleated' && !extra
   const ribs = rows === 3 ? 96 : 48
   const fanRows = rows === 3 ? 9 : 6
   function fanBlade(base, dir, side, size, shade) {
@@ -734,7 +756,8 @@ export function grow(input = {}) {
     }
     leaves++
   }
-  const bloom = p.shape === 'bloom'
+  const bloom = p.organ === 'native' && p.shape === 'bloom'
+  const organRand = random(p.seed + 4127)
   function blade(
     base,
     dir,
@@ -746,7 +769,23 @@ export function grow(input = {}) {
     blossom = false,
     flowerTile = leaves % 2,
   ) {
-    if (blossom && !reproductive) return
+    if (blossom && (!reproductive || p.organ !== 'native')) return
+    if (extra && reproductive && organRand() < p.organDensity) {
+      blossom = true
+      w = p.organ === 'cone' ? 0.294 : 0.5
+      size *= p.organSize
+      if (p.organ !== 'flower') {
+        dir = dir.clone().multiplyScalar(0.31).addScaledVector(up, -1).normalize()
+        side = side.clone().addScaledVector(dir, -side.dot(dir)).normalize()
+      }
+    }
+    if (!blossom && profile.juvenile && profile.youth) {
+      dir = dir
+        .clone()
+        .addScaledVector(up, -profile.youth * 1.38)
+        .normalize()
+      size *= 1 + 1.18 * profile.youth
+    }
     attachBlade(base)
     end.copy(base).addScaledVector(dir, size * 0.58)
     const n = smoothNormal
@@ -777,7 +816,7 @@ export function grow(input = {}) {
       variant = (flower ? 2 : 0) + (leaves % 2)
       if (flower) w = 0.52
     }
-    if (p.shape === 'flame' || p.shape === 'magnolia' || p.shape === 'floss') {
+    if (p.organ === 'native' && (p.shape === 'flame' || p.shape === 'magnolia' || p.shape === 'floss')) {
       // Blossoms concentrate on outer, sunlit shoots.
       const flower =
         leafRand() < (p.shape === 'magnolia' ? (tint > 1.03 ? 0.23 : 0.035) : tint > 1.02 ? 0.67 : 0.16)
@@ -785,6 +824,7 @@ export function grow(input = {}) {
       if (flower) size *= p.shape === 'magnolia' ? 1.23 : 0.83
     }
     if (!reproductive && (bloom || ['flame', 'magnolia', 'floss'].includes(p.shape))) variant %= 2
+    if (p.organ === 'none') variant %= 2
     if (detail && variant === 3) variant = 2
     // The crease, rachis and leaf tip remain connected to the supporting twig.
     for (let row = 0; row < rows; row++)
@@ -793,11 +833,17 @@ export function grow(input = {}) {
         pt.copy(base)
           .addScaledVector(dir, size * y)
           .addScaledVector(side, size * w * x)
+        if (!blossom) {
+          const lift =
+            w * (p.leafFold * Math.abs(x) + p.leafCup * x * x * (0.5 + y) + p.leafTwist * x * y) -
+            p.leafCurl * y * y
+          pt.addScaledVector(n, lift * size)
+        }
         pt.y +=
           size * (Math.abs(x) * w * (0.21 + 0.1 * y) - y * curl + sin(PI * y) * (0.087 + curl * 0.22))
         fold
           .copy(n)
-          .addScaledVector(side, x * 0.41)
+          .addScaledVector(side, x * (0.41 + p.leafFold + p.leafCup * y) + p.leafTwist * y)
           .addScaledVector(dir, (y - 0.5) * 0.38)
           .normalize()
         foliage.vertex(
@@ -818,21 +864,32 @@ export function grow(input = {}) {
   const sprayBase = new V(),
     tangent = new V()
   function spray(line, cluster, tint, multiplier = 1) {
-    const count = Math.round(p.density * (spruce ? 9 : oak ? 19 : 17) * multiplier * (1 + j() * 0.25))
+    const count = Math.round(
+      (p.density / p.leafSpacing) * (spruce ? 9 : oak ? 19 : 17) * multiplier * (1 + j() * 0.25),
+    )
     const phase = leafRand() * 6.28
+    const group = p.arrangement === 'opposite' ? 2 : p.arrangement === 'whorled' ? p.whorlSize : 1
     const link = { id: paths.get(line), t: 0 }
     origins.set(sprayBase, link)
     tangent.copy(line.at(-1)).sub(line[0]).normalize()
     const localTint = tint * (1 + j() * 0.21)
     for (let i = 0; i < count; i++) {
       // Longleaf needles concentrate in terminal tufts, leaving the lower shoot bare.
-      const along = i + leafRand()
+      const along =
+        group === 1 ? i + leafRand() : ((Math.floor(i / group) + 0.5) * count) / Math.ceil(count / group)
       const t = tipSpray ? 0.68 + (0.32 * along) / count : 0.045 + (0.955 * along) / count
       const s = t * (line.length - 1),
         k = Math.floor(s)
       link.t = t
       sprayBase.copy(line[k]).lerp(line[k + 1], s - k)
-      const a = (willow ? i * PI : i * 2.39996) + phase + j() * 0.45
+      const a =
+        group > 1
+          ? phase + Math.floor(i / group) * PI * 0.5 + ((i % group) * 2 * PI) / group
+          : (p.arrangement === 'alternate' || (p.arrangement === 'native' && willow)
+              ? i * PI
+              : i * 2.39996) +
+            phase +
+            j() * (p.arrangement === 'native' ? 0.45 : 0.072)
       axis
         .set(cos(a), j() * 0.74 + 0.39 - p.droop, sin(a))
         .addScaledVector(tangent, willow ? 1.15 : 0.47)
@@ -1419,7 +1476,7 @@ export function grow(input = {}) {
       limb(at(main, 0.68), prong, radius * 0.38, 7, 6, 2, -0.07)
       continue
     }
-    if (p.shape === 'redbud') flowers(main, base, 1.19)
+    if (organ === 'redbud') flowers(main, base, 1.19)
     if (loopRoot && u < 0.38) {
       const start = at(main, 0.63)
       const step = radial(a).multiplyScalar(0.16 * h)
@@ -1564,7 +1621,7 @@ export function grow(input = {}) {
         }
         if (plumes && leafRand() < (p.shape === 'silk' ? 0.72 : 0.95))
           plume(shoot.at(-1), cluster, light + 0.42)
-        if (p.shape === 'redbud' || (p.shape === 'raceme' && m % 2 === 0))
+        if (organ === 'redbud' || (organ === 'raceme' && m % 2 === 0))
           flowers(shoot, cluster, light + 0.2)
       }
     }
@@ -1587,6 +1644,7 @@ export function grow(input = {}) {
       }
   const detailData =
     detail && leaves ? detailCanopy(p, foliage, leaves, bladeStride / 3, Batch, regions) : null
+  const strips = peelBark(p, wood, grids, branches)
   for (const batch of [wood, foliage])
     for (let i = 0; i < batch.count * 3; i += 3) {
       const ao = 0.18 + 0.82 * Math.exp(-vox[index(batch.pos, i)] * 1.28)
@@ -1599,6 +1657,10 @@ export function grow(input = {}) {
   for (let i = 0; i < joints.length; i += 4)
     joint.setXYZ(joints[i], joints[i + 1], joints[i + 2], joints[i + 3])
   trunkMesh.setAttribute('joint', joint)
+  const age = new Float32Array(wood.count)
+  for (let i = 0; i < skin.length; i++) age[i] = skin[i] ?? 0
+  trunkMesh.setAttribute('youngSkin', new T.BufferAttribute(age, 1))
+  if (strips) trunkMesh.userData.peelStrips = strips
   trunkMesh.userData.barkFocus = barkFocus
   if (forkFocus) trunkMesh.userData.forkFocus = forkFocus
   const crown = foliage.geometry()

@@ -43,9 +43,22 @@ window.addEventListener('load', async () => {
   await idle()
   const bg = () => getComputedStyle(document.querySelector('header')).backgroundColor
   const original = bg()
-  el('theme').click()
-  check(original !== bg(), 'Theme did not change')
-  el('theme').click()
+  const picker = el('themePicker')
+  const choose = (name) => {
+    el('theme').click()
+    check(picker.matches(':popover-open'), 'Theme menu closed')
+    picker.querySelector('[data-choice="' + name + '"]').click()
+    check(!picker.matches(':popover-open'), 'Theme menu stayed open')
+  }
+  const colours = new Set()
+  for (const button of el('themeGrid').children) {
+    choose(button.dataset.choice)
+    check(button.getAttribute('aria-pressed') === 'true', 'Theme selection')
+    check(localStorage.getItem('tree-theme') === button.dataset.choice, 'Theme preference')
+    colours.add(bg())
+  }
+  check(colours.size === 8, 'Duplicate or missing themes')
+  choose('system')
   check(original === bg(), 'Theme reset failed')
   tag('boreal')
   await el('forest').onclick()
@@ -189,5 +202,5 @@ window.addEventListener('load', async () => {
   check(el('status').textContent === 'LOD 0', 'Mobile lost after regeneration')
   el('save').click()
   check(JSON.parse(await blob.text()).lod.profile === 'mobile', 'Mobile profile save')
-  report('PASS forest, cache, export, import, dark theme and low-poly LOD preview')
+  report('PASS forest, cache, export, import, themes and low-poly LOD preview')
 })

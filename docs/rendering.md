@@ -6,6 +6,25 @@
 
 [Generate a skeleton, load a skinned GLB and push individual branches](skinning.md). The Three.js WebGL2 batch shares geometry and skins each instance on the GPU. Pass an instance index and world-space contact point from your game to bend one plant.
 
+## Bark and leaf recipes
+
+```js
+import { createTree, options, rules, foliageProfile } from 'threejs-tree-gen'
+
+const recipe = rules({
+  species: 'Manna Gum', barkType: 'ribbon', barkTransition: 0.3,
+  peelAmount: 0.7, peelLift: 1.1, roughness: 0.88,
+  leafSource: 'Japanese Maple', leafLobes: 7, lobeDepth: 0.78,
+  arrangement: 'opposite', leafRoughness: 0.46, organ: 'none'
+})
+const tree = createTree(recipe)
+console.log(options.barkType, options.leafSource, foliageProfile(recipe))
+```
+
+Build a fresh recipe from the species and source when changing donors. Explicit blade parameters override the source. A null dimension such as `leafLobes` inherits its profile value. The inspector resets blade overrides when you pick a new source. See [the control ranges and options](../src/designer.js).
+
+For trees and shrubs, `roughness` controls bark and `leafRoughness` controls leaves. Full 2.4 recipes without a leaf setting inherit the previous roughness mapping. The live foliage shader applies `underside`, `undersideMix` and `transmission`. Recreate these effects in your target shader if you need them after export.
+
 ## Simulate growth
 
 Pass an optional `growth` object to `createTree`, `createTreeByTag` or `createForest`. [Tree growth](growth.md#threejs) covers the input ranges, annual history and the difference between the saved recipe and evaluated dimensions.
@@ -34,10 +53,10 @@ scene.add(tree)
 
 | Export | Use |
 | --- | --- |
-| `assetCatalog`, `findAssets(query)` | All 640 presets, including ISO timestamps `createdAt` and `updatedAt`. Sort by `created`, `created-desc`, `updated` or `updated-desc`. |
+| `assetCatalog`, `findAssets(query)` | All 935 presets, including ISO timestamps `createdAt` and `updatedAt`. Sort by `created`, `created-desc`, `updated` or `updated-desc`. |
 | `sceneryCatalog` | 54 scenery records, including wood, fungi, landscaping, lichens, shoreline and reef models. Use `findAssets` to include these in searches. |
 | `rockCatalog`, `findRocks(query)`, `createRock(input)` | [Rock metadata, filters and generation](rocks.md). |
-| `speciesCatalog` | All 561 plant records with name, botanical name, kind, isTree, variants, type, regions, habitats, traits, preset height in metres, leaf shape, bark type and tags. |
+| `speciesCatalog` | All 856 plant records with name, botanical name, kind, isTree, variants, type, regions, habitats, traits, preset height in metres, leaf shape, bark type and tags. |
 | `speciesTags`, `tagGroups` | All available tag strings and their groups for a custom selector. |
 | `findSpecies(query)` | Filter and sort metadata without generating any geometry or maps. A single string or an array is shorthand for required tags. |
 | `createTreeByTag(query, options)` | Build one tree. The seed selects a species and sets the tree seed. The default selection seed is zero. |

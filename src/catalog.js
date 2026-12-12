@@ -1,3 +1,5 @@
+import { arboretumRows } from './plants/arboretum.js'
+import { specimenRows } from './plants/specimens.js'
 import { natureRows, natureVariants, isScenery } from './nature/catalog.js'
 import { foodPlants } from './plants/crops.js'
 import { modelDates } from './model-dates.js'
@@ -847,7 +849,21 @@ function natureRecord(m) {
     variants: isTree ? plantVariants.tree : natureVariants[kind],
   })
 }
-const added = natureRows.map(natureRecord)
+const specimens = [...specimenRows, ...arboretumRows].map(
+  ([name, latin, type, region, habitat, traits], i) =>
+    natureRecord({
+      id: 640 + i,
+      name,
+      latin,
+      type,
+      region,
+      habitat,
+      traits,
+      kind: 'tree',
+      height: rules({ species: name }).height,
+    }),
+)
+const added = [...natureRows.map(natureRecord), ...specimens]
 export const sceneryCatalog = freeze(added.filter((s) => isScenery(s.kind)))
 export const speciesCatalog = freeze(
   rows

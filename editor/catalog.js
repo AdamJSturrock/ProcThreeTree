@@ -1,3 +1,4 @@
+import { treeGroups } from '../src/plants/tree-records.js'
 import { natureGroups, newGroups } from '../src/nature/catalog.js'
 import { formations } from '../src/rocks/catalog.js'
 import { palettes } from '../src/plants/field.js'
@@ -43,6 +44,14 @@ export const newCollections = Object.fromEntries(
   Object.entries(newGroups).map(([key, group]) => [key, byName(group.names)]),
 )
 export const collections = {
+  specimens: collection(640, 664),
+  arboretum: collection(640, 935),
+  ...Object.fromEntries(
+    Object.entries(treeGroups).map(([key, [, offset, count]]) => [
+      key,
+      collection(664 + offset, 664 + offset + count),
+    ]),
+  ),
   expansion: collection(568, 640),
   ...newCollections,
   originals: collection(0, 16),

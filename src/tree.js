@@ -1,3 +1,4 @@
+import { leafMapKeys, barkMapKeys } from './designer.js'
 import { isRigid } from './nature/catalog.js'
 import { conditionMaterial } from './conditions.js'
 import { isRock } from './rocks/catalog.js'
@@ -14,7 +15,7 @@ import { generateMaps } from './maps.js'
 const leafLight = T.ShaderChunk.lights_fragment_begin.replace(
   /(getDirectionalLightInfo\([\s\S]*?)(RE_Direct\()/,
   `$1
-  reflectedLight.directDiffuse += directLight.color * mix(diffuseColor.rgb,sqrt(max(vec3(0.),diffuseColor.rgb)),.33)
+  reflectedLight.directDiffuse += leafTransmission * directLight.color * mix(diffuseColor.rgb,sqrt(max(vec3(0.),diffuseColor.rgb)),.33)
     * (.098 * max(0.,-dot(geometryNormal,directLight.direction))
       + .024 * pow(max(0.,-dot(geometryViewDir,directLight.direction)),4.));
   $2`,
@@ -52,6 +53,8 @@ export class ThreeJSTreeGen extends T.Group {
       if (
         [
           ...(meshAtlas(spec) !== meshAtlas(this.recipe) ? ['detail'] : []),
+          ...leafMapKeys,
+          ...barkMapKeys,
           'seed',
           ...(conditionMaterial(effective) !== effective || conditionMaterial(p) !== p ? ['habit'] : []),
           'species',
@@ -126,11 +129,36 @@ export class ThreeJSTreeGen extends T.Group {
           )
         if (!isLeaf) {
           if (!p.asset) applyBarkShader(shader, p)
-        } else
-          shader.fragmentShader = shader.fragmentShader.replace(
-            '#include <lights_fragment_begin>',
-            leafLight,
-          )
+        } else {
+          shader.uniforms.leafTransmission = {
+            get value() {
+              return p.transmission ?? 1
+            },
+          }
+          shader.uniforms.undersideMix = {
+            get value() {
+              return p.undersideMix ?? 0
+            },
+          }
+          const under = new T.Color()
+          shader.uniforms.underColour = {
+            get value() {
+              return under.set(p.underside ?? '#ffffff')
+            },
+          }
+          shader.fragmentShader =
+            'uniform float leafTransmission, undersideMix; uniform vec3 underColour;\n' +
+            shader.fragmentShader
+              .replace(
+                '#include <map_fragment>',
+                `#include <map_fragment>
+           if(!gl_FrontFacing && undersideMix>0.) {
+             float brightness=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));
+             diffuseColor.rgb=mix(diffuseColor.rgb,underColour*sqrt(max(0.,brightness)),undersideMix);
+           }`,
+              )
+              .replace('#include <lights_fragment_begin>', leafLight)
+        }
       }
       material.customProgramCacheKey = () => (p.asset === 'rock' ? 'stone' : (p.asset ?? '') + kind)
       if (p.asset === 'rock' && !isLeaf) material.name = 'stone'

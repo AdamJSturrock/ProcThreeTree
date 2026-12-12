@@ -232,11 +232,10 @@ function populate(points, groups, config, site, rng, species) {
     const value = 1 + variation * (0.2 * signed(rng) + 0.12 * wave)
     const { x, z } = point
     const rotation = rng()
-    // Neighbouring coastal cypresses share a prevailing wind.
-    const yaw =
-      species[group.species].name === 'Monterey Cypress'
-        ? variation * (rotation - 0.5) * 0.48
-        : Math.PI * 2 * rotation + variation * wave * 0.42
+    // Neighbouring windswept trees share a prevailing wind.
+    const yaw = species[group.species].tags.includes('windswept')
+      ? variation * (rotation - 0.5) * 0.48
+      : Math.PI * 2 * rotation + variation * wave * 0.42
     return {
       group: group.id,
       model: group.species * variants + sibling,

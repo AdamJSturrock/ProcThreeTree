@@ -1,3 +1,6 @@
+import { treeGroups } from '../src/plants/tree-records.js'
+import { materialDesigner } from './designer.js'
+import { organShape } from '../src/designer.js'
 import { inspectAtlas } from './atlas-inspector.js'
 import { impostorPanel, systemNames } from './impostors.js'
 import { impostorSettings, impostorDefaults } from '../src/impostor-settings.js'
@@ -9,6 +12,7 @@ import { palettes } from '../src/plants/field.js'
 import { regions } from '../src/plants/regions.js'
 import { referenceFrame, relativePose, restorePose } from './framing.js'
 import './theme.css'
+import { setupThemes } from './themes.js'
 import { modelEffects } from './effects.js'
 import { setupLibrary } from './library.js'
 import { setupWorkspace } from './workspace.js'
@@ -57,28 +61,7 @@ const $ = (id) => document.getElementById(id)
 // The offline edition is a single file. Keep Home on that file even if renamed.
 if (location.protocol === 'file:') $('home').href = location.href.split(/[?#]/)[0]
 document.body.innerHTML = document.body.innerHTML.replace(/@([A-Z]\w*)/g, (_, name) => svg(name))
-function setTheme(dark) {
-  document.documentElement.classList.toggle('dark', dark)
-  $('theme').setAttribute('aria-pressed', String(dark))
-  $('theme').title = dark ? 'Use light theme' : 'Use dark theme'
-  $('theme').innerHTML = svg(dark ? 'Sun' : 'Moon')
-}
-let preferredTheme
-try {
-  preferredTheme = localStorage.getItem('tree-theme')
-} catch {}
-setTheme(
-  (new URLSearchParams(location.search).get('theme') ??
-    preferredTheme ??
-    (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark',
-)
-$('theme').onclick = () => {
-  const dark = !document.documentElement.classList.contains('dark')
-  setTheme(dark)
-  try {
-    localStorage.setItem('tree-theme', dark ? 'dark' : 'light')
-  } catch {}
-}
+setupThemes()
 const host = $('viewport'),
   main = document.querySelector('main')
 let toastTimer
@@ -480,7 +463,13 @@ function focusBark() {
 }
 function focusName(key) {
   if (key === 'frond') return 'Frond'
-  return key === 'leaf' ? 'Foliage' : key === 'organ' && fruitShape(recipe.shape) ? 'Fruit' : 'Bloom'
+  return key === 'leaf'
+    ? 'Foliage'
+    : recipe.organ === 'cone'
+      ? 'Cone'
+      : key === 'organ' && fruitShape(organShape(recipe))
+        ? 'Fruit'
+        : 'Bloom'
 }
 function plantButtons() {
   for (const key of ['bloom', 'leaf', 'organ', 'frond']) {
@@ -999,6 +988,7 @@ function field(
   unit = '',
   source = recipe,
   bounds = plantLimits(recipe.species, key),
+  fallback,
 ) {
   const editing = source === recipe
   slider(
@@ -1032,6 +1022,7 @@ function field(
     },
     editing ? record : null,
     editing ? flush : null,
+    fallback,
   )
 }
 function tint(parent, title, key) {
@@ -1497,7 +1488,9 @@ function inspector() {
     if (kind === 'tree')
       inspection(
         habit,
-        floweringShape(recipe.shape) || fruitShape(recipe.shape) ? ['leaf', 'organ'] : ['leaf'],
+        floweringShape(organShape(recipe)) || fruitShape(organShape(recipe)) || recipe.organ === 'cone'
+          ? ['leaf', 'organ']
+          : ['leaf'],
       )
     if (card) {
       const patch = section(
@@ -1637,56 +1630,22 @@ function inspector() {
       forkView = true
       focusBark()
     }
-    const optionList = (key) => options[key].map((v) => [v, v[0].toUpperCase() + v.slice(1)])
-    const change = (key) => (v) => {
-      record()
-      recipe[key] = v
-      if (key === 'shape' || key === 'barkType') inspector()
-      rebuild()
-    }
-    choice(wood, 'Surface', recipe.barkType, optionList('barkType'), change('barkType'))
-    tint(wood, 'Base colour', 'bark')
-    field(wood, 'Bark scale', 'barkScale', 0.01, '×')
-    field(wood, 'Weathering', 'weathering')
-    field(wood, 'Lichen', 'lichen')
-    if (recipe.barkType !== 'ringed') field(wood, 'Branch scars', 'scars')
-    field(wood, 'Bark relief', 'ridges')
-    field(wood, 'Roughness', 'roughness')
-    choice(
-      wood,
-      'Bark map size',
-      recipe.barkResolution,
-      options.barkResolution.map((v) => [v, v ? v + ' × ' + v : 'Auto']),
-      change('barkResolution'),
-    )
-    const foliage = section(root, 'Foliage', 'Leaf')
-    foliage.insertAdjacentHTML('beforeend', '<div class="tiles" data-kind="leaf"></div>')
-    choice(foliage, 'Profile', recipe.shape, optionList('shape'), change('shape'))
-    tint(foliage, 'Leaf colour', 'leaf')
-    field(foliage, 'Blemishes', 'spots')
-    tint(
-      foliage,
-      [
-        'flame',
-        'bloom',
-        'redbud',
-        'raceme',
-        'magnolia',
-        'floss',
-        'brush',
-        'silk',
-        'wattle',
-        'firebush',
-        'rhododendron',
-      ].includes(recipe.shape)
-        ? 'Flower colour'
-        : ['apple', 'citrus'].includes(recipe.shape)
-          ? 'Fruit colour'
-          : 'New growth',
-      'tips',
-    )
-    field(foliage, 'Vein strength', 'veins')
-    field(foliage, 'Colour variation', 'variation')
+    materialDesigner(root, wood, recipe, {
+      field,
+      tint,
+      commit: (patch) => {
+        const scroll = root.scrollTop
+        const open = [...root.querySelectorAll('details')].map((el) => el.open)
+        record()
+        Object.assign(recipe, patch)
+        inspector()
+        root.querySelectorAll('details').forEach((el, i) => {
+          if (i < open.length) el.open = open[i]
+        })
+        root.scrollTop = scroll
+        rebuild()
+      },
+    })
     const textures = section(root, 'Textures', 'Images')
     choice(
       textures,
@@ -2065,6 +2024,8 @@ controls.addEventListener('start', () => {
   $('perspective').querySelector('span').textContent = 'Perspective'
 })
 for (const [key, label] of Object.entries(natureKinds)) $('plantKind').append(new Option(label, key))
+for (const [key, [label, , count]] of Object.entries(treeGroups))
+  $('treeOptions').append(new Option(label + ' · ' + count, key))
 for (const [key, { label, names }] of Object.entries(newGroups))
   $('newOptions').append(new Option(label + ' · ' + names.length, key))
 for (const [key, { label, names }] of Object.entries(natureCollections).sort((a, b) =>
@@ -2121,8 +2082,8 @@ if (assetKind[recipe.species] === 'tree' && lod.profile === 'full' && !startOnBa
   const focus = params.get('focus')
   if (
     focus === 'foliage' ||
-    (focus === 'bloom' && floweringShape(recipe.shape)) ||
-    (focus === 'fruit' && fruitShape(recipe.shape))
+    (focus === 'bloom' && floweringShape(organShape(recipe))) ||
+    (focus === 'fruit' && fruitShape(organShape(recipe)))
   ) {
     recipe.detail = 'closeup'
     plantFocus = focus === 'foliage' ? 'leaf' : 'organ'

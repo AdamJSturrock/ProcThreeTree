@@ -31,8 +31,8 @@ window.addEventListener('load', async () => {
   )
   check(repo.getBoundingClientRect().left > el('mode').getBoundingClientRect().right, 'Header overlap')
   await Promise.all(Array.from(document.images, (img) => img.decode()))
-  check(document.images.length === 640, 'Missing thumbnails')
-  check(new Set(Array.from(document.images, (img) => img.src)).size === 640, 'Duplicate thumbnails')
+  check(document.images.length === 935, 'Missing thumbnails')
+  check(new Set(Array.from(document.images, (img) => img.src)).size === 935, 'Duplicate thumbnails')
   const idle = async () => {
     while (!el('busy').hidden) await new Promise(requestAnimationFrame)
   }
@@ -78,7 +78,7 @@ window.addEventListener('load', async () => {
         Date.parse(t.dateTime),
       )
       check(
-        dates.length === 640 &&
+        dates.length === 935 &&
           dates.every(
             (n, i) => Number.isFinite(n) && (!i || (desc ? n <= dates[i - 1] : n >= dates[i - 1])),
           ) &&
@@ -105,7 +105,7 @@ window.addEventListener('load', async () => {
     Number(cell.textContent.replace(/\D/g, '')),
   )
   check(
-    mobileCounts.length === 640 &&
+    mobileCounts.length === 935 &&
       mobileCounts.every((n, i) => n > 0 && (!i || n >= mobileCounts[i - 1])),
     'Mobile stats',
   )
@@ -324,7 +324,10 @@ window.addEventListener('load', async () => {
   choose('viewScale', '0')
   check(el('viewScale').value === '0', 'Plant auto fit')
   choose('addTag', 'edible')
-  check(+el('count').textContent === 75 && el('trees').innerText.includes('Apple Tree'), 'Edible filter')
+  check(
+    +el('count').textContent === 105 && el('trees').innerText.includes('Apple Tree'),
+    'Edible filter',
+  )
   choose('plantKind', 'crop')
   check(+el('count').textContent === 32, 'Crop type')
   choose('category', 'grains')
@@ -397,10 +400,10 @@ window.addEventListener('load', async () => {
   choose('addTag', 'australia')
   check(+el('count').textContent === 0, 'Conflicting tags should give an empty result')
   document.querySelector('#activeTags .clearFilters').click()
-  check(+el('count').textContent === 640, 'Clear filters')
+  check(+el('count').textContent === 935, 'Clear filters')
   choose('sortSpecies', 'default')
   el('specimenTags').firstElementChild.click()
-  check(+el('count').textContent < 640, 'Specimen tags inactive')
+  check(+el('count').textContent < 935, 'Specimen tags inactive')
   el('activeTags').firstElementChild.click()
   choose('category', 'woodlands')
   check(
@@ -417,7 +420,7 @@ window.addEventListener('load', async () => {
   check(el('trees').innerText.includes('Ginkgo'), 'Missing ginkgo')
   el('category').value = 'Conifer'
   el('category').onchange()
-  check(+el('count').textContent === 52, 'Conifer filter')
+  check(+el('count').textContent === 101, 'Conifer filter')
   choose('category', 'Fern')
   check(+el('count').textContent === 2, 'Tree fern category includes ground ferns')
   choose('plantKind', 'grass')
@@ -529,6 +532,10 @@ window.addEventListener('load', async () => {
   await idle()
   check(document.querySelector('select[aria-label="Card layout"]').value === 'hash', 'Restore balanced')
   document.querySelector('#activeTags .clearFilters').click()
+  choose('category', 'arboretum')
+  check(+el('count').textContent === 295, 'Tree expansion')
+  choose('category', 'specimens')
+  check(+el('count').textContent === 24, 'Bark and leaf studies')
   choose('category', 'expansion')
   check(+el('count').textContent === 72, 'New collections')
   for (const option of [...el('newOptions').children].slice(1)) {
@@ -564,7 +571,7 @@ window.addEventListener('load', async () => {
   document.querySelector('#activeTags .clearFilters').click()
   choose('plantKind', 'tree')
   choose('plantVariant', 'storm')
-  check(+el('count').textContent === 205, 'Tree conditions')
+  check(+el('count').textContent === 500, 'Tree conditions')
   el('trees').firstElementChild.click()
   await idle()
   el('save').click()
