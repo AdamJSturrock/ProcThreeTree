@@ -6,7 +6,7 @@
     <title>TreeGen Studio · Procedural nature for Three.js</title>
     <meta
       name="description"
-      content="Design procedural trees, shrubs, grasses, flowers and rocks in WebGL2. Edit branches, bark and foliage, bake depth impostors and export GLB models and PBR textures."
+      content="Design procedural trees, plants and scenery in WebGL2. Bake depth impostors and export GLB models, PBR textures and editable Roblox models."
     />
     <link rel="icon" href="../docs/treegen.svg?inline" />
   </head>
@@ -74,6 +74,7 @@
         ><button id="glb">@Box 3D model <em>GLB</em></button
         ><button id="gltf">@Box 3D model <em>glTF</em></button
         ><button id="obj">@Box Model + materials <em>OBJ ZIP</em></button
+        ><button id="roblox" aria-haspopup="dialog">@Boxes Roblox Studio <em>GLB / RBXMX</em></button
         ><button id="maps">@Images PBR textures <em>ZIP</em></button
         ><button id="atlas">@Layers2 Impostor atlas <em>ZIP</em></button
         ><button id="snap">@Camera Viewport <em>PNG</em></button>
@@ -376,6 +377,59 @@
       <p id="localNote"></p>
       <div id="recents"></div>
       <div class="help"><a href="https://github.com/SamG-Coder/ProcThreeTree/blob/main/docs/studio.md" target="_blank" rel="noopener">Editor guide</a>TreeGen Studio vTREEGEN_VERSION_TOKEN</div>
+    </dialog>
+    <dialog id="robloxDialog" aria-labelledby="robloxTitle">
+      <div>
+        <h2 id="robloxTitle">@Boxes Export to Roblox Studio</h2>
+        <button id="robloxClose" aria-label="Close Roblox export">@X</button>
+      </div>
+      <div class="rbxLayout">
+        <div class="rbxVisual">
+          <strong id="robloxName"></strong>
+          <div id="robloxView" role="img" aria-label="Rotatable model preview" title="Drag to rotate. Scroll or pinch to zoom."></div>
+          <div id="robloxStats" aria-live="polite"></div>
+        </div>
+        <div class="rbxOptions">
+          <div class="rbxFormats" role="group" aria-label="Roblox format">
+            <button id="robloxGlb" aria-pressed="true">@Box Textured mesh <small>GLB</small></button>
+            <button id="robloxXml" aria-pressed="false">@Boxes Editable blocks <small>RBXMX</small></button>
+          </div>
+          <label id="robloxMeshRow">Mesh detail
+            <select id="robloxDetail">
+              <option value="full">Full</option>
+              <option value="game">Game</option>
+              <option value="mobile">Mobile</option>
+            </select>
+          </label>
+          <label id="robloxBlockRow" hidden>Block detail
+            <select id="robloxGrid">
+              <option value="12">Coarse · 12</option>
+              <option value="18">Medium · 18</option>
+              <option value="24" selected>Fine · 24</option>
+              <option value="32">Finer · 32</option>
+              <option value="40">Finest · 40</option>
+            </select>
+          </label>
+          <label>Scale
+            <select id="robloxScale">
+              <option value="0.25">25%</option><option value="0.5">50%</option>
+              <option value="1" selected>100% · True size</option>
+              <option value="2">200%</option><option value="4">400%</option>
+            </select>
+          </label>
+          <label id="robloxCollisionRow" hidden>Block collisions<input id="robloxCollision" type="checkbox" /></label>
+          <div id="robloxMeshHelp" class="rbxHelp">
+            <p>Includes textures and vertex colours. Each MeshPart has up to 20,000 triangles.</p>
+            <p>Use <b>File → Import</b>. Set units to <b>Studs</b>, enable <b>Anchored</b> and leave <b>Merge Meshes</b> off.</p>
+          </div>
+          <div id="robloxBlockHelp" class="rbxHelp" hidden>
+            <p>Builds a blocky version from anchored, coloured parts. No scripts or uploads required.</p>
+            <p>Right-click <b>Workspace</b> in Studio, then choose <b>Insert → Import Roblox Model</b>.</p>
+          </div>
+          <div id="robloxError" role="alert" hidden></div>
+          <button class="primary" id="robloxDownload">@Download <span>Download GLB</span></button>
+        </div>
+      </div>
     </dialog>
     <dialog id="zoom">
       <div>

@@ -44,9 +44,11 @@ export async function glb(tree, binary = true, collision = null) {
   const group = new T.Group()
   group.name = tree.name
   if (collision) group.userData.treegenCollision = collision
-  for (const mesh of tree.children) {
-    if (!mesh.geometry.index.count) continue
-    const mat = mesh.material.clone()
+  // All pieces of a split mesh share the same textures in the GLB.
+  const converted = new Map()
+  function convert(material) {
+    if (converted.has(material)) return converted.get(material)
+    const mat = material.clone()
     for (const k of ['map', 'normalMap', 'roughnessMap', 'aoMap']) {
       const src = mat[k],
         map = new T.CanvasTexture(
@@ -59,10 +61,16 @@ export async function glb(tree, binary = true, collision = null) {
       mat[k] = map
     }
     mat.wireframe = false
+    converted.set(material, mat)
+    return mat
+  }
+  for (const mesh of tree.children) {
+    if (!mesh.geometry.index.count) continue
+    const mat = convert(mesh.material)
     // Standard glTF doesn't execute our bark shader or use the joint attribute.
     const geometry = visibleGeometry(mesh.geometry)
     const copy = new T.Mesh(geometry, mat)
-    copy.name = tree.recipe.asset === 'rock' ? 'stone' : mesh.name
+    copy.name = tree.recipe.asset === 'rock' && mesh.name === 'bark' ? 'stone' : mesh.name
     group.add(copy)
   }
   const data = await new GLTFExporter().parseAsync(group, { binary })

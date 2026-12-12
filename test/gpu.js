@@ -47,19 +47,21 @@ const server = createServer(async (req, res) => {
         () =>
           '<head><script>' +
           readFileSync(
-            process.argv.includes('--effects')
-              ? 'test/effects-editor.js'
-              : process.argv.includes('--impostors')
-                ? 'test/impostor-editor.js'
-                : process.argv.includes('--mobile')
-                  ? 'test/mobile-editor.js'
-                  : process.argv.includes('--forest')
-                    ? 'test/forest-editor.js'
-                    : process.argv.includes('--growth')
-                      ? 'test/growth-editor.js'
-                      : process.argv.includes('--preview')
-                        ? 'test/path-editor.js'
-                        : 'test/editor.js',
+            process.argv.includes('--roblox')
+              ? 'test/roblox-editor.js'
+              : process.argv.includes('--effects')
+                ? 'test/effects-editor.js'
+                : process.argv.includes('--impostors')
+                  ? 'test/impostor-editor.js'
+                  : process.argv.includes('--mobile')
+                    ? 'test/mobile-editor.js'
+                    : process.argv.includes('--forest')
+                      ? 'test/forest-editor.js'
+                      : process.argv.includes('--growth')
+                        ? 'test/growth-editor.js'
+                        : process.argv.includes('--preview')
+                          ? 'test/path-editor.js'
+                          : 'test/editor.js',
             'utf8',
           ) +
           '</script>',

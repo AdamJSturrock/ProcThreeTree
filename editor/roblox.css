@@ -1,0 +1,137 @@
+#robloxDialog {
+  width: min(730px, 94vw);
+  max-height: 94dvh;
+  overflow: auto;
+  padding: 14px 20px 20px;
+}
+#robloxDialog h2 {
+  font-size: 16px;
+}
+#robloxTitle svg {
+  color: var(--accent);
+  width: 20px;
+  height: 20px;
+}
+.rbxLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 310px;
+  gap: 22px;
+  margin-top: 12px;
+}
+.rbxVisual {
+  display: flex;
+  flex-direction: column;
+  min-height: 356px;
+  padding: 14px;
+  background: radial-gradient(ellipse at center, var(--base), var(--well) 75%);
+  border-radius: 12px;
+  text-align: center;
+}
+#robloxView {
+  position: relative;
+  flex: 1;
+}
+#robloxView canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+#robloxView canvas:active {
+  cursor: grabbing;
+}
+#robloxName {
+  font-weight: 600;
+}
+#robloxStats {
+  font-size: 12px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+.rbxOptions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.rbxFormats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 3px;
+}
+.rbxFormats button {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  border: 1px solid var(--line);
+  padding: 12px 10px;
+  text-align: left;
+  gap: 4px 7px;
+  font-size: 12px;
+}
+.rbxFormats button[aria-pressed='true'] {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--soft);
+}
+.rbxFormats small {
+  grid-column: 2;
+  font-size: 11px;
+  font-weight: 500;
+}
+.rbxOptions label {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: center;
+}
+.rbxOptions select {
+  width: 52%;
+}
+.rbxOptions input {
+  accent-color: var(--accent);
+}
+.rbxHelp {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.rbxHelp b {
+  color: var(--ink);
+  font-weight: 550;
+}
+.rbxHelp p {
+  margin: 0;
+}
+.rbxHelp p + p {
+  margin-top: 8px;
+}
+#robloxError {
+  color: light-dark(#a33821, #ffad92);
+}
+#robloxDownload {
+  margin-top: auto;
+  min-height: 40px;
+}
+@media (max-width: 690px) {
+  #robloxDialog {
+    padding: 10px 14px 14px;
+    width: min(400px, 94vw);
+  }
+  .rbxLayout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    margin-top: 6px;
+  }
+  .rbxVisual {
+    min-height: clamp(170px, 31dvh, 260px);
+    padding: 10px;
+  }
+  .rbxOptions {
+    gap: 9px;
+  }
+  .rbxFormats button {
+    padding: 9px 6px;
+    font-size: clamp(11px, 3.2vw, 12px);
+  }
+}

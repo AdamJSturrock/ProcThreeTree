@@ -5,7 +5,7 @@
   <p>
     <a href="https://samg-coder.github.io/ProcThreeTree/"><strong>Open the editor</strong></a> &nbsp; · &nbsp;
     <a href="https://samg-coder.github.io/ProcThreeTree/TreeGen.zip">Download offline ZIP</a> &nbsp; · &nbsp;
-    <a href="https://github.com/SamG-Coder/ProcThreeTree/releases/tag/v2.2.0">v2.2.0 release</a> &nbsp; · &nbsp;
+    <a href="https://github.com/SamG-Coder/ProcThreeTree/releases/tag/v2.3.0">v2.3.0 release</a> &nbsp; · &nbsp;
     <a href="docs/studio.md">Editor guide</a> &nbsp; · &nbsp;
     <a href="docs/rendering.md">Three.js integration</a>
   </p>
@@ -203,7 +203,8 @@ Try **River Red Gum** with the **Windswept** growth form, or switch an **English
 | What you need | Editor action | Output |
 | --- | --- | --- |
 | An editable tree | **Save** | JSON recipe with seed and parameters |
-| A static model | **Export → Tree model** or **Model + materials** | GLB, embedded glTF or zipped OBJ with MTL and maps |
+| A static model | **Export → 3D model** or **Model + materials** | GLB, embedded glTF or zipped OBJ with MTL and maps |
+| [A Roblox model](docs/exports.md#roblox-studio) | [**Export → Roblox Studio**](https://samg-coder.github.io/ProcThreeTree/?view=roblox&species=English+Oak) | Textured GLB in studs or editable RBXMX blocks |
 | A complete LOD set | **Export → LOD bundle** | Mesh files, thresholds, recipe and optional impostor atlas |
 | Textures for another renderer | **Export → PBR textures** | Seven PNGs including bark height, plus the recipe |
 | Trees for a distant forest | **Export → Impostor atlas** | Colour and surface data, previews and metadata |

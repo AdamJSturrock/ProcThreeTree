@@ -50,6 +50,7 @@ import { catalog, collections } from './catalog.js'
 import { studioLights, frame, floor, axes } from './studio.js'
 import { svg } from './icons.js'
 import { glb, obj, lodBundle, textures, atlasFiles, canvasFrom, download, png } from './export.js'
+import { robloxPanel } from './roblox-panel.js'
 
 const $ = (id) => document.getElementById(id)
 // The offline edition is a single file. Keep Home on that file even if renamed.
@@ -1932,6 +1933,12 @@ $('file').onchange = async (e) => {
     e.target.value = ''
   }
 }
+const exportRoblox = robloxPanel(notify)
+$('roblox').onclick = async () => {
+  $('exportMenu').hidden = true
+  if (!(await ready()) || document.body.inert || woods.active) return
+  exportRoblox(tree, lod.profile, filename())
+}
 for (const action of ['glb', 'gltf', 'obj', 'bundle', 'atlas', 'maps', 'snap'])
   $(action).onclick = async () => {
     $('exportMenu').hidden = true
@@ -1988,7 +1995,7 @@ for (const action of ['glb', 'gltf', 'obj', 'bundle', 'atlas', 'maps', 'snap'])
     }
   }
 document.addEventListener('keydown', (e) => {
-  if ($('projects').open || $('zoom').open) return
+  if ($('projects').open || $('zoom').open || $('robloxDialog').open) return
   if ((e.ctrlKey || e.metaKey) && ['s', 'o'].includes(e.key.toLowerCase())) {
     e.preventDefault()
     $(e.key.toLowerCase() === 's' ? 'save' : 'open').click()
@@ -2190,6 +2197,7 @@ function render(t) {
 }
 render(0)
 if (params.get('view') === 'effects' && !location.hash) $('effects').click()
+if (params.get('view') === 'roblox' && !location.hash) $('roblox').click()
 async function openLinkedProject() {
   try {
     const project = linkedProject(location.hash)

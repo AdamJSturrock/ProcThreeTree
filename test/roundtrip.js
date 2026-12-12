@@ -4,6 +4,7 @@ import { OBJLoader } from 'three/addons/loaders/OBJLoader.js'
 import { MTLLoader } from 'three/addons/loaders/MTLLoader.js'
 import { strFromU8, unzipSync } from 'fflate'
 import { createTree } from '../src/index.js'
+import { robloxMesh, studsPerMetre, triangleLimit } from '../editor/roblox-mesh.js'
 import { glb, obj } from '../editor/export.js'
 import { frame, lights } from '../editor/studio.js'
 const post = (file, body) => fetch('/' + file, { method: 'POST', body })
@@ -70,20 +71,41 @@ async function run() {
       camera.updateProjectionMatrix()
     }
     let reference
-    for (const kind of ['source', 'glb', 'gltf', 'obj']) {
-      const model =
-        kind === 'source'
-          ? tree
-          : kind === 'obj'
-            ? await reloadObj(tree)
-            : (await new GLTFLoader().parseAsync(await glb(tree, kind === 'glb'), '')).scene
+    for (const kind of ['source', 'glb', 'gltf', 'obj', 'roblox']) {
+      let model,
+        expected = tree.stats.triangles
+      if (kind === 'source') model = tree
+      else if (kind === 'obj') model = await reloadObj(tree)
+      else if (kind === 'roblox') {
+        const output = robloxMesh(tree)
+        expected = output.triangles
+        model = (await new GLTFLoader().parseAsync(await glb(output), '')).scene
+        model.scale.setScalar(1 / studsPerMetre)
+        let parts = 0
+        model.traverse((mesh) => {
+          if (!mesh.isMesh) return
+          parts++
+          // The fruit inspection camera can exclude entire split meshes.
+          // Submit every part to compare the full triangle count as well.
+          mesh.frustumCulled = false
+          if (
+            mesh.geometry.index.count / 3 > triangleLimit ||
+            !mesh.material.map ||
+            !mesh.material.normalMap ||
+            !mesh.geometry.attributes.tangent ||
+            !mesh.material.vertexColors
+          )
+            throw Error('Invalid Roblox mesh')
+        })
+        if (parts !== output.children.length) throw Error('Missing Roblox part')
+        output.dispose()
+      } else model = (await new GLTFLoader().parseAsync(await glb(tree, kind === 'glb'), '')).scene
       const scene = new T.Scene()
       lights(scene)
       scene.add(model)
       renderer.render(scene, camera)
       const tris = renderer.info.render.triangles
-      if (tris !== tree.stats.triangles)
-        throw Error([species, kind, tris, tree.stats.triangles].join(' '))
+      if (tris !== expected) throw Error([species, kind, tris, expected].join(' '))
       const pixels = new Uint8Array(size * size * 4)
       gl.readPixels(0, 0, size, size, gl.RGBA, gl.UNSIGNED_BYTE, pixels)
       if (gl.getError() !== gl.NO_ERROR) throw Error('GL failure')

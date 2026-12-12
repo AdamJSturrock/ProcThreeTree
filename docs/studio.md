@@ -356,6 +356,8 @@ Effects run on real-time meshes, LOD previews and lit impostors. Forest, Compare
 
 ## Preview and export
 
+Use [**Export → Roblox Studio**](https://samg-coder.github.io/ProcThreeTree/?view=roblox&species=English+Oak) for an individual model. Choose a textured GLB or a blocky RBXMX with editable parts, then check the size in studs in the preview. [See both import workflows](exports.md#roblox-studio).
+
 Open **Lighting** and try Daylight, Sunset or Dark. Change the sun angle and sky intensity to check surface detail. Use **LODs → Bake & preview** to compare the result with the full mesh. Orbit the camera and move the sun without rebaking. Changing the model or its capture settings automatically refreshes an active impostor preview. The previous capture stays visible while the new one bakes. Select **Mesh** to return or cancel a bake.
 
 [Inspect join](https://samg-coder.github.io/ProcThreeTree/?view=join) in **Material** frames the first fitted branch collar. The control is available on trees that have an eligible main limb. Try moving the sun to a low angle, then compare **Balanced** and **Close-up**.
@@ -370,7 +372,7 @@ Open **Lighting** and try Daylight, Sunset or Dark. Change the sun angle and sky
 
 ### Export a single asset
 
-**Export → Tree model** writes LOD 0 as a binary GLB or self-contained glTF with standard materials. **Model + materials** writes an OBJ ZIP with an MTL, colour and normal textures, leaf opacity and PBR maps. OBJ support for vertex colours, normals and transparency varies by importer. All three formats retain the curved collar geometry and interpolated normals. The secondary bark projection, parallax, wind, additional foliage lighting and impostor shaders run in the module. Use **Export → Viewport** in mesh mode for a transparent PNG.
+**Export → 3D model** writes LOD 0 as a binary GLB or self-contained glTF with standard materials. **Model + materials** writes an OBJ ZIP with an MTL, colour and normal textures, leaf opacity and PBR maps. OBJ support for vertex colours, normals and transparency varies by importer. All three formats retain the curved collar geometry and interpolated normals. The secondary bark projection, parallax, wind, additional foliage lighting and impostor shaders run in the module. Use **Export → Viewport** in mesh mode for a transparent PNG.
 
 For fruit, blossoms or whole wildflower patches, export **Close-up · 3D**. [See reloaded models and importer settings](exports.md). Isolating a shoot changes the viewport and its PNG capture. The model export keeps the full plant.
 

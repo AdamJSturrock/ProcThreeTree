@@ -1,6 +1,6 @@
 {
   "name": "threejs-tree-gen",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "license": "MIT",
   "type": "module",
   "exports": "./src/index.js",
@@ -16,7 +16,7 @@
     "test:gpu": "node test/gpu.js && node test/gpu.js --lods && node test/gpu.js --conditions && node test/gpu.js --advanced",
     "test:trace": "node test/gpu.js --trace && node test/gpu.js --editor --preview",
     "test:forest": "node test/gpu.js --editor --forest",
-    "test:exports": "node test/gpu.js --roundtrip && node test/gpu.js --whole-plants",
+    "test:exports": "node test/gpu.js --roundtrip && node test/gpu.js --editor --roblox --mobile && node test/gpu.js --whole-plants",
     "test:growth": "node test/gpu.js --editor --growth",
     "test:editor": "node test/gpu.js --editor && npm run test:growth && node test/gpu.js --editor --mobile && node test/gpu.js --editor --impostors && node test/gpu.js --editor --impostors --mobile && node test/gpu.js --editor --effects",
     "library:stats": "node scripts/library-stats.js",
