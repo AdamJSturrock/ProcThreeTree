@@ -276,6 +276,8 @@ export function grow(input = {}) {
       if (!level && quiver) rad = radius * (1.06 - 0.58 * t)
       if (!level && grandidier) rad = radius * (1.58 - 0.34 * t) * (1 - 0.97 * t ** 18)
       if (!level && windmill) rad = radius * (0.76 + 0.29 * t + 0.04 * cos(76 * t))
+      if (!level && p.species === 'Australian Boab')
+        rad = radius * (1.24 + 0.61 * sin(PI * t * 1.34)) * (1 - 0.98 * t ** 8)
       if (!level && baobab)
         rad = radius * (1.75 - 0.76 * t + 0.13 * sin(PI * t * 1.9)) * (1 - 0.98 * t ** 10)
       if (!level && floss) rad = radius * (1 + 0.54 * sin(PI * min(1, t * 1.8))) * (1 - pow(t, 1.56))

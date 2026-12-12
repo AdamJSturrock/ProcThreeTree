@@ -76,7 +76,11 @@ Use the sun or moon button in the toolbar to switch themes. The editor follows t
 
 ## Species library
 
-Choose **Wild landscapes · 24** under **All categories** to see the newest species. The **Landscape palettes** group lets you isolate four presets for one region. Select **Forest** to use that selection as the species pool. [Compare the six palettes and open example scenes](landscapes.md).
+Open **All categories → All new models · 72** to browse the [nine new collections](collections.md). They include trees, berries, kitchen herbs, orchids, air plants, mosses, liverworts, lichens, fungi, marsh plants, shells, timber, corals and sponges. Every one of the 640 assets is in a named collection.
+
+For the earliest models, choose **First 101 trees**, **Original trees**, **Original shrubs**, **Original grasses** or **Original wildflowers** in the same menu. Under **Tree categories**, **Fern** shows the two tree ferns. The **Ferns** asset type lists the 16 ground ferns.
+
+Choose **Wild landscapes · 24** under **All categories** to browse six habitat groups. The **Landscape palettes** group lets you isolate four presets for one region. Select **Forest** to use that selection as the species pool. [Compare the six palettes and open example scenes](landscapes.md).
 
 Click the **TreeGen Studio** logo or title to return to the default editor, clearing the current view and filters. Save any edits you want to keep first.
 
@@ -86,15 +90,15 @@ Click the **TreeGen Studio** logo or title to return to the default editor, clea
 
 Choose **Wildflowers** and select **Inspect bloom** under **Shape** to move the camera to an open flower. **Frame plant** returns to the whole patch. [View the comparison gallery](flowers.md).
 
-Choose **All categories → New habitats · 25** to [browse the latest additions](habitats.md). Switching plant type clears an incompatible tree category and keeps any compatible growth variant.
+Choose **All categories → Habitats · 25** to [browse regional plants](habitats.md). Switching plant type clears an incompatible tree category and keeps any compatible growth variant.
 
 Open [Field collections](field.md) for 100 plants in ten regional groups. Choose one from the category menu, then narrow it by growth form or habitat. **Fit** keeps the whole specimen in view as you compare a flower with a tree.
 
 Select **Trees**, **Shrubs**, **Grasses**, **Wildflowers**, **Crops** or **Ferns** in the plant library. Choose a growth variant to filter compatible species and apply it when you select a thumbnail. [Compare shrubs, grass and flower presets](plants.md) and learn how to switch between card layouts.
 
-Search by common or botanical name, filter by category or star a favourite. Grid, List and Details use the same filters. Favourites stay on this device when the browser allows local storage.
+Search by common or botanical name, filter by category or star a favourite. Combine words from names and tags in any order. Try **Australia orchid**, **red fan** or **purple kitchen**. Grid, List and Details use the same filters. Favourites stay on this device when the browser allows local storage.
 
-Use **Add tag** to combine regions, habitats, tree types, visible traits, bark and foliage. Every selected tag must match. The tags below the current species name are clickable. Select **+** to reveal the remaining tags, remove an active tag with **×**, or choose **Clear filters** to return to all 380 assets. Sort by name, preset height, type, category, first region or geometry statistics. Filtering leaves the current tree in the viewport until you select another.
+Use **Add tag** to combine regions, habitats, tree types, visible traits, bark and foliage. Every selected tag must match. The tags below the current species name are clickable. Select **+** to reveal the remaining tags, remove an active tag with **×**, or choose **Clear filters** to return to all 640 assets. Sort by name, preset height, type, category, first region or geometry statistics. Filtering leaves the current tree in the viewport until you select another.
 
 Open [European conifers, tallest first](https://samg-coder.github.io/ProcThreeTree/?tags=europe,conifer&sort=height-desc) for a worked example. Locations and habitats are suggestions for scene design. A species can have several regions and the tags do not describe its entire range.
 

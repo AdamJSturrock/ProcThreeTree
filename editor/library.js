@@ -147,8 +147,7 @@ export function setupLibrary(refresh, initialSort, initialView) {
               ? 'planes'
               : 'leaves'
       const place = region(regions[0]) + (regions.length > 1 ? ' +' + (regions.length - 1) : '')
-      const category =
-        kind === 'rock' ? 'Rock · ' + type : type.toLowerCase() === kind ? type : 'Tree · ' + type
+      const category = kind === 'rock' ? 'Rock · ' + type : item.isTree ? 'Tree · ' + type : type
       const cell = (key, value) =>
         '<div class="cell ' +
         key +

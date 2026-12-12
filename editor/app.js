@@ -1,7 +1,7 @@
 import { inspectAtlas } from './atlas-inspector.js'
 import { impostorPanel, systemNames } from './impostors.js'
 import { impostorSettings, impostorDefaults } from '../src/impostor-settings.js'
-import { natureKinds, isRigid } from '../src/nature/catalog.js'
+import { natureKinds, newGroups, isRigid } from '../src/nature/catalog.js'
 import { formations } from '../src/rocks/catalog.js'
 import { natureCollections } from './catalog.js'
 import { comparison } from './compare.js'
@@ -886,9 +886,9 @@ function matchedSpecies() {
       tags: [...activeTags],
       search: $('search').value,
     }).filter(
-      ({ name, type }) =>
+      ({ name, type, isTree }) =>
         (!starred || favourites.has(name)) &&
-        (collection ? Object.hasOwn(collection, name) : !filter || type === filter),
+        (collection ? Object.hasOwn(collection, name) : !filter || (isTree && type === filter)),
     ),
   )
 }
@@ -2048,6 +2048,8 @@ controls.addEventListener('start', () => {
   $('perspective').querySelector('span').textContent = 'Perspective'
 })
 for (const [key, label] of Object.entries(natureKinds)) $('plantKind').append(new Option(label, key))
+for (const [key, { label, names }] of Object.entries(newGroups))
+  $('newOptions').append(new Option(label + ' · ' + names.length, key))
 for (const [key, { label, names }] of Object.entries(natureCollections).sort((a, b) =>
   a[1].label.localeCompare(b[1].label),
 ))

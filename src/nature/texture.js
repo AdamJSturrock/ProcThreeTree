@@ -1,14 +1,18 @@
+import { coralChannels } from './coral-pattern.js'
 import { nature } from './catalog.js'
 const { sin, cos, abs, exp, max, min, PI } = Math
 
 // Colours are in the mesh so stems, margins and flowers can share a single draw.
 // Four relief tiles for stem, lamina, petal and fruit. The border protects mip levels.
 export function paintNature(p, { noise, cells }, _, { n, albedo, orm, height }) {
-  const { kind, form } = nature[p.species],
-    timber = kind === 'debris',
+  const { kind, form, collection } = nature[p.species],
+    timber = kind === 'debris' || form === 'drift',
     fungus = kind === 'fungus'
+  const channels = form === 'brain' ? coralChannels(p.seed, nature[p.species].count) : null
+  const shell = kind === 'shore' && !timber && form !== 'wrackline'
+  const coral = kind === 'reef' && form !== 'bubble'
   const parallel =
-    ['bamboo', 'marine', 'succulent'].includes(kind) ||
+    ['bamboo', 'marine', 'succulent', 'epiphyte', 'marsh'].includes(kind) ||
     ['banana', 'ti', 'cane', 'tulip', 'cattail'].includes(form)
   const ribs = 6 + (p.seed % 8)
   for (let y = 0, k = 0; y < n; y++)
@@ -37,6 +41,24 @@ export function paintNature(p, { noise, cells }, _, { n, albedo, orm, height }) 
         const pleat = sin(u * 95 + 5 * v + warp)
         elevation += pleat * 0.097 + grain * 0.07
         shade += 0.045 * pleat - 0.048 * (1 - v) ** 3
+      } else if (coral) {
+        const cell = cells(u, v, 21, 29)
+        const pores = exp(-cell * 17)
+        elevation += 0.12 * cloud - 0.27 * pores
+        shade += 0.063 * cloud - 0.26 * pores
+        if (channels) {
+          const k = channels((u - 0.024) / 0.952, (v - 0.024) / 0.952)
+          elevation += 0.54 * (k - 0.45)
+          shade *= 0.59 + 0.7 * k
+        }
+      } else if (shell) {
+        const lines = sin(201 * v + 2 * warp + 0.61 * sin(u * 19))
+        elevation += 0.082 * lines
+        shade += 0.06 * lines + 0.063 * sin(47 * v + warp)
+      } else if (kind === 'lichen') {
+        const ridges = exp(-cells(u, v, 11, 15) * 9)
+        elevation += 0.24 * ridges
+        shade += 0.22 * ridges - 0.094
       } else if (fungus) {
         const d = cells(u, v, 17, 14)
         const pit = form === 'morel' ? min(1, d * 4) : 0.29 * max(0, cloud)
@@ -49,6 +71,10 @@ export function paintNature(p, { noise, cells }, _, { n, albedo, orm, height }) 
       } else {
         elevation += 0.22 * grain
         shade += 0.11 * grain
+      }
+      if (tile === 2 && collection === 'epiphytes') {
+        const freckles = max(0, noise(u, v, 34, 31) - 0.61) * (1 - v) ** 2
+        shade -= freckles * 1.27
       }
       height[k] = min(1, max(0, 0.5 + (elevation - 0.5) * (p.veins / 0.74)))
       albedo[k * 4] = shade * 255

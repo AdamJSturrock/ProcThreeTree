@@ -1,10 +1,12 @@
 # Nature collections
 
-In **Asset library → All categories**, choose **All new additions** for IDs 428–567. Select a smaller collection to narrow the library, or use the address parameter `?collection=arid`. A new seed generates another specimen. **Compare → True scale** is useful for checking the size of ground debris beside trees.
+In **Asset library → All categories**, choose **All nature collections** for IDs 428–567. Select a smaller collection to narrow the library, or use the address parameter `?collection=arid`. A new seed generates another specimen. **Compare → True scale** is useful for checking the size of ground debris beside trees.
 
 ![All 140 additions rendered in catalogue order from left to right](nature.webp)
 
 The first three collections have 24 assets each. **Cacti and succulents** combines 12 of each. **Bamboo and tropical foliage** combines 8 bamboo species and 16 foliage plants. **Wood, fungi and forest floor** combines 8 fungi, 6 timber and root models, 8 litter models and 2 mosses. The remaining 68 assets cover the Australian outback, tundra, orchards, plantations, common weeds, garden plants, landscaping, carnivorous plants, marine and freshwater foliage, climbers and formations.
+
+[Browse the next nine collections](collections.md) for IDs 568–639.
 
 ## Catalogue order
 
@@ -32,11 +34,11 @@ The first three collections have 24 assets each. **Cacti and succulents** combin
 | 557–562 | `climbers` | English Ivy, Japanese Wisteria, Grapevine, Rainforest Liana, Golden Pothos, Climbing Rose |
 | 563–567 | `formations` | Sandstone Cliff Face, Desert Rock Arch, Calcite Stalagmites, Limestone Stalactites, Alpine Scree |
 
-The combined collection keys are `nature`, `arid`, `jungle`, `forestFloor` and `outback`. Use `findAssets` to include scenery and geological assets. `findSpecies` covers the 517 botanical records, `sceneryCatalog` holds the 26 scenery records and `findRocks` covers 25 stones and formations.
+The combined collection keys are `nature`, `arid`, `jungle`, `forestFloor` and `outback`. Use `findAssets` to include scenery and geological assets. `findSpecies` covers the 561 botanical records, `sceneryCatalog` holds the 54 scenery records and `findRocks` covers 25 stones and formations.
 
 ## Tree conditions
 
-Choose **Shape → Growth form** on any of the 197 trees, or filter a forest by a compatible variant. The three rows show English Oak, Blue Spruce and Coconut Palm. Each row starts with Natural, followed by the ten forms in the table.
+Choose **Shape → Growth form** on any of the 205 trees, or filter a forest by a compatible variant. The three rows show English Oak, Blue Spruce and Coconut Palm. Each row starts with Natural, followed by the ten forms in the table.
 
 ![Three trees shown with all ten conditions beside their natural form](tree-conditions.webp)
 

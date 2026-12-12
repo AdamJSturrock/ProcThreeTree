@@ -16,7 +16,7 @@ import {
   rules,
   createTreeColliders,
 } from '../src/index.js'
-import { natureGroups, isNature } from '../src/nature/catalog.js'
+import { natureGroups, newGroups, isNature } from '../src/nature/catalog.js'
 import { collections } from '../editor/catalog.js'
 import { partKey, prepare, hydrate } from '../editor/parts.js'
 import { plantProject, readProject } from '../editor/projects.js'
@@ -25,7 +25,7 @@ import { objSnapshot } from '../editor/model-export.js'
 const hash = (array) => createHash('sha256').update(array).digest('hex')
 const additions = assetCatalog.slice(428)
 test('all nature collections resolve to stable unique species and scene IDs', () => {
-  assert.equal(additions.length, 140)
+  assert.equal(additions.length, 212)
   assert.equal(Object.keys(collections.nature).length, 140)
   for (const { name, tags } of additions)
     assert.ok(
@@ -33,15 +33,19 @@ test('all nature collections resolve to stable unique species and scene IDs', ()
       name,
     )
   assert.deepEqual(
-    [...Object.values(natureGroups).flatMap((g) => g.names), ...Object.keys(collections.formations)],
+    [
+      ...Object.values(natureGroups).flatMap((g) => g.names),
+      ...Object.keys(collections.formations),
+      ...Object.values(newGroups).flatMap((g) => g.names),
+    ],
     additions.map((s) => s.name),
   )
   assert.equal(new Set(assetCatalog.map((s) => s.name)).size, assetCatalog.length)
   for (const key of ['arid', 'jungle', 'forestFloor'])
     assert.equal(Object.keys(collections[key]).length, 24)
-  assert.equal(findSpecies({ kind: 'tree' }).length, 197)
+  assert.equal(findSpecies({ kind: 'tree' }).length, 205)
   assert.equal(findSpecies('fungus').length, 0)
-  assert.equal(findAssets({ kind: 'fungus' }).length, 8)
+  assert.equal(findAssets({ kind: 'fungus' }).length, 16)
   assert.equal(findAssets('formation').length, 5)
   for (const item of additions) {
     const spec = rules({ species: item.name })
@@ -100,6 +104,10 @@ test('worker cache, material editing, OBJ baking, meshlets and forest export pre
     'Sacred Lotus',
     'Venus Flytrap',
     'Saguaro',
+    'White Moth Orchid',
+    'Redcurrant',
+    'Red Sea Fan',
+    'Scallop Shells',
   ]) {
     const spec = rules({ species, resolution: 128 })
     const t = createTree(spec),

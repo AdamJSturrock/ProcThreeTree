@@ -1,3 +1,5 @@
+import { addCollections } from './collections.js'
+
 // Append-only. Distances in metres. A collection suggests scene uses, not a range map.
 // The first two groups span 24 arid plants, the next two span 24 bamboo and tropicals.
 export const natureGroups = {}
@@ -20,17 +22,28 @@ export const natureKinds = {
   landscaping: 'Landscaping',
   carnivorous: 'Carnivorous plants',
   marine: 'Marine flora',
+  berry: 'Berry plants',
+  epiphyte: 'Epiphytes',
+  marsh: 'Marsh and dune plants',
+  liverwort: 'Liverworts',
+  lichen: 'Lichens',
+  shore: 'Shoreline debris',
+  reef: 'Reef scenery',
 }
-export const isScenery = (kind) => ['debris', 'fungus', 'landscaping'].includes(kind)
+export const isScenery = (kind) =>
+  ['debris', 'fungus', 'landscaping', 'lichen', 'shore', 'reef'].includes(kind)
 export const isRigid = (p) =>
   p.asset === 'rock' ||
   (p.asset === 'nature' &&
-    ['fungus', 'debris', 'landscaping', 'moss', 'cactus', 'succulent'].includes(nature[p.species].kind))
+    (isScenery(nature[p.species].kind) ||
+      ['moss', 'liverwort', 'cactus', 'succulent'].includes(nature[p.species].kind)))
 const entries = []
+let nextId = 428
+export const newGroups = {}
 // name, botanical or material description, form, height, base, accent,
-// count, width parameter, regions, traits, optional habitat override.
-function group(key, label, kind, regions, habitats, rows) {
-  natureGroups[key] = { label, names: rows.map((r) => r[0]) }
+// count, width, regions, traits, habitat, kind and optional tree type.
+function group(key, label, defaultKind, regions, habitats, rows, groups = natureGroups) {
+  groups[key] = { label, names: rows.map((r) => r[0]) }
   for (const [
     name,
     latin,
@@ -43,9 +56,11 @@ function group(key, label, kind, regions, habitats, rows) {
     region = regions,
     traits = '',
     habitat = habitats,
+    kind = defaultKind,
+    treeType = 'Broadleaf',
   ] of rows) {
     const tree = kind === 'tree'
-    const type = tree ? 'Broadleaf' : kind[0].toUpperCase() + kind.slice(1)
+    const type = tree ? treeType : kind[0].toUpperCase() + kind.slice(1)
     const meta = {
       name,
       latin,
@@ -60,9 +75,10 @@ function group(key, label, kind, regions, habitats, rows) {
       region,
       habitat,
       traits: (key.replace(/[A-Z]/g, (letter) => '-' + letter.toLowerCase()) + ' ' + traits).trim(),
-      id: 428 + entries.length,
+      id: nextId++,
       seed: 103029 + entries.length * 1237,
     }
+    if (groups === newGroups) meta.collection = key
     entries.push(meta)
     nature[name] = meta
   }
@@ -263,10 +279,22 @@ group('climbers','Vines and climbers','climber','asia','garden woodland',[
  ['Climbing Rose','Rosa banksiae','climbingRose',2.55,'335f33','f9dd88',6,.031,'asia china','yellow flowering vine'],
 ])
 
+// The original formation thumbnails occupy IDs 563–567.
+nextId = 568
+addCollections((...args) => group(...args, newGroups))
+
 // New woody trees use the established growth, collar, fruit and collision pipeline.
-// start, lift, bend, droop, forks, radius, blade length, bark family, bark colour
+// start, lift, bend, droop, forks, radius, blade length, bark family, colour, density and ridges
 // prettier-ignore
 const habits = {
+ 'Wollemi Pine':[.22,.15,.13,.52,7,.52,.341,'plate','6c4430',1.34,1.68],
+ 'Bunya Pine':[.39,.26,.11,.22,8,.66,.316,'plate','684f41',1.49,1.28],
+ 'Cedar of Lebanon':[.19,.24,.28,.136,8,.74,.281,'furrowed','5c4d41',1.21,1.76],
+ 'Australian Boab':[.51,.654,.54,.38,9,.791,.343,'fine','9b8267',1.31,.51],
+ 'Tasmanian Blue Gum':[.43,.68,.43,.63,8,.65,.237,'mottled','c9bba0',1.15,.67],
+ 'Horse Chestnut':[.19,.63,.39,.38,9,.62,.357,'furrowed','6b5646',1.42,1.36],
+ 'English Holly':[.065,.56,.43,.16,7,.202,.175,'fine','827e68',1.65,.56],
+ 'White Poplar':[.28,.78,.35,.26,8,.524,.196,'paper','d8d2bd',1.37,.82],
  'Mulga':[.115,.75,.5,.12,6,.19,.19,'furrowed','645042'],
  'Ghost Gum':[.36,.49,.68,.43,6,.47,.245,'mottled','e2ddcb'],
  'Desert Oak':[.28,.41,.29,.76,7,.31,.243,'furrowed','564339'],
@@ -281,7 +309,7 @@ const habits = {
 }
 for (const [name, values] of Object.entries(habits)) {
   const { seed, height, width: spread, count: branches, form: shape, leaf, tips } = nature[name]
-  const [start, lift, bend, droop, forks, radius, leafSize, barkType, bark] = values
+  const [start, lift, bend, droop, forks, radius, leafSize, barkType, bark, density, ridges] = values
   extraTrees[name] = {
     seed,
     height,
@@ -299,7 +327,8 @@ for (const [name, values] of Object.entries(habits)) {
     leafSize,
     barkType,
     bark: '#' + bark,
-    density: 1.18,
+    density: density ?? 1.18,
+    ...(ridges ? { ridges } : {}),
   }
 }
 export const natureRows = entries
@@ -326,7 +355,12 @@ function makePreset(m) {
     variation: 0.62,
     leaf: m.leaf,
     tips: m.tips,
-    roughness: ['aquatic', 'marine', 'succulent'].includes(m.kind) ? 0.49 : 0.76,
+    roughness:
+      m.kind === 'shore' && !['drift', 'wrackline', 'barnacle'].includes(m.form)
+        ? 0.35
+        : ['aquatic', 'marine', 'succulent', 'epiphyte', 'berry'].includes(m.kind) || m.form === 'bubble'
+          ? 0.49
+          : 0.76,
     veins: 0.74,
     variant: 'natural',
   }

@@ -808,9 +808,7 @@ const rows = [
 // Rock IDs were issued between the first 210 species and the regional
 // expansion. Preserve those IDs for thumbnails and seeded forest families.
 const rockCatalogStart = 210
-export const rockCatalog = Object.freeze(
-  rockRecords(rockCatalogStart, modelDates, natureRows.at(-1).id + 1),
-)
+export const rockCatalog = Object.freeze(rockRecords(rockCatalogStart, modelDates, 563))
 const freeze = Object.freeze
 const words = (s) => freeze(s.split(' '))
 function natureRecord(m) {
@@ -958,6 +956,19 @@ function searchRecords(records, query = {}) {
     any = asTags(anyTags),
     excluded = asTags(excludeTags)
   const text = normalise(search)
+  // Search combinations of common names, scientific names and tags. Single
+  // terms still support infixes, including unaccented and hyphenated names.
+  const terms = text.split('-').filter(Boolean)
+  function matchesText(item) {
+    if (!text) return true
+    const name = normalise(item.name)
+    const latin = normalise(item.botanicalName)
+    if (name.includes(text) || latin.includes(text) || item.tags.some((tag) => tag.includes(text)))
+      return true
+    if (terms.length < 2) return false
+    const words = [name, latin, ...item.tags].join('-').split('-')
+    return terms.every((term) => words.some((word) => word.startsWith(term)))
+  }
   const matches = records.filter((item) => {
     const has = (tag) => item.tags.includes(tag)
     return (
@@ -966,10 +977,7 @@ function searchRecords(records, query = {}) {
       required.every(has) &&
       (!any.length || any.some(has)) &&
       !excluded.some(has) &&
-      (!text ||
-        normalise(item.name).includes(text) ||
-        normalise(item.botanicalName).includes(text) ||
-        item.tags.some((t) => t.includes(text)))
+      matchesText(item)
     )
   })
   return sort === 'default' ? matches : matches.sort(orders[sort])

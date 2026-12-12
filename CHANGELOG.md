@@ -1,8 +1,15 @@
-# TreeGen Studio 2.1.0
+# TreeGen Studio 2.2.0
 
-[Open Model effects](https://samg-coder.github.io/ProcThreeTree/?view=effects) · [Editor guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.1.0/docs/studio.md) · [Three.js integration](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.1.0/docs/rendering.md)
+[Browse the new models](https://samg-coder.github.io/ProcThreeTree/?collection=expansion) · [Gallery and collection guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.2.0/docs/collections.md) · [Three.js integration](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.2.0/docs/rendering.md)
 
-Test changes in season, weather and damage on the same model before editing your design. For offline use, extract `TreeGen.zip` and open `TreeGen.html` in a WebGL2 browser.
+Choose from 640 models in the browser. For offline use, extract `TreeGen.zip` and open `TreeGen.html` in a WebGL2 browser.
+
+## New in 2.2.0
+
+- Browse 72 new models across nine collections, from Wollemi Pine and Australian Boab to orchids, shell beds and reef scenery. The original 568 asset IDs stay the same.
+- Open **Asset library → All categories** to find the original trees, shrubs, grasses and wildflowers. All 640 models now belong to a collection.
+- Search across names and tags with phrases such as **Australia orchid** and **red fan**. The **Fern** tree category now shows just the two tree ferns.
+- Compare the new models in **Details** for measured triangle counts at default, Game and Mobile quality.
 
 ## New in 2.1.0
 

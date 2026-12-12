@@ -5,6 +5,14 @@ import { bamboo, tropical, climbers } from './canopy.js'
 import { fungi, timber, litter, moss } from './forest-floor.js'
 import { herbs, plantations, landscaping } from './garden.js'
 import { water, carnivores } from './water.js'
+import { berries, kitchen } from './edible.js'
+import { epiphytes } from './epiphytes.js'
+import { carpets } from './carpets.js'
+import { woodlandFungi } from './woodland-fungi.js'
+import { marshes } from './marsh.js'
+import { tideline } from './tideline.js'
+import { reef } from './reef.js'
+const special = { reef, tideline, marshes, woodlandFungi, carpets, epiphytes, berries, kitchen }
 const generators = {
   cactus,
   succulent,
@@ -26,6 +34,7 @@ const generators = {
 export function growNature(p, batch, rng) {
   const m = nature[p.species]
   const brush = makeBrush(batch, p, m, rng)
-  generators[m.kind](brush)
+  const generate = special[m.collection] ?? generators[m.kind]
+  generate(brush)
   return brush.finish()
 }

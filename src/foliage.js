@@ -5,6 +5,14 @@ import { presets } from './rules.js'
 const fan = (width, fingers, split) => ({ width, fingers, split })
 export const foliageProfiles = {
   ...floraLeaves,
+  'Wollemi Pine': spray(0.391, 15, 0.09),
+  'Bunya Pine': { width: 0.278, scales: true, rows: 14, rise: 0.65 },
+  'Cedar of Lebanon': spray(0.354, 8, 0.36, 5),
+  'Australian Boab': { width: 0.51, fingers: 5, fingerWidth: 0.45 },
+  'Tasmanian Blue Gum': simple(0.088, 'lance', 23, 0, 0.28),
+  'Horse Chestnut': { width: 0.532, fingers: 7, fingerWidth: 0.47 },
+  'English Holly': simple(0.294, 'ellipse', 6, 5),
+  'White Poplar': { width: 0.494, lobes: 5, depth: 0.26, tooth: 0.038 },
   Mulga: simple(0.071, 'lance', 5, 0, 0.095),
   'Ghost Gum': simple(0.107, 'lance', 19, 0, 0.19),
   'Red Mallee': simple(0.169, 'lance', 14, 0, 0.17),

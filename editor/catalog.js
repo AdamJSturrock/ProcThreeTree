@@ -1,4 +1,4 @@
-import { natureGroups } from '../src/nature/catalog.js'
+import { natureGroups, newGroups } from '../src/nature/catalog.js'
 import { formations } from '../src/rocks/catalog.js'
 import { palettes } from '../src/plants/field.js'
 import { regions } from '../src/plants/regions.js'
@@ -39,7 +39,17 @@ export const natureCollections = {
   },
   formations: { label: 'Rock formations', names: formations },
 }
+export const newCollections = Object.fromEntries(
+  Object.entries(newGroups).map(([key, group]) => [key, byName(group.names)]),
+)
 export const collections = {
+  expansion: collection(568, 640),
+  ...newCollections,
+  originals: collection(0, 16),
+  firstTrees: collection(0, 101),
+  firstShrubs: collection(101, 113),
+  firstGrasses: collection(113, 121),
+  firstFlowers: collection(121, 131),
   nature: collection(428, 568),
   ...Object.fromEntries(Object.entries(natureCollections).map(([k, { names }]) => [k, byName(names)])),
   ferns: collection(412, 428),
