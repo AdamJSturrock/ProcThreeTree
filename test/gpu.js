@@ -22,7 +22,12 @@ const bundle = (
     entryPoints: [entry],
     bundle: true,
     write: false,
-    define: { 'process.env.THUMBS': JSON.stringify(process.env.THUMBS || '') },
+    define: {
+      'process.env.THUMBS': JSON.stringify(process.env.THUMBS || ''),
+      'process.env.EXPORT_SHARD': JSON.stringify(
+        process.argv.find((arg) => arg.startsWith('--shard='))?.slice(8) ?? '1/1',
+      ),
+    },
   })
 ).outputFiles
 const server = createServer(async (req, res) => {

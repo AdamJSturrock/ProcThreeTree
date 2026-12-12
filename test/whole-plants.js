@@ -1,31 +1,15 @@
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { createTree, findSpecies, rockCatalog, assetCatalog } from '../src/index.js'
+import { createTree } from '../src/index.js'
+import { exportCases } from './export-cases.js'
 import { glb } from '../editor/export.js'
 import { frame, lights } from '../editor/studio.js'
 async function run() {
   const r = new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true })
   r.setSize(400, 400)
   const camera = new T.PerspectiveCamera(28, 1, 0.001, 200)
-  const plants = [
-    ...findSpecies({ kind: 'flower' }).map((s) => s.name),
-    'Apple Tree',
-    'Sweet Orange',
-    'Cherry Bloom',
-    'Golden Wattle',
-    'Flowering Dogwood',
-    'Kousa Dogwood',
-    'Coast Banksia',
-    ...rockCatalog.map((s) => s.name),
-    ...assetCatalog
-      .slice(428)
-      .filter((s) => s.kind !== 'rock')
-      .map((s) => s.name),
-    ...findSpecies({ kind: 'crop' }).map((s) => s.name),
-    ...findSpecies({ kind: 'fern' }).map((s) => s.name),
-  ]
   const results = []
-  for (const [id, species] of plants.entries()) {
+  for (const [id, species] of exportCases(process.env.EXPORT_SHARD)) {
     const t = createTree({ species, detail: 'closeup', resolution: 256 })
     const { scene: model } = await new GLTFLoader().parseAsync(await glb(t), '')
     const scene = new T.Scene()
