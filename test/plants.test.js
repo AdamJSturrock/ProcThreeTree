@@ -19,7 +19,7 @@ import {
 import { partKey } from '../editor/parts.js'
 
 test('plant types combine with regions, traits and compatible variants', () => {
-  for (const [kind, count] of Object.entries({ tree: 120, shrub: 19, grass: 15, flower: 17 })) {
+  for (const [kind, count] of Object.entries({ tree: 120, shrub: 24, grass: 20, flower: 22 })) {
     const matches = findSpecies({ kind })
     assert.equal(matches.length, count)
     for (const item of matches) {
@@ -142,4 +142,25 @@ test('cutout edges retain colour outside the alpha silhouette', () => {
   }
   assert.ok(padded > 0 && empty > 0)
   for (const t of Object.values(maps)) t.dispose()
+})
+
+test('understorey regions mix three plant types in a seeded forest without shifting existing IDs', () => {
+  assert.equal(speciesCatalog[170].name, 'Rubber Tree')
+  const additions = speciesCatalog.slice(171, 186)
+  const names = additions.map((s) => s.name)
+  const regions = ['uk', 'mediterranean', 'california', 'japan', 'south-africa']
+  for (const region of regions) {
+    const matches = findSpecies(region).filter((item) => names.includes(item.name))
+    assert.deepEqual(
+      matches.map((s) => s.kind),
+      ['shrub', 'grass', 'flower'],
+      region,
+    )
+    const plan = planForest(region, { species: names, count: 120, seed: 93, speciesLimit: 3 })
+    assert.deepEqual(
+      new Set(plan.models.map((m) => m.species)),
+      new Set(matches.map((s) => s.name)),
+      region,
+    )
+  }
 })

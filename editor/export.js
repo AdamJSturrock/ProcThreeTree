@@ -16,7 +16,7 @@ export function canvasFrom({ data, width, height }, flip = false, channel = '') 
       image.data.set(data.subarray(y * width * 4, (y + 1) * width * 4), (height - 1 - y) * width * 4)
   } else image.data.set(data)
   // Separate the packed height before the canvas premultiplies its pixels.
-  if (channel === 'orm' || channel === 'height') {
+  if (channel === 'orm' || channel === 'height' || channel === 'rgb') {
     const bytes = image.data
     for (let i = 0; i < bytes.length; i += 4) {
       if (channel === 'height') bytes[i] = bytes[i + 1] = bytes[i + 2] = bytes[i + 3]
@@ -65,12 +65,14 @@ export async function glb(tree, binary = true) {
   const data = await new GLTFExporter().parseAsync(group, { binary })
   return binary ? data : JSON.stringify(data)
 }
-async function textureEntries(tree) {
+async function textureEntries(tree, separateOpacity = false) {
   const files = { 'recipe.json': strToU8(JSON.stringify(tree.recipe, null, 2)) }
   for (const [part, maps] of Object.entries(tree.maps)) {
     if (tree.recipe.planes && part === 'bark') continue
     for (const [name, texture] of Object.entries(maps)) {
-      const blob = await png(canvasFrom(texture.image, true, name))
+      // MTL readers multiply map_Kd alpha by map_d, cutting away thin blades twice.
+      const rgbOnly = separateOpacity && part === 'leaf' && name === 'albedo'
+      const blob = await png(canvasFrom(texture.image, true, rgbOnly ? 'rgb' : name))
       files[part + '-' + name + '.png'] = new Uint8Array(await blob.arrayBuffer())
     }
   }
@@ -122,7 +124,7 @@ export async function atlasFiles(renderer, atlas, recipe) {
 }
 
 async function objMaterials(tree) {
-  const files = await textureEntries(tree)
+  const files = await textureEntries(tree, true)
   const alpha = await png(canvasFrom(tree.maps.leaf.albedo.image, true, 'height'))
   files['leaf-opacity.png'] = new Uint8Array(await alpha.arrayBuffer())
   files['tree.mtl'] = strToU8(

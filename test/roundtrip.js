@@ -45,7 +45,12 @@ async function run() {
   const gl = renderer.getContext()
   const camera = new T.PerspectiveCamera(28, 1, 0.001, 200)
   const results = []
-  for (const [id, species] of ['Apple Tree', 'Yellow Flag Iris', 'Cherry Bloom'].entries()) {
+  for (const [id, species] of [
+    'Apple Tree',
+    'Yellow Flag Iris',
+    'Cherry Bloom',
+    'Wood Millet',
+  ].entries()) {
     const tree = createTree({ species, detail: 'closeup', resolution: 256 })
     frame(tree, camera)
     const f = tree.children[1].geometry.userData.organFocus

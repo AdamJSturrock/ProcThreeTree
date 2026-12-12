@@ -1,3 +1,4 @@
+import { bluebells, poker, troutLily } from './inflorescences.js'
 import { frame, surfaces } from './surfaces.js'
 import { Vector3, Color } from 'three'
 import { cover } from './catalog.js'
@@ -11,6 +12,8 @@ const turn = Math.PI * (3 - Math.sqrt(5))
 // Half-width, tip elevation and midrib arch in units of bloom radius.
 // Iris falls and pea-shaped lupine florets vary within a single whorl.
 const petalProfiles = {
+  fiveSpot: [0.65, 0.89, -0.26],
+  anemone: [0.54, 0.35, -0.12],
   cup: [0.69, 0.7, -0.14],
   lily: [0.32, 0.68, -0.07],
   wool: [0.205, -0.04, 0.095],
@@ -46,7 +49,7 @@ function blossom(brush, base, axis, r, colour, plant, mini = false) {
     const inner = i % 2 === 1
     const dir = direction(a)
     const reach = r * (0.88 + 0.21 * rng())
-    const marked = (iris && !inner) || (lily && inner) || form === 'eye'
+    const marked = form === 'fiveSpot' || (iris && !inner) || (lily && inner) || form === 'eye'
     let width = r * halfWidth,
       rise = r * tipElevation,
       length = reach,
@@ -127,7 +130,7 @@ function blossom(brush, base, axis, r, colour, plant, mini = false) {
       )
     }
   if (mini) return
-  const filaments = lily || poppy || cup || form === 'marsh'
+  const filaments = lily || poppy || cup || ['marsh', 'anemone', 'fiveSpot'].includes(form)
   const count = lily ? 6 : filaments ? 27 : cone || susan ? 117 : 94
   for (let k = 0; k < count; k++) {
     const dir = direction(k * turn + 0.075 * sin(k * 7.3))
@@ -219,12 +222,27 @@ function cluster(brush, base, r, colour, plant) {
 
 function foliage(brush, stem, plant, index) {
   const { form, leaf, rng, p } = plant
-  const fan = form === 'iris',
+  const fan = ['iris', 'bells', 'torch'].includes(form),
     broad = form === 'bract',
-    marsh = form === 'marsh'
-  const basal = fan || marsh || form === 'eye' || form === 'wool'
-  const fine = ['fringe', 'cup', 'umbel'].includes(form) || p.species === 'Garden Cosmos'
-  const count = fan ? 6 : broad ? 4 : basal ? 6 : form === 'raceme' ? 13 : 8
+    marsh = form === 'marsh' || form === 'fiveSpot'
+  const basal = fan || form === 'anemone' || form === 'marsh' || form === 'eye' || form === 'wool'
+  const fine = ['fringe', 'cup', 'umbel', 'anemone'].includes(form) || p.species === 'Garden Cosmos'
+  if (form === 'trout') {
+    for (const sign of [-1, 1])
+      brush.blade(
+        stem(0.03),
+        up,
+        radial(index * turn).multiplyScalar(sign),
+        0.29,
+        0.093,
+        0.22,
+        0.08,
+        leaf,
+        { fold: 0.32, shape: 0.65, phase: index },
+      )
+    return
+  }
+  const count = form === 'torch' ? 11 : fan ? 6 : broad ? 4 : basal ? 6 : form === 'raceme' ? 13 : 8
   for (let k = 0; k < count; k++) {
     const t = k / count
     const a = fan ? index * turn + k * PI + 0.2 * rng() : index * turn + k * turn
@@ -248,17 +266,21 @@ function foliage(brush, stem, plant, index) {
         root,
         up,
         side,
-        fan ? 0.054 + 0.21 * rng() : 0.23,
-        fan ? 0.012 : 0.071,
-        fan ? 0.44 + 0.43 * rng() : 0.31,
-        0.075,
+        fan ? (form === 'torch' ? 0.13 + 0.34 * rng() : 0.054 + 0.21 * rng()) : 0.23,
+        form === 'torch' ? 0.019 : fan ? 0.012 : 0.071,
+        fan ? (form === 'iris' ? 0.44 : 0.19) + 0.43 * rng() : 0.31,
+        form === 'torch' ? 0.17 : 0.075,
         c,
         { fold: 0.24, rows: 12 },
       )
     } else if (marsh) {
-      const joint = shifted(root, side, length).addScaledVector(up, 0.08 + rng() * 0.29)
+      const joint = shifted(root, side, length).addScaledVector(
+        up,
+        form === 'fiveSpot' ? 0.035 : 0.08 + rng() * 0.29,
+      )
       brush.tube(root, joint, 0.004, 0.002, leaf)
-      brush.blade(joint, up, side, 0.18, 0.103, 0.036, -0.018, c, {
+      const size = form === 'fiveSpot' ? 0.085 : 0.18
+      brush.blade(joint, up, side, size, form === 'fiveSpot' ? 0.05 : 0.103, 0.036, -0.018, c, {
         shape: 0.38,
         flare: -0.56,
         fold: 0.37,
@@ -304,7 +326,8 @@ export function growFlowers(p, batch, rng) {
   const s = cover[p.species],
     form = s.form
   const brush = surfaces(batch, p)
-  const clustered = ['bract', 'raceme', 'spire', 'umbel', 'lily'].includes(form)
+  const special = { bells: bluebells, torch: poker, trout: troutLily }[form]
+  const clustered = !!special || ['bract', 'raceme', 'spire', 'umbel', 'lily'].includes(form)
   const count = p.density
     ? Math.max(
         1,
@@ -336,7 +359,7 @@ export function growFlowers(p, batch, rng) {
       point.x += p.lean * height * t + (p.variant === 'windswept' ? 0.21 * t * t : 0)
       return point
     }
-    const width = form === 'bract' ? 0.01 : 0.0043
+    const width = form === 'bract' || form === 'torch' ? 0.01 : 0.0043
     for (let j = 0; j < 12; j++)
       brush.tube(
         stem(j / 12),
@@ -367,11 +390,13 @@ export function growFlowers(p, batch, rng) {
       brush.bead(head, up, r * 0.27, r * 0.52, colour)
       brush.bead(shifted(head, up, -r * 0.27), up, r * 0.29, r * 0.32, leaf)
     } else if (clustered) {
-      const flower = cluster(brush, head, r, colour, plant)
+      const flower = special
+        ? special(brush, head, dir, r, colour, plant)
+        : cluster(brush, head, r, colour, plant)
       if (flower && selected)
         bloomFocus = [
           ...flower.point.clone().multiplyScalar(p.height),
-          r * 1.22 * p.height,
+          (flower.radius ?? r * 1.22) * p.height,
           ...flower.view,
         ]
     } else

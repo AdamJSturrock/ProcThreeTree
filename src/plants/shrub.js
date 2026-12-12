@@ -4,6 +4,39 @@ import { shrubs } from './catalog.js'
 const radial = (a) => new Vector3(Math.cos(a), 0, Math.sin(a))
 const up = new Vector3(0, 1, 0)
 
+// Hang bells from one arching spray or spread long trumpets from a
+// common terminal bud. Each tube has two intersecting silhouettes.
+function floweringSpray(kind, tip, a, scale, light, blade, j) {
+  const bells = kind === 'bells'
+  const count = bells ? 10 : 6
+  const outward = radial(a)
+  let last = tip
+  for (let i = 0; i < count; i++) {
+    const t = (i + 1) / count
+    const bearing = a + 2.4 * i
+    const point = tip.clone()
+    const dir = radial(bearing)
+    if (bells) {
+      point.addScaledVector(outward, scale * 1.8 * t)
+      point.y += scale * (0.48 * Math.sin(Math.PI * t) - 0.98 * t * t)
+      const stalk = point.clone().sub(last)
+      const length = stalk.length()
+      blade(last, stalk.normalize(), radial(a + Math.PI / 2), length * 1.1, tip, light, 0.086, true, 1)
+      last = point
+      dir.y = -1.8
+    } else {
+      dir.y = 0.2 + 0.93 * t
+      dir.addScaledVector(outward, 0.65)
+    }
+    dir.normalize()
+    const cross = dir.clone().cross(up).normalize()
+    const length = scale * (bells ? 0.84 - 0.28 * t : 1.6 + 0.32 * j())
+    for (let plane = 0; plane < 2; plane++) {
+      const side = cross.clone().applyAxisAngle(dir, (plane * Math.PI) / 2)
+      blade(point, dir, side, length, tip, light * 1.26, bells ? 0.34 : 0.24, true, bells ? 0 : plane)
+    }
+  }
+}
 // Several woody canes emerge from the same root collar. The outer canes
 // spread and arch, while the inner ones fill in the top of the mound.
 export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRand }) {
@@ -14,7 +47,7 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
   const u = (i + 0.45) / p.branches
   const hedge = p.variant === 'hedge'
   const box = p.species === 'Common Box' && !hedge
-  const mound = box || kind === 'single' || kind === 'flat' || kind === 'panicle'
+  const mound = box || kind === 'rays' || kind === 'single' || kind === 'flat' || kind === 'panicle'
   const spread = p.spread * (p.variant === 'compact' ? 0.7 : p.variant === 'spreading' ? 1.26 : 1)
   const radialDistance = Math.sqrt(u) * h * spread
   const origin = radial(a).multiplyScalar(radialDistance * (hedge ? 0.53 : 0.28))
@@ -62,6 +95,26 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
       spray(shoot, base, light, (sparse ? 0.43 : 1) * (kind === 'globe' ? 0.6 : 1.26))
       if (m === 0) spray(fork, start, light, 0.97)
       if (!kind || p.shape !== 'bloom' || !p.density) continue
+      const tip = shoot.at(-1)
+      const unit = h * p.leafSize * 0.1
+      if (kind === 'bells' || kind === 'trumpets') {
+        if (m >= 3 && leafRand() < 0.48 * p.density * (sparse ? 0.48 : 1))
+          floweringSpray(kind, tip, angle, unit, light, blade, j)
+        continue
+      }
+      if (kind === 'rays') {
+        if (m >= 2 && leafRand() < 0.55 * p.density * (sparse ? 0.48 : 1)) {
+          // Hold a single composite head above the silvery mound.
+          const dir = radial(angle + j())
+            .addScaledVector(up, 0.33 + j() * 0.6)
+            .normalize()
+          const side = dir.clone().cross(up).normalize()
+          blade(tip, up, side, unit * 2.75, tip, light, 0.05, true, 1)
+          const end = tip.clone().addScaledVector(up, unit * 2.39)
+          blade(end, dir, side, unit * 1.57, tip, light * 1.44, 0.53, true, 0)
+        }
+        continue
+      }
       const odds = pendant
         ? 0.78
         : kind === 'sphere'
@@ -76,12 +129,8 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
                   ? 0.88
                   : 0.26
       if (leafRand() > odds * (0.34 + v) * p.density * (sparse ? 0.48 : 1)) continue
-      const tip = shoot.at(-1)
       const scale =
-        h *
-        p.leafSize *
-        0.1 *
-        (kind === 'single' ? 1.56 : kind === 'spire' ? 1.84 : kind === 'panicle' ? 1.32 : 1)
+        unit * (kind === 'single' ? 1.56 : kind === 'spire' ? 1.84 : kind === 'panicle' ? 1.32 : 1)
       // Flower heads use the second atlas row. Spiral florets make domes,
       // upright spikes, flat cymes and rings of bracts on the same stems.
       if (pendant) {

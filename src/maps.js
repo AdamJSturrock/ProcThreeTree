@@ -391,6 +391,24 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
             ? 1
             : 0
         vein = 0.5 * (1 - strand)
+      } else if (
+        flower &&
+        p.shape === 'bloom' &&
+        variant === 3 &&
+        (p.species === 'Japanese Pieris' || p.species === 'Brittlebush')
+      ) {
+        alpha = v > 0 && v < 1 && x < 0.47 - 0.21 * f ? 1 : 0
+        vein = rib
+      } else if (
+        flower &&
+        p.shape === 'bloom' &&
+        (p.species === 'Japanese Pieris' || p.species === 'Cape Honeysuckle')
+      ) {
+        const neck =
+          p.species === 'Japanese Pieris' ? 0.38 + 0.51 * pow(lobes, 0.67) : 0.26 + 0.62 * f ** 2
+        const lip = 0.048 * cos(signed * PI * 2.6 + variant)
+        alpha = v > 0 && v < 0.955 + lip && x < neck ? 1 : 0
+        vein = 0.39 * rib + 0.17 * cos(signed * 11)
       } else if (flower && p.shape === 'bloom' && p.species === 'Magellan Fuchsia') {
         const rim = variant === 2 ? 0.9 * pow(sin(PI * f), 0.78) : 0.92 * pow(sin(PI * f), 0.46)
         alpha = v > 0 && v < 1 && x < rim ? 1 : 0
@@ -411,7 +429,14 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
       } else if (flower) {
         const dy = (f - 0.5) * 1.74,
           angle = Math.atan2(signed, dy)
-        const count = p.shape === 'magnolia' ? 8 : p.species === 'Jungle Geranium' ? 4 : 5
+        const count =
+          p.species === 'Brittlebush'
+            ? 14
+            : p.shape === 'magnolia'
+              ? 8
+              : p.species === 'Jungle Geranium'
+                ? 4
+                : 5
         const wave = angle * count + 0.105 * sin(angle * 5 + variant)
         const rad = Math.hypot(signed, dy)
         const rim = 0.693 + 0.132 * cos(wave) - 0.038 * cos(2 * wave)
@@ -447,7 +472,7 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         p.shape === 'needle' ||
         p.shape === 'pine' ||
         p.shape === 'compound' ||
-        (!flower && (flame || profile.pinnae))
+        (!flower && (flame || profile.pinnae || profile.compound))
       ) {
         if (p.shape === 'needle' || p.shape === 'pine') needles(profile, x, v, side, variant, sample)
         else leaflet(profile, x, v, side, variant, sample)
@@ -484,6 +509,15 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         if (p.shape === 'bloom' && flower)
           colour = mix(colour, 1, 0.06 + 0.26 * sat(0.5 + sin(v * 8) * 0.5))
         if (p.shape === 'bloom' && flower) {
+          if (p.species === 'Japanese Pieris' && variant === 3) colour = tint[c]
+          if (p.species === 'Brittlebush') {
+            if (variant === 3) colour = tint[c]
+            else if (Math.hypot(signed, (f - 0.5) * 1.74) < 0.235) colour = [0.66, 0.32, 0.042][c]
+            else colour = tip[c]
+          }
+          if (p.species === 'Sage-leaved Rockrose' && Math.hypot(signed, (f - 0.5) * 1.74) < 0.22)
+            colour = [0.98, 0.68, 0.075][c]
+          if (p.species === 'Cape Honeysuckle') colour = tip[c] * (0.75 + 0.39 * f)
           if (p.species === 'Magellan Fuchsia' && variant === 3)
             colour = mix(colour, [0.38, 0.045, 0.69][c], 0.91)
           if (p.species === 'King Protea' && variant === 3)

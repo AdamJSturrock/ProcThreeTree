@@ -6,6 +6,8 @@
 
 [See the next 25 additions, including wetland, alpine and rainforest plants](habitats.md)
 
+[Explore five regional sets of shrubs, grasses and wildflowers](understorey.md)
+
 ## Choose a plant
 
 Use **Plant library → All plants** to select a type, then choose a growth variant. Add regional, habitat and trait tags to narrow the selection. For example, **Shrubs** with **Australia** and **Yellow** finds Hairpin Banksia. Click a thumbnail to apply the selection. **Shape** changes the current specimen, while **Forest** uses the filtered pool.
@@ -13,15 +15,15 @@ Use **Plant library → All plants** to select a type, then choose a growth vari
 | Type | Species | Growth variants |
 | --- | ---: | --- |
 | Tree | 120 | Natural, sapling, old, windswept |
-| Shrub | 19 | Natural, compact, spreading, sparse, hedge |
-| Grass | 15 | Natural, short, lush, dry, seeded, windswept |
-| Flower | 17 | Natural, buds, peak, sparse, faded, windswept |
+| Shrub | 24 | Natural, compact, spreading, sparse, hedge |
+| Grass | 20 | Natural, short, lush, dry, seeded, windswept |
+| Flower | 22 | Natural, buds, peak, sparse, faded, windswept |
 
 Shrubs grow multiple woody stems from the base. The preset controls stem spacing, leaf profile and flower arrangement. Try switching a shrub from **Compact** to **Spreading** with the same seed. For an elongated planting, choose **Hedge**.
 
 ## 3D wildflowers
 
-[Inspect a Golden Peruvian Lily](https://samg-coder.github.io/ProcThreeTree/?species=Golden%20Peruvian%20Lily&focus=flower) · [See all 17 close-ups and photographic comparisons](flowers.md)
+[Inspect a Golden Peruvian Lily](https://samg-coder.github.io/ProcThreeTree/?species=Golden%20Peruvian%20Lily&focus=flower) · [See the first 17 close-ups and photographic comparisons](flowers.md)
 
 Wildflowers open in **Close-up · 3D** in the full editor profile. Click **Shape → Inspect bloom** to frame a flower. **LOD cards** controls the distant geometry. The near mesh uses the fourth atlas quadrant for its surfaces. The remaining three quadrants provide cutouts for distance.
 

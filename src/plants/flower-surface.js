@@ -19,10 +19,11 @@ export function flowerSurface(p, form, { n, height, albedo, orm }) {
         let depth = 0.01 * veins + 0.01 * grain
         let mark = 0
         if (panel === 0) {
-          const straight = form === 'iris' || form === 'bract'
+          const straight = ['iris', 'bract', 'torch', 'bells'].includes(form)
           const side = sin((straight ? u * 8 : v * 11 - abs(u) * 3) * PI) ** 10
           shade = 0.83 + 0.14 * rib + 0.11 * side + 0.05 * grain + 0.04 * veins
           depth = 0.13 * rib + 0.038 * side + 0.008 * grain
+          if (form === 'trout' && sin(u * 9 + v * 7) * cos(v * 23 + sin(u * 13)) > 0.38) shade *= 0.65
         } else if (panel === 2) {
           if (form === 'iris') {
             const line = abs(v - 0.32 - 0.18 * u * u - 0.015 * cos(u * 34))
@@ -33,6 +34,11 @@ export function flowerSurface(p, form, { n, height, albedo, orm }) {
           } else if (form === 'lily') {
             const streak = sin(u * 19 + 1.3 * sin(6 * v + u * 2)) ** 12
             mark = v > 0.11 && v < 0.74 && sin(v * 27 + cos(u * 18) * 6) > 0.05 ? 0.95 * streak : 0
+          } else if (form === 'fiveSpot') {
+            const d = Math.hypot(u * 2.55, (v - 0.51) * 7.3)
+            mark = Math.max(0, Math.min(1, (1 - d) * 13))
+          } else if (form === 'trout') {
+            mark = 0.82 * exp(-Math.abs(v - 0.21 - 0.09 * Math.abs(u)) * 43)
           } else if (form === 'eye') {
             mark = v < 0.42 + 0.04 * cos(u * 4) ? 0.95 : 0
             if (abs(u) < 0.3 && v > 0.29 && v < 0.4) mark = 0

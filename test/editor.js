@@ -31,8 +31,8 @@ window.addEventListener('load', async () => {
   )
   check(repo.getBoundingClientRect().left > el('mode').getBoundingClientRect().right, 'Header overlap')
   await Promise.all(Array.from(document.images, (img) => img.decode()))
-  check(document.images.length === 171, 'Missing thumbnails')
-  check(new Set(Array.from(document.images, (img) => img.src)).size === 171, 'Duplicate thumbnails')
+  check(document.images.length === 186, 'Missing thumbnails')
+  check(new Set(Array.from(document.images, (img) => img.src)).size === 186, 'Duplicate thumbnails')
   const idle = async () => {
     while (!el('busy').hidden) await new Promise(requestAnimationFrame)
   }
@@ -218,10 +218,10 @@ window.addEventListener('load', async () => {
   choose('addTag', 'australia')
   check(+el('count').textContent === 0, 'Conflicting tags should give an empty result')
   document.querySelector('#activeTags .clearFilters').click()
-  check(+el('count').textContent === 171, 'Clear filters')
+  check(+el('count').textContent === 186, 'Clear filters')
   choose('sortSpecies', 'default')
   el('specimenTags').firstElementChild.click()
-  check(+el('count').textContent < 171, 'Specimen tags inactive')
+  check(+el('count').textContent < 186, 'Specimen tags inactive')
   el('activeTags').firstElementChild.click()
   choose('category', 'woodlands')
   check(
@@ -240,7 +240,13 @@ window.addEventListener('load', async () => {
   el('category').onchange()
   check(+el('count').textContent === 30, 'Filter failed')
   choose('plantKind', 'grass')
-  check(el('category').value === '' && +el('count').textContent === 15, 'Stale tree category')
+  check(el('category').value === '' && +el('count').textContent === 20, 'Stale tree category')
+  choose('category', 'understorey')
+  for (const kind of ['grass', 'flower', 'shrub']) {
+    choose('plantKind', kind)
+    check(+el('count').textContent === 5, 'Understorey ' + kind)
+  }
+  choose('plantKind', 'grass')
   choose('category', 'habitats')
   check(+el('count').textContent === 7, 'New habitat grasses')
   choose('plantKind', 'tree')
@@ -307,7 +313,7 @@ window.addEventListener('load', async () => {
   document.querySelector('#activeTags .clearFilters').click()
   choose('plantKind', 'flower')
   choose('plantVariant', 'peak')
-  check(+el('count').textContent === 17, 'Wildflower filter')
+  check(+el('count').textContent === 22, 'Wildflower filter')
   el('trees').firstElementChild.click()
   await idle()
   check(

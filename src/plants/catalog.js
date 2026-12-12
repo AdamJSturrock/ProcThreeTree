@@ -1,3 +1,4 @@
+import { woodlandRows, woodlandPresets } from './woodlands.js'
 import { canopyRows, canopyPresets } from './canopy.js'
 
 // Scene tags are suggestions for planting, not distribution maps.
@@ -55,6 +56,22 @@ export const plantRows = [
   ['Golden Peruvian Lily','Alstroemeria aurea','Flower','south-america chile argentina patagonia','woodland mountain temperate','orange clusters perennial'],
   ['Treasure Flower','Gazania rigens','Flower','africa south-africa','coastal dunes dry','orange low perennial'],
   ['Parrot Heliconia','Heliconia psittacorum','Flower','south-america brazil amazon central-america','tropical rainforest wetland','orange upright perennial'],
+  ...woodlandRows,
+  ['Common Hazel','Corylus avellana','Shrub','europe uk asia','woodland temperate hedgerow','deciduous rounded coppice'],
+  ['Wood Millet','Milium effusum','Grass','europe uk asia north-america','woodland temperate shade','arching green perennial'],
+  ['English Bluebell','Hyacinthoides non-scripta','Flower','europe uk','woodland temperate shade','blue bells spring perennial'],
+  ['Sage-leaved Rockrose','Cistus salviifolius','Shrub','europe africa asia mediterranean spain italy','mediterranean dry scrub','evergreen white flowering low'],
+  ['Esparto Grass','Macrochloa tenacissima','Grass','europe africa mediterranean spain morocco','mediterranean dry steppe','tufted golden awned'],
+  ['Crown Anemone','Anemone coronaria','Flower','europe asia africa mediterranean italy','mediterranean meadow grassland','red spring perennial'],
+  ['Brittlebush','Encelia farinosa','Shrub','north-america usa california arizona mexico','desert dry scrub','silver yellow flowering rounded'],
+  ['Indian Ricegrass','Eriocoma hymenoides','Grass','north-america usa california arizona canada','desert dry steppe dunes','fine airy tufted'],
+  ['Desert Five-spot','Eremalche rotundifolia','Flower','north-america usa california arizona mexico','desert dry','pink spotted annual'],
+  ['Japanese Pieris','Pieris japonica','Shrub','asia japan china','woodland mountain temperate','evergreen white flowering bells'],
+  ['Japanese Forest Grass','Hakonechloa macra','Grass','asia japan','woodland mountain temperate shade','arching green low'],
+  ['Japanese Trout Lily','Erythronium japonicum','Flower','asia japan korea china','woodland mountain temperate shade','pink nodding spring perennial'],
+  ['Cape Honeysuckle','Tecomaria capensis','Shrub','africa south-africa','subtropical woodland scrub garden','orange flowering arching'],
+  ['Weeping Lovegrass','Eragrostis curvula','Grass','africa south-africa','grassland dry savanna','arching fine tufted'],
+  ['Red Hot Poker','Kniphofia uvaria','Flower','africa south-africa','grassland wetland garden','orange yellow spires perennial'],
 ]
 export const plantVariants = {
   tree: ['natural', 'sapling', 'old', 'windswept'],
@@ -65,8 +82,10 @@ export const plantVariants = {
 Object.values(plantVariants).forEach(Object.freeze)
 Object.freeze(plantVariants)
 export const cardLayouts = Object.freeze({ flat: 1, cross: 2, star: 3, hash: 4 })
+// Keep release order across plant types so old recipe seeds and thumbnail IDs stay stable.
+const trees = { ...canopyPresets, ...woodlandPresets }
 export const plantKind = Object.fromEntries(
-  plantRows.filter(([name]) => !canopyPresets[name]).map(([name, , type]) => [name, type.toLowerCase()]),
+  plantRows.filter(([name]) => !trees[name]).map(([name, , type]) => [name, type.toLowerCase()]),
 )
 export const isFlowerMesh = (p) => p.detail === 'closeup' && plantKind[p.species] === 'flower'
 export const isTreeMesh = (p) => p.detail === 'closeup' && !plantKind[p.species]
@@ -113,6 +132,11 @@ export const shrubs = {
   'Jungle Geranium': shrub(1.16, 0.63, 18, 0.37, '#1a4928', '#ef2330', 'bloom', 'globe', 0.61),
   'Creosote Bush': shrub(1.24, 0.75, 16, 0.151, '#697836', '#ffcd17', 'bloom', 'single', 0.47),
   'King Protea': shrub(1.41, 0.64, 12, 0.4, '#456345', '#ea6686', 'bloom', 'protea', 0.7),
+  'Common Hazel': shrub(3.8, 0.62, 13, 0.305, '#517b2b', '#aac558', 'oval', null, 0.87),
+  'Sage-leaved Rockrose': shrub(0.78, 0.75, 19, 0.31, '#657442', '#fffdf0', 'bloom', 'single', 0.46),
+  Brittlebush: shrub(1.07, 0.72, 18, 0.365, '#98a68e', '#ffca19', 'bloom', 'rays', 0.51),
+  'Japanese Pieris': shrub(1.95, 0.55, 16, 0.32, '#264a28', '#fff6ea', 'bloom', 'bells', 0.8),
+  'Cape Honeysuckle': shrub(2.1, 0.68, 18, 0.385, '#335c23', '#ff5315', 'bloom', 'trumpets', 0.7),
 }
 function card(height, spread, leaf, tips, form, count, size, core) {
   return { height, spread, leaf, tips, form, count, size, core }
@@ -150,10 +174,20 @@ export const cover = {
   'Treasure Flower': card(0.25, 0.75, '#78865b', '#ff9512', 'eye', 15, 0.091, '#6d341e'),
   'Parrot Heliconia': card(1.45, 0.51, '#286c2b', '#fd5410', 'bract', 5, 0.115, '#fabc0e'),
   'Common Yarrow': card(0.67, 0.48, '#608340', '#fffae5', 'umbel', 11, 0.093, '#e2cc88'),
+  'Wood Millet': card(1.06, 0.43, '#65913c', '#c3bd73', 'millet', 42, 0.023),
+  'Esparto Grass': card(1.17, 0.56, '#858447', '#efcd86', 'awn', 119, 0.008),
+  'Indian Ricegrass': card(0.64, 0.64, '#88914c', '#eee0b6', 'rice', 84, 0.007),
+  'Japanese Forest Grass': card(0.43, 0.8, '#73a439', '#b8ca68', 'hakone', 51, 0.031),
+  'Weeping Lovegrass': card(1.04, 0.7, '#627c39', '#c7a76b', 'weeping', 148, 0.008),
+  'English Bluebell': card(0.36, 0.52, '#386629', '#5552d9', 'bells', 9, 0.061, '#fff4d1'),
+  'Crown Anemone': card(0.33, 0.66, '#49742e', '#ed2538', 'anemone', 7, 0.113, '#261834'),
+  'Desert Five-spot': card(0.34, 0.63, '#829361', '#ff9ac7', 'fiveSpot', 5, 0.103, '#ffdc6c'),
+  'Japanese Trout Lily': card(0.18, 0.76, '#58834a', '#da75d0', 'trout', 6, 0.141, '#49204e'),
+  'Red Hot Poker': card(1.09, 0.47, '#426336', '#ff4012', 'torch', 112, 0.068, '#ffda3d'),
 }
 export const plantPresets = Object.fromEntries(
   plantRows.map(([name], id) => {
-    if (canopyPresets[name]) return [name, canopyPresets[name]]
+    if (trees[name]) return [name, trees[name]]
     const preset = shrubs[name] ?? cover[name]
     const { height, spread, leaf, tips } = preset
     const common = { seed: 31567 + id * 179, height, spread, leaf, tips, variant: 'natural' }

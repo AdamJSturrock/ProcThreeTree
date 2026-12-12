@@ -25,4 +25,4 @@ Each plant is framed separately. The gallery compares silhouettes and colour, so
 
 ## Close-up follow-up
 
-All 17 wildflowers now support **Inspect bloom**. The [photographic review](flowers.md) links each of these 25 additions to its reference and explains the distance filtering changes. Vertical cards can still appear thin from directly above. Use the close-up mesh when that angle matters.
+All 22 wildflowers now support **Inspect bloom**. The [photographic review](flowers.md) links each of these 25 additions to its reference and explains the distance filtering changes. Vertical cards can still appear thin from directly above. Use the close-up mesh when that angle matters.

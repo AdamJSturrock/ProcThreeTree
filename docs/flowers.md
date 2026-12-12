@@ -6,6 +6,8 @@ The full editor profile opens the whole patch in **Close-up · 3D**. Choose **Sh
 
 ![Seven flower close-ups from the habitat collection and a full heliconia plant](habitat-flowers.webp)
 
+[View five more 3D flowers from the Understorey collection](understorey.md#inspect-the-blooms)
+
 ## How the levels work
 
 ```js

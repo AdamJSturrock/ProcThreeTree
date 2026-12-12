@@ -1,4 +1,3 @@
-import { woodlandPresets } from './plants/woodlands.js'
 import { plantPresets, plantKind, plantVariants, cardLayouts } from './plants/catalog.js'
 // Lengths other than height and radius are relative to a 10 m specimen.
 const base = {
@@ -2200,7 +2199,6 @@ export const presets = {
     windAngle: 0,
   },
   ...plantPresets,
-  ...woodlandPresets,
 }
 export const limits = {
   coastalExposure: [0, 1],
