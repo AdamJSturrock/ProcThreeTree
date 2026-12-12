@@ -68,6 +68,7 @@ export const cardLayouts = Object.freeze({ flat: 1, cross: 2, star: 3, hash: 4 }
 export const plantKind = Object.fromEntries(
   plantRows.filter(([name]) => !canopyPresets[name]).map(([name, , type]) => [name, type.toLowerCase()]),
 )
+export const isFlowerMesh = (p) => p.detail === 'closeup' && plantKind[p.species] === 'flower'
 export const isCard = (name) => ['grass', 'flower'].includes(plantKind[name])
 
 // Height (m), half-spread relative to height, stem count, leaf length
@@ -92,7 +93,7 @@ export const shrubs = {
   Buttonbush: shrub(1.86, 0.57, 16, 0.35, '#41682b', '#fffbd9', 'bloom', 'sphere', 0.73),
   'Magellan Fuchsia': shrub(1.64, 0.69, 18, 0.235, '#365421', '#ec1957', 'bloom', 'pendant', 0.54),
   'Princess Flower': shrub(2.32, 0.52, 17, 0.35, '#466632', '#9c43ec', 'bloom', 'single', 0.74),
-  'Jungle Geranium': shrub(1.16, 0.63, 18, 0.37, '#225328', '#ff3611', 'bloom', 'globe', 0.61),
+  'Jungle Geranium': shrub(1.16, 0.63, 18, 0.37, '#1a4928', '#ef2330', 'bloom', 'globe', 0.61),
   'Creosote Bush': shrub(1.24, 0.75, 16, 0.151, '#697836', '#ffcd17', 'bloom', 'single', 0.47),
   'King Protea': shrub(1.41, 0.64, 12, 0.4, '#456345', '#ea6686', 'bloom', 'protea', 0.7),
 }
@@ -118,16 +119,16 @@ export const cover = {
   'Garden Cosmos': card(0.88, 0.56, '#597431', '#f27eaf', 'daisy', 8, 0.085, '#ffc31f'),
   'Purple Coneflower': card(0.89, 0.57, '#426d31', '#e37ba2', 'cone', 14, 0.087, '#973e0e'),
   'Common Reed': card(2.36, 0.34, '#6e893d', '#ab8062', 'reed', 32, 0.026),
-  'Tufted Hairgrass': card(0.94, 0.58, '#496628', '#d5bc78', 'mist', 125, 0.007),
+  'Tufted Hairgrass': card(0.94, 0.58, '#476427', '#c0b480', 'mist', 125, 0.007),
   'Pampas Grass': card(2.69, 0.62, '#67834e', '#fff0cf', 'plume', 108, 0.017),
-  'Hard Spinifex': card(0.61, 0.8, '#928b3e', '#ceb461', 'hummock', 163, 0.008),
-  'Snow Tussock': card(1.13, 0.77, '#ac8036', '#e5c68d', 'cascade', 122, 0.013),
-  'Natal Grass': card(0.82, 0.59, '#7e953f', '#df6685', 'natal', 64, 0.01),
-  Basketgrass: card(0.28, 0.79, '#487434', '#9fac5d', 'basket', 24, 0.028),
+  'Hard Spinifex': card(0.61, 0.8, '#827e3c', '#cbb66e', 'hummock', 163, 0.008),
+  'Snow Tussock': card(1.13, 0.77, '#93743c', '#e8cb89', 'cascade', 122, 0.013),
+  'Natal Grass': card(0.82, 0.59, '#718143', '#dc788b', 'natal', 64, 0.01),
+  Basketgrass: card(0.28, 0.79, '#539442', '#9fac5d', 'basket', 24, 0.028),
   'Yellow Flag Iris': card(0.9, 0.44, '#578148', '#ffda20', 'iris', 6, 0.094, '#a66c22'),
   'Marsh Marigold': card(0.32, 0.69, '#467528', '#ffca0c', 'marsh', 5, 0.072, '#db8b09'),
-  Edelweiss: card(0.2, 0.62, '#929f81', '#fbfaf0', 'wool', 9, 0.09, '#c8a649'),
-  Fireweed: card(1.3, 0.36, '#5b802f', '#f363bd', 'raceme', 4, 0.04, '#ffeeae'),
+  Edelweiss: card(0.2, 0.62, '#92a491', '#fbfaf0', 'wool', 9, 0.09, '#c8a649'),
+  Fireweed: card(1.3, 0.36, '#567435', '#d858c1', 'raceme', 4, 0.04, '#ffeeae'),
   'Golden Peruvian Lily': card(0.79, 0.49, '#458331', '#ff9b0a', 'lily', 6, 0.064, '#783213'),
   'Treasure Flower': card(0.25, 0.75, '#78865b', '#ff9512', 'eye', 15, 0.091, '#6d341e'),
   'Parrot Heliconia': card(1.45, 0.51, '#286c2b', '#fd5410', 'bract', 5, 0.115, '#fabc0e'),

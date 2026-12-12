@@ -1,5 +1,6 @@
-import { growCards } from './plants/cards.js'
-import { shrubs, isCard } from './plants/catalog.js'
+import { growFlowers } from './plants/flowers.js'
+import { growCards, emptyBark } from './plants/cards.js'
+import { shrubs, isCard, isFlowerMesh } from './plants/catalog.js'
 import { shrubStem } from './plants/shrub.js'
 import * as T from 'three'
 import { montereyBranch } from './monterey.js'
@@ -106,9 +107,17 @@ function specimen(recipe) {
   }
   return p
 }
+export function cardGeometry(recipe) {
+  return growCards(recipe, new Batch(1), new Batch(16), random(recipe.seed))
+}
 export function grow(input = {}) {
   const recipe = rules(input)
-  if (isCard(recipe.species)) return growCards(recipe, new Batch(1), new Batch(16), random(recipe.seed))
+  if (isFlowerMesh(recipe))
+    return {
+      wood: emptyBark(new Batch(1)),
+      ...growFlowers(recipe, new Batch(8192), random(recipe.seed)),
+    }
+  if (isCard(recipe.species)) return cardGeometry(recipe)
   const p = specimen(recipe),
     rng = random(p.seed),
     r = () => rng() * 2 - 1,

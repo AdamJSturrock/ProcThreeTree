@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { isFlowerMesh } from './plants/catalog.js'
 import { createSpeciesPicker } from './catalog.js'
 import { applyBarkShader } from './bark-shader.js'
 import { grow } from './grow.js'
@@ -22,6 +23,7 @@ export class ThreeJSTreeGen extends T.Group {
       const spec = rules({ ...this.recipe, ...next })
       if (
         [
+          ...(isFlowerMesh(spec) !== isFlowerMesh(this.recipe) ? ['detail'] : []),
           'seed',
           'species',
           'shape',

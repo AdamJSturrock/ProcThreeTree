@@ -1,5 +1,5 @@
 import { createForestModel } from '../../src/forest/model.js'
-import { packGeometry } from '../parts.js'
+import { packGeometry, packMaps } from '../parts.js'
 
 self.onmessage = ({ data: { input, options } }) => {
   try {
@@ -9,15 +9,18 @@ self.onmessage = ({ data: { input, options } }) => {
       buffers.push(array.buffer)
       return array
     }
-    const packMaps = (maps) =>
-      Object.fromEntries(Object.entries(maps).map(([k, v]) => [k, transfer(v.image.data)]))
     const geometry = {
       wood: packGeometry(tree.children[0].geometry, transfer),
       foliage: packGeometry(tree.children[1].geometry, transfer),
       leaves: tree.stats.leaves,
     }
     self.postMessage(
-      { recipe: tree.recipe, geometry, bark: packMaps(tree.maps.bark), leaf: packMaps(tree.maps.leaf) },
+      {
+        recipe: tree.recipe,
+        geometry,
+        bark: packMaps(tree.maps.bark, transfer),
+        leaf: packMaps(tree.maps.leaf, transfer),
+      },
       buffers,
     )
     tree.dispose()

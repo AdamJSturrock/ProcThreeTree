@@ -119,7 +119,7 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
       }
       const spike = ['spire', 'panicle', 'candle'].includes(kind)
       const count = {
-        sphere: 42,
+        sphere: 58,
         spire: 13,
         panicle: 14,
         candle: 34,

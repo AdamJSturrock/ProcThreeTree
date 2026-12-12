@@ -23,8 +23,6 @@ Each plant is framed separately. The gallery compares silhouettes and colour, so
 - **Shrub geometry.** The short section where the stems meet the ground used full tree trunk detail. At Balanced, that section now takes 256 triangles instead of 9,216. Common Box drops from 37,186 to 28,226 wood triangles with the same 81,900 foliage triangles at its default seed.
 - **Mixed stands.** A broad forest query starts with a tree when one matches. Grass and flower cards remain instanced at every distance, leaving the near mesh budget for woody plants.
 
-## Remaining work
+## Close-up follow-up
 
-1. Inspect the finest stalks in motion against bright skies at low texture sizes. Colour padding cannot prevent every subpixel stem from disappearing. The next texture improvement is to preserve alpha coverage across mip levels.
-2. Check flowers from above. Vertical cards look thin at steep angles. Use **Hash** for more viewing directions. Detailed close-ups would benefit from a near mesh with actual petal and blade geometry.
-3. Validate silhouettes and foliage against multiple field photographs per species. These are procedural interpretations. Habitat tags help choose a visual palette and do not model natural distributions or whether two species grow together.
+All 17 wildflowers now support **Inspect bloom**. The [photographic review](flowers.md) links each of these 25 additions to its reference and explains the distance filtering changes. Vertical cards can still appear thin from directly above. Use the close-up mesh when that angle matters.

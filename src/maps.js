@@ -1,3 +1,4 @@
+import { foliageMips } from './foliage-mips.js'
 import { isCard } from './plants/catalog.js'
 import { paintCover } from './plants/paint.js'
 import * as T from 'three'
@@ -356,7 +357,7 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         alpha =
           v > 0 &&
           v < 1 &&
-          (x < 0.12 || Math.hypot(signed, (f - 0.84) * 4) < 0.48 || (f < 0.64 && x < 0.87))
+          (x < 0.12 || Math.hypot(signed, (f - 0.93) * 7) < 0.33 || (f < 0.55 && x < 0.87))
             ? 1
             : 0
         vein = 0.6 * rib
@@ -460,7 +461,7 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
     }
 }
 
-export function createMaps({ albedo, normal, orm }, n, kind) {
+export function createMaps({ albedo, normal, orm, mips }, n, kind) {
   const wood = kind === 'bark'
   function texture(data, name) {
     const tex = new T.DataTexture(new Uint8Array(data.buffer), n, n)
@@ -469,6 +470,17 @@ export function createMaps({ albedo, normal, orm }, n, kind) {
     tex.magFilter = T.LinearFilter
     tex.minFilter = T.LinearMipmapLinearFilter
     tex.generateMipmaps = true
+    if (!wood && name === 'albedo') {
+      tex.generateMipmaps = false
+      tex.mipmaps = [
+        tex.image,
+        ...(mips ?? foliageMips(tex.image.data, n)).map((data, i) => ({
+          data,
+          width: n >> (i + 1),
+          height: n >> (i + 1),
+        })),
+      ]
+    }
     if (wood) tex.wrapS = tex.wrapT = T.RepeatWrapping
     tex.anisotropy = 4
     tex.needsUpdate = true

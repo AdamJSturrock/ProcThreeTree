@@ -61,6 +61,10 @@ Orbit the tree, then hold still as the image refines. Click the sample counter t
 
 ## 156 plant species
 
+[Inspect a 3D iris](https://samg-coder.github.io/ProcThreeTree/?species=Yellow%20Flag%20Iris&focus=flower) · [View 17 close-ups and photo checks for 35 species](docs/flowers.md)
+
+Choose **Shape → Inspect bloom** on any wildflower to see the individual petals, leaves and stems. Distant levels use cards that share the material. The editor preserves more of the thin foliage as the plant gets smaller on screen.
+
 [Explore the 25 habitat additions](https://samg-coder.github.io/ProcThreeTree/?collection=habitats&theme=dark) · [Gallery and quality review](docs/habitats.md)
 
 The library contains **105 trees, 19 shrubs, 15 grasses and 17 wildflowers**. Filter by plant type, region, habitat and growth variant. Shrubs grow multiple stems. Grass and flowers use procedural cutouts on flat, crossed, star or hash layouts, from 2 to 8 triangles per clump.

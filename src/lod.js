@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { isFlowerMesh, cardLayouts } from './plants/catalog.js'
+import { cardGeometry } from './grow.js'
 import { createImpostor, impostorSystems } from './impostor.js'
 
 // Walk the growth grids twice. The planning pass counts exact triangles without
@@ -33,7 +35,8 @@ function grids(tree, factor, emit) {
   }
   const bark = { triangles, vertices }
   vertices = triangles = 0
-  const total = tree.stats.leaves
+  const total =
+    isFlowerMesh(tree.recipe) && tree.stats.leaves ? cardLayouts[tree.recipe.planes] : tree.stats.leaves
   if (tree.recipe.planes) {
     // A single card is already two triangles. Retain the cross at range
     // before dropping to a single plane in the lowest mobile level.
@@ -114,8 +117,13 @@ export function createMeshLOD(tree, factor) {
   if (!(Number.isFinite(factor) && factor > 0 && factor < 1)) throw RangeError('Invalid mesh detail')
   const counts = grids(tree, factor)
   const bark = writer(tree.children[0].geometry, counts.bark)
-  const leaf = writer(tree.children[1].geometry, counts.leaf)
+  // Detailed petals are not a regular card grid. Reconstruct the patch
+  // from its seed and use the cutouts in the same material.
+  const cards = isFlowerMesh(tree.recipe) ? cardGeometry(tree.recipe) : null
+  const leaf = writer(cards?.foliage ?? tree.children[1].geometry, counts.leaf)
   grids(tree, factor, (...args) => (bark.full() ? leaf : bark).write(...args))
+  cards?.foliage.dispose()
+  cards?.wood.dispose()
   const group = new T.Group()
   group.name = tree.name
   group.stats = counts.stats

@@ -99,6 +99,25 @@ async function run() {
       previous = count
     }
   }
+  const flower = createTree({ species: 'Yellow Flag Iris', detail: 'closeup', resolution: 128 })
+  const bundle = unzipSync(await lodBundle(renderer, flower, null, { count: 3, system: 'none' }))
+  const flowerPlan = JSON.parse(strFromU8(bundle['lod.json']))
+  for (const level of flowerPlan.levels) {
+    const bytes = bundle[level.file]
+    const length = new DataView(bytes.buffer, bytes.byteOffset).getUint32(12, true)
+    const doc = JSON.parse(strFromU8(bytes.subarray(20, 20 + length)))
+    const primitive = doc.meshes[0].primitives[0]
+    const count = doc.accessors[primitive.indices].count / 3
+    check(
+      count === level.triangles && (level.level ? count <= 6 : count > 1000),
+      'Flower geometry missing',
+    )
+    check(
+      primitive.attributes.COLOR_0 !== undefined && doc.images.length >= 3,
+      'Flower materials missing',
+    )
+  }
+  flower.dispose()
   oak.dispose()
   tree.dispose()
   await fetch('/result', { method: 'POST', body: 'PASS all impostor modes, mesh levels and bundles' })

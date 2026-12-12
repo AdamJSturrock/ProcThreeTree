@@ -10,6 +10,8 @@ Use the sun or moon button in the toolbar to switch themes. The editor follows t
 
 ## Species library
 
+Choose **Wildflowers** and select **Inspect bloom** under **Shape** to move the camera to an open flower. **Frame plant** returns to the whole patch. [View the comparison gallery](flowers.md).
+
 Choose **All categories → New habitats · 25** to [browse the latest additions](habitats.md). Switching plant type clears an incompatible tree category and keeps any compatible growth variant.
 
 Select **Trees**, **Shrubs**, **Grasses** or **Wildflowers** in the plant library. Choose a growth variant to filter compatible species and apply it when you select a thumbnail. [Compare shrubs, grass and flower presets](plants.md) and learn how to switch between card layouts.

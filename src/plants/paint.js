@@ -1,4 +1,5 @@
-import { cover, plantKind } from './catalog.js'
+import { flowerSurface } from './flower-surface.js'
+import { cover, plantKind, isFlowerMesh } from './catalog.js'
 import { random } from '../rules.js'
 
 const { sin, cos, PI, abs, max, min } = Math
@@ -80,17 +81,30 @@ function plume({ stroke, dot }, flower, rng, x, y, dir, len, c) {
     mist = flower === 'mist'
 
   if (plumes || flower === 'reed' || mist || flower === 'natal') {
-    const n = plumes ? 74 : mist ? 19 : 36
+    const reed = flower === 'reed',
+      natal = flower === 'natal'
+    const n = plumes ? 96 : mist ? 19 : 36
     const spread = plumes ? 0.043 : mist ? 0.105 : 0.057
     for (let k = 0; k < n; k++) {
       const t = k / n
-      const a = x + dir * len * t,
-        b = y + len * t
+      const a = x + dir * len * t * (reed ? 2.1 : 1),
+        b = y + len * t * (reed ? 1 - 0.55 * t : 1)
       const dx = (k % 2 ? 1 : -1) * spread * (1 - t ** 1.9) * (0.33 + 0.67 * rng())
-      const dy = (0.19 + 0.17 * rng()) * len
+      const dy = (0.19 + 0.17 * rng()) * len * (reed ? 1 - 1.46 * t : natal ? 0.46 : 1)
       const tone = lit(c, 0.7 + 0.43 * t + 0.32 * rng())
       stroke(a, b, a + dx, b + dy, plumes ? 0.005 : 0.001, 0.0003, tone)
-      if (!plumes)
+      if (natal) {
+        stroke(
+          a + dx * 0.51,
+          b + dy * 0.51,
+          a + dx,
+          b + dy,
+          0.006,
+          0.0004,
+          lit(tone, 0.68),
+          lit(tone, 1.3),
+        )
+      } else if (!plumes)
         for (let l = 1; l <= 3; l++) dot(a + (dx * l) / 3, b + (dy * l) / 3, mist ? 0.002 : 0.004, tone)
     }
     return
@@ -153,7 +167,7 @@ function grass(brush, p, s, rng, base, tip) {
           lit(base, 0.71 + rng() * 0.6),
         )
       }
-      if (reed && i % 3 === 0) plume(brush, s.form, rng, u, v, d * 0.3, 0.13 + 0.033 * rng(), tip)
+      if (reed && i % 3 === 0) plume(brush, s.form, rng, u, v, d * 0.3, 0.17 + 0.047 * rng(), tip)
       continue
     }
     const bend = d * (0.16 + 0.19 * rng()) + sweep * (1 - abs(d) * 0.65)
@@ -168,7 +182,7 @@ function grass(brush, p, s, rng, base, tip) {
         0.01,
         d * 0.362 + sweep * 0.34,
         top,
-        cascade ? 0.29 * u : 0.04 * u,
+        cascade ? 0.24 * u : 0.09 * u,
         s.size * (0.26 + 0.38 * rng()),
         lit(base, 0.7 + 0.7 * rng()),
       )
@@ -468,9 +482,11 @@ export function paintCover(p, field, tint, out) {
   const fade = p.variant === 'dry' ? 0.86 : p.variant === 'faded' ? 0.46 : 0
   const base = mix(rgb(p.leaf), [192, 139, 66], fade)
   const tip = mix(rgb(p.tips), [224, 191, 136], fade)
-  for (let id = 0; id < 4; id++) {
+  const mesh = isFlowerMesh(p)
+  for (let id = 0; id < (mesh ? 3 : 4); id++) {
     const rng = random(p.seed + id * 19541)
     paint(painter(out, id, p), p, preset, rng, lit(base, 1 + (rng() - 0.5) * p.variation * 0.42), tip)
   }
   padCutouts(out)
+  if (mesh) flowerSurface(p, preset.form, out)
 }

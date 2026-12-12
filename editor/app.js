@@ -1,3 +1,4 @@
+import { isFlowerMesh } from '../src/plants/catalog.js'
 import { forestController } from './forest/controller.js'
 import { section, slider, choice, cardOptions } from './controls.js'
 import '@fontsource/ibm-plex-mono/latin-400.css'
@@ -116,6 +117,7 @@ let tree,
   dirty = true,
   tab = 'shape',
   barkView = false,
+  bloomView = false,
   pending,
   request = 0
 const bake = { grid: 5, tile: 192, supersample: 2 },
@@ -159,13 +161,20 @@ function stats() {
     entry('Triangle', isAtlas ? 2 : shown.stats.triangles, 'tris') +
     (isAtlas
       ? entry('Layers2', atlas.views, 'views') + entry('HardDrive', mb(atlas.bytes), '')
-      : entry('Leaf', shown.stats.leaves, recipe.planes ? 'planes' : 'leaves') +
-        entry('Boxes', shown.children.filter((c) => c.visible).length, 'draw calls'))
+      : entry(
+          'Leaf',
+          shown.stats.leaves,
+          isFlowerMesh(recipe) && shown === tree ? 'stems' : recipe.planes ? 'planes' : 'leaves',
+        ) + entry('Boxes', shown.children.filter((c) => c.visible).length, 'draw calls'))
 
   if (path.active)
     $('stats').innerHTML =
       entry('Triangle', tree.stats.triangles, 'tris') +
-      entry('Leaf', tree.stats.leaves, recipe.planes ? 'planes' : 'leaves')
+      entry(
+        'Leaf',
+        tree.stats.leaves,
+        isFlowerMesh(recipe) ? 'stems' : recipe.planes ? 'planes' : 'leaves',
+      )
   $('status').textContent = isAtlas ? 'Impostor' : chain || preview ? 'LOD ' + level : 'Mesh'
   $('mesh').classList.toggle('active', !isAtlas && !path.active)
   $('trace').classList.toggle('active', path.active)
@@ -268,7 +277,7 @@ async function billboard() {
   meshMode()
   const a = await ensureAtlas()
   if (!a || quad) return
-  if (barkView) resetView()
+  if (barkView || bloomView) resetView()
   quad = createImpostor(a, { castShadow: true })
   scene.add(quad)
   tree.visible = false
@@ -313,10 +322,36 @@ function focusBark() {
   $('perspective').querySelector('span').textContent = forkView ? 'Join' : 'Bark'
   dirty = true
 }
+function bloomButton() {
+  const button = $('inspectBloom')
+  if (button) button.innerHTML = svg('Focus') + (bloomView ? 'Frame plant' : 'Inspect bloom')
+}
+function focusBloom() {
+  const focus = tree?.children[1].geometry.userData.bloomFocus
+  if (!focus) return resetView()
+  if (quad || preview || chain) meshMode()
+  const radius = focus[3]
+  controls.target.fromArray(focus)
+  const distance =
+    (radius * 1.15) / (Math.tan((camera.fov * Math.PI) / 360) * Math.min(1, camera.aspect))
+  camera.position.copy(controls.target).addScaledVector(new T.Vector3().fromArray(focus, 4), distance)
+  camera.near = radius * 0.01
+  camera.far = tree.recipe.height * 40
+  camera.updateProjectionMatrix()
+  controls.minDistance = radius * 0.34
+  controls.maxDistance = tree.recipe.height * 32
+  controls.update()
+  bloomView = true
+  bloomButton()
+  $('perspective').querySelector('span').textContent = 'Bloom'
+  dirty = true
+}
 function resetView() {
   if (woods.active) return woods.frame()
   if (!tree) return
   barkView = false
+  bloomView = false
+  bloomButton()
   forkView = false
   barkButton()
   controls.target.copy(frame(tree, camera, host.clientWidth / host.clientHeight))
@@ -364,7 +399,9 @@ function rebuild(fit = false) {
           focus.some((v, i) => v !== previousFocus?.[i])
         )
           focusBark()
-      } else if (fitRequested || previousHeight !== tree.recipe.height) resetView()
+      } else if (bloomView && isFlowerMesh(recipe) && lod.profile === 'full') {
+        if (fitRequested || result.changed.includes('geometry')) focusBloom()
+      } else if (bloomView || fitRequested || previousHeight !== tree.recipe.height) resetView()
       fitRequested = false
       relight()
       showMesh()
@@ -608,6 +645,7 @@ function list() {
         species: name,
         ...variantRecipe(item, $('plantVariant').value),
         ...(isCard(name) && { planes: recipe.planes ?? initialPlanes }),
+        ...(item.kind === 'flower' && isFlowerMesh(recipe) && { detail: 'closeup' }),
         ...(barkView &&
           !isCard(name) && {
             detail: recipe.detail,
@@ -748,7 +786,7 @@ function selectDetail(value) {
     rebuild()
   } else {
     meshMode()
-    if (barkView) resetView()
+    if (barkView || bloomView) resetView()
     showMesh()
   }
   inspector()
@@ -845,7 +883,7 @@ function lodPanel(root) {
       meshMode()
       const a = enabled ? await ensureAtlas() : null
       if (enabled && !a) return
-      if (barkView) resetView()
+      if (barkView || bloomView) resetView()
       chain = createTreeLODChain(tree, a, { ...lod, castShadow: true })
       scene.add(chain)
       chain.update(camera)
@@ -1037,11 +1075,17 @@ function inspector() {
         },
       )
       if (card)
-        choice(habit, 'Card layout', recipe.planes, cardOptions, (v) => {
-          record()
-          recipe.planes = v
-          rebuild(true)
-        })
+        choice(
+          habit,
+          isFlowerMesh(recipe) ? 'LOD cards' : 'Card layout',
+          recipe.planes,
+          cardOptions,
+          (v) => {
+            record()
+            recipe.planes = v
+            rebuild(true)
+          },
+        )
     } else
       choice(
         habit,
@@ -1063,7 +1107,11 @@ function inspector() {
       habit,
       'Mesh detail',
       lod.profile === 'full' ? recipe.detail : lod.profile,
-      [...reducedProfiles, ['balanced', 'Balanced'], ['closeup', 'Close-up']],
+      [
+        ...reducedProfiles,
+        ['balanced', 'Balanced'],
+        ['closeup', kind === 'flower' ? 'Close-up · 3D' : 'Close-up'],
+      ],
       selectDetail,
     )
     choice(
@@ -1080,6 +1128,24 @@ function inspector() {
     root.append(habit)
     if (card) {
       const patch = section(root, kind === 'grass' ? 'Grass clump' : 'Flower patch', 'Leaf')
+      if (kind === 'flower') {
+        patch.insertAdjacentHTML(
+          'beforeend',
+          '<div class="inspection"><button id="inspectBloom"></button></div>',
+        )
+        bloomButton()
+        $('inspectBloom').onclick = () => {
+          if (bloomView) return resetView()
+          if (!isFlowerMesh(recipe) || lod.profile !== 'full') {
+            record()
+            recipe.detail = 'closeup'
+            lod.profile = 'full'
+            bloomView = true
+            rebuild(true)
+            inspector()
+          } else focusBloom()
+        }
+      }
       field(patch, 'Height', 'height', 0.01, 'm')
       field(patch, 'Spread', 'spread')
       field(patch, 'Lean', 'lean')
@@ -1112,7 +1178,11 @@ function inspector() {
     field(leaves, 'Droop', 'droop')
   } else if (tab === 'mat') {
     if (card) {
-      const foliage = section(root, 'Cutout atlas', 'Leaf')
+      const foliage = section(
+        root,
+        isFlowerMesh(recipe) ? 'Petals and LOD cards' : 'Cutout atlas',
+        'Leaf',
+      )
       foliage.insertAdjacentHTML('beforeend', '<div class="tiles" data-kind="leaf"></div>')
       tint(foliage, kind === 'grass' ? 'Blade colour' : 'Leaf colour', 'leaf')
       tint(foliage, kind === 'grass' ? 'Seed heads' : 'Flower colour', 'tips')
@@ -1303,7 +1373,7 @@ toggle('wire', (on) => {
 $('frame').onclick = resetView
 $('full').onclick = () => {
   main.classList.toggle('clean')
-  if (!woods.active) requestAnimationFrame(barkView ? focusBark : resetView)
+  if (!woods.active) requestAnimationFrame(barkView ? focusBark : bloomView ? focusBloom : resetView)
 }
 for (const [id, menu] of [
   ['export', 'exportMenu'],
@@ -1383,7 +1453,7 @@ const woods = forestController({
 async function enterForest(file, initialSeed, initialCount) {
   if (!(await ready())) return
   meshMode(true)
-  if (barkView) resetView()
+  if (barkView || bloomView) resetView()
   for (const key of ['spin', 'wind']) if ($(key).classList.contains('lit')) $(key).click()
   $('lightPanel').hidden = $('viewMenu').hidden = true
   woods.enter(file, initialSeed, initialCount)
@@ -1537,6 +1607,7 @@ recipe = rules({
   species: initialItem?.name,
   ...variantRecipe(initialItem, $('plantVariant').value),
   planes: initialPlanes,
+  detail: params.get('detail') === 'closeup' ? 'closeup' : undefined,
 })
 if (recipe.species === 'Monterey Cypress' && params.has('exposure')) {
   const value = Number(params.get('exposure'))
@@ -1545,6 +1616,14 @@ if (recipe.species === 'Monterey Cypress' && params.has('exposure')) {
 if (params.get('view') === 'path') tab = 'scene'
 if (params.get('view') === 'lod') tab = 'imp'
 if (['mobile', 'game'].includes(params.get('profile'))) lod.profile = params.get('profile')
+if (
+  params.get('focus') === 'flower' &&
+  plantKind[recipe.species] === 'flower' &&
+  lod.profile === 'full'
+) {
+  recipe.detail = 'closeup'
+  bloomView = true
+}
 if (startOnBark && !recipe.planes) {
   tab = 'mat'
   barkView = true

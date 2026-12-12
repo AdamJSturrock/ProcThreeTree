@@ -1,0 +1,478 @@
+import { Vector3, Color } from 'three'
+import { cover } from './catalog.js'
+const { PI, cos, sin, pow, abs } = Math
+const up = new Vector3(0, 1, 0)
+const radial = (a) => new Vector3(cos(a), 0, sin(a))
+const shifted = (p, d, x) => p.clone().addScaledVector(d, x)
+const tint = (colour, t) => colour.clone().multiplyScalar(t)
+const turn = Math.PI * (3 - Math.sqrt(5))
+
+// Half-width, tip elevation and midrib arch in units of bloom radius.
+// Iris falls and pea-shaped lupine florets vary within a single whorl.
+const petalProfiles = {
+  cup: [0.69, 0.7, -0.14],
+  lily: [0.32, 0.68, -0.07],
+  wool: [0.205, -0.04, 0.095],
+  star: [0.38, 0.62, -0.22],
+  marsh: [0.5, 0.36, 0.095],
+  raceme: [0.46, -0.04, 0.095],
+  umbel: [0.43, -0.04, 0.095],
+}
+const centres = { cone: 0.37, cup: 0.15, lily: 0.15, eye: 0.31, daisy: 0.31 }
+
+// Local units are fractions of the specimen height. Orient the flower's
+// frame around its own axis so lateral florets open away from the stalk.
+function frame(axis) {
+  const u = new Vector3().crossVectors(axis, abs(axis.x) < 0.9 ? new Vector3(1, 0, 0) : up).normalize()
+  const v = new Vector3().crossVectors(axis, u)
+  return (a) => u.clone().multiplyScalar(cos(a)).addScaledVector(v, sin(a))
+}
+
+function surfaces(batch, p) {
+  function vertex(pos, panel, u, v, c) {
+    batch.vertex(
+      pos.multiplyScalar(p.height),
+      up,
+      0.5 + 0.25 * ((panel % 2) + 0.055 + 0.89 * u),
+      0.5 + 0.25 * ((panel >> 1) + 0.055 + 0.89 * v),
+      c,
+    )
+  }
+  function stitch(i, w) {
+    batch.quad(i - w - 2, i - w - 1, i, i - 1)
+  }
+  function tube(from, to, radius, tip, colour, sides = 6) {
+    const normal = to.clone().sub(from).normalize(),
+      dir = frame(normal)
+    for (let j = 0; j <= 1; j++)
+      for (let i = 0; i <= sides; i++) {
+        const pos = shifted(j ? to : from, dir((i * 2 * PI) / sides), j ? tip : radius)
+        vertex(pos, 0, i / sides, j, tint(colour, j ? 1.08 : 0.91))
+        if (j && i) stitch(batch.count - 1, sides)
+      }
+  }
+  function bead(center, axis, width, height, colour, sides = 7, rows = 4) {
+    const dir = frame(axis)
+    for (let j = 0; j <= rows; j++) {
+      const a = PI * ((j + 0.016) / (rows + 0.032) - 0.5)
+      const base = shifted(center, axis, sin(a) * height)
+      for (let i = 0; i <= sides; i++) {
+        vertex(
+          shifted(base, dir((2 * PI * i) / sides), width * cos(a)),
+          3,
+          i / sides,
+          j / rows,
+          tint(colour, 0.74 + (0.4 * j) / rows),
+        )
+        if (i && j) stitch(batch.count - 1, sides)
+      }
+    }
+  }
+  // Loft a folded ribbon along a curved midrib. The arch and endpoint
+  // elevations are independent so e.g. iris falls can turn back down.
+  function blade(
+    base,
+    axis,
+    dir,
+    length,
+    width,
+    rise,
+    arch,
+    colour,
+    { panel = 0, shape = 0.72, fold = 0.18, flare = 0, ripple = 0, rows = 8, cols = 4, phase = 0 } = {},
+  ) {
+    const across = dir.clone().cross(axis).normalize()
+    for (let j = 0; j <= rows; j++) {
+      const t = j / rows
+      const half = width * (0.022 + pow(Math.max(0, sin(PI * t)), shape) * (1 + flare * (t - 0.5)))
+      const mid = shifted(base, dir, length * t).addScaledVector(axis, rise * t + arch * 4 * t * (1 - t))
+      for (let i = 0; i <= cols; i++) {
+        const x = (i / cols) * 2 - 1
+        const lift =
+          fold * x * x + ripple * (sin(12 * t + phase + 6 * x) + 0.41 * sin(27 * t + 13 * x)) * t
+        const pos = shifted(mid, across, x * half).addScaledVector(axis, half * lift)
+        const light =
+          (0.65 + 0.48 * Math.sqrt(t)) * (1 - 0.11 * abs(x) + 0.045 * sin(x * 12 + phase + t * 6))
+        const shade = tint(colour, light)
+        if (panel === 1 && p.species === 'Royal Bluebell')
+          shade.lerp(new Color('#d3d6ff'), 0.83 * (1 - t) ** 3)
+        vertex(pos, panel, i / cols, t, shade)
+        if (j && i) stitch(batch.count - 1, cols)
+      }
+    }
+  }
+  return { tube, bead, blade }
+}
+
+function blossom(brush, base, axis, r, colour, plant, mini = false) {
+  const { bead, tube, blade } = brush
+  const { form, core, s, rng, leaf } = plant
+  const direction = frame(axis)
+  const phase = rng() * PI
+  const iris = form === 'iris',
+    lily = form === 'lily',
+    cup = form === 'cup',
+    wool = form === 'wool'
+  const cone = form === 'cone',
+    susan = plant.p.species === 'Black-eyed Susan',
+    poppy = plant.p.species === 'Common Poppy'
+  const rays = form === 'spire' ? 3 : form === 'umbel' ? 5 : s.count
+  const disc = susan ? 0.335 : (centres[form] ?? 0.245)
+  const [halfWidth, tipElevation, midrib] = petalProfiles[form] ?? [
+    2.3 / rays,
+    cone ? -0.43 : -0.04,
+    0.095,
+  ]
+  bead(shifted(base, axis, -0.08 * r), axis, 0.21 * r, 0.16 * r, leaf, 6, 3)
+  for (let i = 0; i < rays; i++) {
+    const a = phase + (2 * PI * (i + 0.09 * sin(13 * i + phase))) / rays
+    const inner = i % 2 === 1
+    const dir = direction(a)
+    const reach = r * (0.88 + 0.21 * rng())
+    const marked = (iris && !inner) || (lily && inner) || form === 'eye'
+    let width = r * halfWidth,
+      rise = r * tipElevation,
+      length = reach,
+      arch = midrib * r
+    if (iris) {
+      width = r * (inner ? 0.135 : 0.385)
+      length = reach * (inner ? 0.37 : 1)
+      rise = r * (inner ? 0.86 : -0.54)
+      arch = r * (inner ? -0.1 : 0.44)
+    }
+    const shade = tint(colour, 0.9 + rng() * 0.25)
+    if (form === 'spire' && i === 0) shade.lerp(core, 0.49)
+    if (form === 'spire') {
+      width = r * (i === 0 ? 0.63 : 0.36)
+      rise = r * (i === 0 ? 0.88 : 0.41)
+      length = r * (i === 0 ? 0.58 : 0.71)
+    }
+    const fringe = form === 'fringe'
+    const options = {
+      panel: marked ? 2 : 1,
+      shape: wool || form === 'eye' ? 0.86 : cup ? 0.5 : 0.62,
+      flare: cup ? 0.58 : 0.82,
+      fold: cup ? 0.51 : 0.21,
+      ripple: cup ? 0.21 : 0.095,
+      phase: a,
+      rows: mini ? 5 : 12,
+      cols: mini ? 4 : 8,
+    }
+    blade(base, axis, dir, length, width, rise + (0.13 * rng() - 0.06) * r, arch, shade, options)
+    if (fringe)
+      for (const tilt of [-0.12, 0.12])
+        blade(base, axis, direction(a + tilt), reach * 1.14, width * 0.41, 0.18 * r, 0, shade, {
+          ...options,
+          rows: 5,
+          cols: 2,
+        })
+  }
+  if (iris) return
+  if (wool) {
+    for (let i = 0; i < 7; i++) {
+      const c = shifted(base, direction((i * PI) / 3), i === 6 ? 0 : 0.205 * r).addScaledVector(
+        axis,
+        r * 0.12,
+      )
+      bead(c, axis, r * 0.113, r * 0.125, tint(core, 0.9), 8)
+      for (let k = 0; k < 5; k++)
+        bead(
+          shifted(c, direction(k * turn), r * 0.069).addScaledVector(axis, 0.106 * r),
+          axis,
+          0.029 * r,
+          0.052 * r,
+          new Color('#dbad36'),
+          4,
+          2,
+        )
+    }
+    return
+  }
+  if (form === 'star') {
+    const tip = shifted(base, axis, 0.59 * r)
+    tube(base, tip, 0.052 * r, 0.034 * r, core)
+    bead(tip, axis, 0.07 * r, 0.13 * r, tint(colour, 0.71))
+    return
+  }
+  const h = r * (cone ? 0.37 : susan ? 0.24 : 0.14)
+  const centre = shifted(base, axis, r * 0.074)
+  bead(centre, axis, r * disc, h, poppy ? new Color('#a2973d') : core, mini ? 6 : 16, mini ? 3 : 7)
+  if (poppy)
+    for (let k = 0; k < 10; k++) {
+      const side = direction((k * PI) / 5)
+      tube(
+        shifted(centre, axis, h * 1.04),
+        shifted(centre, side, r * disc).addScaledVector(axis, 0.041 * r),
+        0.013 * r,
+        0.006 * r,
+        new Color('#ded790'),
+        4,
+      )
+    }
+  if (mini) return
+  const filaments = lily || poppy || cup || form === 'marsh'
+  const count = lily ? 6 : filaments ? 27 : cone || susan ? 117 : 94
+  for (let k = 0; k < count; k++) {
+    const dir = direction(k * turn + 0.075 * sin(k * 7.3))
+    const t = poppy ? 0.88 + 0.11 * rng() : Math.sqrt((k + 0.5 + 0.23 * sin(k * 2.88)) / count)
+    const pt = shifted(centre, dir, r * disc * t).addScaledVector(axis, h * Math.sqrt(1 - t * t))
+    if (cone || form === 'fringe') {
+      const ray = axis.clone().addScaledVector(dir, t).normalize()
+      const end = shifted(pt, ray, r * (cone ? 0.115 : 0.29) * (0.63 + 0.57 * rng()))
+      tube(pt, end, 0.034 * r, 0.008 * r, core, 4)
+      bead(end, ray, 0.015 * r, 0.034 * r, new Color(cone ? '#f08b19' : '#dcd3fc'), 4, 2)
+      continue
+    }
+    if (filaments) {
+      const end = shifted(pt, axis, r * (lily ? 0.59 : 0.14) * (0.72 + rng() * 0.42)).addScaledVector(
+        dir,
+        r * (lily ? 0.2 : 0.092),
+      )
+      tube(pt, end, 0.009 * r, 0.007 * r, lily ? colour : core, 4)
+      pt.copy(end)
+    }
+    bead(
+      pt,
+      axis,
+      r * (0.023 + 0.009 * sin(k * 1.81)),
+      r * (lily ? 0.069 : 0.041),
+      tint(core, 0.88 + rng() * 0.5),
+      5,
+      3,
+    )
+  }
+}
+
+function cluster(brush, base, r, colour, plant) {
+  const { blade, tube, bead } = brush
+  const { form, rng, leaf, core } = plant
+  const bract = form === 'bract',
+    flat = form === 'umbel',
+    lily = form === 'lily'
+  const count = bract ? 5 : flat ? 14 : lily ? 3 : form === 'spire' ? 32 : 20
+  const height = bract ? 0.22 : flat || lily ? 0 : 0.31
+  const axis = radial(rng() * PI * 2)
+    .multiplyScalar(0.08 + 0.2 * rng())
+    .add(up)
+    .normalize()
+  const dir = frame(axis)
+  let flower
+  if (height) tube(base, shifted(base, axis, height), 0.004, 0.0015, bract ? colour : leaf)
+  for (let k = 0; k < count; k++) {
+    const t = (k + 0.5) / count
+    const side = dir(k * (bract ? PI : turn))
+    const origin = shifted(base, axis, t * height)
+    if (bract) {
+      blade(origin, axis, side, 0.098 * (1 - 0.31 * t), 0.021, 0.165, 0.005, colour, {
+        panel: 1,
+        fold: 0.78,
+        shape: 1.24,
+        flare: -0.53,
+        rows: 11,
+      })
+      blade(origin, axis, side, 0.094 * (1 - 0.31 * t), 0.012, 0.157, 0.005, tint(colour, 0.82), {
+        panel: 1,
+        fold: -0.25,
+        shape: 1.2,
+        flare: -0.53,
+      })
+      const tip = shifted(origin, axis, 0.15).addScaledVector(side, 0.024)
+      tube(origin, tip, 0.009, 0.005, core)
+      bead(tip, axis, 0.005, 0.009, new Color('#49283a'))
+      bead(shifted(tip, axis, 0.009), axis, 0.004, 0.003, new Color('#ffe394'))
+      continue
+    }
+    const offset = flat ? r * 2.35 * Math.sqrt(t) : lily ? 0.068 : 0.041 * (1 - 0.76 * t)
+    const joint = shifted(origin, side, offset).addScaledVector(
+      axis,
+      flat ? 0.08 - 0.023 * t : lily ? 0.083 + 0.043 * rng() : 0.02,
+    )
+    const outward = side
+      .clone()
+      .addScaledVector(axis, flat ? 4 : lily ? 0.79 : 0.31 + t)
+      .normalize()
+    if (lily && (!flower || joint.z > flower.point.z)) flower = { point: joint, view: outward }
+    tube(origin, joint, 0.0023, 0.0011, leaf, 5)
+    if (height && t > 0.76) bead(joint, outward, 0.006, 0.013, tint(colour, 0.82))
+    else
+      blossom(brush, joint, outward, r * (flat ? 0.49 : lily ? 0.78 : 1 - 0.5 * t), colour, plant, !lily)
+  }
+  return flower
+}
+
+function foliage(brush, stem, plant, index) {
+  const { form, leaf, rng, p } = plant
+  const fan = form === 'iris',
+    broad = form === 'bract',
+    marsh = form === 'marsh'
+  const basal = fan || marsh || form === 'eye' || form === 'wool'
+  const fine = ['fringe', 'cup', 'umbel'].includes(form) || p.species === 'Garden Cosmos'
+  const count = fan ? 6 : broad ? 4 : basal ? 6 : form === 'raceme' ? 13 : 8
+  for (let k = 0; k < count; k++) {
+    const t = k / count
+    const a = fan ? index * turn + k * PI + 0.2 * rng() : index * turn + k * turn
+    const side = radial(a)
+    const root = stem(basal ? 0.035 : 0.08 + t * 0.73)
+    if (form === 'wool' && k < 4)
+      brush.blade(
+        stem(0.3 + 0.153 * k),
+        up,
+        side,
+        0.072,
+        0.021,
+        0.13 - 0.019 * k,
+        0.011,
+        tint(leaf, 1.36),
+      )
+    const length = (0.14 + 0.093 * rng()) * (1 - 0.62 * t)
+    const c = tint(leaf, (0.64 + 0.7 * rng()) * (0.88 + 0.36 * t))
+    if (fan || broad) {
+      brush.blade(
+        root,
+        up,
+        side,
+        fan ? 0.054 + 0.21 * rng() : 0.23,
+        fan ? 0.012 : 0.071,
+        fan ? 0.44 + 0.43 * rng() : 0.31,
+        0.075,
+        c,
+        { fold: 0.24, rows: 12 },
+      )
+    } else if (marsh) {
+      const joint = shifted(root, side, length).addScaledVector(up, 0.08 + rng() * 0.29)
+      brush.tube(root, joint, 0.004, 0.002, leaf)
+      brush.blade(joint, up, side, 0.18, 0.103, 0.036, -0.018, c, {
+        shape: 0.38,
+        flare: -0.56,
+        fold: 0.37,
+        ripple: 0.07,
+      })
+    } else if (form === 'spire') {
+      const tip = shifted(root, side, 0.135).addScaledVector(up, 0.086)
+      brush.tube(root, tip, 0.002, 0.001, c, 4)
+      for (let j = 0; j < 8; j++)
+        brush.blade(tip, up, radial(a + (j * PI) / 4), 0.081, 0.011, 0.035, 0.01, c, {
+          cols: 2,
+          rows: 4,
+        })
+    } else {
+      const width = fine ? 0.009 : form === 'raceme' ? 0.015 : basal ? 0.03 : 0.023
+      brush.blade(root, up, side, length, width, basal ? 0.2 * rng() + 0.068 : length * 0.43, 0.032, c, {
+        ripple: 0.1,
+      })
+      if (fine)
+        for (let j = 1; j <= 6; j++) {
+          const u = j / 8
+          const point = shifted(root, side, length * u).addScaledVector(
+            up,
+            length * 0.43 * u + 0.128 * u * (1 - u),
+          )
+          brush.blade(
+            point,
+            up,
+            radial(a + (j % 2 ? 1 : -1) * 0.71),
+            length * 0.42,
+            0.005,
+            0.018,
+            0.013,
+            c,
+            { cols: 2, rows: 4 },
+          )
+        }
+    }
+  }
+}
+
+export function growFlowers(p, batch, rng) {
+  const s = cover[p.species],
+    form = s.form
+  const brush = surfaces(batch, p)
+  const clustered = ['bract', 'raceme', 'spire', 'umbel', 'lily'].includes(form)
+  const count = p.density
+    ? Math.max(
+        1,
+        Math.round(
+          (clustered ? 4 : 7) *
+            p.density *
+            (p.variant === 'sparse' ? 0.5 : p.variant === 'peak' ? 1.55 : 1),
+        ),
+      )
+    : 0
+  const fade = p.variant === 'faded' ? 0.55 : 0
+  const leaf = new Color(p.leaf).lerp(new Color('#bc903f'), fade)
+  const tips = new Color(p.tips).lerp(new Color('#dcb78a'), fade)
+  const plant = { s, form, leaf, core: new Color(s.core), p, rng }
+  let bloomFocus,
+    score = -Infinity
+  const phase = rng() * PI * 2
+  for (let i = 0; i < count; i++) {
+    const dir = radial(i * turn + phase + 0.23 * rng())
+    const spread = Math.sqrt((i + 0.2) / count) * p.spread
+    const stature = form === 'wool' ? 0.62 : clustered ? 0.6 : 0.86
+    const height = stature * (0.82 + 0.32 * rng()) - 0.14 * spread
+    const curve = (rng() - 0.5) * 0.093 * p.variation
+    const bend = radial(i * turn + phase + PI / 2)
+    const stem = (t) => {
+      const point = dir.clone().multiplyScalar(spread * (0.25 + 0.54 * t) + 0.026 * sin(t * PI))
+      point.addScaledVector(bend, curve * sin(PI * t))
+      point.y = height * t - 0.014
+      point.x += p.lean * height * t + (p.variant === 'windswept' ? 0.21 * t * t : 0)
+      return point
+    }
+    const width = form === 'bract' ? 0.01 : 0.0043
+    for (let j = 0; j < 12; j++)
+      brush.tube(
+        stem(j / 12),
+        stem((j + 1) / 12),
+        width * (1 - j / 36),
+        width * (1 - (j + 1) / 36),
+        leaf,
+      )
+    foliage(brush, stem, plant, i)
+    const head = stem(1)
+    const r = s.size * (0.9 + rng() * 0.34) * (form === 'wool' ? 1.32 : 1)
+    const colour = tint(tips, 1 + (rng() - 0.5) * p.variation * 0.68)
+    const closed = p.variant === 'buds' && i % 4 !== 0
+    // Prefer a high unobstructed stem toward the default camera.
+    const selected = !closed && head.y + head.z * 0.7 > score
+    if (selected) {
+      score = head.y + head.z * 0.7
+      const offset = form === 'lily' || form === 'umbel' ? 0.09 : clustered ? 0.15 : 0
+      const size = form === 'lily' || form === 'umbel' ? 0.155 : clustered ? 0.2 : r * 1.23
+      const point = shifted(head, up, offset).multiplyScalar(p.height)
+      const view = dir
+        .clone()
+        .addScaledVector(up, clustered ? 0.46 : form === 'iris' ? 0.88 : 1.73)
+        .normalize()
+      bloomFocus = [...point, size * p.height, ...view]
+    }
+    if (closed) {
+      brush.bead(head, up, r * 0.27, r * 0.52, colour)
+      brush.bead(shifted(head, up, -r * 0.27), up, r * 0.29, r * 0.32, leaf)
+    } else if (clustered) {
+      const flower = cluster(brush, head, r, colour, plant)
+      if (flower && selected)
+        bloomFocus = [
+          ...flower.point.clone().multiplyScalar(p.height),
+          r * 1.22 * p.height,
+          ...flower.view,
+        ]
+    } else
+      blossom(
+        brush,
+        head,
+        dir
+          .clone()
+          .multiplyScalar(0.19 + rng() * 0.77)
+          .add(up)
+          .normalize(),
+        r,
+        colour,
+        plant,
+      )
+  }
+  const foliageMesh = batch.geometry()
+  foliageMesh.computeVertexNormals()
+  foliageMesh.userData.bloomFocus = bloomFocus
+  return { foliage: foliageMesh, leaves: count }
+}

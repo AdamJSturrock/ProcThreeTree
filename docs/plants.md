@@ -19,6 +19,12 @@ Use **Plant library → All plants** to select a type, then choose a growth vari
 
 Shrubs grow multiple woody stems from the base. The preset controls stem spacing, leaf profile and flower arrangement. Try switching a shrub from **Compact** to **Spreading** with the same seed. For an elongated planting, choose **Hedge**.
 
+## 3D wildflowers
+
+[Inspect a Golden Peruvian Lily](https://samg-coder.github.io/ProcThreeTree/?species=Golden%20Peruvian%20Lily&focus=flower) · [See all 17 close-ups and photographic comparisons](flowers.md)
+
+Under **Shape**, select **Close-up · 3D** or click **Inspect bloom**. **LOD cards** controls the distant geometry. The near mesh uses the fourth atlas quadrant for its surfaces. The remaining three quadrants provide cutouts for distance.
+
 ## Grass and flower cards
 
 **Shape → Card layout** sets the geometry of a single clump. **Forest → Distribution → Ground cards** applies it across a planting. These are fixed, double-sided alpha-tested planes. They rotate with the plant and can be exported as standard meshes.
@@ -30,7 +36,7 @@ Shrubs grow multiple woody stems from the base. The preset controls stem spacing
 | Star | 3 | 6 | Default for free movement around a clump |
 | Hash | 4 | 8 | Two offset pairs for a fuller patch |
 
-Each procedural atlas contains four different clumps. A plane samples one quadrant. The seed controls blade curvature, flower placement, colour and height. Change **Density** to paint more stems without adding triangles. **Material** controls foliage colour, seed heads or petals, roughness and variation. The texture export includes alpha in the albedo, a normal map and a packed occlusion, roughness and metalness map.
+Each Balanced atlas contains four different clumps. A plane samples one quadrant. The seed controls blade curvature, flower placement, colour and height. Change **Density** to paint more stems without adding triangles. **Material** controls foliage colour, seed heads or petals, roughness and variation. The texture export includes alpha in the albedo, a normal map and a packed occlusion, roughness and metalness map.
 
 Lower mesh levels can reduce a clump to two planes or one. A stand containing only grass and flowers uses instanced cards at all distances and skips the separate depth atlas bake. The existing camera-dependent impostor system still applies to large mixed stands with woody plants. The forest meshlet archive contains the source cards, textures and transforms.
 

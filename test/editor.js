@@ -281,5 +281,20 @@ window.addEventListener('load', async () => {
   check(patch.planes === 'hash' && patch.variant === 'peak', 'Flower recipe')
   await el('glb').onclick()
   check(new DataView(await blob.arrayBuffer()).getUint32(0, true) === 0x46546c67, 'Flower GLB')
+  el('inspectBloom').click()
+  await idle()
+  check(
+    el('stats').innerText.includes('stems') && el('perspective').innerText.includes('Bloom'),
+    'Flower focus',
+  )
+  el('save').click()
+  const detail = JSON.parse(await blob.text())
+  check(detail.detail === 'closeup' && detail.planes === 'hash', '3D recipe')
+  setting('Mesh detail', 'mobile')
+  await idle()
+  check(el('stats').innerText.includes('planes'), 'Mobile cards')
+  setting('Mesh detail', 'balanced')
+  await idle()
+  check(document.querySelector('select[aria-label="Card layout"]').value === 'hash', 'Restore balanced')
   await report('result', 'PASS editor ' + JSON.stringify({ layout, timing, requests }))
 })
