@@ -5,7 +5,7 @@
   <p>
     <a href="https://samg-coder.github.io/ProcThreeTree/"><strong>Open the editor</strong></a> &nbsp; · &nbsp;
     <a href="https://samg-coder.github.io/ProcThreeTree/TreeGen.zip">Download offline ZIP</a> &nbsp; · &nbsp;
-    <a href="https://github.com/SamG-Coder/ProcThreeTree/releases/latest">Latest release</a> &nbsp; · &nbsp;
+    <a href="https://github.com/SamG-Coder/ProcThreeTree/releases/tag/v2.0.0">v2.0.0 release</a> &nbsp; · &nbsp;
     <a href="docs/studio.md">Editor guide</a> &nbsp; · &nbsp;
     <a href="docs/rendering.md">Three.js integration</a>
   </p>
@@ -22,13 +22,13 @@ Set **Shape → Mesh detail** to **Mobile · low poly**, **Game**, **Balanced** 
 
 Use [**Projects**](docs/studio.md#save-recover-and-share) to recover a recent design, copy a shareable link or save a recipe. For game physics, choose **LODs → Collision** to export [capsules fitted to the trunk and main limbs](docs/rendering.md#tree-collision).
 
-## New in this branch
+## New in 2.0.0
 
-Select **Asset library → All categories → All new additions** for [140 new models](docs/nature.md). Switch **Shape → Growth form** on a tree to inspect a winter crown, storm damage, moss, snow or exposed roots. The original 428 preset IDs remain stable.
+Select **Asset library → All categories → All new additions** to [browse 140 new models](https://samg-coder.github.io/ProcThreeTree/?collection=nature). Switch **Shape → Growth form** on a tree to inspect a winter crown, storm damage, moss, snow or exposed roots. The original 428 preset IDs remain stable.
 
 [![The new nature collections in catalogue order](docs/nature.webp)](docs/nature.md)
 
-Choose **LODs → Advanced impostors** for full-sphere capture, live parallax and lighting, tile inspection and channel export. [Choose a camera layout and estimate GPU cost](docs/impostors.md).
+Open [**LODs**](https://samg-coder.github.io/ProcThreeTree/?view=lod) and expand **Advanced impostors** for full-sphere capture, live parallax and lighting, tile inspection and channel export. [Choose a camera layout and estimate GPU cost](docs/impostors.md).
 
 ## Compare assets and arrange the editor
 
@@ -197,13 +197,10 @@ For the complete 3D specimen, select **Close-up · 3D** and export GLB. [Compare
 
 ## Add a tree to Three.js
 
-To use the catalogue and impostor controls from this branch, run the first three commands inside this checkout. Run the last command in your Three.js project with the path to the resulting package.
+Install the [2.0.0 library archive](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.0.0/threejs-tree-gen-2.0.0.tgz) alongside Three.js r187.
 
 ```sh
-npm ci
-npm run build
-npm run release:pack
-npm install three@0.187.0 /path/to/ProcThreeTree/dist/site/threejs-tree-gen-2.0.0.tgz
+npm install three@0.187.0 https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.0.0/threejs-tree-gen-2.0.0.tgz
 ```
 
 In an existing, lit Three.js scene, pass a recipe object or the JSON saved by the editor.

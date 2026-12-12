@@ -1,15 +1,15 @@
-# TreeGen Studio 2.0.0 · unreleased
+# TreeGen Studio 2.0.0
 
-- Adds [140 procedural assets](docs/nature.md), bringing the library to 568. Existing thumbnail IDs and recipe names remain valid.
-- Adds ten reversible growth forms on all 197 tree species. Conditions affect geometry, materials or both.
-- Adds [advanced impostors](docs/impostors.md) with seven capture methods, six presets, adjustable blending, parallax, lighting, frame inspection and optional separate PNG channels.
-- Includes the new settings in project links, saved recipes, atlas metadata and LOD bundles. Existing v1 recipes and atlases retain their defaults.
+[Open the editor](https://samg-coder.github.io/ProcThreeTree/) · [Editor guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.0.0/docs/studio.md) · [Three.js integration](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.0.0/docs/rendering.md)
 
-# TreeGen Studio 1.7.1
+Explore 568 procedural models, switch between ten new tree conditions and bake impostors with seven camera layouts. For offline use, extract `TreeGen.zip` and open `TreeGen.html` in a WebGL2 browser.
 
-[Open the editor](https://samg-coder.github.io/ProcThreeTree/) · [Editor guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v1.7.1/docs/studio.md) · [Three.js integration](https://github.com/SamG-Coder/ProcThreeTree/blob/v1.7.1/docs/rendering.md)
+## New in 2.0.0
 
-Generate 408 plant species and 20 procedural rocks, grow trees under different site conditions and assemble forests from tagged species. Export meshes, PBR textures, up to six mesh levels and optional relightable impostors.
+- [Browse 140 new models](https://samg-coder.github.io/ProcThreeTree/?collection=nature), including cacti, bamboo, fungi, fallen timber, aquatic plants and rock formations. The original 428 preset IDs stay the same.
+- [Compare ten tree conditions](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.0.0/docs/nature.md#tree-conditions) on all 197 trees. Choose **Shape → Growth form** and switch back to Natural to restore the original tree.
+- Choose **LODs → Advanced impostors** to adjust capture angles, edge quality, frame blending, parallax and lighting. [Compare the six presets](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.0.0/docs/impostors.md), inspect individual atlas tiles and export five separate PNG channels.
+- Project links, saved recipes, atlas metadata and LOD bundles retain the new settings. Existing v1 recipes and atlases keep their defaults.
 
 ## New in 1.7.1
 
