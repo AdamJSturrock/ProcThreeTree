@@ -73,6 +73,7 @@
         ><button id="bundle">@Layers2 LOD bundle <em>ZIP</em></button
         ><button id="glb">@Box 3D model <em>GLB</em></button
         ><button id="gltf">@Box 3D model <em>glTF</em></button
+        ><button id="rig" aria-haspopup="dialog">@Waypoints Skeletal mesh <em>GLB / glTF</em></button
         ><button id="obj">@Box Model + materials <em>OBJ ZIP</em></button
         ><button id="roblox" aria-haspopup="dialog">@Boxes Roblox Studio <em>GLB / RBXMX</em></button
         ><button id="maps">@Images PBR textures <em>ZIP</em></button
@@ -377,6 +378,60 @@
       <p id="localNote"></p>
       <div id="recents"></div>
       <div class="help"><a href="https://github.com/SamG-Coder/ProcThreeTree/blob/main/docs/studio.md" target="_blank" rel="noopener">Editor guide</a>TreeGen Studio vTREEGEN_VERSION_TOKEN</div>
+    </dialog>
+    <dialog id="rigDialog" aria-labelledby="rigTitle">
+      <div>
+        <h2 id="rigTitle">@Waypoints Skeletal mesh <span id="rigName"></span></h2>
+        <button id="rigClose" aria-label="Close skeletal mesh export">@X</button>
+      </div>
+      <div class="rigLayout">
+        <div class="rigPreview">
+          <div class="rigBar">
+            <select id="rigCount" aria-label="Preview instances">
+              <option value="1">1 instance</option>
+              <option value="3">3 instances</option>
+              <option value="9">9 instances</option>
+            </select>
+            <button id="rigBones" aria-pressed="true">@GitFork Bones</button>
+            <button id="rigPush" title="Push the centre plant">@MoveHorizontal Push</button>
+            <button id="rigPause" aria-label="Pause motion">@Pause</button>
+          </div>
+          <div id="rigView" aria-label="Interactive skeletal preview" aria-describedby="rigHelp"></div>
+          <div id="rigStats" aria-live="polite"></div>
+          <div id="rigHelp">Drag a branch to bend it. Drag the background to orbit.</div>
+        </div>
+        <div class="rigOptions">
+          <label>Mesh detail
+            <select id="rigDetail">
+              <option value="full">Full</option>
+              <option value="game">Game</option>
+              <option value="mobile">Mobile</option>
+            </select>
+          </label>
+          <label id="rigBudgetRow">Bone budget
+            <select id="rigBudget">
+              <option>16</option>
+              <option>32</option>
+              <option selected>64</option>
+              <option>128</option>
+              <option>256</option>
+            </select>
+          </label>
+          <div id="rigStem" hidden>Skeleton <span>6 bones · stem</span></div>
+          <h3>@Wind Wind and contact</h3>
+          <label>Strength<input id="rigStrength" type="range" min="0" max="200" value="70" /><output for="rigStrength"></output></label>
+          <label>Speed<input id="rigSpeed" type="range" min="0.1" max="4" step="0.1" value="1" /><output for="rigSpeed"></output></label>
+          <label>Direction<input id="rigDirection" type="range" min="0" max="360" step="5" value="0" /><output for="rigDirection"></output></label>
+          <label title="Contact radius as a percentage of plant height">Push radius<input id="rigRadius" type="range" min="5" max="70" value="28" /><output for="rigRadius"></output></label>
+          <div class="rigFile">
+            <label>File format<select id="rigFormat"><option value="glb">GLB</option><option value="gltf">glTF</option></select></label>
+            <label><input id="rigClip" type="checkbox" checked />Include wind loop <span id="rigDuration"></span></label>
+            <p>Exports one skinned model. Instance placement and contact stay in the preview.</p>
+            <div id="rigError" role="alert" hidden></div>
+            <button class="primary" id="rigDownload">@Download <span>Download GLB</span></button>
+          </div>
+        </div>
+      </div>
     </dialog>
     <dialog id="robloxDialog" aria-labelledby="robloxTitle">
       <div>

@@ -36,13 +36,20 @@ try {
   writeFileSync(
     join(temp, 'verify.js'),
     `
-    import {createTree,createMeshLOD,createTreeColliders} from 'threejs-tree-gen'
+    import {createTree,createMeshLOD,createTreeColliders,createTreeRig,createSkinnedInstances,createWindClip} from 'threejs-tree-gen'
+    import {Matrix4} from 'three'
     import assert from 'node:assert/strict'
     const tree = createTree({resolution:128,growth:{age:12}})
     const lod = createMeshLOD(tree,0.12)
     assert.ok(createTreeColliders(tree).capsules.length)
     assert.ok(lod.stats.triangles>0 && tree.stats.triangles>lod.stats.triangles)
     lod.dispose()
+    const rig = createTreeRig(tree,{profile:'mobile', maxBones:32})
+    const batch = createSkinnedInstances(rig,[new Matrix4(), new Matrix4().makeTranslation(10,0,0)])
+    batch.updateWind(1)
+    assert.ok(createWindClip(rig).tracks.length && batch.boneTexture.image.data.every(Number.isFinite))
+    batch.dispose()
+    rig.dispose()
     tree.dispose()
   `,
   )

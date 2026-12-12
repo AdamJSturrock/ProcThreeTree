@@ -73,6 +73,8 @@ export function packGeometry(g, transfer) {
       g.meshlets && Object.fromEntries(Object.entries(g.meshlets).map(([key, a]) => [key, transfer(a)])),
     bounds: [...min, ...max],
     lodGrids: g.lodGrids && transfer(g.lodGrids),
+    rigLinks: g.rigLinks && transfer(g.rigLinks),
+    rigDetails: g.rigDetails && transfer(g.rigDetails),
     userData: g.userData,
     index: transfer(g.index.array),
     attribs: Object.entries(g.attributes).map(([name, a]) => [name, transfer(a.array), a.itemSize]),
@@ -111,11 +113,13 @@ export function hydrate(part, recipe, data) {
       Math.sqrt(data.albedo.length / 4),
       recipe.asset === 'rock' && part === 'bark' ? 'stone' : part,
     )
-  function unpack({ bounds, index, attribs, meshlets, userData, lodGrids }) {
+  function unpack({ bounds, index, attribs, meshlets, userData, lodGrids, rigLinks, rigDetails }) {
     const g = new T.BufferGeometry()
     for (const [name, array, n] of attribs) g.setAttribute(name, new T.BufferAttribute(array, n))
     if (meshlets) g.meshlets = meshlets
     if (lodGrids) g.lodGrids = lodGrids
+    if (rigLinks) g.rigLinks = rigLinks
+    if (rigDetails) g.rigDetails = rigDetails
     if (userData) g.userData = userData
     g.setIndex(new T.BufferAttribute(index, 1))
     g.boundingBox = new T.Box3(new T.Vector3().fromArray(bounds), new T.Vector3().fromArray(bounds, 3))

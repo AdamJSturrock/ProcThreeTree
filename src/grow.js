@@ -166,9 +166,21 @@ export function grow(input = {}) {
   const grids = [],
     joints = []
   let parent, forkFocus
+  // Keep the true attachment graph. Two crossing twigs can be closer to
+  // one another than to their own parent, especially on a weeping canopy.
+  const paths = new WeakMap()
+  const origins = new WeakMap()
+  const branches = [],
+    blades = [],
+    regions = []
+  function attachBlade(base) {
+    const link = origins.get(base)
+    blades.push(link?.id ?? grids.length / 3 - 1, link?.t ?? 1)
+  }
   const attachments = new WeakMap()
   function at(path, t) {
     const point = samplePath(path, t)
+    origins.set(point, { id: paths.get(path), t })
     if (path === parent?.path) attachments.set(point, t)
     return point
   }
@@ -242,6 +254,11 @@ export function grow(input = {}) {
     if (join && !forkFocus) forkFocus = join.focus
     const extra = join?.extra ?? 0
     const start = wood.count
+    const id = grids.length / 3
+    const link = origins.get(origin)
+    branches.push(link?.id ?? 0, link?.t ?? 0, extra)
+    paths.set(points, id)
+    origins.set(points.at(-1), { id, t: 1 })
     grids.push(segments + extra, sides, level)
     // Reserve the additional rows without altering the growth path or RNG.
     for (let j = 0; j < extra; j++) {
@@ -533,6 +550,8 @@ export function grow(input = {}) {
       -0.06,
     )
   }
+  // Pin basal roots, including the extra root plate of an uprooted tree.
+  for (let i = 3; i < branches.length; i += 3) branches[i] = -1
   if (mangrove) {
     // Stilt roots start well above ground and divide on the descending arc.
     for (let i = 0; i < 11; i++) {
@@ -674,6 +693,7 @@ export function grow(input = {}) {
   const ribs = rows === 3 ? 96 : 48
   const fanRows = rows === 3 ? 9 : 6
   function fanBlade(base, dir, side, size, shade) {
+    attachBlade(base)
     const normal = side.clone().cross(dir).normalize()
     const variant = leaves % (detail ? 3 : 4)
     const tint = 1 + 0.22 * j() * p.variation
@@ -727,6 +747,7 @@ export function grow(input = {}) {
     flowerTile = leaves % 2,
   ) {
     if (blossom && !reproductive) return
+    attachBlade(base)
     end.copy(base).addScaledVector(dir, size * 0.58)
     const n = smoothNormal
       .copy(end)
@@ -799,6 +820,8 @@ export function grow(input = {}) {
   function spray(line, cluster, tint, multiplier = 1) {
     const count = Math.round(p.density * (spruce ? 9 : oak ? 19 : 17) * multiplier * (1 + j() * 0.25))
     const phase = leafRand() * 6.28
+    const link = { id: paths.get(line), t: 0 }
+    origins.set(sprayBase, link)
     tangent.copy(line.at(-1)).sub(line[0]).normalize()
     const localTint = tint * (1 + j() * 0.21)
     for (let i = 0; i < count; i++) {
@@ -807,6 +830,7 @@ export function grow(input = {}) {
       const t = tipSpray ? 0.68 + (0.32 * along) / count : 0.045 + (0.955 * along) / count
       const s = t * (line.length - 1),
         k = Math.floor(s)
+      link.t = t
       sprayBase.copy(line[k]).lerp(line[k + 1], s - k)
       const a = (willow ? i * PI : i * 2.39996) + phase + j() * 0.45
       axis
@@ -882,6 +906,7 @@ export function grow(input = {}) {
               .addScaledVector(up, -t * length)
               .addScaledVector(radial(a), t * t * length * 0.13)
           : start
+        if (pendant) origins.set(base, origins.get(start))
         const dir = radial(az)
           .addScaledVector(up, pendant ? -0.55 - t : 0.93 * j())
           .normalize()
@@ -1560,7 +1585,8 @@ export function grow(input = {}) {
           j = i + stride
         vox[i] += 0.86 * (vox[j] * 0.4 + 0.15 * (vox[j - 1] + vox[j + 1] + vox[j - N] + vox[j + N]))
       }
-  const detailData = detail && leaves ? detailCanopy(p, foliage, leaves, bladeStride / 3, Batch) : null
+  const detailData =
+    detail && leaves ? detailCanopy(p, foliage, leaves, bladeStride / 3, Batch, regions) : null
   for (const batch of [wood, foliage])
     for (let i = 0; i < batch.count * 3; i += 3) {
       const ao = 0.18 + 0.82 * Math.exp(-vox[index(batch.pos, i)] * 1.28)
@@ -1568,6 +1594,7 @@ export function grow(input = {}) {
     }
   const trunkMesh = wood.geometry()
   trunkMesh.lodGrids = Uint16Array.from(grids)
+  trunkMesh.rigLinks = Float32Array.from(branches)
   const joint = new T.BufferAttribute(new Float32Array(wood.count * 3), 3)
   for (let i = 0; i < joints.length; i += 4)
     joint.setXYZ(joints[i], joints[i + 1], joints[i + 2], joints[i + 3])
@@ -1575,6 +1602,8 @@ export function grow(input = {}) {
   trunkMesh.userData.barkFocus = barkFocus
   if (forkFocus) trunkMesh.userData.forkFocus = forkFocus
   const crown = foliage.geometry()
+  crown.rigLinks = Float32Array.from(blades)
+  if (regions.length) crown.rigDetails = Uint32Array.from(regions)
   if (detailData) crown.userData = detailData
   deposit(p, trunkMesh, false)
   deposit(p, crown, true)

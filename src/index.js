@@ -16,3 +16,5 @@ export { plantVariants, cardLayouts, isCard } from './plants/catalog.js'
 export { createTreeColliders } from './colliders.js'
 
 export { rockPresets, rockLimits, rockVariants, isRock } from './rocks/catalog.js'
+export { createTreeRig } from './rig.js'
+export { createWindClip, createSkinnedInstances } from './skin-motion.js'

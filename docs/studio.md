@@ -356,6 +356,8 @@ Effects run on real-time meshes, LOD previews and lit impostors. Forest, Compare
 
 ## Preview and export
 
+For wind and interaction, choose [**Export → Skeletal mesh**](https://samg-coder.github.io/ProcThreeTree/?view=rig&species=English+Oak&profile=game&v=2.4.0). Switch to three instances, push one branch and compare it with the others. The download contains one skinned model and an optional wind clip. [Read the skeletal mesh guide](skinning.md).
+
 Use [**Export → Roblox Studio**](https://samg-coder.github.io/ProcThreeTree/?view=roblox&species=English+Oak) for an individual model. Choose a textured GLB or a blocky RBXMX with editable parts, then check the size in studs in the preview. [See both import workflows](exports.md#roblox-studio).
 
 Open **Lighting** and try Daylight, Sunset or Dark. Change the sun angle and sky intensity to check surface detail. Use **LODs → Bake & preview** to compare the result with the full mesh. Orbit the camera and move the sun without rebaking. Changing the model or its capture settings automatically refreshes an active impostor preview. The previous capture stays visible while the new one bakes. Select **Mesh** to return or cancel a bake.

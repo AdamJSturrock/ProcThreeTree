@@ -2,6 +2,10 @@
 
 [Overview](../README.md) · [Editor guide](studio.md) · [Module source](../src/index.js)
 
+## Skeletal meshes
+
+[Generate a skeleton, load a skinned GLB and push individual branches](skinning.md). The Three.js WebGL2 batch shares geometry and skins each instance on the GPU. Pass an instance index and world-space contact point from your game to bend one plant.
+
 ## Simulate growth
 
 Pass an optional `growth` object to `createTree`, `createTreeByTag` or `createForest`. [Tree growth](growth.md#threejs) covers the input ranges, annual history and the difference between the saved recipe and evaluated dimensions.

@@ -14,7 +14,7 @@ const offset = (p, axis, distance) => p.clone().addScaledVector(axis, distance)
 // The original grid stays at the front of the vertex buffer for LOD sampling.
 // Only the index buffer changes for the selected sprays. This also avoids a
 // second material, a second draw, or advancing either of the growth RNGs.
-export function detailCanopy(p, crown, count, stride, Batch) {
+export function detailCanopy(p, crown, count, stride, Batch, regions = []) {
   const data = { bladeStride: stride }
   const fan = stride !== 9,
     fruit = fruitShape(p.shape),
@@ -117,6 +117,8 @@ export function detailCanopy(p, crown, count, stride, Batch) {
   const rows = 16
   let contours
   function add(i, inspect = false) {
+    // The inserted 3D organ retains its source blade's skin weights.
+    regions.push(crown.count + detail.count, i)
     const item = shoot(i),
       start = detail.triangles * 3
     const { base, dir, len, green } = item
@@ -192,7 +194,12 @@ export function detailCanopy(p, crown, count, stride, Batch) {
   data.refinedCards = selected.size
   if (organs.length) {
     data.organCount = organs.length
-    if (remaining.length) appendBlossoms(crown, p, remaining, shoot, Batch)
+    if (remaining.length) {
+      const start = crown.count
+      appendBlossoms(crown, p, remaining, shoot, Batch)
+      const size = (crown.count - start) / remaining.length
+      remaining.forEach((card, i) => regions.push(start + size * i, card))
+    }
     data.organTriangles = crown.triangles - dst / 3
   }
   g.dispose()

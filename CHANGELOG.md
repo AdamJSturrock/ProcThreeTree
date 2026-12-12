@@ -1,8 +1,14 @@
-# TreeGen Studio 2.3.0
+# TreeGen Studio 2.4.0
 
-[Try the Roblox exporter](https://samg-coder.github.io/ProcThreeTree/?view=roblox&species=English+Oak) · [Studio import guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.3.0/docs/exports.md#roblox-studio) · [Collection guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.3.0/docs/collections.md) · [Three.js integration](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.3.0/docs/rendering.md)
+[Try a rigged oak](https://samg-coder.github.io/ProcThreeTree/?view=rig&species=English+Oak&profile=game&v=2.4.0) · [Skeletal mesh guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.4.0/docs/skinning.md) · [Studio import guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.4.0/docs/exports.md#roblox-studio) · [Three.js integration](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.4.0/docs/rendering.md)
 
 Choose from 640 models in the browser. For offline use, extract `TreeGen.zip` and open `TreeGen.html` in a WebGL2 browser.
+
+## New in 2.4.0
+
+- **Export → Skeletal mesh** creates a skinned GLB or glTF for 531 trees and flexible plants. Choose a bone budget and optionally include a looping wind animation.
+- Preview one, three or nine instances. Drag a branch to bend it and watch it settle. Check joint placement, wind strength, speed, direction and contact radius before export.
+- The Three.js module now provides `createTreeRig`, `createWindClip` and `createSkinnedInstances`. Load the exported model or generate a rig from a recipe. The runtime shares geometry and uses a separate GPU skinning palette for each instance.
 
 ## New in 2.3.0
 

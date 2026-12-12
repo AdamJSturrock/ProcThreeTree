@@ -1,16 +1,16 @@
-import { BufferAttribute, BufferGeometry, Color, Mesh } from 'three'
+import { BufferAttribute, BufferGeometry, Color, Mesh, Vector3 } from 'three'
 
 // Card anchors are retained for LOD generation, even when the base draw
 // replaces them with 3D surfaces. Exclude loose vertices from model files.
-export function visibleGeometry(source) {
+export function visibleGeometry(source, faces = source.index.array) {
   const g = new BufferGeometry()
   const attrs = Object.entries(source.attributes).filter(([key]) => key !== 'joint')
-  if (!source.userData.refinedCards) {
+  if (!source.userData.refinedCards && faces === source.index.array) {
     for (const [key, a] of attrs) g.setAttribute(key, a)
     return g.setIndex(source.index)
   }
   const ids = new Uint32Array(source.attributes.position.count)
-  const index = source.index.array
+  const index = faces
   let count = 0
   for (const i of index) if (!ids[i]) ids[i] = ++count
   for (const [key, a] of attrs) {
@@ -143,4 +143,62 @@ export function objSnapshot(tree) {
     maps.leaf[name] = { image: tintedImage(map.image, palettes, name === 'albedo', whole) }
   }
   return { recipe: tree.recipe, children, maps }
+}
+
+// Grids can converge to a point at a tip or pole. Drop collapsed faces
+// before budgeting so they can't introduce zero-length normals in Studio.
+export function surfaceIndices(geometry) {
+  const p = geometry.attributes.position
+  const input = geometry.index.array
+  const a = new Vector3(),
+    b = new Vector3(),
+    c = new Vector3()
+  let out,
+    used = 0
+  for (let i = 0; i < input.length; i += 3) {
+    a.fromBufferAttribute(p, input[i])
+    b.fromBufferAttribute(p, input[i + 1]).sub(a)
+    c.fromBufferAttribute(p, input[i + 2]).sub(a)
+    if (b.cross(c).lengthSq() === 0) {
+      out ??= input.slice()
+      continue
+    }
+    if (out) {
+      out[used] = input[i]
+      out[used + 1] = input[i + 1]
+      out[used + 2] = input[i + 2]
+    }
+    used += 3
+  }
+  return out ? out.subarray(0, used) : input
+}
+
+// Normal maps need a tangent basis even on the narrow UV strips at leaf tips.
+export function tangentSpace(geometry) {
+  geometry.normalizeNormals()
+  geometry.computeTangents()
+  const { normal, tangent } = geometry.attributes
+  const n = new Vector3(),
+    t = new Vector3()
+  for (let i = 0; i < normal.count; i++) {
+    n.fromBufferAttribute(normal, i)
+    t.fromBufferAttribute(tangent, i)
+    if (t.lengthSq() < 0.99 || Math.abs(t.dot(n)) > 0.0001) {
+      if (Math.abs(n.x) < 0.9) t.set(1, 0, 0)
+      else t.set(0, 1, 0)
+      t.addScaledVector(n, -t.dot(n)).normalize()
+      tangent.setXYZ(i, t.x, t.y, t.z)
+    }
+  }
+}
+
+// Clamp HDR tints and derive tangents only on the export copy.
+export function skinGeometry(source) {
+  const g = visibleGeometry(source, surfaceIndices(source))
+  for (const key of ['color', 'normal'])
+    if (g.attributes[key] === source.attributes[key]) g.setAttribute(key, source.attributes[key].clone())
+  const colors = g.attributes.color.array
+  for (let i = 0; i < colors.length; i++) colors[i] = Math.min(1, Math.max(0, colors[i]))
+  tangentSpace(g)
+  return g
 }

@@ -6,6 +6,10 @@ Choose **Shape → Mesh detail → Close-up · 3D** for full geometry. The edito
 
 ![Full Apple Tree and Yellow Flag Iris patch in the editor with inspection off](specimens.webp)
 
+## Skeletal mesh
+
+Choose [**Export → Skeletal mesh**](https://samg-coder.github.io/ProcThreeTree/?view=rig&species=English+Oak&profile=game&v=2.4.0) for a tree or flexible plant. Inspect the joints, try pushing a branch and download a skinned GLB or glTF. Include a wind loop for ordinary animation playback or drive the bones in your engine. [Set up GPU instancing and contact in Three.js](skinning.md).
+
 ## Roblox Studio
 
 [Try an English Oak](https://samg-coder.github.io/ProcThreeTree/?view=roblox&species=English+Oak) · [Try a Cooktown Orchid](https://samg-coder.github.io/ProcThreeTree/?view=roblox&species=Cooktown+Orchid)

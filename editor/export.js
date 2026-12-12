@@ -1,5 +1,5 @@
 import { mapNames, unpackAtlasMap } from './atlas-maps.js'
-import { visibleGeometry, objSnapshot } from './model-export.js'
+import { visibleGeometry, objSnapshot, skinGeometry } from './model-export.js'
 import { plantProject } from './projects.js'
 import { createTreeColliders, createMeshLOD, planTreeLODs } from '../src/index.js'
 import { OBJExporter } from 'three/addons/exporters/OBJExporter.js'
@@ -39,10 +39,15 @@ export function download(data, file) {
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 30000)
 }
-export async function glb(tree, binary = true, collision = null) {
+export async function glb(tree, binary = true, collision = null, animations = []) {
   // Use ordinary canvas textures for the exporter's channel repacking.
-  const group = new T.Group()
+  // A scene keeps skinned meshes and their root bone as siblings.
+  const group = tree.skeleton ? new T.Scene() : new T.Group()
   group.name = tree.name
+  if (tree.skeleton) {
+    const root = tree.skeleton.bones[0]
+    group.children.push(root)
+  }
   if (collision) group.userData.treegenCollision = collision
   // All pieces of a split mesh share the same textures in the GLB.
   const converted = new Map()
@@ -65,15 +70,16 @@ export async function glb(tree, binary = true, collision = null) {
     return mat
   }
   for (const mesh of tree.children) {
-    if (!mesh.geometry.index.count) continue
+    if (!mesh.isMesh || !mesh.geometry.index.count) continue
     const mat = convert(mesh.material)
     // Standard glTF doesn't execute our bark shader or use the joint attribute.
-    const geometry = visibleGeometry(mesh.geometry)
-    const copy = new T.Mesh(geometry, mat)
+    const geometry = mesh.isSkinnedMesh ? skinGeometry(mesh.geometry) : visibleGeometry(mesh.geometry)
+    const copy = mesh.isSkinnedMesh ? new T.SkinnedMesh(geometry, mat) : new T.Mesh(geometry, mat)
+    if (mesh.isSkinnedMesh) copy.bind(tree.skeleton, mesh.bindMatrix)
     copy.name = tree.recipe.asset === 'rock' && mesh.name === 'bark' ? 'stone' : mesh.name
     group.add(copy)
   }
-  const data = await new GLTFExporter().parseAsync(group, { binary })
+  const data = await new GLTFExporter().parseAsync(group, { binary, animations })
   return binary ? data : JSON.stringify(data)
 }
 async function textureEntries(tree, separateOpacity = false) {

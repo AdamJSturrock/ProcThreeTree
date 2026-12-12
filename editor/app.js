@@ -50,6 +50,7 @@ import { catalog, collections } from './catalog.js'
 import { studioLights, frame, floor, axes } from './studio.js'
 import { svg } from './icons.js'
 import { glb, obj, lodBundle, textures, atlasFiles, canvasFrom, download, png } from './export.js'
+import { rigPanel } from './rig-panel.js'
 import { robloxPanel } from './roblox-panel.js'
 
 const $ = (id) => document.getElementById(id)
@@ -673,6 +674,8 @@ function rebuild(fit = false) {
         tree = result.tree
         scene.add(tree)
       }
+      $('rig').disabled = isRigid(tree.recipe)
+      $('rig').title = $('rig').disabled ? 'Choose a tree or flexible plant for a skeleton' : ''
       if (path.active || (!previousHeight && params.get('view') === 'path')) path.prepare(tree)
       if (tab === 'scene') inspector()
       for (const child of tree.children) child.material.wireframe = $('wire').classList.contains('lit')
@@ -1933,6 +1936,13 @@ $('file').onchange = async (e) => {
     e.target.value = ''
   }
 }
+const exportRig = rigPanel(notify)
+$('rig').onclick = async () => {
+  $('exportMenu').hidden = true
+  if (!(await ready()) || document.body.inert || woods.active) return
+  if (isRigid(tree.recipe)) return notify('Choose a tree or flexible plant for a skeleton')
+  exportRig(tree, lod, filename())
+}
 const exportRoblox = robloxPanel(notify)
 $('roblox').onclick = async () => {
   $('exportMenu').hidden = true
@@ -1995,7 +2005,7 @@ for (const action of ['glb', 'gltf', 'obj', 'bundle', 'atlas', 'maps', 'snap'])
     }
   }
 document.addEventListener('keydown', (e) => {
-  if ($('projects').open || $('zoom').open || $('robloxDialog').open) return
+  if ($('projects').open || $('zoom').open || $('robloxDialog').open || $('rigDialog').open) return
   if ((e.ctrlKey || e.metaKey) && ['s', 'o'].includes(e.key.toLowerCase())) {
     e.preventDefault()
     $(e.key.toLowerCase() === 's' ? 'save' : 'open').click()
@@ -2197,6 +2207,7 @@ function render(t) {
 }
 render(0)
 if (params.get('view') === 'effects' && !location.hash) $('effects').click()
+if (params.get('view') === 'rig' && !location.hash) $('rig').click()
 if (params.get('view') === 'roblox' && !location.hash) $('roblox').click()
 async function openLinkedProject() {
   try {

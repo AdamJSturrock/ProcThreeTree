@@ -5,7 +5,7 @@
   <p>
     <a href="https://samg-coder.github.io/ProcThreeTree/"><strong>Open the editor</strong></a> &nbsp; · &nbsp;
     <a href="https://samg-coder.github.io/ProcThreeTree/TreeGen.zip">Download offline ZIP</a> &nbsp; · &nbsp;
-    <a href="https://github.com/SamG-Coder/ProcThreeTree/releases/tag/v2.3.0">v2.3.0 release</a> &nbsp; · &nbsp;
+    <a href="https://github.com/SamG-Coder/ProcThreeTree/releases/tag/v2.4.0">v2.4.0 release</a> &nbsp; · &nbsp;
     <a href="docs/studio.md">Editor guide</a> &nbsp; · &nbsp;
     <a href="docs/rendering.md">Three.js integration</a>
   </p>
@@ -21,6 +21,14 @@
 Set **Shape → Mesh detail** to **Mobile · low poly**, **Game**, **Balanced** or **Close-up**. Choose the texture size directly below it. [Compare the first 101 leaf profiles and their botanical references](docs/foliage.md).
 
 Use [**Projects**](docs/studio.md#save-recover-and-share) to recover a recent design, copy a shareable link or save a recipe. For game physics, choose **LODs → Collision** to export [capsules fitted to the trunk and main limbs](docs/rendering.md#tree-collision).
+
+## Skeletal meshes and GPU instancing
+
+[Open the skeletal preview](https://samg-coder.github.io/ProcThreeTree/?view=rig&species=English+Oak&profile=game&v=2.4.0) and drag a branch. Change the instance count to see one tree react while its neighbours keep swaying. Choose **Export → Skeletal mesh** on any of 531 flexible models to download a rig with an optional wind loop.
+
+[![An oak with its generated trunk and branch joints visible](docs/rig.webp)](docs/skinning.md)
+
+[Use the exported GLB for wind and player contact in Three.js →](docs/skinning.md#instance-an-exported-glb-with-threejs)
 
 ## New in 2.2.0
 
@@ -204,6 +212,7 @@ Try **River Red Gum** with the **Windswept** growth form, or switch an **English
 | --- | --- | --- |
 | An editable tree | **Save** | JSON recipe with seed and parameters |
 | A static model | **Export → 3D model** or **Model + materials** | GLB, embedded glTF or zipped OBJ with MTL and maps |
+| [A skinned model](docs/skinning.md) | **Export → Skeletal mesh** | GLB or embedded glTF with bones, weights and an optional wind loop |
 | [A Roblox model](docs/exports.md#roblox-studio) | [**Export → Roblox Studio**](https://samg-coder.github.io/ProcThreeTree/?view=roblox&species=English+Oak) | Textured GLB in studs or editable RBXMX blocks |
 | A complete LOD set | **Export → LOD bundle** | Mesh files, thresholds, recipe and optional impostor atlas |
 | Textures for another renderer | **Export → PBR textures** | Seven PNGs including bark height, plus the recipe |
@@ -214,10 +223,10 @@ For the complete 3D specimen, select **Close-up · 3D** and export GLB. [Compare
 
 ## Add a tree to Three.js
 
-Install the [2.1.0 library archive](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.2.0/threejs-tree-gen-2.1.0.tgz) alongside Three.js r187.
+Install the [2.4.0 library archive](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.4.0/threejs-tree-gen-2.4.0.tgz) alongside Three.js r187.
 
 ```sh
-npm install three@0.187.0 https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.2.0/threejs-tree-gen-2.1.0.tgz
+npm install three@0.187.0 https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.4.0/threejs-tree-gen-2.4.0.tgz
 ```
 
 In an existing, lit Three.js scene, pass a recipe object or the JSON saved by the editor.

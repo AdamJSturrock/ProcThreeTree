@@ -9,6 +9,7 @@ import { join } from 'node:path'
 const folder = mkdtempSync(join(tmpdir(), 'tree-test-'))
 const entry =
   process.env.ENTRY ||
+  (process.argv.includes('--rig') && 'test/rig.js') ||
   (process.argv.includes('--roundtrip') && 'test/roundtrip.js') ||
   (process.argv.includes('--whole-plants') && 'test/whole-plants.js') ||
   (process.argv.includes('--advanced') && 'test/atlas-render.js') ||
@@ -47,21 +48,23 @@ const server = createServer(async (req, res) => {
         () =>
           '<head><script>' +
           readFileSync(
-            process.argv.includes('--roblox')
-              ? 'test/roblox-editor.js'
-              : process.argv.includes('--effects')
-                ? 'test/effects-editor.js'
-                : process.argv.includes('--impostors')
-                  ? 'test/impostor-editor.js'
-                  : process.argv.includes('--mobile')
-                    ? 'test/mobile-editor.js'
-                    : process.argv.includes('--forest')
-                      ? 'test/forest-editor.js'
-                      : process.argv.includes('--growth')
-                        ? 'test/growth-editor.js'
-                        : process.argv.includes('--preview')
-                          ? 'test/path-editor.js'
-                          : 'test/editor.js',
+            process.argv.includes('--rig')
+              ? 'test/rig-editor.js'
+              : process.argv.includes('--roblox')
+                ? 'test/roblox-editor.js'
+                : process.argv.includes('--effects')
+                  ? 'test/effects-editor.js'
+                  : process.argv.includes('--impostors')
+                    ? 'test/impostor-editor.js'
+                    : process.argv.includes('--mobile')
+                      ? 'test/mobile-editor.js'
+                      : process.argv.includes('--forest')
+                        ? 'test/forest-editor.js'
+                        : process.argv.includes('--growth')
+                          ? 'test/growth-editor.js'
+                          : process.argv.includes('--preview')
+                            ? 'test/path-editor.js'
+                            : 'test/editor.js',
             'utf8',
           ) +
           '</script>',
