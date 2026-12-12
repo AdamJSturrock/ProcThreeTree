@@ -59,7 +59,7 @@ window.addEventListener('load', async () => {
   check(
     el('mapView').firstChild.width === 64 &&
       document.querySelector('.atlasReader output').textContent.includes('90° elevation'),
-    'Individual capture',
+    'Individual capture ' + document.querySelector('.atlasReader output').textContent,
   )
   el('closeZoom').click()
   await pause()
@@ -95,14 +95,67 @@ window.addEventListener('load', async () => {
       !('diagnostic' in lod),
     'Lost impostor settings ' + JSON.stringify(lod),
   )
-  await el('atlas').onclick()
-  check(new DataView(await blob.arrayBuffer()).getUint16(0, true) === 0x4b50, 'Atlas ZIP missing')
+  // Catch even a single transition through Mesh between two completed previews.
+  const transitions = []
+  const observer = new MutationObserver((records) => {
+    for (const record of records)
+      for (const node of record.addedNodes) transitions.push(node.textContent)
+  })
+  observer.observe(el('status'), { childList: true })
+  const baking = () => el('bill').getAttribute('aria-busy') === 'true'
+  const duringBake = async () => {
+    while (baking() && (el('toast').hidden || !el('toast').textContent.includes(' / '))) await pause()
+    check(baking(), 'Expected a running bake')
+  }
+  const preview = async (views) => {
+    while (baking()) await pause()
+    check(
+      el('status').innerText === 'Impostor' &&
+        el('bill').classList.contains('active') &&
+        el('stats').textContent.includes(views + ' views'),
+      'Expected ' + views + ' views, got ' + el('stats').textContent + ' ' + el('toast').textContent,
+    )
+  }
   tab('capture')
   drag('Normal strength', 1.34)
-  check(el('status').innerText === 'Mesh', 'Capture did not invalidate')
+  check(el('status').innerText === 'Impostor' && baking(), 'Capture edit exited Impostor view')
+  // Supersede a running capture. The old job must never replace the latest edit.
+  await duringBake()
+  pick('View grid', 3)
+  pick('Mesh levels', 4)
+  pick('Switch buffer', 10)
+  await preview(9)
+  check(
+    document.querySelector('[data-level="4"]').getAttribute('aria-pressed') === 'true',
+    'LOD highlight',
+  )
+  pick('Tile size', 32)
+  await el('inspectAtlas').onclick()
+  check(el('zoom').open && el('mapView').firstChild.width === 96, 'Inspector used stale tiles')
+  el('closeZoom').click()
+  await pause()
+  pick('Final impostor', 'billboard')
+  await el('atlas').onclick()
+  check(new DataView(await blob.arrayBuffer()).getUint16(0, true) === 0x4b50, 'Atlas ZIP missing')
+  check(!baking(), 'Export did not wait for new capture')
+  await preview(1)
+  el('shapeTab').click()
+  drag('Height', 7.2)
+  await idle()
+  await preview(1)
+  el('undo').click()
+  await idle()
+  await preview(1)
+  el('impTab').click()
+  pick('Final impostor', 'depth')
   pick('View grid', 13)
   pick('Tile size', 1024)
   check(el('bake').disabled, 'GPU limits')
+  await preview(1)
+  check(el('toast').textContent.includes('limit'), 'Oversized bake failed silently')
+  const previousExport = blob
+  await el('atlas').onclick()
+  check(blob === previousExport, 'Exported stale tiles after a failed bake')
   pick('Impostor preset', 'mobile')
   check(!el('bake').disabled, 'Recover after oversized atlas')
   advanced().querySelector('.atlasReset').click()
@@ -115,6 +168,33 @@ window.addEventListener('load', async () => {
       reset.cutoff === 0.39,
     'Advanced reset',
   )
+  await preview(9)
+  check(document.querySelector('[aria-label="Diagnostic"]').value === 'depth', 'Lost diagnostic')
   check(el('panel').scrollWidth <= el('panel').clientWidth + 1, 'Inspector horizontal overflow')
-  report('PASS advanced impostors, live preview, capture invalidation, memory guard, save and export')
+  observer.disconnect()
+  check(
+    transitions.every((value) => value === 'Impostor'),
+    'View changed during edit ' + transitions,
+  )
+  await el('follow').onclick()
+  pick('Switch buffer', 15)
+  pick('Tile size', 32)
+  while (baking()) await pause()
+  check(el('follow').getAttribute('aria-pressed') === 'true', 'Lost Follow camera')
+  await el('bill').onclick()
+  pick('View grid', 5)
+  await duringBake()
+  el('mesh').click()
+  await pause()
+  await pause()
+  check(!baking() && el('status').textContent === 'Mesh', 'Mesh did not cancel capture')
+  pick('Final impostor', 'billboard')
+  check(!baking() && el('status').textContent === 'Mesh', 'Unrequested switch to Impostor')
+  await el('bill').onclick()
+  await preview(1)
+  pick('Final impostor', 'none')
+  check(el('bill').disabled && el('status').textContent === 'Mesh', 'Mesh only did not exit preview')
+  report(
+    'PASS advanced impostors, continuous preview, latest capture, memory guard, cancellation, save and export',
+  )
 })

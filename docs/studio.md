@@ -334,7 +334,7 @@ Rendering speed depends on the GPU, resolution, canopy complexity and bounce cou
 
 ## Preview and export
 
-Open **Lighting** and try Daylight, Sunset or Dark. Change the sun angle and sky intensity to check surface detail. Use **LODs → Bake & preview** to compare the result with the full mesh. Orbit the camera and move the sun without rebaking. Changing the tree invalidates the bake. Select **Mesh** to return or cancel a bake.
+Open **Lighting** and try Daylight, Sunset or Dark. Change the sun angle and sky intensity to check surface detail. Use **LODs → Bake & preview** to compare the result with the full mesh. Orbit the camera and move the sun without rebaking. Changing the model or its capture settings automatically refreshes an active impostor preview. The previous capture stays visible while the new one bakes. Select **Mesh** to return or cancel a bake.
 
 [Inspect join](https://samg-coder.github.io/ProcThreeTree/?view=join) in **Material** frames the first fitted branch collar. The control is available on trees that have an eligible main limb. Try moving the sun to a low angle, then compare **Balanced** and **Close-up**.
 

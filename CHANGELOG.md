@@ -1,8 +1,14 @@
-# TreeGen Studio 2.0.0
+# TreeGen Studio 2.0.1
 
-[Open the editor](https://samg-coder.github.io/ProcThreeTree/) · [Editor guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.0.0/docs/studio.md) · [Three.js integration](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.0.0/docs/rendering.md)
+[Open the editor](https://samg-coder.github.io/ProcThreeTree/) · [Editor guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.0.1/docs/studio.md) · [Three.js integration](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.0.1/docs/rendering.md)
 
 Explore 568 procedural models, switch between ten new tree conditions and bake impostors with seven camera layouts. For offline use, extract `TreeGen.zip` and open `TreeGen.html` in a WebGL2 browser.
+
+## New in 2.0.1
+
+- Keep the current impostor visible while changing methods, presets, capture settings or the model itself. The preview updates automatically once the new tiles are ready.
+- Keep **Follow camera** active when editing LOD switches. Select **Mesh** to cancel a pending bake.
+- Atlas inspection and exports wait for the latest capture. If a bake exceeds the memory limit, the last successful preview stays on screen.
 
 ## New in 2.0.0
 

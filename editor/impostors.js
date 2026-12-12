@@ -190,7 +190,10 @@ export function impostorPanel(
       button.setAttribute('aria-pressed', String(button.dataset.atlasTab === tab))
     fields.replaceChildren()
     if (tab === 'capture') {
-      note(fields, 'These settings change the baked pixels. Bake again to see the result.')
+      note(
+        fields,
+        'Impostor previews refresh automatically. The current view stays visible while new tiles bake.',
+      )
       pick('Capture centre', 'pivot', [
         ['bounds', 'Bounds centre'],
         ['trunk', 'Trunk / origin'],

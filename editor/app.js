@@ -136,8 +136,7 @@ let tree,
   barkView = false,
   plantFocus = false,
   isolate = true,
-  pending,
-  request = 0
+  pending
 const bake = impostorSettings(defaults),
   undo = [],
   redo = []
@@ -260,12 +259,30 @@ function stats() {
   $('wire').disabled = isAtlas || path.active
   $('wind').disabled = isAtlas || path.active || isRigid(recipe)
 }
-let baking
+// The chosen view survives a bake. Keep its old textures on screen until
+// the newest capture is ready, but never return stale data to an export.
+let atlasView, baking, bakeTimer
+let stale = false,
+  viewRequest = 0
 function stopBake() {
-  request++
-  baking?.abort()
+  clearTimeout(bakeTimer)
+  baking?.controller.abort()
   baking = null
+  $('bill').setAttribute('aria-busy', 'false')
   if ($('toast').textContent.startsWith('Baking')) $('toast').hidden = true
+}
+function discardAtlas() {
+  atlas?.dispose()
+  atlas = null
+  stale = false
+}
+function recapture(done = true) {
+  stopBake()
+  if (!quad && !chain) discardAtlas()
+  else stale = true
+  if (!atlasView) return
+  $('bill').setAttribute('aria-busy', 'true')
+  bakeTimer = setTimeout(ensureAtlas, done ? 120 : 350)
 }
 function showMesh(level) {
   if (pair.active) return
@@ -295,7 +312,18 @@ function meshMode(drop = false, keepTrace = false) {
     relight()
     if (tab === 'scene') inspector()
   }
+  if (!keepTrace) viewRequest++
+  atlasView = null
   stopBake()
+  clearPreview()
+  if (drop || stale) discardAtlas()
+  if (!tree) return
+  ground.shadow.visible = true
+  renderer.shadowMap.needsUpdate = true
+  dirty = true
+  stats()
+}
+function clearPreview() {
   if (preview) {
     scene.remove(preview)
     preview.dispose()
@@ -312,59 +340,95 @@ function meshMode(drop = false, keepTrace = false) {
     quad.dispose()
     quad = null
   }
-  if (drop && atlas) {
-    atlas.dispose()
-    atlas = null
+  if (tree) tree.visible = true
+}
+function mountPreview() {
+  // Preserve the previous side of the LOD hysteresis band during a refresh.
+  const level = chain?.currentLevel
+  const wasImpostor = chain?.plan.levels[level].impostor
+  clearPreview()
+  if (barkView || plantFocus) resetView()
+  if (atlasView === 'follow') {
+    chain = createTreeLODChain(tree, atlas, { ...lod, castShadow: true })
+    chain.children.at(-1)?.updateImpostor?.(bake, diagnostic)
+    scene.add(chain)
+    if (level !== undefined) chain.showLevel(wasImpostor ? lod.count : Math.min(level, lod.count - 1))
+    chain.update(camera)
+  } else {
+    quad = createImpostor(atlas, { castShadow: true, debug: diagnostic })
+    scene.add(quad)
+    tree.visible = false
   }
-  if (!tree) return
-  tree.visible = true
-  ground.shadow.visible = true
   renderer.shadowMap.needsUpdate = true
   dirty = true
   stats()
 }
-async function ensureAtlas() {
-  if (atlas) return atlas
-  stopBake()
-  const ticket = ++request
-  const token = (baking = new AbortController())
-  notify('Baking ' + atlasInfo(atlasSettings()).views + ' views…', true)
-  await nextPaint()
-  if (ticket !== request) return null
+function ensureAtlas() {
+  clearTimeout(bakeTimer)
+  if (atlas && !stale) return atlas
+  if (!baking) {
+    const controller = new AbortController()
+    baking = { controller, promise: captureAtlas(controller.signal) }
+  }
+  return baking.promise
+}
+async function captureAtlas(signal) {
+  $('bill').setAttribute('aria-busy', 'true')
   try {
+    await current
+    if (signal.aborted) return null
+    const options = atlasSettings()
+    const info = atlasInfo(options)
+    const budget = 256 * 1048576
+    const maxPeakBytes = budget - (atlas?.bytes ?? 0)
+    if (info.peakBytes > maxPeakBytes && info.peakBytes <= budget && info.bytes <= 128 * 1048576)
+      throw Error('Preview and bake exceed 256 MiB. Select Mesh to free the preview, then bake again.')
+    notify('Baking ' + info.views + ' views…', true)
+    await nextPaint()
+    if (signal.aborted) return null
     const result = await bakeImpostorAsync(renderer, tree, {
-      ...atlasSettings(),
-      signal: token.signal,
+      ...options,
+      maxPeakBytes,
+      signal,
       onProgress(done, total) {
         $('toast').textContent = 'Baking ' + done + ' / ' + total + ' views…'
       },
     })
-    if (ticket !== request) {
+    if (signal.aborted) {
       result.dispose()
       return null
     }
+    const previous = atlas
     result.settings = { ...bake }
     atlas = result
-    baking = null
+    stale = false
+    if (atlasView) mountPreview()
+    previous?.dispose()
     $('toast').hidden = true
     return atlas
   } catch (e) {
-    if (!token.signal.aborted) notify(e.message)
+    if (!signal.aborted) notify(e.message)
     return null
+  } finally {
+    if (!signal.aborted) {
+      baking = null
+      $('bill').setAttribute('aria-busy', 'false')
+    }
   }
 }
-async function billboard() {
-  if (!(await ready()) || quad || lod.system === 'none') return
-  meshMode()
-  const a = await ensureAtlas()
-  if (!a || quad) return
-  if (barkView || plantFocus) resetView()
-  quad = createImpostor(a, { castShadow: true, debug: diagnostic })
-  scene.add(quad)
-  tree.visible = false
-  renderer.shadowMap.needsUpdate = true
-  dirty = true
-  stats()
+async function selectPreview(mode, force = false) {
+  const request = ++viewRequest
+  if (!(await ready()) || request !== viewRequest || (mode === 'impostor' && lod.system === 'none'))
+    return
+  if (!force && mode === atlasView && quad && !stale) return
+  if (!atlasView) meshMode()
+  atlasView = mode
+  if (force) recapture()
+  if (lod.system === 'none' || (atlas && !stale)) mountPreview()
+  else await ensureAtlas()
+}
+function billboard() {
+  return selectPreview('impostor')
 }
 function barkButton() {
   const fork = $('inspectFork')
@@ -378,7 +442,7 @@ function barkButton() {
 function focusBark() {
   pair.close()
   if (!tree) return
-  if (quad || baking || preview || chain) meshMode()
+  if (atlasView || baking || preview) meshMode()
   const { barkFocus, forkFocus } = tree.children[0].geometry.userData
   if (!barkFocus) return resetView()
   if (!forkFocus) forkView = false
@@ -476,7 +540,7 @@ function focusPlant() {
     notify('This specimen has no matching shoot. Try another seed or increase density.')
     return resetView()
   }
-  if (quad || preview || chain) meshMode()
+  if (atlasView || baking || preview) meshMode()
   const radius = focus[3]
   controls.target.fromArray(focus)
   const distance =
@@ -588,6 +652,7 @@ function rebuild(fit = false) {
   pending = null
   fitRequested ||= fit
   stopBake()
+  const sameSpecies = tree?.recipe.species === recipe.species
   const previousHeight = tree?.parameters.height
   const previousFocus = tree?.getObjectByName('bark').geometry.userData.barkFocus
   const snapshot = { ...recipe }
@@ -596,7 +661,8 @@ function rebuild(fit = false) {
   current = generate(snapshot)
     .then((result) => {
       if (!result) return
-      if (tree) meshMode(true, true)
+      if (tree && (!atlasView || !sameSpecies || timeline?.playing || lod.system === 'none'))
+        meshMode(true, true)
       if (tree !== result.tree) {
         if (tree) scene.remove(tree)
         tree = result.tree
@@ -632,7 +698,8 @@ function rebuild(fit = false) {
       }
       fitRequested = false
       relight()
-      showMesh()
+      if (atlasView) recapture()
+      else showMesh()
       stats()
       dirty = true
       if (tab === 'mat') {
@@ -1029,6 +1096,16 @@ const reducedProfiles = [
   ['mobile', 'Mobile · low poly'],
   ['game', 'Game'],
 ]
+function refreshPlan() {
+  if (atlasView) {
+    if (chain && !stale) mountPreview()
+    return
+  }
+  const level = preview?.level
+  meshMode()
+  if (barkView || plantFocus) resetView()
+  showMesh(level < lod.count ? planTreeLODs(tree, lod).levels[level] : undefined)
+}
 function selectDetail(value) {
   record()
   const reduced = reducedProfiles.some(([id]) => id === value)
@@ -1037,9 +1114,7 @@ function selectDetail(value) {
     recipe.detail = value
     rebuild()
   } else {
-    meshMode()
-    if (barkView || plantFocus) resetView()
-    showMesh()
+    refreshPlan()
     projects.remember()
   }
   inspector()
@@ -1048,11 +1123,14 @@ function lodPanel(root) {
   const box = section(root, 'Level of detail', 'Layers2')
   const resetPlan = (changes) => {
     record()
-    meshMode(changes.system !== undefined)
     Object.assign(lod, changes)
     if ('system' in changes || 'count' in changes) delete lod.thresholds
+    if (changes.system === 'none') {
+      meshMode(true)
+      showMesh()
+    } else if (changes.system) recapture()
+    else refreshPlan()
     projects.remember()
-    showMesh()
     inspector()
   }
   choice(
@@ -1083,10 +1161,10 @@ function lodPanel(root) {
       title = level.impostor ? 'Impostor' : 'LOD ' + i
     row.innerHTML = `<button data-level="${i}" title="Preview ${title}">${title}</button><span>${level.triangles.toLocaleString('en-US')}</span>`
     row.querySelector('button').onclick = async () => {
+      if (level.impostor) return billboard()
       if (!(await ready())) return
       meshMode()
       if (plantFocus || barkView) resetView()
-      if (level.impostor) return billboard()
       showMesh(level)
     }
     if (!i) row.insertAdjacentHTML('beforeend', '<span>Base</span>')
@@ -1117,23 +1195,9 @@ function lodPanel(root) {
       <div class="lodActions"><button id="balance" aria-pressed="${!lod.thresholds}">Auto balance</button><button id="follow" aria-pressed="${!!chain}">Follow camera</button></div>`,
     )
     $('balance').onclick = () => resetPlan({ thresholds: undefined })
-    $('follow').onclick = async () => {
-      if (chain) {
-        meshMode()
-        showMesh()
-        return
-      }
-      if (!(await ready())) return
-      meshMode()
-      const a = enabled ? await ensureAtlas() : null
-      if (enabled && !a) return
-      if (barkView || plantFocus) resetView()
-      chain = createTreeLODChain(tree, a, { ...lod, castShadow: true })
-      chain.children.at(-1)?.updateImpostor?.(bake, diagnostic)
-      scene.add(chain)
-      chain.update(camera)
-      dirty = true
-      stats()
+    $('follow').onclick = () => {
+      if (atlasView === 'follow') return $('mesh').click()
+      return selectPreview('follow')
     }
     choice(
       box,
@@ -1630,11 +1694,11 @@ function inspector() {
     previews()
   } else {
     if (!lodPanel(root)) return
-    const updatePreview = () => {
+    const updatePreview = (key) => {
       if (!atlas) return
-      atlas.settings = { ...bake }
+      if (key) atlas.settings[key] = bake[key]
       const mesh = quad ?? chain?.children.at(-1)
-      mesh?.updateImpostor?.(bake, diagnostic)
+      mesh?.updateImpostor?.(atlas.settings, diagnostic)
       renderer.shadowMap.needsUpdate = true
       dirty = true
     }
@@ -1645,11 +1709,10 @@ function inspector() {
       record,
       maxTextureSize: renderer.capabilities.maxTextureSize,
       refresh: inspector,
-      change(key, value, recapture, done) {
+      change(key, value, needsBake, done) {
         bake[key] = value
-        if (recapture) {
-          if (atlas || baking || chain || quad) meshMode(true)
-        } else updatePreview()
+        if (needsBake) recapture(done)
+        else updatePreview(key)
         if (done) projects.remember()
       },
       setPreset(values) {
@@ -1657,15 +1720,14 @@ function inspector() {
         if (lod.system !== values.system) delete lod.thresholds
         lod.system = values.system
         Object.assign(bake, impostorSettings(values))
-        diagnostic = 'lit'
-        meshMode(true)
+        recapture()
         projects.remember()
         inspector()
       },
       setDebug(view) {
         diagnostic = view
         updatePreview()
-        if (!quad && !chain) billboard()
+        if (!atlasView) billboard()
       },
       async inspect() {
         if (!(await ready())) return
@@ -1678,8 +1740,7 @@ function inspector() {
         }
       },
       preview() {
-        meshMode(true)
-        return billboard()
+        return selectPreview('impostor', true)
       },
     })
   }
@@ -1835,7 +1896,6 @@ function loadSettings(value) {
   delete lod.thresholds
   Object.assign(lod, meshSettings(value))
   Object.assign(bake, impostorSettings(value))
-  diagnostic = 'lit'
   $('bill').disabled = $('atlas').disabled = lod.system === 'none'
 }
 function snapshot() {
@@ -1844,6 +1904,7 @@ function snapshot() {
 async function openProject(project) {
   if (project.kind === 'treegen-forest') return enterForest(project)
   record()
+  diagnostic = 'lit'
   loadSettings(project.lod)
   apply(project, false)
   await current
@@ -1903,6 +1964,7 @@ for (const action of ['glb', 'gltf', 'obj', 'bundle', 'atlas', 'maps', 'snap'])
         download(await atlasFiles(renderer, a, recipe), name + '-atlas.zip')
       } else if (action === 'maps') download(await textures(tree), name + '-maps.zip')
       else {
+        if (atlasView && lod.system !== 'none' && !(await ensureAtlas())) return
         if (path.active) path.snapshot()
         else if (woods.active) woods.render()
         else if (pair.active) pair.render(tree, light, reference, pairSpan)

@@ -39,7 +39,8 @@ const server = createServer(async (req, res) => {
       res.end('ok')
     } else res.end()
   } else if (process.argv.includes('--editor')) {
-    res.setHeader('Content-Type', 'text/html')
+    // The injected fixture pushes the page's charset declaration past the first 1024 bytes.
+    res.setHeader('Content-Type', 'text/html; charset=utf-8')
     res.end(
       readFileSync('dist/TreeGen.html', 'utf8').replace(
         '<head>',

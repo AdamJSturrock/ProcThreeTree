@@ -37,7 +37,11 @@ Each preset sets the method, sampling and surface controls together. Editing a c
 
 ### Capture
 
-Bake after changing the sampled geometry, maps, camera angles or capture settings. A denser grid improves angular sampling. Increasing tile size captures more detail in each direction. The editor offers grids from 3 to 13 and tiles from 32 to 1024 pixels, subject to memory limits.
+With **Impostor** or **Follow camera** active, editing the geometry, maps, capture angles or atlas settings starts a new bake automatically. The current preview stays visible until the latest capture is ready. Rapid edits cancel earlier bakes. **Inspect atlas tiles** and exports wait for the latest capture.
+
+If a new capture would exceed the 256 MiB budget together with the previous preview, select **Mesh** to release the old textures, then choose **Bake & preview**.
+
+A denser grid improves angular sampling. Increasing tile size captures more detail in each direction. The editor offers grids from 3 to 13 and tiles from 32 to 1024 pixels, subject to memory limits.
 
 | Control | API | Range and behaviour |
 | --- | --- | --- |
