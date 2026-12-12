@@ -99,7 +99,15 @@ async function run() {
         })
         if (parts !== output.children.length) throw Error('Missing Roblox part')
         output.dispose()
-      } else model = (await new GLTFLoader().parseAsync(await glb(tree, kind === 'glb'), '')).scene
+      } else {
+        model = (await new GLTFLoader().parseAsync(await glb(tree, kind === 'glb'), '')).scene
+        model.traverse((mesh) => {
+          if (!mesh.isMesh) return
+          const colors = mesh.geometry.attributes.color
+          if (colors && !colors.array.every((x) => x >= 0 && x <= 1))
+            throw Error('Invalid COLOR_0 for ' + species + ' ' + kind)
+        })
+      }
       const scene = new T.Scene()
       lights(scene)
       scene.add(model)

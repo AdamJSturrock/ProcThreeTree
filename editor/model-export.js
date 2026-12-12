@@ -192,13 +192,28 @@ export function tangentSpace(geometry) {
   }
 }
 
-// Clamp HDR tints and derive tangents only on the export copy.
+// glTF COLOR_0 has a [0, 1] range. TreeGen uses brighter tints for new growth.
+// Compact meshes already own a copy. Clone shared colours only if needed.
+export function gltfGeometry(source, faces) {
+  const g = visibleGeometry(source, faces)
+  let color = g.attributes.color
+  if (!color || color.normalized) return g
+  for (let i = 0; i < color.array.length; i++) {
+    const value = color.array[i]
+    if (value >= 0 && value <= 1) continue
+    if (color === source.attributes.color) {
+      color = color.clone()
+      g.setAttribute('color', color)
+    }
+    color.array[i] = Math.min(1, Math.max(0, value))
+  }
+  return g
+}
+
 export function skinGeometry(source) {
-  const g = visibleGeometry(source, surfaceIndices(source))
-  for (const key of ['color', 'normal'])
-    if (g.attributes[key] === source.attributes[key]) g.setAttribute(key, source.attributes[key].clone())
-  const colors = g.attributes.color.array
-  for (let i = 0; i < colors.length; i++) colors[i] = Math.min(1, Math.max(0, colors[i]))
+  const g = gltfGeometry(source, surfaceIndices(source))
+  if (g.attributes.normal === source.attributes.normal)
+    g.setAttribute('normal', source.attributes.normal.clone())
   tangentSpace(g)
   return g
 }

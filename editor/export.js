@@ -1,5 +1,5 @@
 import { mapNames, unpackAtlasMap } from './atlas-maps.js'
-import { visibleGeometry, objSnapshot, skinGeometry } from './model-export.js'
+import { gltfGeometry, objSnapshot, skinGeometry } from './model-export.js'
 import { plantProject } from './projects.js'
 import { createTreeColliders, createMeshLOD, planTreeLODs } from '../src/index.js'
 import { OBJExporter } from 'three/addons/exporters/OBJExporter.js'
@@ -73,7 +73,7 @@ export async function glb(tree, binary = true, collision = null, animations = []
     if (!mesh.isMesh || !mesh.geometry.index.count) continue
     const mat = convert(mesh.material)
     // Standard glTF doesn't execute our bark shader or use the joint attribute.
-    const geometry = mesh.isSkinnedMesh ? skinGeometry(mesh.geometry) : visibleGeometry(mesh.geometry)
+    const geometry = mesh.isSkinnedMesh ? skinGeometry(mesh.geometry) : gltfGeometry(mesh.geometry)
     const copy = mesh.isSkinnedMesh ? new T.SkinnedMesh(geometry, mat) : new T.Mesh(geometry, mat)
     if (mesh.isSkinnedMesh) copy.bind(tree.skeleton, mesh.bindMatrix)
     copy.name = tree.recipe.asset === 'rock' && mesh.name === 'bark' ? 'stone' : mesh.name

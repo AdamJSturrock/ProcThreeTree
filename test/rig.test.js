@@ -10,9 +10,30 @@ import {
   rules,
 } from '../src/index.js'
 import { prepare, hydrate } from '../editor/parts.js'
-import { skinGeometry } from '../editor/model-export.js'
+import { gltfGeometry, skinGeometry } from '../editor/model-export.js'
 
 const oak = { species: 'English Oak', resolution: 128, branches: 8, forks: 3 }
+
+test('glTF bounds bright and negative tints without modifying the editor or OBJ source', () => {
+  for (const detail of ['balanced', 'closeup']) {
+    const tree = createTree({ ...oak, species: 'Norway Spruce', detail })
+    for (const { geometry } of tree.children) {
+      const id = geometry.index.getX(0)
+      const source = geometry.attributes.color
+      source.setXYZ(id, -0.2, 0.5, 1.25)
+      const before = source.array.slice()
+      const g = gltfGeometry(geometry)
+      const color = g.attributes.color
+      assert.ok(color.array.every((x) => x >= 0 && x <= 1))
+      assert.deepEqual(new Vector3().fromBufferAttribute(color, g.index.getX(0)).toArray(), [0, 0.5, 1])
+      assert.deepEqual(source.array, before)
+      assert.equal(g.index.count, geometry.index.count)
+      g.dispose()
+    }
+    tree.dispose()
+  }
+})
+
 function validate(rig) {
   const { bones } = rig.skeleton
   assert.equal(new Set(bones.map((b) => b.name)).size, bones.length)
