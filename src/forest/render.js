@@ -42,9 +42,17 @@ function batchFor(tree, instances, atlas) {
   const data = { model: instances[0].model, matrices, colours }
   if (atlas) return { ...data, ...distanceBatch(tree, atlas, matrices, colours) }
   const draws = []
-  for (const { geometry, material, name } of tree.children) {
+  for (const {
+    geometry,
+    material,
+    name,
+    customDepthMaterial,
+    customDistanceMaterial,
+  } of tree.children) {
     if (!geometry.index.count) continue
     const mesh = new T.InstancedMesh(geometry, material, instances.length)
+    mesh.customDepthMaterial = customDepthMaterial
+    mesh.customDistanceMaterial = customDistanceMaterial
     mesh.name = tree.name + ' ' + name
     mesh.castShadow = mesh.receiveShadow = true
     mesh.instanceMatrix.array = matrices
@@ -89,7 +97,8 @@ export function assembleForest(plan, models, atlases) {
       stats.meshlets += ((part.geometry.meshlets?.descriptors.length ?? 0) * instances.length) / 4
   }
   if (atlases) forest.updateLOD = distanceUpdates(forest)
-  forest.updateWind = (time, strength) => models.forEach((tree) => tree?.updateWind(time, strength))
+  forest.updateWind = (time, strength, options) =>
+    models.forEach((tree) => tree?.updateWind(time, strength, options))
   forest.dispose = () => {
     for (const mesh of forest.children) mesh.dispose()
     forest.clear()

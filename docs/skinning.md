@@ -1,6 +1,6 @@
 # Skeletal meshes, wind and contact
 
-[Open a rigged oak](https://samg-coder.github.io/ProcThreeTree/?view=rig&species=English+Oak&profile=game&v=2.5.0) · [Download the Three.js module](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.5.0/threejs-tree-gen-2.5.0.tgz) · [Editor guide](studio.md)
+[Open a rigged oak](https://samg-coder.github.io/ProcThreeTree/?view=rig&species=English+Oak&profile=game&v=2.6.0) · [Download the Three.js module](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.6.0/threejs-tree-gen-2.6.0.tgz) · [Editor guide](studio.md)
 
 ![A 64-bone oak with the skeleton visible in the export preview](rig.webp)
 
@@ -18,7 +18,7 @@ Each file contains **one model** with embedded materials, joint hierarchy, inver
 
 The generator records the parent and attachment point as it grows each limb. The trunk and major branches get joints first. Smaller twigs inherit their parent’s weights. Branch collars blend into their parent, and foliage, fruit and blossoms follow their own shoots even where the crown overlaps. Base roots stay fixed. TreeGen builds the hierarchy before reducing mesh detail, so changing the export profile on the same tree preserves the joints.
 
-Other flexible plants use one six-bone stem for the plant or patch. Flat cards gain five vertical sections so their centres can bend. A clump shares one response across its stems. The current catalogue supports 826 of 935 models. The control is disabled for rigid assets such as rocks, debris, mosses and cacti.
+Other flexible plants use one six-bone stem for the plant or patch. Flat cards gain five vertical sections so their centres can bend. A clump shares one response across its stems. The current catalogue supports 866 of 975 models. The control is disabled for rigid assets such as rocks, debris, mosses and cacti.
 
 ## Instance an exported GLB with Three.js
 
@@ -82,3 +82,34 @@ The CPU evaluates joint poses and updates one floating-point texture. The GPU sk
 The pose texture takes 64 bytes per bone per instance. With 64 bones and 256 trees it uses 1 MiB. Lower bone counts reduce pose work and uploads. Mesh detail determines vertex cost. Use small spatial batches for culling, and switch distant trees to [impostors](rendering.md#rendering-many-trees). The Forest editor continues to use its existing renderer.
 
 When removing a batch, call `scene.remove(trees)` and `trees.dispose()`. The batch borrows geometry and maps. Keep the model alive until all its batches are gone. For generated rigs, remove any displayed rig, stop its mixer, call `rig.dispose()` and finally `source.dispose()`. For loaded files, dispose of the loaded scene’s geometries, materials, skeletons and textures when no users remain.
+
+
+## Shader wind
+
+Use **Scene → Shader wind** on a flexible model. Adjust strength, speed, direction and leaf flutter. A low-frequency sway moves the canopy. A second, faster component bends the tips of individual leaves, with stable phase and flexibility per leaf. Its weight is zero at the stem. This works without adding bones for each leaf.
+
+**Export → Shader wind** downloads a ZIP with a GLB, the standalone `wind.js` module and an example. A regular GLB is static unless the receiving renderer runs a compatible shader or skeletal animation. TreeGen writes the custom `_WIND` semantic for compatible meshes. Importers and mesh optimisers must retain this attribute. GLTFLoader exposes the name as `_wind`.
+
+| Normalised byte channel | Meaning |
+| --- | --- |
+| R | Base-to-tip weight |
+| G | Phase in turns |
+| B | Flexibility |
+| A | Blade span in metres, capped at one metre |
+
+The Three.js adapter uses WebGL material hooks. Colour, depth and distance passes share the deformation. On skinned models it leaves the main sway to the skeleton. The GPU instancing helper applies the same local flutter to rigged leaf meshes, with variation between instances. A crossed grass card moves as a patch. A baked impostor has no individual leaf vertices.
+
+```js
+import { attachTreeWind } from 'threejs-tree-gen'
+
+const { scene: tree } = await loader.loadAsync('model.glb')
+scene.add(tree)
+const wind = attachTreeWind(tree)
+renderer.setAnimationLoop(ms => {
+  wind.update(ms / 1000, 0.8, { direction: 45, speed: 1, flutter: 1.2 })
+  renderer.render(scene, camera)
+})
+// On teardown call wind.dispose()
+```
+
+For a generated tree use `tree.updateWind(seconds, strength, options)` directly. Direction is measured in degrees from +X towards +Z. Strength and flutter each range from 0 to 2. Set strength to zero to return to rest. Existing two-argument calls still work.

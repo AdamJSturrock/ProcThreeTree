@@ -45,7 +45,7 @@ export const impostorLimits = {
   specular: [0, 3, 0.01],
   roughnessBias: [-0.75, 0.75, 0.01],
 }
-const enums = {
+export const impostorChoices = {
   supersample: [1, 2, 3, 4],
   pivot: ['bounds', 'trunk'],
   blend: ['nearest', 'triangle', 'bilinear', 'adaptive'],
@@ -70,7 +70,8 @@ export function impostorSettings(options = {}) {
   for (const k of Object.keys(result)) {
     const value = options[k]
     if (value === undefined) continue
-    if (enums[k] && !enums[k].includes(value)) throw RangeError('Invalid impostor ' + k)
+    if (impostorChoices[k] && !impostorChoices[k].includes(value))
+      throw RangeError('Invalid impostor ' + k)
     const range = impostorLimits[k]
     if (
       range &&

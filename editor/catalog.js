@@ -44,6 +44,12 @@ export const newCollections = Object.fromEntries(
   Object.entries(newGroups).map(([key, group]) => [key, byName(group.names)]),
 )
 export const collections = {
+  bushes: collection(935, 975),
+  aussieScrub: collection(935, 943),
+  hedgeGarden: collection(943, 951),
+  woodlandBushes: collection(951, 959),
+  dryScrub: collection(959, 967),
+  trailing: collection(967, 975),
   specimens: collection(640, 664),
   arboretum: collection(640, 935),
   ...Object.fromEntries(

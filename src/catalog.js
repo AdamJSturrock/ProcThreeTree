@@ -1,3 +1,4 @@
+import { bushRows } from './plants/bushes.js'
 import { arboretumRows } from './plants/arboretum.js'
 import { specimenRows } from './plants/specimens.js'
 import { natureRows, natureVariants, isScenery } from './nature/catalog.js'
@@ -867,6 +868,7 @@ const added = [...natureRows.map(natureRecord), ...specimens]
 export const sceneryCatalog = freeze(added.filter((s) => isScenery(s.kind)))
 export const speciesCatalog = freeze(
   rows
+    .concat(bushRows)
     .map(([name, botanicalName, type, locations, biomes, features], id) => {
       const { height, shape, barkType } = rules({ species: name })
       const regions = words(locations),
@@ -892,7 +894,7 @@ export const speciesCatalog = freeze(
         ]),
       ])
       return freeze({
-        id: id < rockCatalogStart ? id : id + 20,
+        id: id >= rows.length ? 935 + id - rows.length : id < rockCatalogStart ? id : id + 20,
         name,
         createdAt: modelDates[name]?.[0],
         updatedAt: modelDates[name]?.[1],
@@ -910,7 +912,8 @@ export const speciesCatalog = freeze(
         tags,
       })
     })
-    .concat(added.filter((s) => !isScenery(s.kind))),
+    .concat(added.filter((s) => !isScenery(s.kind)))
+    .sort((a, b) => a.id - b.id),
 )
 export const plantKind = freeze(Object.fromEntries(speciesCatalog.map(({ name, kind }) => [name, kind])))
 const collect = (field) => freeze([...new Set(speciesCatalog.flatMap((item) => item[field]))].sort())

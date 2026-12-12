@@ -1,0 +1,105 @@
+#browserTools {
+  width: min(505px, 96vw);
+  max-height: 90dvh;
+  padding: 18px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#browserTools h2 {
+  margin: 0;
+  gap: 9px;
+}
+#browserTools p {
+  color: var(--label);
+  font-size: 12px;
+  line-height: 1.52;
+}
+#browserTools a {
+  display: block;
+  color: var(--accent);
+  font-size: 12px;
+  padding: 12px 0 0;
+}
+.toolStatus {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--well);
+  border-radius: 9px;
+  padding: 12px 10px;
+  margin: 14px 0;
+  font-size: 12px;
+}
+.toolStatus small {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 11px;
+}
+#toolFilter {
+  width: 100%;
+  min-height: 37px;
+  font-size: 14px;
+  background: var(--control);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  padding: 7px 10px;
+  border-radius: 7px;
+}
+#toolList details {
+  margin: 0;
+  padding: 0;
+  border-bottom: 1px solid var(--line);
+}
+#toolList summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 11px 0;
+  font-size: 12px;
+}
+#toolList summary code {
+  font-family: 'IBM Plex Mono', monospace;
+  font-weight: 500;
+  color: var(--ink);
+}
+#toolList summary small {
+  margin-left: auto;
+  color: var(--accent);
+  font-weight: 500;
+}
+#toolList pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 190px;
+  overflow: auto;
+  background: var(--well);
+  color: var(--label);
+  font-size: 11px;
+  padding: 10px;
+  border-radius: 6px;
+}
+#studioExtras {
+  display: flex;
+  gap: 7px;
+  margin-top: 14px;
+}
+#studioExtras button {
+  flex: 1;
+  border: 1px solid var(--line);
+  font-size: 12px;
+  padding: 9px 4px;
+}
+@media (max-width: 660px) {
+  #toolFilter {
+    font-size: 16px;
+  }
+  #browserTools {
+    padding: 13px;
+  }
+  #toolList summary {
+    padding: 14px 0;
+  }
+  .toolStatus {
+    flex-wrap: wrap;
+  }
+}

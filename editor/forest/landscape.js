@@ -1,25 +1,9 @@
+import { defaultGround, terrainMaterial, grassField } from './ground.js'
 import { groundCoverOnly, forestMeshLimit } from '../../src/forest/render.js'
 import * as T from 'three'
 import { random } from '../../src/rules.js'
 import { forestHeight, trailCentre, trailDistance } from '../../src/forest/plan.js'
 import { lights } from '../studio.js'
-
-function floorTexture(rng) {
-  const size = 256,
-    data = new Uint8Array(size * size * 4)
-  for (let i = 0; i < data.length; i += 4) {
-    const light = 160 + rng() * 95
-    data.set([light, light, light, 255], i)
-  }
-  const map = new T.DataTexture(data, size, size)
-  map.wrapS = map.wrapT = T.RepeatWrapping
-  map.repeat.set(55, 55)
-  map.magFilter = T.LinearFilter
-  map.minFilter = T.LinearMipmapLinearFilter
-  map.generateMipmaps = true
-  map.needsUpdate = true
-  return map
-}
 
 // Stamp each base only into nearby samples. Cost stays linear in the
 // number of trees plus the fixed terrain resolution.
@@ -40,17 +24,15 @@ function contactDistances(site, instances, position, segments) {
   return distances
 }
 
-function terrain({ site, instances }, rng) {
+function terrain({ site, instances }, rng, p) {
   const { radius, spacing, trailWidth } = site
   const segments = 260
   const geometry = new T.PlaneGeometry(radius * 6, radius * 6, segments, segments).rotateX(-Math.PI / 2)
   const { position } = geometry.attributes
   const distances = contactDistances(site, instances, position, segments)
   const colours = new T.BufferAttribute(new Float32Array(position.count * 3), 3)
-  const green = new T.Color(site.rockOnly ? 0x81786a : 0x778444),
-    gold = new T.Color(site.rockOnly ? 0xb6a792 : 0xb4a96c),
-    dust = new T.Color(0xcba775),
-    c = new T.Color()
+  const trail = new T.BufferAttribute(new Float32Array(position.count), 1)
+  const c = new T.Color()
   for (let i = 0; i < position.count; i++) {
     const x = position.getX(i),
       z = position.getZ(i)
@@ -59,71 +41,29 @@ function terrain({ site, instances }, rng) {
     const shade = 0.54 + 0.46 * Math.min(1, d * 3) - 0.38 * Math.exp(-d * 55)
     const path = trailDistance(site, x, z)
     const patch = 0.38 + 0.24 * Math.sin(x * 0.65 + Math.cos(z * 0.71)) + 0.15 * Math.cos(x + z * 0.37)
-    c.copy(green)
-      .lerp(gold, patch)
-      .lerp(
-        dust,
-        1 - T.MathUtils.smoothstep(path, trailWidth * 0.45, trailWidth * (0.95 + rng() * 0.32)),
-      )
+    geometry.attributes.uv.setXY(i, x / p.size + 0.5, 0.5 - z / p.size)
+    trail.setX(
+      i,
+      trailWidth
+        ? 1 - T.MathUtils.smoothstep(path, trailWidth * 0.46, trailWidth * (0.95 + rng() * 0.32))
+        : 0,
+    )
+    c.setRGB(0.86 + 0.28 * patch, 1.06 - 0.14 * patch, 0.86 + 0.15 * patch)
     c.multiplyScalar(shade * (0.75 + rng() * 0.45))
     colours.setXYZ(i, c.r, c.g, c.b)
   }
   geometry.setAttribute('color', colours)
   geometry.computeVertexNormals()
-  return new T.Mesh(geometry, new T.MeshLambertMaterial({ map: floorTexture(rng), vertexColors: true }))
+  geometry.setAttribute('trail', trail)
+  const mesh = new T.Mesh(geometry, terrainMaterial(p))
+  mesh.receiveShadow = true
+  return mesh
 }
 
-// Small patches of blades grow in the same places across a seed family.
-function meadow({ site }, rng) {
-  const { radius, trailWidth } = site
-  const vertices = [],
-    colours = [],
-    c = new T.Color()
-  const straw = new T.Color(0xcbb368),
-    grass = new T.Color(0x7c973c)
-  for (let i = 0; i < 12000; i++) {
-    const x = (rng() * 2 - 1) * radius * 1.18,
-      z = (rng() * 2 - 1) * radius * 1.18
-    const d = trailDistance(site, x, z)
-    if (d < trailWidth * (0.79 + rng() * 0.33)) continue
-    const patch = 0.6 + 0.19 * Math.sin(x * 0.75 + Math.cos(z)) + 0.21 * Math.cos(x + z * 0.4)
-    const h = (0.1 + rng() * 0.32) * patch
-    c.copy(grass).lerp(straw, rng() * 0.6 + patch * 0.31)
-    for (let j = 0; j < 6; j++) {
-      const a = rng() * Math.PI * 2,
-        dx = Math.cos(a),
-        dz = Math.sin(a)
-      const u = x + 0.16 * dx,
-        v = z + 0.16 * dz,
-        y = forestHeight(site, u, v) - 0.055
-      const w = 0.014 + rng() * 0.044,
-        l = h * (0.65 + rng() * 0.65)
-      vertices.push(
-        u - w * dz,
-        y,
-        v + w * dx,
-        u + w * dz,
-        y,
-        v - w * dx,
-        u + l * 0.54 * dx,
-        y + l,
-        v + l * 0.54 * dz,
-      )
-      colours.push(0.04, 0.045, 0.01, 0.045, 0.05, 0.015, c.r, c.g, c.b)
-    }
-  }
-  const g = new T.BufferGeometry()
-  g.setAttribute('position', new T.Float32BufferAttribute(vertices, 3))
-  g.setAttribute('color', new T.Float32BufferAttribute(colours, 3))
-  g.computeVertexNormals()
-  return new T.Mesh(g, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }))
-}
-
-export function forestScene(forest) {
+export function forestScene(forest, settings) {
   const scene = new T.Scene(),
     { plan } = forest,
     { radius: r } = plan.site
-  const rng = random(Math.floor(plan.config.seed / 100) + 321)
   const { sun, hemi } = lights(scene)
   hemi.intensity = 1.52
   sun.position.set(-1.35, 1.45, -0.45).multiplyScalar(r)
@@ -146,16 +86,29 @@ export function forestScene(forest) {
   shadow.camera.updateProjectionMatrix()
   scene.background = new T.Color(0xd5e4eb)
   scene.fog = new T.Fog(scene.background, r * 0.75, r * 3.45)
-  const ground = [terrain(plan, rng)]
-  if (!plan.site.rockOnly && !groundCoverOnly(forest.plan)) ground.push(meadow(plan, rng))
-  for (const mesh of ground) mesh.receiveShadow = true
-  scene.add(...ground)
-  scene.dispose = () => {
-    for (const mesh of ground) {
-      mesh.geometry.dispose()
-      mesh.material.map?.dispose()
-      mesh.material.dispose()
+  let floor, field
+  function clearGround() {
+    if (floor) {
+      scene.remove(floor)
+      floor.geometry.dispose()
+      floor.material.dispose()
     }
+    if (field) {
+      scene.remove(field)
+      field.dispose()
+    }
+  }
+  scene.setGround = (plan, p = defaultGround(plan)) => {
+    clearGround()
+    floor = terrain(plan, random(p.seed + 32), p)
+    scene.add(floor)
+    field = p.density ? grassField(plan, p) : null
+    if (field) scene.add(field)
+  }
+  scene.setGround(plan, settings)
+  scene.updateGround = (...args) => field?.update(...args)
+  scene.dispose = () => {
+    clearGround()
     shadow.dispose()
     scene.clear()
   }

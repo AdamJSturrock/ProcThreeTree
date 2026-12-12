@@ -1,3 +1,4 @@
+import { bushRows, bushes } from './bushes.js'
 import { natureVariants, isScenery } from '../nature/catalog.js'
 import { fernCover, fernRows } from './ferns.js'
 import { cropRows, cropCover } from './crops.js'
@@ -103,7 +104,19 @@ export const plantVariants = {
     'pruned',
     'uprooted',
   ],
-  shrub: ['natural', 'compact', 'spreading', 'sparse', 'hedge'],
+  shrub: [
+    'natural',
+    'compact',
+    'spreading',
+    'sparse',
+    'hedge',
+    'fountain',
+    'columnar',
+    'vase',
+    'prostrate',
+    'layered',
+    'cushion',
+  ],
   grass: ['natural', 'short', 'lush', 'dry', 'seeded', 'windswept'],
   fern: ['natural', 'unfurling', 'lush', 'sparse', 'dry'],
   crop: ['natural', 'young', 'ripe', 'dry', 'sparse'],
@@ -114,8 +127,9 @@ Object.freeze(plantVariants)
 export const cardLayouts = Object.freeze({ flat: 1, cross: 2, star: 3, hash: 4 })
 // Keep release order across plant types so old recipe seeds and thumbnail IDs stay stable.
 const trees = { ...canopyPresets, ...woodlandPresets, ...landscapeTrees, ...regionTrees, ...floraTrees }
+const allPlants = plantRows.concat(bushRows)
 export const plantKind = Object.fromEntries(
-  plantRows.filter(([name]) => !trees[name]).map(([name, , type]) => [name, type.toLowerCase()]),
+  allPlants.filter(([name]) => !trees[name]).map(([name, , type]) => [name, type.toLowerCase()]),
 )
 export const isPatchMesh = (p) =>
   p.detail === 'closeup' && ['flower', 'crop', 'fern'].includes(plantKind[p.species])
@@ -140,6 +154,7 @@ export const isCard = (name) => ['grass', 'flower', 'crop', 'fern'].includes(pla
 
 export const shrubs = {
   ...floraShrubs,
+  ...bushes,
   Salal: shrub(1.04, 0.71, 19, 0.383, '#254931', '#ffe1dd', 'bloom', 'bells', 0.58),
   'Mountain Laurel': shrub(2.35, 0.57, 17, 0.321, '#244e31', '#ffc5d0', 'bloom', 'flat', 0.71),
   Lingonberry: shrub(0.25, 0.8, 23, 0.21, '#356129', '#fff2ee', 'bloom', 'bells', 0.39),
@@ -266,41 +281,43 @@ export const cover = {
   'Japanese Trout Lily': card(0.18, 0.76, '#58834a', '#da75d0', 'trout', 6, 0.141, '#49204e'),
   'Red Hot Poker': card(1.09, 0.47, '#426336', '#ff4012', 'torch', 112, 0.068, '#ffda3d'),
 }
-export const plantPresets = Object.fromEntries(
-  plantRows.map(([name], id) => {
-    if (trees[name]) return [name, trees[name]]
-    const preset = shrubs[name] ?? cover[name]
-    const { height, spread, leaf, tips } = preset
-    const common = {
-      ...(fernCover[name] && { frondWidth: 1, frondArch: 1, unfurl: 1 }),
-      seed: 31567 + id * 179,
-      height,
-      spread,
-      leaf,
-      tips,
-      variant: 'natural',
-    }
-    if (shrubs[name]) {
-      const { branches, leafSize, shape, lift } = preset
-      return [
-        name,
-        {
-          ...common,
-          branches,
-          leafSize,
-          shape,
-          lift,
-          radius: height * 0.022,
-          start: preset.start ?? 0.09,
-          forks: preset.forks ?? 6,
-          twist: preset.twist ?? 0.66,
-          density: 1.15,
-          bark: preset.bark ?? '#71624e',
-          barkType: 'fine',
-          barkScale: 0.55,
-        },
-      ]
-    }
-    return [name, { ...common, planes: 'star', shape: 'lance', lean: 0, variation: 0.58, radius: 0.005 }]
-  }),
+function plantPreset([name], id) {
+  if (trees[name]) return [name, trees[name]]
+  const preset = shrubs[name] ?? cover[name]
+  const { height, spread, leaf, tips } = preset
+  const common = {
+    ...(fernCover[name] && { frondWidth: 1, frondArch: 1, unfurl: 1 }),
+    seed: 31567 + id * 179,
+    height,
+    spread,
+    leaf,
+    tips,
+    variant: 'natural',
+  }
+  if (shrubs[name]) {
+    const { branches, leafSize, shape, lift } = preset
+    return [
+      name,
+      {
+        ...common,
+        branches,
+        leafSize,
+        shape,
+        lift,
+        radius: height * 0.022,
+        start: preset.start ?? 0.09,
+        forks: preset.forks ?? 6,
+        twist: preset.twist ?? 0.66,
+        density: 1.15,
+        bark: preset.bark ?? '#71624e',
+        barkType: preset.barkType ?? 'fine',
+        barkScale: 0.55,
+      },
+    ]
+  }
+  return [name, { ...common, planes: 'star', shape: 'lance', lean: 0, variation: 0.58, radius: 0.005 }]
+}
+export const plantPresets = Object.fromEntries(plantRows.map(plantPreset))
+export const bushPresets = Object.fromEntries(
+  bushRows.map((row, i) => plantPreset(row, plantRows.length + i)),
 )

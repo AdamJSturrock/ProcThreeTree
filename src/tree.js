@@ -1,3 +1,5 @@
+import { leafWind } from './leaf-wind.js'
+import { windUniforms, windShader, windShadows } from './wind.js'
 import { leafMapKeys, barkMapKeys } from './designer.js'
 import { isRigid } from './nature/catalog.js'
 import { conditionMaterial } from './conditions.js'
@@ -31,14 +33,19 @@ export class ThreeJSTreeGen extends T.Group {
     this.name = p.species
     const { wood, foliage, leaves } = prepared.geometry ?? grow(this.recipe)
     this.stats = { leaves, triangles: (wood.index.count + foliage.index.count) / 3 }
-    const time = { value: 0 },
-      strength = { value: 0 }
-    this.updateWind = (seconds, amount = 0.5) => {
-      time.value = seconds
-      strength.value = isRigid(p)
-        ? 0
-        : amount * (p.asset === 'nature' ? Math.min(1, p.height * 0.55) : 1)
+    leafWind(foliage, leaves, p)
+    const wind = windUniforms()
+    const height = {
+      get value() {
+        return p.height
+      },
     }
+    this.updateWind = (seconds, amount = 0.5, options) =>
+      wind.update(
+        seconds,
+        isRigid(p) ? 0 : amount * (p.asset === 'nature' ? Math.min(1, p.height * 0.55) : 1),
+        options,
+      )
     this.maps = {}
     this.rebuildGeometry = (next) => {
       const spec = rules({ ...this.recipe, ...next })
@@ -80,6 +87,7 @@ export class ThreeJSTreeGen extends T.Group {
       )
         throw Error('Material changes require a new tree')
       const result = grow(spec)
+      leafWind(result.foliage, result.leaves, effective)
       for (const mesh of this.children) {
         mesh.geometry.dispose()
         mesh.geometry = mesh.name === 'bark' ? result.wood : result.foliage
@@ -110,23 +118,6 @@ export class ThreeJSTreeGen extends T.Group {
       })
       material.onBeforeCompile = (shader) => {
         if (p.asset === 'rock') return
-        shader.uniforms.treeHeight = {
-          get value() {
-            return p.height
-          },
-        }
-        shader.uniforms.treeTime = time
-        shader.uniforms.sway = strength
-        shader.vertexShader =
-          'uniform float treeHeight, treeTime, sway;\n' +
-          shader.vertexShader.replace(
-            '#include <begin_vertex>',
-            `
-     #include <begin_vertex>
-     float weight=clamp(position.y/treeHeight,0.,1.)*min(1.,treeHeight*.55);
-     transformed.x+=sway*weight*weight*(.15*sin(treeTime*1.72+position.z*.6)+.067*sin(treeTime*2.45+position.y));
-     ${isLeaf ? 'transformed.y+=sway*weight*.038*sin(position.z*3.+position.x*4.+treeTime*4.);' : ''}`,
-          )
         if (!isLeaf) {
           if (!p.asset) applyBarkShader(shader, p)
         } else {
@@ -167,6 +158,11 @@ export class ThreeJSTreeGen extends T.Group {
       mesh.castShadow = true
       mesh.receiveShadow = true
       mesh.visible = geo.index.count > 0
+      if (p.asset !== 'rock') {
+        const install = (mat) => windShader(mat, wind, height, isLeaf ? 'wind' : '')
+        install(material)
+        windShadows(mesh, install)
+      }
       this.add(mesh)
     }
     this.bounds = prepared.geometry?.bounds ?? new T.Box3().setFromObject(this, true)
@@ -186,6 +182,8 @@ export class ThreeJSTreeGen extends T.Group {
     for (const mesh of this.children) {
       mesh.geometry.dispose()
       mesh.material.dispose()
+      mesh.customDepthMaterial?.dispose()
+      mesh.customDistanceMaterial?.dispose()
     }
     for (const maps of Object.values(this.maps)) for (const map of Object.values(maps)) map.dispose()
   }

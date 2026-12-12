@@ -50,7 +50,7 @@ window.addEventListener('load', async () => {
   el('detailView').click()
   el('detailHead').querySelector('[data-key=updated]').click()
   check(
-    el('sortSpecies').value === 'updated' && el('trees').querySelectorAll('time').length === 2 * 935,
+    el('sortSpecies').value === 'updated' && el('trees').querySelectorAll('time').length === 2 * 975,
     'Mobile date sort',
   )
   el('sortSpecies').value = 'mobile-desc'
@@ -70,8 +70,18 @@ window.addEventListener('load', async () => {
   el('plantKind').value = 'flower'
   el('plantKind').onchange()
   check(el('trees').children.length === 58, 'Mobile filter')
-  el('category').value = 'landscapes'
-  el('category').onchange()
+  el('category').closest('.choiceFace').click()
+  const popup = el('choicePopup')
+  const bounds = popup.getBoundingClientRect()
+  check(
+    popup.open && bounds.left >= 0 && bounds.right <= innerWidth && bounds.bottom <= innerHeight,
+    'Search picker overflow',
+  )
+  const input = popup.querySelector('input')
+  input.value = 'landscapes'
+  input.dispatchEvent(new Event('input'))
+  input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+  check(!popup.open && el('category').value === 'landscapes', 'Searchable category choice')
   check(
     el('trees').children.length === 6 && el('trees').scrollWidth <= el('trees').clientWidth,
     'Mobile landscapes',

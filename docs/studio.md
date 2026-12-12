@@ -68,11 +68,17 @@ Open **LODs → Collision** on an individual tree. Choose **Trunk** for ground m
 
 [Open the age controls](https://samg-coder.github.io/ProcThreeTree/?age=12). Turn on **Shape → Tree growth**, select a site and press **Grow**. Pause to edit or export a particular year. Switch growth off to return to your original settings. [See the controls, site comparisons and limits](growth.md).
 
+## Browser agents and searchable controls
+
+Open **Workspace → WebMCP tools** or **Projects → WebMCP** to inspect the [17 browser commands](webmcp.md). Open a dropdown and type part of a label or group name. Use the arrow keys and Enter, or tap a result. Escape dismisses the picker. The phone layout fits the space above the on-screen keyboard.
+
+[Grass tiles](grass.md) opens from Workspace, Projects, a grass species or the forest inspector. A forest recipe keeps custom soil and grass settings. The individual tile export includes a separate ground recipe.
+
 ## Theme and forests
 
 Open the **palette** in the top toolbar. Hover over a swatch or use Tab and the arrow keys to preview it. Click, tap or press Enter to keep it. Escape cancels the preview. **Follow system** switches between Grove and Pine as your device changes appearance.
 
-The editor remembers the choice in your browser when local storage is available. A link such as [Midnight](https://samg-coder.github.io/ProcThreeTree/?theme=midnight&species=Manna+Gum) previews a theme without saving it. The URL values are `system`, `light` (Grove), `dark` (Pine), `coast`, `midnight`, `sandstone`, `graphite`, `plum` and `contrast`. The default viewport backdrop follows light or dark mode. Choosing a backdrop explicitly keeps it fixed. Themes leave lighting, models, recipes and downloads alone.
+The editor remembers the choice in your browser when local storage is available. A link such as [Midnight](https://samg-coder.github.io/ProcThreeTree/?theme=midnight&species=Manna+Gum) previews a theme without saving it. The URL values are `system`, `light` (Grove), `dark` (Pine), `coast`, `midnight`, `sandstone`, `graphite`, `plum`, `alpine`, `ember`, `lagoon`, `orchid` and `contrast`. The default viewport backdrop follows light or dark mode. Choosing a backdrop explicitly keeps it fixed. Themes leave lighting, models, recipes and downloads alone.
 
 ![Midnight workspace with the theme picker open](themes.webp)
 
@@ -80,9 +86,13 @@ The editor remembers the choice in your browser when local storage is available.
 
 ## Species library
 
+[Browse new bushes](https://samg-coder.github.io/ProcThreeTree/?collection=bushes). Australian scrub, garden and hedge, woodland margins, arid scrub, and dwarf and trailing shrubs each add eight models. Choose **Bushes & shrubs** to see all 100. Fountain, columnar, vase, prostrate, layered and cushion growth change the cane structure, branching and outline.
+
+**Scene → Shader wind** previews branch sway and leaf flutter. [Export the GLB with a Three.js shader](skinning.md#shader-wind).
+
 Choose **All categories → All new trees · 295** to browse the [arboretum](arboretum.md). Start with the 24 material studies or choose a regional collection. The original 640 asset IDs are unchanged.
 
-Open **All categories → Nature expansion · 72** to browse the [nine new collections](collections.md). They include trees, berries, kitchen herbs, orchids, air plants, mosses, liverworts, lichens, fungi, marsh plants, shells, timber, corals and sponges. Every one of the 935 assets is in a named collection.
+Open **All categories → Nature expansion · 72** to browse the [nine new collections](collections.md). They include trees, berries, kitchen herbs, orchids, air plants, mosses, liverworts, lichens, fungi, marsh plants, shells, timber, corals and sponges. Every one of the 975 assets is in a named collection.
 
 For the earliest models, choose **First 101 trees**, **Original trees**, **Original shrubs**, **Original grasses** or **Original wildflowers** in the same menu. Under **Tree categories**, **Fern** shows the two tree ferns. The **Ferns** asset type lists the 16 ground ferns.
 
@@ -100,11 +110,11 @@ Choose **All categories → Habitats · 25** to [browse regional plants](habitat
 
 Open [Field collections](field.md) for 100 plants in ten regional groups. Choose one from the category menu, then narrow it by growth form or habitat. **Fit** keeps the whole specimen in view as you compare a flower with a tree.
 
-Select **Trees**, **Shrubs**, **Grasses**, **Wildflowers**, **Crops** or **Ferns** in the plant library. Choose a growth variant to filter compatible species and apply it when you select a thumbnail. [Compare shrubs, grass and flower presets](plants.md) and learn how to switch between card layouts.
+Select **Trees**, **Bushes & shrubs**, **Grasses**, **Wildflowers**, **Crops** or **Ferns** in the plant library. Choose a growth variant to filter compatible species and apply it when you select a thumbnail. [Compare shrubs, grass and flower presets](plants.md) and learn how to switch between card layouts.
 
 Search by common or botanical name, filter by category or star a favourite. Combine words from names and tags in any order. Try **Australia orchid**, **red fan** or **purple kitchen**. Grid, List and Details use the same filters. Favourites stay on this device when the browser allows local storage.
 
-Use **Add tag** to combine regions, habitats, tree types, visible traits, bark and foliage. Every selected tag must match. The tags below the current species name are clickable. Select **+** to reveal the remaining tags, remove an active tag with **×**, or choose **Clear filters** to return to all 935 assets. Sort by name, preset height, type, category, first region or geometry statistics. Filtering leaves the current tree in the viewport until you select another.
+Use **Add tag** to combine regions, habitats, tree types, visible traits, bark and foliage. Every selected tag must match. The tags below the current species name are clickable. Select **+** to reveal the remaining tags, remove an active tag with **×**, or choose **Clear filters** to return to all 975 assets. Sort by name, preset height, type, category, first region or geometry statistics. Filtering leaves the current tree in the viewport until you select another.
 
 Open [European conifers, tallest first](https://samg-coder.github.io/ProcThreeTree/?tags=europe,conifer&sort=height-desc) for a worked example. Locations and habitats are suggestions for scene design. A species can have several regions and the tags do not describe its entire range.
 
@@ -319,7 +329,7 @@ Open **Material → Bark structure** to adjust the controls supported by the sel
 
 ### Leaf designer
 
-1. Open **Material → Foliage** and choose a **Leaf source** from the 560 trees and shrubs, or choose a general **Profile**. The tree keeps its branching, leaf colour and bark. **Restore native leaf profile** returns the blade and arrangement to the original species.
+1. Open **Material → Foliage** and choose a **Leaf source** from the 600 trees and shrubs, or choose a general **Profile**. The tree keeps its branching, leaf colour and bark. **Restore native leaf profile** returns the blade and arrangement to the original species.
 2. Expand **Leaf shape and edge**. Try lobes on Japanese Maple, paired leaflets on Silver Wattle or needle bundles on Radiata Pine. Available sliders follow the profile.
 3. Under **Arrangement and growth**, change the spacing and choose alternate, opposite, whorled or spiral growth. Curl, twist, folding and cupping affect the mesh. Try **Leaf maturity** on Lancewood.
 4. Under **Veins and finish**, change vein direction and width, colour variation or blemishes. Bark and leaf roughness are independent. Underside tint and transmission use the live shader and do not bake into ordinary PBR maps.
@@ -379,7 +389,7 @@ Effects run on real-time meshes, LOD previews and lit impostors. Forest, Compare
 
 ## Preview and export
 
-For wind and interaction, choose [**Export → Skeletal mesh**](https://samg-coder.github.io/ProcThreeTree/?view=rig&species=English+Oak&profile=game&v=2.5.0). Switch to three instances, push one branch and compare it with the others. The download contains one skinned model and an optional wind clip. [Read the skeletal mesh guide](skinning.md).
+For wind and interaction, choose [**Export → Skeletal mesh**](https://samg-coder.github.io/ProcThreeTree/?view=rig&species=English+Oak&profile=game&v=2.6.0). Switch to three instances, push one branch and compare it with the others. The download contains one skinned model and an optional wind clip. [Read the skeletal mesh guide](skinning.md).
 
 Use [**Export → Roblox Studio**](https://samg-coder.github.io/ProcThreeTree/?view=roblox&species=English+Oak) for an individual model. Choose a textured GLB or a blocky RBXMX with editable parts, then check the size in studs in the preview. [See both import workflows](exports.md#roblox-studio).
 

@@ -1,3 +1,5 @@
+import { defaultGround } from './ground.js'
+import { grassPresets, groundSettings } from '../../src/ground.js'
 import { spanDistance } from '../framing.js'
 import { growthPanel, growthFromURL } from '../growth.js'
 import { forestDefaults, maxForestTrees } from '../../src/forest/plan.js'
@@ -44,6 +46,7 @@ function legend(plan) {
 }
 
 export function forestController({
+  openGrass,
   camera,
   controls,
   renderer,
@@ -55,6 +58,7 @@ export function forestController({
   busy,
   redraw,
 }) {
+  let ground
   let cache,
     scene,
     forest,
@@ -192,7 +196,7 @@ export function forestController({
         } else disposeScene()
         cache.retain(models)
         forest = assembleForest(plan, models, atlases)
-        scene ??= forestScene(forest)
+        scene ??= forestScene(forest, ground)
         scene.add(forest)
         if (
           !previous ||
@@ -223,6 +227,16 @@ export function forestController({
         }
       }
     }, delay)
+  }
+  function setGround(settings) {
+    ground = settings ? groundSettings(settings) : undefined
+    if (scene && forest) {
+      scene.setGround(forest.plan, ground)
+      renderer.shadowMap.needsUpdate = true
+      redraw()
+      onBuilt()
+    }
+    panel()
   }
   function panel() {
     const root = $('forestFields')
@@ -286,6 +300,22 @@ export function forestController({
         schedule()
       },
     )
+    const surface = section(root, 'Grass and ground', 'Leaf')
+    choice(
+      surface,
+      'Surface',
+      ground?.preset ?? 'auto',
+      [['auto', 'Automatic'], ...Object.entries(grassPresets).map(([key, item]) => [key, item.name])],
+      (value) => setGround(value === 'auto' ? null : { preset: value, seed: config.seed }),
+    )
+    const edit = document.createElement('button')
+    edit.className = 'grassLaunch'
+    edit.textContent = 'Edit grass tile and soil'
+    edit.onclick = () => {
+      if (forest) openGrass(ground ?? defaultGround(forest.plan))
+      else notify('Wait for forest generation to finish.')
+    }
+    surface.append(edit)
     growthPanel(root, config, { forest: true, change: (done) => schedule(done ? 0 : 280) })
   }
   function changeSeed(value) {
@@ -332,7 +362,8 @@ export function forestController({
         scaleMenu.value = 'custom'
       }
     },
-    render() {
+    setGround,
+    render(time = 0, wind = 0) {
       if (!scene) {
         renderer.clear()
         return
@@ -342,6 +373,7 @@ export function forestController({
       scene.fog.near = 0.75 * r + offset
       scene.fog.far = 3.45 * r + offset
       if (forest.updateLOD?.(camera)) updateCounts()
+      scene.updateGround(camera, time, wind)
       renderer.render(scene, camera)
     },
     get name() {
@@ -353,6 +385,7 @@ export function forestController({
       schedule()
     },
     enter(file, initialSeed, initialCount) {
+      ground = file?.ground
       if (file) {
         const { tags, species, preset: qualityName, config: settings } = file
         delete config.growth
@@ -385,6 +418,7 @@ export function forestController({
         tags,
         species: savedPool ?? species,
         config: { ...config },
+        ...(ground && { ground: { ...ground } }),
         preset,
       }
     },

@@ -1,6 +1,12 @@
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { createTree, createTreeRig, createWindClip, createSkinnedInstances } from '../src/index.js'
+import {
+  attachTreeWind,
+  createTree,
+  createTreeRig,
+  createWindClip,
+  createSkinnedInstances,
+} from '../src/index.js'
 import { glb } from '../editor/export.js'
 import { lights } from '../editor/studio.js'
 
@@ -94,6 +100,35 @@ async function run() {
   renderer.render(scene, camera)
   check(passes.has('MeshDistanceMaterial') && passes.has('MeshDepthMaterial'), 'Missing shadow passes')
   check(gl.getError() === gl.NO_ERROR, 'WebGL error')
+  scene.remove(batch)
+  renderer.shadowMap.enabled = false
+  const plain = (await loader.parseAsync(await glb(tree), '')).scene
+  check(
+    plain.getObjectByName('leaf').geometry.getAttribute('_wind')?.normalized,
+    'Lost GLB wind attribute',
+  )
+  const adapter = attachTreeWind(plain, { height: tree.parameters.height })
+  scene.add(plain)
+  function flutterFrame(flutter) {
+    adapter.update(1.25, 1, { flutter })
+    renderer.render(scene, camera)
+    const bytes = new Uint8Array(512 * 256 * 4)
+    gl.readPixels(0, 0, 512, 256, gl.RGBA, gl.UNSIGNED_BYTE, bytes)
+    return bytes
+  }
+  const stationary = flutterFrame(0)
+  const moving = flutterFrame(1.6)
+  check(
+    stationary.some((v, i) => v !== moving[i]),
+    'Leaf flutter had no effect on reloaded GLB',
+  )
+  const flutterFrameZero = flutterFrame(0)
+  check(
+    stationary.every((v, i) => v === flutterFrameZero[i]),
+    'Flutter did not return to the same pose',
+  )
+  adapter.dispose()
+  scene.remove(plain)
   batch.dispose()
   rig.dispose()
   tree.dispose()
@@ -101,7 +136,7 @@ async function run() {
   await fetch('/result', {
     method: 'POST',
     body:
-      'PASS skeletal GLB reload, wind clip, two GPU draws, independent contact and recovery (' +
+      'PASS shader flutter, skeletal GLB reload, wind clip, two GPU draws, independent contact and recovery (' +
       left +
       ' changed channels)',
   })

@@ -10,6 +10,10 @@ const choices = [
   ['sandstone', 'Sandstone', 'light'],
   ['graphite', 'Graphite', 'dark'],
   ['plum', 'Plum', 'dark'],
+  ['alpine', 'Alpine', 'light'],
+  ['ember', 'Ember', 'dark'],
+  ['lagoon', 'Lagoon', 'dark'],
+  ['orchid', 'Orchid', 'light'],
   ['contrast', 'High contrast', 'dark'],
 ]
 const valid = (id) => id === 'system' || choices.some(([value]) => value === id)
@@ -63,7 +67,8 @@ export function setupThemes() {
     picker.style.left = left + 'px'
     picker.style.top = rect.bottom + 7 + 'px'
   }
-  function commit(id) {
+  function commit(id, restoreFocus = true) {
+    if (!valid(id)) throw RangeError('Unknown theme')
     selected = id
     try {
       localStorage.setItem(storageKey, id)
@@ -78,7 +83,7 @@ export function setupThemes() {
     }
     show(null)
     picker.hidePopover()
-    launcher.focus({ preventScroll: true })
+    if (restoreFocus) launcher.focus({ preventScroll: true })
   }
   for (const button of buttons) {
     const id = button.dataset.choice
@@ -119,4 +124,16 @@ export function setupThemes() {
   })
   media.addEventListener('change', render)
   render()
+  return {
+    state: () => ({
+      selected,
+      active: resolve(selected)[0],
+      choices: [['system', 'Follow system', 'auto'], ...choices].map(([id, name, mode]) => ({
+        id,
+        name,
+        mode,
+      })),
+    }),
+    select: (id) => commit(id, false),
+  }
 }

@@ -57,7 +57,7 @@ window.addEventListener('load', async () => {
     check(localStorage.getItem('tree-theme') === button.dataset.choice, 'Theme preference')
     colours.add(bg())
   }
-  check(colours.size === 8, 'Duplicate or missing themes')
+  check(colours.size === 12, 'Duplicate or missing themes')
   choose('system')
   check(original === bg(), 'Theme reset failed')
   tag('boreal')

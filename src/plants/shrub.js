@@ -45,12 +45,21 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
     kind = profile.bloom
   const pendant = kind === 'pendant'
   const u = (i + 0.45) / p.branches
+  const habit = ['natural', 'sparse', 'compact', 'spreading'].includes(p.variant)
+    ? profile.architecture
+    : p.variant
+  const low = habit === 'prostrate',
+    arch = habit === 'fountain',
+    upright = habit === 'columnar',
+    vase = habit === 'vase'
   const hedge = p.variant === 'hedge'
   const box = p.species === 'Common Box' && !hedge
   const mound = box || kind === 'rays' || kind === 'single' || kind === 'flat' || kind === 'panicle'
   const spread = p.spread * (p.variant === 'compact' ? 0.7 : p.variant === 'spreading' ? 1.26 : 1)
   const radialDistance = Math.sqrt(u) * h * spread
-  const origin = radial(a).multiplyScalar(radialDistance * (hedge ? 0.53 : 0.28))
+  const origin = radial(a).multiplyScalar(
+    radialDistance * (low ? 0.68 : vase ? 0.09 : arch ? 0.16 : hedge ? 0.53 : 0.28),
+  )
   origin.y = -0.008 * h
   origin.x += p.lean * h * 0.12
   if (hedge) origin.z *= 0.46
@@ -62,10 +71,28 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
     step.z = 0.41 * radialDistance * Math.sin(a)
     step.y = h * (0.68 + 0.04 * r()) - origin.y
   }
+  if (low) {
+    step.multiplyScalar(1.94)
+    step.y = h * (0.35 - 0.29 * u + 0.046 * r())
+  } else if (arch) {
+    step.multiplyScalar(1.34)
+    step.y = h * (0.77 - 0.48 * u + 0.06 * r())
+  } else if (vase) {
+    step.multiplyScalar(1.21)
+    step.y = h * (0.71 - 0.11 * u + 0.09 * r())
+  } else if (upright) {
+    step.multiplyScalar(0.47)
+    step.y = h * (0.78 - 0.21 * u + 0.08 * r())
+  } else if (habit === 'cushion') {
+    step.y = h * (0.63 * Math.sqrt(1 - 0.93 * u) + 0.024 * r())
+  } else if (habit === 'layered') {
+    step.multiplyScalar(1.12)
+    step.y = h * (0.71 - 0.17 * Math.floor(3 * u) + 0.04 * r())
+  }
   const radius = p.radius * (0.3 + 0.18 * r())
   if (u > 0.24)
     limb(at(trunk, 0.16), origin.clone().sub(at(trunk, 0.16)), radius * 1.3, 4, 5, 1, 0.03, 0.6)
-  const cane = limb(origin, step, radius, 10, 7, 1, -0.046)
+  const cane = limb(origin, step, radius, 10, 7, 1, arch ? 0.48 : vase ? -0.22 : low ? 0.04 : -0.046)
   for (let k = 0; k < p.forks; k++) {
     const v = (k + 0.72 + 0.2 * r()) / p.forks
     const start = at(cane, p.start + (1 - p.start) * v)
@@ -81,7 +108,24 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
       end.y = y * h
       branch.copy(end).sub(start)
     }
-    const fork = limb(start, branch, radius * (0.56 - 0.35 * v), 6, 5, 2, pendant ? 0.29 : 0.11)
+    if (low) {
+      branch.multiplyScalar(1.3)
+      branch.y = h * (0.043 + 0.062 * v)
+    } else if (arch) branch.y += h * (0.16 - 0.35 * v) * u
+    else if (upright) {
+      branch.multiplyScalar(0.57)
+      branch.y += 0.126 * h
+    } else if (vase) branch.y += h * 0.055
+    else if (habit === 'layered') branch.y *= 0.47
+    const fork = limb(
+      start,
+      branch,
+      radius * (0.56 - 0.35 * v),
+      6,
+      5,
+      2,
+      arch ? 0.36 : pendant ? 0.29 : low ? 0.015 : 0.11,
+    )
     for (let m = 0; m < 5; m++) {
       const base = at(fork, 0.18 + 0.18 * m)
       const twig = radial(angle + m * 2.4).multiplyScalar(h * (0.092 + 0.048 * r()))
@@ -89,6 +133,8 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
       if (pendant) twig.y *= 1 - (1.75 * m) / 4
       if (profile.berries && m >= 3) twig.multiplyScalar(1.33)
       if (box) twig.multiplyScalar(0.58)
+      if (low) twig.y += 0.052 * h
+      if (arch) twig.y -= 0.055 * h * v
       if (hedge) twig.z *= 0.55
       const shoot = limb(base, twig, Math.max(0.0004, radius * 0.14), 3, 3, 3, 0.04)
       const light = 0.68 + 0.3 * v + 0.15 * r()

@@ -55,6 +55,38 @@
   --well: #352942;
   --accent: #e0adff;
 }
+[data-theme='alpine'] {
+  --base: #f4f7fc;
+  --ink: #162f47;
+  --muted: #47617c;
+  --line: #c6d5e3;
+  --well: #e3edf5;
+  --accent: #095caa;
+}
+[data-theme='ember'] {
+  --base: #251f1c;
+  --ink: #fff4e7;
+  --muted: #cab9ab;
+  --line: #52453d;
+  --well: #392d28;
+  --accent: #ff996c;
+}
+[data-theme='lagoon'] {
+  --base: #0d2630;
+  --ink: #e0fbff;
+  --muted: #97bfc6;
+  --line: #2f5660;
+  --well: #173b47;
+  --accent: #57e0de;
+}
+[data-theme='orchid'] {
+  --base: #fbf5fa;
+  --ink: #3a2442;
+  --muted: #745977;
+  --line: #dfcede;
+  --well: #f2e6f1;
+  --accent: #962d75;
+}
 [data-theme='contrast'] {
   --base: #050505;
   --ink: #ffffff;

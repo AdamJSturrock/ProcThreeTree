@@ -45,6 +45,7 @@ test('species queries combine required, optional and excluded tags with stable s
       'Pitch Pine',
       'Monterey Cypress',
       'Torrey Pine',
+      'Creeping Juniper',
     ],
   )
   assert.equal(findSpecies('boreal').length, findSpecies(['BOREAL']).length)

@@ -1,3 +1,4 @@
+import { leafWind } from './leaf-wind.js'
 import * as T from 'three'
 import { isPatchMesh, cardLayouts } from './plants/catalog.js'
 import { cardGeometry } from './grow.js'
@@ -152,6 +153,7 @@ export function createMeshLOD(tree, factor) {
   // Detailed petals are not a regular card grid. Reconstruct the patch
   // from its seed and use the cutouts in the same material.
   const cards = isPatchMesh(tree.recipe) ? cardGeometry(tree.recipe) : null
+  if (cards) leafWind(cards.foliage, cards.leaves, tree.recipe)
   const leaf = writer(cards?.foliage ?? tree.children[1].geometry, counts.leaf)
   grids(tree, factor, (...args) => (bark.full() ? leaf : bark).write(...args))
   cards?.foliage.dispose()
@@ -165,6 +167,8 @@ export function createMeshLOD(tree, factor) {
   for (const [i, { g }] of [bark, leaf].entries()) {
     const copy = tree.children[i].clone(false)
     copy.geometry = g
+    copy.customDepthMaterial = tree.children[i].customDepthMaterial
+    copy.customDistanceMaterial = tree.children[i].customDistanceMaterial
     group.add(copy)
   }
   group.dispose = () => {

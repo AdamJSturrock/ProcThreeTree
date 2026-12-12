@@ -12,7 +12,7 @@ import { specimenPresets } from './plants/specimens.js'
 import { naturePresets, isNature, natureLimits, natureRecipe } from './nature/catalog.js'
 import { isRock, rockRules, rockLimits } from './rocks/catalog.js'
 import { growthSettings } from './growth-settings.js'
-import { plantPresets, plantKind, plantVariants, cardLayouts } from './plants/catalog.js'
+import { bushPresets, plantPresets, plantKind, plantVariants, cardLayouts } from './plants/catalog.js'
 // Lengths other than height and radius are relative to a 10 m specimen.
 const base = {
   seed: 334,
@@ -2216,6 +2216,7 @@ export const presets = {
   ...naturePresets,
   ...specimenPresets,
   ...arboretumPresets,
+  ...bushPresets,
 }
 const sources = []
 for (const [name, p] of Object.entries(presets)) {

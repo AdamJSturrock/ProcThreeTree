@@ -31,8 +31,8 @@ window.addEventListener('load', async () => {
   )
   check(repo.getBoundingClientRect().left > el('mode').getBoundingClientRect().right, 'Header overlap')
   await Promise.all(Array.from(document.images, (img) => img.decode()))
-  check(document.images.length === 935, 'Missing thumbnails')
-  check(new Set(Array.from(document.images, (img) => img.src)).size === 935, 'Duplicate thumbnails')
+  check(document.images.length === 975, 'Missing thumbnails')
+  check(new Set(Array.from(document.images, (img) => img.src)).size === 975, 'Duplicate thumbnails')
   const idle = async () => {
     while (!el('busy').hidden) await new Promise(requestAnimationFrame)
   }
@@ -78,7 +78,7 @@ window.addEventListener('load', async () => {
         Date.parse(t.dateTime),
       )
       check(
-        dates.length === 935 &&
+        dates.length === 975 &&
           dates.every(
             (n, i) => Number.isFinite(n) && (!i || (desc ? n <= dates[i - 1] : n >= dates[i - 1])),
           ) &&
@@ -105,7 +105,7 @@ window.addEventListener('load', async () => {
     Number(cell.textContent.replace(/\D/g, '')),
   )
   check(
-    mobileCounts.length === 935 &&
+    mobileCounts.length === 975 &&
       mobileCounts.every((n, i) => n > 0 && (!i || n >= mobileCounts[i - 1])),
     'Mobile stats',
   )
@@ -325,7 +325,7 @@ window.addEventListener('load', async () => {
   check(el('viewScale').value === '0', 'Plant auto fit')
   choose('addTag', 'edible')
   check(
-    +el('count').textContent === 105 && el('trees').innerText.includes('Apple Tree'),
+    +el('count').textContent === 106 && el('trees').innerText.includes('Apple Tree'),
     'Edible filter',
   )
   choose('plantKind', 'crop')
@@ -400,10 +400,10 @@ window.addEventListener('load', async () => {
   choose('addTag', 'australia')
   check(+el('count').textContent === 0, 'Conflicting tags should give an empty result')
   document.querySelector('#activeTags .clearFilters').click()
-  check(+el('count').textContent === 935, 'Clear filters')
+  check(+el('count').textContent === 975, 'Clear filters')
   choose('sortSpecies', 'default')
   el('specimenTags').firstElementChild.click()
-  check(+el('count').textContent < 935, 'Specimen tags inactive')
+  check(+el('count').textContent < 975, 'Specimen tags inactive')
   el('activeTags').firstElementChild.click()
   choose('category', 'woodlands')
   check(
@@ -490,7 +490,7 @@ window.addEventListener('load', async () => {
   choose('addTag', 'australia')
   choose('plantVariant', 'hedge')
   check(
-    +el('count').textContent === 6 && el('trees').innerText.includes('Sweet Bursaria'),
+    +el('count').textContent === 14 && el('trees').innerText.includes('Sweet Bursaria'),
     'Missing Australian bushes',
   )
   el('trees').firstElementChild.click()

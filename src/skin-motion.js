@@ -1,3 +1,4 @@
+import { windUniforms, windShader } from './wind.js'
 import * as T from 'three'
 
 // Bone metadata survives the GLB/glTF round trip as node extras. The same
@@ -145,6 +146,7 @@ export function createSkinnedInstances(model, transforms) {
     b = new T.Vector3(),
     closest = new T.Vector3()
   const line = new T.Line3(a, b)
+  const leafMotion = windUniforms()
   for (const part of meshes) {
     const material = skinShader(part.material.clone(), palette)
     const draw = new T.InstancedMesh(part.geometry, material, count)
@@ -155,6 +157,14 @@ export function createSkinnedInstances(model, transforms) {
       palette,
     )
     draw.customDistanceMaterial = skinShader(new T.MeshDistanceMaterial(), palette)
+    const attr = part.geometry.hasAttribute('wind')
+      ? 'wind'
+      : part.geometry.hasAttribute('_wind')
+        ? '_wind'
+        : null
+    if (attr)
+      for (const pass of [material, draw.customDepthMaterial, draw.customDistanceMaterial])
+        windShader(pass, leafMotion, { value: 1 }, attr, false)
     matrices.forEach((m, i) => draw.setMatrixAt(i, m))
     batch.add(draw)
   }
@@ -213,9 +223,10 @@ export function createSkinnedInstances(model, transforms) {
     }
     return hits
   }
-  batch.updateWind = (seconds, strength = 0.7, { speed = 1, direction = 0 } = {}) => {
+  batch.updateWind = (seconds, strength = 0.7, { speed = 1, direction = 0, flutter = 1 } = {}) => {
     if (!Number.isFinite(seconds)) throw RangeError('Expected time in seconds')
     const breeze = settings(strength, speed, direction)
+    leafMotion.update(seconds, strength, { speed, direction, flutter })
     if (seconds < clock) pushes.clear()
     clock = seconds
     // Refresh after a group of setMatrixAt calls, retaining sway clearance.

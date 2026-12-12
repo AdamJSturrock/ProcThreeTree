@@ -135,7 +135,7 @@ test('every profile has a reference blade, new records are appended with distinc
     'f56d34808ee415f589f3f30c86ae4d40d8167326acf2d7dca7ff1623abc07c69',
   )
   const names = new Set(assetCatalog.slice(0, 640).map((x) => x.botanicalName))
-  for (const item of assetCatalog.slice(640)) {
+  for (const item of assetCatalog.slice(640, 935)) {
     assert.equal(item.kind, 'tree')
     assert.ok(!names.has(item.botanicalName), item.botanicalName)
     names.add(item.botanicalName)

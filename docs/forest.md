@@ -60,7 +60,7 @@ Use a lit, Y-up scene in metres. Pass a tag string, an array of required tags or
 | --- | --- | --- |
 | seed | 734 | Integer 0–999999. Each block of 100 shares a layout. |
 | count | 96 | 1–100,000 placements |
-| speciesLimit | 4 | 1–935 assets, capped by matches and count |
+| speciesLimit | 4 | 1–975 assets, capped by matches and count |
 | species | All matches | Optional array of allowed species names |
 | variant | Species default | Use a compatible [growth variant](plants.md) |
 | planes | Species default | Ground cards use flat, cross, star or hash layouts |
@@ -141,3 +141,8 @@ let c = vertices[d.x + ids.z];
 ```
 
 `buildMeshlets(geometry, limits)` accepts indexed triangles with packed XYZ positions. `expandMeshlets(meshlets)` reconstructs an ordinary Uint32 index array. The ZIP stores the same data under `scene.json` with each typed array replaced by a file path, typed-array constructor name, length and byte length. Read the referenced binary files as little-endian on standard browser platforms.
+
+
+## Forest floor
+
+Choose **Grass and ground** in Forest to edit the [grass tile, dirt material and surface detail](grass.md). Use **Automatic** to return to the generated surface. Ground settings are saved with the layout. Authored forest floor geometry is exported separately in the tile designer.

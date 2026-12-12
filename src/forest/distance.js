@@ -28,9 +28,17 @@ export function distanceBatch(tree, atlas, matrices, colours) {
   far.boundingBox.expandByScalar(maxRadius)
   far.boundingSphere = far.boundingBox.getBoundingSphere(new T.Sphere())
   const near = []
-  for (const { geometry, material, name } of tree.children) {
+  for (const {
+    geometry,
+    material,
+    name,
+    customDepthMaterial,
+    customDistanceMaterial,
+  } of tree.children) {
     if (!geometry.index.count) continue
     const mesh = new T.InstancedMesh(geometry, material, Math.min(far.count, nearBudget))
+    mesh.customDepthMaterial = customDepthMaterial
+    mesh.customDistanceMaterial = customDistanceMaterial
     mesh.receiveShadow = true
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
     if (name === 'leaf' || tree.recipe.asset === 'rock') mesh.setColorAt(0, tint)

@@ -1,8 +1,17 @@
-# TreeGen Studio 2.5.0
+# TreeGen Studio 2.6.0
 
-[Open the new trees](https://samg-coder.github.io/ProcThreeTree/?collection=arboretum&v=2.5.0) · [Try Midnight](https://samg-coder.github.io/ProcThreeTree/?collection=specimens&species=Manna+Gum&theme=midnight&v=2.5.0) · [Editor guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.5.0/docs/studio.md) · [Three.js integration](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.5.0/docs/rendering.md)
+[Open TreeGen](https://samg-coder.github.io/ProcThreeTree/?v=2.6.0) · [WebMCP guide](https://github.com/SamG-Coder/ProcThreeTree/blob/main/docs/webmcp.md) · [Grass tiles](https://samg-coder.github.io/ProcThreeTree/?view=grass&v=2.6.0) · [New bushes](https://samg-coder.github.io/ProcThreeTree/?collection=bushes&v=2.6.0)
 
-Extract `TreeGen.zip` and open `TreeGen.html` for offline use. Install the library from `threejs-tree-gen-2.5.0.tgz`.
+Extract `TreeGen.zip` to open the offline editor. The Three.js library is available in `threejs-tree-gen-2.6.0.tgz`.
+
+## New in 2.6.0
+
+- Compatible browser agents can use 17 WebMCP tools to search, generate and edit assets, simulate growth, configure wind, bake impostors, build forests and prepare exports. Open Workspace or Projects to inspect the tools. The same commands are available through the local JavaScript API.
+- Create seeded grass tiles from nine presets with six soil materials, three geometry budgets and adjustable variation. Export the GLB, five seamless maps and a reloadable recipe. Forests use instanced grass near the camera.
+- Added 40 bushes across five collections and six new shrub growth forms. The catalogue now contains 975 assets, including 500 trees and 100 shrubs. Existing IDs remain stable.
+- Preview leaf flutter with wind strength, speed and direction controls. Export GLB leaf weights and the matching Three.js shader.
+- Changing impostor methods clears the previous capture immediately. A cancelled or failed bake cannot leave an old impostor on screen.
+- Search dropdowns from a keyboard or touchscreen. Alpine, Ember, Lagoon and Orchid bring the editor to 12 themes plus Follow system.
 
 ## New in 2.5.0
 

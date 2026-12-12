@@ -1,0 +1,208 @@
+.choiceFace {
+  display: inline-flex;
+  align-items: center;
+  position: relative;
+  border-radius: 6px;
+  cursor: pointer;
+  min-width: 0;
+  max-width: 62%;
+  color: var(--label);
+  touch-action: manipulation;
+}
+.choiceFace select {
+  appearance: none;
+  pointer-events: none;
+  display: block;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  padding-inline-end: 24px;
+  text-overflow: ellipsis;
+}
+.choiceFace:after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+  position: absolute;
+  right: 10px;
+  top: calc(50% - 5px);
+  pointer-events: none;
+}
+.choiceFace:hover select,
+.choiceFace[aria-expanded='true'] select {
+  border-color: var(--accent);
+}
+.choiceFace[aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: default;
+}
+.choiceFace:has(select[hidden]),
+body:not(.flying) .choiceFace:has(#flySpeed),
+.picker > .choiceFace:after {
+  display: none;
+}
+.picker .choiceFace,
+.top .choiceFace,
+.rigBar .choiceFace,
+.atlasReader .choiceFace {
+  max-width: 100%;
+}
+#habit .choiceFace,
+.growth .site .choiceFace {
+  width: 50%;
+}
+.rigOptions .choiceFace,
+.rbxOptions .choiceFace {
+  width: 54%;
+}
+.rigBar .choiceFace {
+  margin-right: auto;
+}
+#panel .designer .choiceFace select,
+#habit .choiceFace select,
+.growth .choiceFace select,
+.rbxOptions .choiceFace select,
+.rigOptions .choiceFace select,
+.atlasOptions .choiceFace select {
+  width: 100%;
+  max-width: 100%;
+}
+#forestCamera .choiceFace select,
+.rigBar .choiceFace select {
+  padding-right: 22px;
+}
+@container (max-width:400px) {
+  body.forest .choiceFace:has(#viewScale) {
+    order: 1;
+  }
+}
+#choicePopup {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  min-width: 0;
+  max-width: 100vw;
+  padding: 10px 10px 7px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow:
+    0 12px 48px #010d2036,
+    0 2px 6px #04092412;
+}
+#choicePopup[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#choicePopup::backdrop {
+  background: #030c180e;
+  backdrop-filter: none;
+}
+.choiceBar {
+  padding-left: 5px;
+  gap: 9px;
+}
+.choiceBar strong {
+  font-weight: 640;
+  font-size: 13px;
+}
+.choiceBar small {
+  margin-left: auto;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.choiceBar button {
+  min-width: 32px;
+  min-height: 30px;
+  padding: 0;
+}
+.choiceSearch {
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--control);
+  color: var(--muted);
+  padding: 0 10px;
+  flex: none;
+}
+.choiceSearch:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--soft);
+}
+#choicePopup input[type='search'] {
+  width: 100%;
+  height: 36px;
+  outline: none;
+  color: var(--ink);
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+#choiceList {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding: 5px;
+}
+#choiceList [role='option'] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  min-height: 34px;
+  cursor: pointer;
+  padding: 7px 10px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  border-radius: 7px;
+}
+#choiceList [role='option'][aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: default;
+}
+#choiceList [role='option'].pointed,
+#choiceList [role='option']:hover {
+  background: var(--well);
+}
+#choiceList [role='option'][aria-selected='true'] {
+  color: var(--accent);
+  background: var(--soft);
+  font-weight: 600;
+}
+#choiceList [role='option'].pointed {
+  box-shadow: inset 0 0 0 1px var(--outline);
+}
+.choiceGroup,
+#choiceList p {
+  padding: 10px;
+  font-size: 11.5px;
+  font-weight: 560;
+  color: var(--muted);
+}
+@media (max-width: 659px), (max-height: 454px) {
+  #choicePopup {
+    border-radius: 17px;
+    padding-bottom: max(7px, env(safe-area-inset-bottom));
+  }
+  #choicePopup::backdrop {
+    background: #030c184c;
+  }
+  #choicePopup input[type='search'] {
+    font-size: 16px;
+    height: 41px;
+  }
+  #choiceList [role='option'] {
+    min-height: 45px;
+    font-size: 14px;
+  }
+  .choiceBar button {
+    min-width: 40px;
+    min-height: 35px;
+  }
+}

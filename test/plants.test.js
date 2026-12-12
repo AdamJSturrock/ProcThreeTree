@@ -22,7 +22,7 @@ import { partKey } from '../editor/parts.js'
 test('plant types combine with regions, traits and compatible variants', () => {
   for (const [kind, count] of Object.entries({
     tree: 500,
-    shrub: 60,
+    shrub: 100,
     grass: 56,
     flower: 58,
     crop: 32,
@@ -58,7 +58,7 @@ test('plant types combine with regions, traits and compatible variants', () => {
 })
 
 test('card layouts use the specified number of quads, with a distinct tile per plane', () => {
-  for (const { name: species } of findSpecies('groundcover')) {
+  for (const { name: species } of findSpecies('cutout')) {
     for (const [planes, count] of Object.entries(cardLayouts)) {
       const { wood, foliage, leaves } = grow({ species, planes })
       assert.equal(leaves, count)

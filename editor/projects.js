@@ -1,3 +1,4 @@
+import { groundSettings } from '../src/ground.js'
 import { impostorDefaults, impostorSettings } from '../src/impostor-settings.js'
 import { findAssets, assetKind, assetTags, assetCatalog } from '../src/catalog.js'
 import { forestSettings } from '../src/forest/plan.js'
@@ -72,7 +73,16 @@ export function readProject(input) {
       species.some((name) => kind && assetKind[name] !== kind)
     )
       throw Error('No compatible assets in this forest.')
-    return { kind: input.kind, version: 1, plantKind: kind, tags, species, config, preset }
+    return {
+      kind: input.kind,
+      version: 1,
+      plantKind: kind,
+      tags,
+      species,
+      config,
+      preset,
+      ...(input.ground !== undefined && { ground: groundSettings(input.ground) }),
+    }
   }
   if (input.kind !== undefined && input.kind !== 'treegen-plant') throw Error('Unknown project type.')
   if (typeof input.species !== 'string' || !Object.hasOwn(assetKind, input.species))

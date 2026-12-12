@@ -30,6 +30,8 @@
           <button id="toggleLibrary">@PanelLeft Asset library @Check</button>
           <button id="toggleInspector">@PanelRight Inspector @Check</button>
           <hr />
+          <button id="openTools" aria-haspopup="dialog">@Waypoints WebMCP tools</button>
+          <button id="grassTiles" aria-haspopup="dialog">@Leaf Grass tiles &amp; ground</button>
           <button id="compareMeshes">@ArrowLeftRight Compare assets</button>
           <button id="compareLayout">@TableProperties Compare statistics</button>
           <button id="swapLayout">@ArrowLeftRight Swap sides</button>
@@ -73,6 +75,7 @@
         ><button id="bundle">@Layers2 LOD bundle <em>ZIP</em></button
         ><button id="glb">@Box 3D model <em>GLB</em></button
         ><button id="gltf">@Box 3D model <em>glTF</em></button
+        ><button id="shaderWind">@Wind Shader wind <em>GLB + JS</em></button
         ><button id="rig" aria-haspopup="dialog">@Waypoints Skeletal mesh <em>GLB / glTF</em></button
         ><button id="obj">@Box Model + materials <em>OBJ ZIP</em></button
         ><button id="roblox" aria-haspopup="dialog">@Boxes Roblox Studio <em>GLB / RBXMX</em></button
@@ -110,7 +113,7 @@
             <select id="plantKind" aria-label="Asset type">
               <option value="">All assets</option>
               <option value="tree">Trees</option>
-              <option value="shrub">Shrubs</option>
+              <option value="shrub">Bushes &amp; shrubs</option>
               <option value="grass">Grasses</option>
               <option value="flower">Wildflowers</option>
               <option value="fern">Ferns</option>
@@ -127,6 +130,14 @@
             <label class="picker">
               <select id="category" aria-label="Filter by category or collection">
                 <option value="">All categories</option>
+                <optgroup label="Bushes and shrubs">
+                  <option value="bushes">New bushes · 40</option>
+                  <option value="aussieScrub">Australian scrub · 8</option>
+                  <option value="hedgeGarden">Garden and hedge · 8</option>
+                  <option value="woodlandBushes">Woodland margins · 8</option>
+                  <option value="dryScrub">Arid scrub · 8</option>
+                  <option value="trailing">Dwarf and trailing · 8</option>
+                </optgroup>
                 <optgroup id="treeOptions" label="Tree collections">
                   <option value="arboretum">All new trees · 295</option>
                   <option value="specimens">Bark and leaf studies · 24</option>
@@ -389,7 +400,17 @@
       <h3>Recent designs</h3>
       <p id="localNote"></p>
       <div id="recents"></div>
+      <div id="studioExtras"><button id="projectGrass">@Leaf Grass tiles</button><button id="projectTools">@Waypoints WebMCP</button></div>
       <div class="help"><a href="https://github.com/SamG-Coder/ProcThreeTree/blob/main/docs/studio.md" target="_blank" rel="noopener">Editor guide</a>TreeGen Studio vTREEGEN_VERSION_TOKEN</div>
+    </dialog>
+    <dialog id="browserTools" aria-labelledby="toolTitle">
+      <div class="row"><h2 id="toolTitle">@Waypoints WebMCP tools</h2><button id="closeTools" aria-label="Close WebMCP tools">@X</button></div>
+      <label class="toolStatus"><input type="checkbox" id="webmcp" disabled />Enable WebMCP <small id="webmcpStatus" role="status"></small></label>
+      <p>Compatible browser agents can work in this tab. Ask one to find a coastal bush, grow it with seed 42 and preview wind. You choose when to download an export.</p>
+      <p id="localTools"></p>
+      <input type="search" id="toolFilter" aria-label="Find a tool" placeholder="Find a tool or parameter…" />
+      <div id="toolList"></div>
+      <a href="https://github.com/SamG-Coder/ProcThreeTree/blob/main/docs/webmcp.md" target="_blank" rel="noopener">Integration guide</a>
     </dialog>
     <dialog id="rigDialog" aria-labelledby="rigTitle">
       <div>

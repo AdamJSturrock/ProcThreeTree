@@ -135,6 +135,10 @@ window.addEventListener('load', async () => {
   el('closeZoom').click()
   await pause()
   pick('Final impostor', 'billboard')
+  check(
+    !el('bill').dataset.capture && !el('stats').textContent.includes('views'),
+    'Old capture still mounted',
+  )
   await el('atlas').onclick()
   check(new DataView(await blob.arrayBuffer()).getUint16(0, true) === 0x4b50, 'Atlas ZIP missing')
   check(!baking(), 'Export did not wait for new capture')
@@ -151,11 +155,23 @@ window.addEventListener('load', async () => {
   pick('View grid', 13)
   pick('Tile size', 1024)
   check(el('bake').disabled, 'GPU limits')
-  await preview(1)
+  while (baking()) await pause()
+  check(
+    !el('bill').dataset.capture &&
+      el('status').textContent === 'Impostor' &&
+      el('stats').textContent.includes('Capture failed'),
+    'Failed method retained the old atlas',
+  )
   check(el('toast').textContent.includes('limit'), 'Oversized bake failed silently')
   const previousExport = blob
   await el('atlas').onclick()
   check(blob === previousExport, 'Exported stale tiles after a failed bake')
+  pick('Impostor preset', 'mobile')
+  await duringBake()
+  pick('Final impostor', 'latitude')
+  pick('Final impostor', 'ring')
+  await preview(9)
+  check(el('bill').dataset.capture === 'ring', 'Superseded method committed')
   pick('Impostor preset', 'mobile')
   check(!el('bake').disabled, 'Recover after oversized atlas')
   advanced().querySelector('.atlasReset').click()

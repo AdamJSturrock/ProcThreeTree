@@ -1,3 +1,4 @@
+import { leafWind } from '../src/leaf-wind.js'
 import { partCache } from './part-cache.js'
 import TreeWorker from './worker.js?worker&inline'
 import { parts, partKey, prepare, hydrate } from './parts.js'
@@ -87,12 +88,18 @@ export function generator() {
       prepared[part] = i < 0 ? cache[part].resource : hydrate(part, recipe, incoming[i])
     }
     if (!tree || tree.recipe.asset !== recipe.asset) {
-      if (tree) for (const mesh of tree.children) mesh.material.dispose()
+      if (tree)
+        for (const mesh of tree.children) {
+          mesh.material.dispose()
+          mesh.customDepthMaterial?.dispose()
+          mesh.customDistanceMaterial?.dispose()
+        }
       tree = new ThreeJSTreeGen(recipe, prepared)
     } else {
       // Keep the two materials and their compiled programs across edits.
       tree.syncRecipe(recipe)
       const { wood, foliage, bounds, leaves } = prepared.geometry
+      leafWind(foliage, leaves, recipe)
       tree.bounds = bounds
       tree.stats = { leaves, triangles: (wood.index.count + foliage.index.count) / 3 }
       for (const mesh of tree.children) {
@@ -101,6 +108,8 @@ export function generator() {
         mesh.visible = mesh.geometry.index.count > 0
         if (changed.includes(name)) {
           const { albedo, normal, orm } = (tree.maps[name] = prepared[name])
+          for (const pass of [mesh.customDepthMaterial, mesh.customDistanceMaterial])
+            if (pass) pass.map = albedo
           Object.assign(mesh.material, { map: albedo, normalMap: normal, aoMap: orm, roughnessMap: orm })
         }
       }

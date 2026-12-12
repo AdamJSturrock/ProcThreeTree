@@ -1,3 +1,4 @@
+import { bushLeaves } from './plants/bushes.js'
 import { arboretumLeaves } from './plants/arboretum.js'
 import { specimenLeaves } from './plants/specimens.js'
 import { profileKeys } from './designer.js'
@@ -8,6 +9,7 @@ import { presets } from './rules.js'
 const fan = (width, fingers, split) => ({ width, fingers, split })
 export const foliageProfiles = {
   ...floraLeaves,
+  ...bushLeaves,
   ...specimenLeaves,
   ...arboretumLeaves,
   'Wollemi Pine': spray(0.391, 15, 0.09),
