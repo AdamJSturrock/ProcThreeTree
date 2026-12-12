@@ -209,3 +209,12 @@
     grid-template-rows: auto minmax(0, 1fr) auto;
   }
 }
+.grassStudy {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.55;
+  padding: 8px 0;
+}
+.grassStudy a {
+  color: var(--accent);
+}

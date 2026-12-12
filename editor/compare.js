@@ -6,7 +6,7 @@ import './compare.css'
 
 // The worker reuses the editable instance and releases old GPU resources.
 // A snapshot owns its GPU handles but can share the immutable CPU buffers.
-function snapshot(tree) {
+export function snapshot(tree) {
   const geometry = (mesh) => {
     const source = mesh.geometry
     const result = new source.constructor()

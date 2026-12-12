@@ -15,7 +15,11 @@ if (
 rmSync(output, { recursive: true, force: true })
 mkdirSync(output, { recursive: true })
 writeFileSync(join(output, 'index.html'), html)
-const archive = zipSync({ 'TreeGen.html': html, LICENSE: readFileSync('LICENSE') })
+const archive = zipSync({
+  'TreeGen.html': html,
+  LICENSE: readFileSync('LICENSE'),
+  'Field-references.md': readFileSync('src/studies/NOTICE.md'),
+})
 if (!html.equals(unzipSync(archive)['TreeGen.html'])) throw Error('Offline ZIP failed verification')
 writeFileSync(join(output, 'TreeGen.zip'), archive)
 
@@ -36,9 +40,11 @@ try {
   writeFileSync(
     join(temp, 'verify.js'),
     `
-    import {createTree,createMeshLOD,createTreeColliders,createTreeRig,createSkinnedInstances,createWindClip} from 'threejs-tree-gen'
+    import {studyReference,compareStudy,createTree,createMeshLOD,createTreeColliders,createTreeRig,createSkinnedInstances,createWindClip} from 'threejs-tree-gen'
     import {Matrix4} from 'three'
     import assert from 'node:assert/strict'
+    assert.equal(studyReference('English Oak').botanicalName, 'Quercus robur')
+    assert.ok(compareStudy({species:'English Oak'}).current.diameter>0)
     const tree = createTree({resolution:128,growth:{age:12}})
     const lod = createMeshLOD(tree,0.12)
     assert.ok(createTreeColliders(tree).capsules.length)

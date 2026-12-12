@@ -10,13 +10,13 @@ Studio registers with [the browser's WebMCP API](https://developer.chrome.com/do
 
 | Tool | What it does |
 | --- | --- |
-| `treegen_search` | Find common names, botanical names and tags. Filter by kind and paginate with offset and limit. |
+| `treegen_search` | Find common names, botanical names and tags. Filter by kind and paginate with offset and limit. Each asset includes its reference status. |
 | `treegen_select` | Open a result by its stable numeric ID with an optional seed. |
-| `treegen_state` | Inspect the current model, view, wind, LOD, forest or grass settings and busy state. |
+| `treegen_state` | Inspect the current model, view, wind, LOD, forest or grass settings and busy state. Pass `study: true` for measurements and a same-seed preset comparison. |
 | `treegen_controls` | Read the available parameters and bounds for the active species. |
 | `treegen_edit` | Change a group of recipe fields as one undoable edit. Use metres and hex colours. |
 | `treegen_growth` | Simulate age, water, soil, sunlight, terrain, fertility and prevailing wind. |
-| `treegen_wind` | Preview sway and leaf flutter on a flexible mesh. |
+| `treegen_wind` | Preview sway and leaf flutter on a flexible mesh. Optional `flutterHz` sets a primary rate from 0 to 12 Hz. |
 | `treegen_lod` | Set the LOD profile, level count, collision type and bundle format. |
 | `treegen_impostor` | Choose a capture method, grid, tile size, sampling, parallax and lighting. Waits for the bake. |
 | `treegen_preview` | Show the mesh or impostor. Return to the mesh before starting a new design. |
@@ -46,6 +46,16 @@ await call('treegen_export', { format: 'glb' })
 ```
 
 Call operations sequentially. Unknown tools and invalid parameters reject the promise. Native tool executions return JSON text. Local calls return structured values. The local interface is independent of browser registration.
+
+### Inspect field references
+
+```js
+const { study } = await window.treeGenStudio.call('treegen_state', { study: true })
+console.table(study.metrics)
+console.log(study.reference.sources, study.current, study.baseline)
+```
+
+The call measures the individual base model, including when another view is open. It leaves the editor untouched. The [field reference guide](studies.md) explains source matching and measurement limits.
 
 ## Register a tool in your own Three.js application
 

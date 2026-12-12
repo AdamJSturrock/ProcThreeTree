@@ -14,7 +14,7 @@ const { scene: tree } = await loader.loadAsync('./model.glb')
 scene.add(tree)
 const wind = attachTreeWind(tree, { height: ${model.parameters.height} })
 renderer.setAnimationLoop(ms => {
-  wind.update(ms / 1000, ${settings.strength}, ${JSON.stringify({ speed: settings.speed, direction: settings.direction, flutter: settings.flutter })})
+  wind.update(ms / 1000, ${settings.strength}, ${JSON.stringify({ speed: settings.speed, direction: settings.direction, flutter: settings.flutter, flutterHz: settings.flutterHz })})
   renderer.render(scene, camera)
 })
 // Call wind.dispose() before releasing the model.
@@ -27,7 +27,9 @@ in metres capped at one metre. GLTFLoader exposes it as _wind. Keep it in
 mesh optimizers and importers. The example displaces tips in the vertex
 shader and in shadow passes, with a separate, slower canopy sway.
 Direction is in degrees from +X towards +Z. Strength and flutter range
-from 0 to 2. Speed scales time. Set strength to zero to restore the rest pose.
+from 0 to 2. Speed scales time. Optional flutterHz sets the primary leaf
+frequency before speed scaling (0 keeps the original per-leaf variation).
+A second harmonic-like component remains at 1.71 times the primary frequency. Set strength to zero to restore the rest pose.
 
 You can also use this module with a TreeGen skinned GLB. It leaves branch
 motion to the skeleton and layers flutter on top of the leaf weights.

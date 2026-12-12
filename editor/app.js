@@ -1,3 +1,5 @@
+import { sources } from '../src/studies/sources.js'
+import { studyButton, reviewStudy } from './studies.js'
 import { grassDesigner } from './grass.js'
 import { groundControls, groundSettings } from '../src/ground.js'
 import { shaderBundle } from './shader-export.js'
@@ -125,7 +127,7 @@ $('samples').onclick = () => path.pause()
 $('trace').onclick = async () => {
   if (await ready()) traceMode()
 }
-const windSettings = { strength: 0.78, flutter: 1, speed: 1, direction: 0 }
+const windSettings = { strength: 0.78, flutter: 1, flutterHz: 0, speed: 1, direction: 0 }
 let tree,
   atlas,
   quad,
@@ -1335,18 +1337,46 @@ function scenePanel(root) {
       hint.textContent =
         'Adjust to preview wind on the mesh. Export Shader wind for the GLB and Three.js code.'
       windBox.append(hint)
+      const rate = document.createElement('p')
+      function refreshRate() {
+        const { speed, flutterHz } = windSettings
+        const hz = (x) => ((x * speed) / (Math.PI * 2)).toFixed(2)
+        const primary = flutterHz ? (flutterHz * speed).toFixed(2) : hz(8) + '–' + hz(15)
+        rate.textContent =
+          'Sway ' +
+          hz(1.72) +
+          ' / ' +
+          hz(2.45) +
+          ' Hz · Primary flutter ' +
+          primary +
+          ' Hz at this speed. '
+        const link = document.createElement('a')
+        link.href = sources.wind[1]
+        link.target = '_blank'
+        link.rel = 'noopener noreferrer'
+        link.style.color = 'var(--accent)'
+        link.textContent = 'One young cherry in a wind tunnel measured 6 ± 1 Hz in leaf torsion.'
+        rate.append(link, ' Use 0 for the original frequency variation. The shader approximates motion.')
+        if (recipe.species === 'Sitka Spruce') {
+          const spruce = link.cloneNode(false)
+          spruce.href = sources.spruce[1]
+          spruce.textContent = ' Sitka spruce sway in one field study ranged from 0.13 to 0.41 Hz.'
+          rate.append(spruce)
+        }
+      }
       for (const [key, label, max, step] of [
         ['strength', 'Strength', 2, 0.01],
         ['speed', 'Speed', 3, 0.01],
         ['direction', 'Direction', 360, 1],
         ['flutter', 'Leaf flutter', 2, 0.01],
+        ['flutterHz', 'Flutter rate', 12, 0.1],
       ]) {
         slider(
           windBox,
           label,
           key,
           step,
-          key === 'direction' ? '°' : '',
+          key === 'direction' ? '°' : key === 'flutterHz' ? 'Hz' : '',
           windSettings,
           [0, max],
           (value) => {
@@ -1355,11 +1385,14 @@ function scenePanel(root) {
               showMesh()
             }
             windSettings[key] = value
+            refreshRate()
             if (!wind) $('wind').click()
             dirty = true
           },
         )
       }
+      refreshRate()
+      windBox.append(rate)
     }
     return
   }
@@ -1551,6 +1584,12 @@ function inspector() {
       },
     )
     root.append(habit)
+    root.append(
+      studyButton(recipe.species, async () => {
+        if (!(await ready()) || document.querySelector('dialog[open]')) return
+        reviewStudy(tree, notify)
+      }),
+    )
     if (recipe.asset === 'nature') {
       const shape = section(root, 'Dimensions and form', 'Leaf')
       field(shape, 'Height', 'height', 0.001, 'm')
