@@ -10,6 +10,7 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
   const h = p.height,
     profile = shrubs[p.species],
     kind = profile.bloom
+  const pendant = kind === 'pendant'
   const u = (i + 0.45) / p.branches
   const hedge = p.variant === 'hedge'
   const box = p.species === 'Common Box' && !hedge
@@ -47,11 +48,12 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
       end.y = y * h
       branch.copy(end).sub(start)
     }
-    const fork = limb(start, branch, radius * (0.56 - 0.35 * v), 6, 5, 2, 0.11)
+    const fork = limb(start, branch, radius * (0.56 - 0.35 * v), 6, 5, 2, pendant ? 0.29 : 0.11)
     for (let m = 0; m < 5; m++) {
       const base = at(fork, 0.18 + 0.18 * m)
       const twig = radial(angle + m * 2.4).multiplyScalar(h * (0.092 + 0.048 * r()))
       twig.y = h * (0.066 + 0.082 * p.lift + 0.076 * r() - 0.063 * u)
+      if (pendant) twig.y *= 1 - (1.75 * m) / 4
       if (box) twig.multiplyScalar(0.58)
       if (hedge) twig.z *= 0.55
       const shoot = limb(base, twig, Math.max(0.0004, radius * 0.14), 3, 3, 3, 0.04)
@@ -60,16 +62,19 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
       spray(shoot, base, light, (sparse ? 0.43 : 1) * (kind === 'globe' ? 0.6 : 1.26))
       if (m === 0) spray(fork, start, light, 0.97)
       if (!kind || p.shape !== 'bloom' || !p.density) continue
-      const odds =
-        kind === 'protea'
-          ? 0.1
-          : kind === 'candle'
-            ? 0.085
-            : kind === 'single'
-              ? 0.87
-              : kind === 'spire'
-                ? 0.88
-                : 0.26
+      const odds = pendant
+        ? 0.78
+        : kind === 'sphere'
+          ? 0.18
+          : kind === 'protea'
+            ? 0.1
+            : kind === 'candle'
+              ? 0.085
+              : kind === 'single'
+                ? 0.87
+                : kind === 'spire'
+                  ? 0.88
+                  : 0.26
       if (leafRand() > odds * (0.34 + v) * p.density * (sparse ? 0.48 : 1)) continue
       const tip = shoot.at(-1)
       const scale =
@@ -79,8 +84,42 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
         (kind === 'single' ? 1.56 : kind === 'spire' ? 1.84 : kind === 'panicle' ? 1.32 : 1)
       // Flower heads use the second atlas row. Spiral florets make domes,
       // upright spikes, flat cymes and rings of bracts on the same stems.
+      if (pendant) {
+        const down = new Vector3(0.09 * j(), -1, 0.09 * j()).normalize()
+        const side = radial(a + j())
+        const base = tip.clone().addScaledVector(down, 1.08 * scale)
+        blade(tip, down, side, scale * 1.15, tip, light, 0.07, true, 0)
+        for (let q = 0; q < 4; q++) {
+          const out = radial(a + (q * Math.PI) / 2)
+          const tangent = radial(a + ((q + 1) * Math.PI) / 2)
+          blade(
+            base,
+            out.addScaledVector(down, 0.68).normalize(),
+            tangent,
+            scale * 1.17,
+            tip,
+            light * 1.42,
+            0.22,
+            true,
+            0,
+          )
+          blade(
+            base,
+            down.clone().addScaledVector(out, 0.29).normalize(),
+            tangent,
+            scale * 1.25,
+            tip,
+            light * 1.58,
+            0.32,
+            true,
+            1,
+          )
+        }
+        continue
+      }
       const spike = ['spire', 'panicle', 'candle'].includes(kind)
       const count = {
+        sphere: 42,
         spire: 13,
         panicle: 14,
         candle: 34,
@@ -98,7 +137,14 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
         let size = 0.92
         let width = 0.55,
           tile
-        if (spike) {
+        if (kind === 'sphere') {
+          const y = 2 * t - 1
+          direction.multiplyScalar(Math.sqrt(1 - y * y))
+          direction.y = y
+          point.addScaledVector(up, 0.88 * scale)
+          size = 1.12
+          width = 0.226
+        } else if (spike) {
           point.y += scale * t * (kind === 'candle' ? 3.3 : 2.1)
           size = kind === 'candle' ? 1.04 : kind === 'spire' ? 0.62 : 1.45 - 0.68 * t
           direction.y = 0.34

@@ -10,11 +10,13 @@ Use the sun or moon button in the toolbar to switch themes. The editor follows t
 
 ## Species library
 
-Select **Trees**, **Shrubs & bushes**, **Grasses** or **Wildflowers** in the plant library. Choose a growth variant to filter compatible species and apply it when you select a thumbnail. [Compare shrubs, grass and flower presets](plants.md) and learn how to switch between card layouts.
+Choose **All categories → New habitats · 25** to [browse the latest additions](habitats.md). Switching plant type clears an incompatible tree category and keeps any compatible growth variant.
+
+Select **Trees**, **Shrubs**, **Grasses** or **Wildflowers** in the plant library. Choose a growth variant to filter compatible species and apply it when you select a thumbnail. [Compare shrubs, grass and flower presets](plants.md) and learn how to switch between card layouts.
 
 Search by common or botanical name, filter by category or star a favourite. The grid and list show the same presets. Favourites stay on this device when the browser allows local storage.
 
-Use **Add tag** to combine regions, habitats, tree types, visible traits, bark and foliage. Every selected tag must match. The tags below the current species name are clickable. Select **+** to reveal the remaining tags, remove an active tag with **×**, or choose **Clear filters** to return to all 131 species. Sort by name, preset height, plant type or category. Filtering leaves the current tree in the viewport until you select another.
+Use **Add tag** to combine regions, habitats, tree types, visible traits, bark and foliage. Every selected tag must match. The tags below the current species name are clickable. Select **+** to reveal the remaining tags, remove an active tag with **×**, or choose **Clear filters** to return to all 156 species. Sort by name, preset height, plant type or category. Filtering leaves the current tree in the viewport until you select another.
 
 Open [European conifers, tallest first](https://samg-coder.github.io/ProcThreeTree/?tags=europe,conifer&sort=height-desc) for a worked example. Locations and habitats are suggestions for scene design. A species can have several regions and the tags do not describe its entire range.
 
@@ -194,7 +196,7 @@ Compare the curved limbs and hanging shoots of Weeping Willow with the flat crow
 
 ## Inspect bark and foliage
 
-[Compare all 101 procedural leaf shapes and botanical references](foliage.md). Tree presets include species-specific leaf card proportions, margins and venation. Older saved recipes retain their own colours.
+[Compare the first 101 procedural leaf shapes and botanical references](foliage.md). Tree presets include species-specific leaf card proportions, margins and venation. Older saved recipes retain their own colours.
 
 ![Bark close-ups of oak, spruce, birch, gum, palm and beech](bark.webp)
 

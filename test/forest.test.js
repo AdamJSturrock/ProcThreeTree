@@ -259,3 +259,47 @@ test('a coastal grove keeps a common prevailing wind across variants', () => {
   assert.ok(plan.models.every((model) => model.species === 'Monterey Cypress'))
   assert.ok(plan.instances.every((item) => Math.abs(item.yaw) <= 0.24))
 })
+
+test('mixed wetland stands switch tree LODs without baking or dropping reed cards', () => {
+  const plan = planForest('wetland', {
+    species: ['Common Reed', 'Black Tupelo'],
+    speciesLimit: 2,
+    variants: 1,
+    count: 320,
+    planes: 'star',
+    spacing: 1,
+  })
+  assert.deepEqual(
+    plan.models.map((m) => m.species),
+    ['Black Tupelo', 'Common Reed'],
+  )
+  const models = plan.models.map((p) => createForestModel(p, { resolution: 128, detail: 0.023 }))
+  const atlas = {
+    center: models[0].bounds.getCenter(new T.Vector3()),
+    radius: 15,
+    grid: 5,
+    tile: 96,
+    system: 'nearest',
+    target: { textures: [null, null] },
+  }
+  const forest = assembleForest(plan, models, [atlas])
+  assert.equal(forest.batches.length, 2)
+  const reeds = forest.batches.find((b) => b.model === 1)
+  assert.equal(reeds.far, undefined)
+  const n = plan.instances.filter((x) => x.model === 1).length
+  const camera = new T.PerspectiveCamera()
+  for (const y of [500, 0, 500]) {
+    camera.position.set(0, y, 0)
+    forest.updateLOD(camera)
+    assert.equal(reeds.draws[0].count, n)
+    if (y === 0) {
+      assert.ok(forest.stats.nearTrees > 0)
+      assert.equal(forest.stats.drawCalls, 4)
+    } else {
+      assert.equal(forest.stats.triangles, 2 * (320 - n) + 6 * n)
+      assert.equal(forest.stats.drawCalls, 2)
+    }
+  }
+  forest.dispose()
+  models.forEach((model) => model.dispose())
+})

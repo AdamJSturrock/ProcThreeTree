@@ -348,6 +348,18 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
             ? 1
             : 0
         vein = 0.5 * (1 - strand)
+      } else if (flower && p.shape === 'bloom' && p.species === 'Magellan Fuchsia') {
+        const rim = variant === 2 ? 0.9 * pow(sin(PI * f), 0.78) : 0.92 * pow(sin(PI * f), 0.46)
+        alpha = v > 0 && v < 1 && x < rim ? 1 : 0
+        vein = 0.33 * rib
+      } else if (flower && p.shape === 'bloom' && p.species === 'Buttonbush') {
+        alpha =
+          v > 0 &&
+          v < 1 &&
+          (x < 0.12 || Math.hypot(signed, (f - 0.84) * 4) < 0.48 || (f < 0.64 && x < 0.87))
+            ? 1
+            : 0
+        vein = 0.6 * rib
       } else if (flower && p.species === 'King Protea' && p.shape === 'bloom') {
         const core = variant === 3
         const rim = core ? 0.91 - 0.16 * f : 0.94 * pow(sin(PI * f), 0.7) * (1.3 - 0.72 * f)
@@ -356,7 +368,7 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
       } else if (flower) {
         const dy = (f - 0.5) * 1.74,
           angle = Math.atan2(signed, dy)
-        const count = p.shape === 'magnolia' ? 8 : 5
+        const count = p.shape === 'magnolia' ? 8 : p.species === 'Jungle Geranium' ? 4 : 5
         const wave = angle * count + 0.105 * sin(angle * 5 + variant)
         const rad = Math.hypot(signed, dy)
         const rim = 0.693 + 0.132 * cos(wave) - 0.038 * cos(2 * wave)
@@ -429,6 +441,8 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         if (p.shape === 'bloom' && flower)
           colour = mix(colour, 1, 0.06 + 0.26 * sat(0.5 + sin(v * 8) * 0.5))
         if (p.shape === 'bloom' && flower) {
+          if (p.species === 'Magellan Fuchsia' && variant === 3)
+            colour = mix(colour, [0.38, 0.045, 0.69][c], 0.91)
           if (p.species === 'King Protea' && variant === 3)
             colour = mix(colour, c === 0 ? 0.91 : c === 1 ? 0.89 : 1, 0.86)
           if (p.species === 'Mānuka')

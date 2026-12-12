@@ -186,8 +186,15 @@ export function grow(input = {}) {
     if (!level) {
       // Sample the same growth curve more densely for the furrowed silhouette.
       const path = new T.CatmullRomCurve3(points)
-      segments *= rows === 3 ? 4 : 2
-      sides = rows === 3 ? 104 : 64
+      // A shrub's root collar is less than 3% of its height. Resample
+      // after growth so reducing its tessellation never changes the seed.
+      if (bush) {
+        segments = rows === 3 ? 16 : 8
+        sides = rows === 3 ? 28 : 16
+      } else {
+        segments *= rows === 3 ? 4 : 2
+        sides = rows === 3 ? 104 : 64
+      }
       const rings = path.getPoints(segments)
       points.splice(0, points.length, ...rings)
     }
@@ -348,7 +355,7 @@ export function grow(input = {}) {
     parana = p.species === 'Paraná Pine',
     grandidier = p.species === 'Grandidier’s Baobab',
     pohutukawa = p.species === 'Pōhutukawa',
-    birch = p.species === 'Himalayan Birch',
+    birch = p.species === 'Himalayan Birch' || p.species === 'Paper Birch',
     palo = p.species === 'Blue Palo Verde',
     silk = p.species === 'Persian Silk Tree',
     windmill = p.species === 'Windmill Palm',
@@ -1140,6 +1147,9 @@ export function grow(input = {}) {
     if (mangrove || redbud || chain) profile = 0.98 - 0.64 * u
     if (larch) profile = pow(1 - u, 0.74)
     if (beech) profile = 0.58 + 0.49 * sin(PI * (u + 0.05)) - 0.39 * u
+    if (p.species === 'Mango') profile = (0.98 + 0.22 * sin(PI * u)) * (1 - 0.57 * u)
+    if (p.species === 'Black Tupelo') profile = pow(1 - u, 0.61) * (0.79 + 0.41 * sin(PI * u))
+    if (p.species === 'Tawa') profile = 0.37 + 0.67 * pow(sin(PI * (0.1 + 0.89 * u)), 0.68)
     const reach = h * p.spread * profile * (0.87 + (0.11 + 0.28 * p.irregularity) * r())
     let rise =
       spruce || cedar

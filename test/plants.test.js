@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   cardLayouts,
+  presets,
+  speciesCatalog,
   plantKind,
   createForest,
   createMeshLOD,
@@ -17,7 +19,7 @@ import {
 import { partKey } from '../editor/parts.js'
 
 test('plant types combine with regions, traits and compatible variants', () => {
-  for (const [kind, count] of Object.entries({ tree: 101, shrub: 12, grass: 8, flower: 10 })) {
+  for (const [kind, count] of Object.entries({ tree: 105, shrub: 19, grass: 15, flower: 17 })) {
     const matches = findSpecies({ kind })
     assert.equal(matches.length, count)
     for (const item of matches) {
@@ -115,4 +117,29 @@ test('groundcover batches share instanced cutouts without an extra distant atlas
     assert.ok(model.meshes[0].meshlets.descriptors.length)
   }
   stand.dispose()
+})
+
+test('habitat filters cover all growth forms and preserve thumbnail order', () => {
+  assert.deepEqual(
+    speciesCatalog.map((s) => s.name),
+    Object.keys(presets),
+  )
+  for (const tag of ['boreal', 'wetland', 'alpine', 'tropical', 'rainforest', 'south-america']) {
+    const kinds = new Set(findSpecies(tag).map((s) => s.kind))
+    assert.deepEqual(kinds, new Set(['tree', 'grass', 'shrub', 'flower']), tag)
+  }
+})
+
+test('cutout edges retain colour outside the alpha silhouette', () => {
+  const maps = generateMaps(rules({ species: 'Fireweed', resolution: 128 }), 'leaf')
+  const { data } = maps.albedo.image
+  let padded = 0,
+    empty = 0
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3]) continue
+    if (data[i] || data[i + 1] || data[i + 2]) padded++
+    else empty++
+  }
+  assert.ok(padded > 0 && empty > 0)
+  for (const t of Object.values(maps)) t.dispose()
 })

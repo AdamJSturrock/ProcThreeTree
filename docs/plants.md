@@ -2,18 +2,20 @@
 
 [Browse shrubs](https://samg-coder.github.io/ProcThreeTree/?kind=shrub) · [Try seeded grasses](https://samg-coder.github.io/ProcThreeTree/?kind=grass&variant=seeded&planes=cross) · [See peak bloom](https://samg-coder.github.io/ProcThreeTree/?kind=flower&variant=peak&planes=hash) · [Fly through a meadow](https://samg-coder.github.io/ProcThreeTree/?view=forest&tags=groundcover&count=1000&theme=dark)
 
-![The 30 new plant presets rendered in Three.js](plants.webp)
+![The original 30 shrub, grass and flower presets rendered in Three.js](plants.webp)
+
+[See the next 25 additions, including wetland, alpine and rainforest plants](habitats.md)
 
 ## Choose a plant
 
-Use **Plant library → All plants** to select a type, then choose a growth variant. Add regional, habitat and trait tags to narrow the selection. For example, **Shrubs & bushes** with **Australia** and **Yellow** finds Hairpin Banksia. Click a thumbnail to apply the selection. **Shape** changes the current specimen, while **Forest** uses the filtered pool.
+Use **Plant library → All plants** to select a type, then choose a growth variant. Add regional, habitat and trait tags to narrow the selection. For example, **Shrubs** with **Australia** and **Yellow** finds Hairpin Banksia. Click a thumbnail to apply the selection. **Shape** changes the current specimen, while **Forest** uses the filtered pool.
 
 | Type | Species | Growth variants |
 | --- | ---: | --- |
-| Tree | 101 | Natural, sapling, old, windswept |
-| Shrub | 12 | Natural, compact, spreading, sparse, hedge |
-| Grass | 8 | Natural, short, lush, dry, seeded, windswept |
-| Flower | 10 | Natural, buds, peak, sparse, faded, windswept |
+| Tree | 105 | Natural, sapling, old, windswept |
+| Shrub | 19 | Natural, compact, spreading, sparse, hedge |
+| Grass | 15 | Natural, short, lush, dry, seeded, windswept |
+| Flower | 17 | Natural, buds, peak, sparse, faded, windswept |
 
 Shrubs grow multiple woody stems from the base. The preset controls stem spacing, leaf profile and flower arrangement. Try switching a shrub from **Compact** to **Spreading** with the same seed. For an elongated planting, choose **Hedge**.
 

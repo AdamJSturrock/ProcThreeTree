@@ -59,7 +59,10 @@ function palette(query, names, limit, rng, variant) {
     .filter((s) => (!allowed || allowed.has(s.name)) && (!variant || s.variants.includes(variant)))
     .sort((a, b) => a.id - b.id)
   if (!pool.length) throw RangeError('No species match the forest filters')
-  const anchor = choose(pool, rng)
+  // Keep broad forest presets anchored by a canopy when one is available.
+  // Groundcover queries retain their full pool, including mixed meadows.
+  const trees = pool.filter((item) => item.isTree)
+  const anchor = choose(trees.length ? trees : pool, rng)
   const overlap = (a, b) => a.some((tag) => b.includes(tag))
   const ranked = pool.map((item) => ({
     item,
@@ -70,6 +73,7 @@ function palette(query, names, limit, rng, variant) {
           1.8 * overlap(item.habitats, anchor.habitats) +
           1.7 * Number(item.habitats.includes(anchor.habitats[0])) +
           0.5 * overlap(item.traits, anchor.traits) +
+          (item.isTree && anchor.isTree ? 1.7 : 0) +
           rng(),
   }))
   return ranked

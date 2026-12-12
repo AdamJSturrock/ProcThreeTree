@@ -70,6 +70,11 @@ function setNear(batch, indices) {
 }
 
 export function distanceUpdates(forest) {
+  // Crossed ground cards already have their final geometry. Only woody
+  // models participate in the depth atlas switch and near-mesh budget.
+  const adaptive = forest.batches.filter((batch) => batch.far)
+  const baseTriangles = forest.stats.triangles
+  const baseDraws = forest.stats.drawCalls
   const eye = new T.Vector3(),
     sphere = new T.Sphere()
   const clip = new T.Matrix4(),
@@ -90,8 +95,8 @@ export function distanceUpdates(forest) {
     const range = Math.max(3, projection / 0.38)
     const orthoScale = ortho ? forest.matrixWorld.getMaxScaleOnAxis() * projection : 0
     const candidates = []
-    const chosen = forest.batches.map(() => [])
-    for (const [batchIndex, batch] of forest.batches.entries()) {
+    const chosen = adaptive.map(() => [])
+    for (const [batchIndex, batch] of adaptive.entries()) {
       const { spheres, maxRadius, far } = batch
       if (!frustum.intersectsBox(far.boundingBox)) continue
       if (!ortho && far.boundingBox.distanceToPoint(eye) > range * maxRadius * 1.15) continue
@@ -109,9 +114,9 @@ export function distanceUpdates(forest) {
     candidates.sort((a, b) => a.distance - b.distance)
     for (const { batchIndex, id } of candidates.slice(0, nearBudget)) chosen[batchIndex].push(id)
     let changed = forest.stats.nearTrees === undefined
-    let triangles = forest.stats.trees * 2,
-      drawCalls = forest.batches.length
-    for (const [i, batch] of forest.batches.entries()) {
+    let triangles = baseTriangles,
+      drawCalls = baseDraws
+    for (const [i, batch] of adaptive.entries()) {
       if (
         setNear(
           batch,

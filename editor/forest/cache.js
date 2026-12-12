@@ -64,7 +64,7 @@ export function modelCache() {
     const id = revision,
       result = []
     for (const [index, tree] of models.entries()) {
-      if (!tree) continue
+      if (!tree || tree.recipe.planes) continue
       if (!atlases.has(tree)) {
         progress(index + 1, models.length)
         await new Promise(requestAnimationFrame)

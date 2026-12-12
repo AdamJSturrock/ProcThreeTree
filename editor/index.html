@@ -69,7 +69,7 @@
     <main>
       <aside id="library">
         <h2>
-          Plant library <small id="count">131</small
+          Plant library <small id="count">156</small
           ><button id="listView" title="Switch to list view">@List</button>
         </h2>
         <div class="search">
@@ -80,49 +80,62 @@
             aria-label="Search species"
           />
         </div>
-        <div class="filterRow">
-          <select id="plantKind" aria-label="Plant type">
-            <option value="">All plants</option>
-            <option value="tree">Trees</option>
-            <option value="shrub">Shrubs &amp; bushes</option>
-            <option value="grass">Grasses</option>
-            <option value="flower">Wildflowers</option>
-          </select>
-          <select id="plantVariant" aria-label="Filter by growth variant"></select>
-        </div>
-        <div id="groups">
-          <select id="category" aria-label="Filter by category or collection">
-            <option value="">All categories</option>
-            <option value="century">Centenary collection</option>
-            <option value="biomes">Biome collection</option>
-            <option value="canopy">Canopy collection</option>
-            <option value="forest">Forest collection</option>
-            <option value="latest">World collection</option>
-            <option value="global">Global collection</option>
-            <option>Broadleaf</option>
-            <option>Conifer</option>
-            <option>Flowering</option>
-            <option>Fern</option>
-            <option>Palm</option>
-            <option>Shrub</option>
-            <option>Grass</option>
-            <option>Flower</option></select
-          >@ChevronDown
-          <button id="favourites" title="Show favourites" aria-label="Show favourites">@Star</button>
-        </div>
-        <div class="filterRow">
-          <select id="addTag" aria-label="Add a species tag">
-            <option value="">Add tag…</option>
-          </select>
-          <select id="sortSpecies" aria-label="Sort species">
-            <option value="default">Default order</option>
-            <option value="name">Name A–Z</option>
-            <option value="name-desc">Name Z–A</option>
-            <option value="height">Shortest first</option>
-            <option value="height-desc">Tallest first</option>
-            <option value="kind">Plant type</option>
-            <option value="type">Category</option>
-          </select>
+        <div id="filters">
+          <label class="picker"
+            ><span>Plant type</span>
+            <select id="plantKind" aria-label="Plant type">
+              <option value="">All plants</option>
+              <option value="tree">Trees</option>
+              <option value="shrub">Shrubs</option>
+              <option value="grass">Grasses</option>
+              <option value="flower">Wildflowers</option></select
+            >@ChevronDown
+          </label>
+          <label class="picker"
+            ><span>Growth</span>
+            <select id="plantVariant" aria-label="Filter by growth variant"></select
+            >@ChevronDown
+          </label>
+          <div id="groups">
+            <label class="picker">
+              <select id="category" aria-label="Filter by category or collection">
+                <option value="">All categories</option>
+                <optgroup label="Collections">
+                  <option value="habitats">New habitats · 25</option>
+                  <option value="century">Centenary collection</option>
+                  <option value="biomes">Biome collection</option>
+                  <option value="canopy">Canopy collection</option>
+                  <option value="forest">Forest collection</option>
+                  <option value="latest">World collection</option>
+                  <option value="global">Global collection</option>
+                </optgroup>
+                <optgroup label="Tree categories">
+                  <option>Broadleaf</option>
+                  <option>Conifer</option>
+                  <option>Flowering</option>
+                  <option>Fern</option>
+                  <option>Palm</option>
+                </optgroup></select
+              >@ChevronDown
+            </label>
+            <button id="favourites" title="Show favourites" aria-label="Show favourites">@Star</button>
+          </div>
+          <label class="picker"
+            ><select id="addTag" aria-label="Add a species tag">
+              <option value="">Add tag…</option></select
+            >@ChevronDown</label
+          >
+          <label class="picker"
+            ><select id="sortSpecies" aria-label="Sort species">
+              <option value="default">Default order</option>
+              <option value="name">Name A–Z</option>
+              <option value="name-desc">Name Z–A</option>
+              <option value="height">Shortest first</option>
+              <option value="height-desc">Tallest first</option>
+              <option value="kind">Plant type</option>
+              <option value="type">Category</option></select
+            >@ChevronDown</label
+          >
         </div>
         <div id="activeTags" class="tagList" aria-label="Active filters"></div>
         <div id="trees"></div>

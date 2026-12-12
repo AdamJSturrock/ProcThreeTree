@@ -8,6 +8,8 @@
 
 Each sample shows the first foliage tile at its nominal card proportions. The chart scales each sample to fit its cell. The actual trees vary the size and orientation, curve or fold the geometry and use up to four tiles. A conifer tile represents a short shoot. A palm tile may represent one leaflet, and a fern tile represents a section of the frond.
 
+[See the habitat gallery](habitats.md) for Paper Birch, Black Tupelo, Mango, Tawa and the newer shrubs.
+
 ## What to inspect
 
 Choose a tree in the first column, then use **Material → Foliage → Albedo** to inspect its complete atlas. The second column links to reference material for the species. The images above come from the procedural generator.

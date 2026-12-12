@@ -7,6 +7,17 @@ const spray = (width, pairs, rise, tuft = 1) => ({ width, pairs, rise, tuft })
 const pinnate = (width, pairs, pinnae = 0, terminal = true) => ({ width, pairs, pinnae, terminal })
 const fan = (width, fingers, split) => ({ width, fingers, split })
 export const foliageProfiles = {
+  'Paper Birch': simple(0.395, 'ovate', 8, 26),
+  'Black Tupelo': simple(0.3, 'obovate', 9),
+  Mango: simple(0.132, 'lance', 21, 0, 0.058),
+  Tawa: simple(0.147, 'pointed', 14, 0, 0.027),
+  'Labrador Tea': simple(0.098, 'strap', 9),
+  'Dwarf Birch': simple(0.51, 'round', 5, 15),
+  Buttonbush: simple(0.286, 'ellipse', 9),
+  'Magellan Fuchsia': simple(0.234, 'pointed', 9, 18),
+  'Princess Flower': simple(0.347, 'ovate', 7),
+  'Jungle Geranium': simple(0.273, 'oblong', 12),
+  'Creosote Bush': simple(0.32, 'obovate', 5),
   'Blue Blossom': simple(0.37, 'ellipse', 6, 15),
   'Hairpin Banksia': simple(0.065, 'strap', 10, 8),
   'Common Box': simple(0.32, 'obovate', 7),

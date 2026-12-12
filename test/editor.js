@@ -23,8 +23,8 @@ window.addEventListener('load', async () => {
   )
   check(repo.getBoundingClientRect().left > el('mode').getBoundingClientRect().right, 'Header overlap')
   await Promise.all(Array.from(document.images, (img) => img.decode()))
-  check(document.images.length === 131, 'Missing thumbnails')
-  check(new Set(Array.from(document.images, (img) => img.src)).size === 131, 'Duplicate thumbnails')
+  check(document.images.length === 156, 'Missing thumbnails')
+  check(new Set(Array.from(document.images, (img) => img.src)).size === 156, 'Duplicate thumbnails')
   const idle = async () => {
     while (!el('busy').hidden) await new Promise(requestAnimationFrame)
   }
@@ -41,6 +41,25 @@ window.addEventListener('load', async () => {
   ])
   const [first, , third] = el('trees').children
   check(first.getBoundingClientRect().bottom <= third.getBoundingClientRect().top, 'Overlapping cards')
+  const rect = (id) => el(id).getBoundingClientRect()
+  check(rect('plantKind').top - rect('search').bottom >= 10, 'Plant type crowded under search')
+  for (const [a, b] of [
+    ['plantKind', 'plantVariant'],
+    ['addTag', 'sortSpecies'],
+  ]) {
+    const first = rect(a),
+      second = rect(b)
+    check(
+      first.top === second.top &&
+        Math.abs(first.width - second.width) < 1 &&
+        second.left - first.right >= 9,
+      'Misaligned filters',
+    )
+    check(
+      first.left === rect('category').left && second.right === rect('favourites').right,
+      'Mismatched filter edges',
+    )
+  }
   const old = URL.createObjectURL
   let blob
   URL.createObjectURL = (b) => {
@@ -180,10 +199,10 @@ window.addEventListener('load', async () => {
   choose('addTag', 'australia')
   check(+el('count').textContent === 0, 'Conflicting tags should give an empty result')
   document.querySelector('#activeTags .clearFilters').click()
-  check(+el('count').textContent === 131, 'Clear filters')
+  check(+el('count').textContent === 156, 'Clear filters')
   choose('sortSpecies', 'default')
   el('specimenTags').firstElementChild.click()
-  check(+el('count').textContent < 131, 'Specimen tags inactive')
+  check(+el('count').textContent < 156, 'Specimen tags inactive')
   el('activeTags').firstElementChild.click()
   el('category').value = 'latest'
   el('category').onchange()
@@ -196,6 +215,12 @@ window.addEventListener('load', async () => {
   el('category').value = 'Conifer'
   el('category').onchange()
   check(+el('count').textContent === 25, 'Filter failed')
+  choose('plantKind', 'grass')
+  check(el('category').value === '' && +el('count').textContent === 15, 'Stale tree category')
+  choose('category', 'habitats')
+  check(+el('count').textContent === 7, 'New habitat grasses')
+  choose('plantKind', 'tree')
+  choose('category', 'Conifer')
   el('search').value = 'Monterey'
   el('search').oninput()
   el('trees').firstElementChild.click()
@@ -241,7 +266,7 @@ window.addEventListener('load', async () => {
   document.querySelector('#activeTags .clearFilters').click()
   choose('plantKind', 'flower')
   choose('plantVariant', 'peak')
-  check(+el('count').textContent === 10, 'Wildflower filter')
+  check(+el('count').textContent === 17, 'Wildflower filter')
   el('trees').firstElementChild.click()
   await idle()
   check(

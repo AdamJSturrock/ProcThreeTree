@@ -13,11 +13,11 @@
 
 [![Boreal forest in TreeGen Studio’s dark theme](docs/forest-studio.webp)](https://samg-coder.github.io/ProcThreeTree/?view=forest&tags=boreal&seed=734&theme=dark)
 
-**TreeGen Studio** runs in a WebGL2 browser. Start with one of [131 species](docs/studio.md#species-library), change the seed to grow a new specimen, then adjust its branches, bark and foliage. The editor generates the geometry and textures locally. For offline use, extract the ZIP and open `TreeGen.html`.
+**TreeGen Studio** runs in a WebGL2 browser. Start with one of [156 species](docs/studio.md#species-library), change the seed to grow a new specimen, then adjust its branches, bark and foliage. The editor generates the geometry and textures locally. For offline use, extract the ZIP and open `TreeGen.html`.
 
 **ThreeJSTreeGen** is the module behind the editor. Load a saved recipe into your own scene, use a full mesh near the camera and switch to a two-triangle impostor in the distance.
 
-Set **Shape → Mesh detail** to **Mobile · low poly**, **Game**, **Balanced** or **Close-up**. Choose the texture size directly below it. [Compare all 101 leaf profiles and their botanical references](docs/foliage.md).
+Set **Shape → Mesh detail** to **Mobile · low poly**, **Game**, **Balanced** or **Close-up**. Choose the texture size directly below it. [Compare the first 101 leaf profiles and their botanical references](docs/foliage.md).
 
 ## Generate a forest
 
@@ -59,9 +59,11 @@ Each call to `next()` returns a species name and a tree seed. [See the query API
 
 Orbit the tree, then hold still as the image refines. Click the sample counter to pause and use **Export → Viewport** to save a PNG. [Lighting and quality controls](docs/studio.md#path-tracing)
 
-## 131 plant species
+## 156 plant species
 
-The library contains **101 trees, 12 shrubs, 8 grasses and 10 wildflowers**. Filter by plant type, region, habitat and growth variant. Shrubs grow multiple stems. Grass and flowers use procedural cutouts on flat, crossed, star or hash layouts, from 2 to 8 triangles per clump.
+[Explore the 25 habitat additions](https://samg-coder.github.io/ProcThreeTree/?collection=habitats&theme=dark) · [Gallery and quality review](docs/habitats.md)
+
+The library contains **105 trees, 19 shrubs, 15 grasses and 17 wildflowers**. Filter by plant type, region, habitat and growth variant. Shrubs grow multiple stems. Grass and flowers use procedural cutouts on flat, crossed, star or hash layouts, from 2 to 8 triangles per clump.
 
 [Browse shrubs](https://samg-coder.github.io/ProcThreeTree/?kind=shrub) · [Try crossed grass](https://samg-coder.github.io/ProcThreeTree/?kind=grass&variant=seeded&planes=cross) · [See peak bloom](https://samg-coder.github.io/ProcThreeTree/?kind=flower&variant=peak&planes=hash) · [Fly through a meadow](https://samg-coder.github.io/ProcThreeTree/?view=forest&tags=groundcover&count=1000&theme=dark) · [Gallery and reference guide](docs/plants.md)
 

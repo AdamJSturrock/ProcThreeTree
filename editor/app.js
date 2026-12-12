@@ -467,9 +467,18 @@ function clearFilters() {
   setTags([])
 }
 function syncVariants(value = $('plantVariant').value) {
-  const choices = plantVariants[$('plantKind').value] ?? [
-    ...new Set(Object.values(plantVariants).flat()),
-  ]
+  const kind = $('plantKind').value
+  const category = $('category')
+  for (const option of category.options) {
+    const group = collections[option.value]
+    const supported =
+      !option.value ||
+      !kind ||
+      (group ? Object.keys(group).some((name) => plantKind[name] === kind) : kind === 'tree')
+    option.disabled = !supported
+    if (!supported && option.selected) category.value = ''
+  }
+  const choices = plantVariants[kind] ?? [...new Set(Object.values(plantVariants).flat())]
   $('plantVariant').replaceChildren(
     new Option('All variants', ''),
     ...choices.map((v) => new Option(titleCase(v), v)),

@@ -76,7 +76,7 @@ export function assembleForest(plan, models, atlases) {
   for (const instances of partition(plan, atlases)) {
     const tree = models[instances[0].model]
     const batch = batchFor(tree, instances, atlases?.[instances[0].model])
-    if (atlases && !batch.far) throw Error('Missing forest atlas')
+    if (atlases && !tree.recipe.planes && !batch.far) throw Error('Missing forest atlas')
     forest.batches.push(batch)
     for (const mesh of batch.draws) {
       forest.add(mesh)
@@ -112,9 +112,9 @@ export function createForest(query = {}, options = {}) {
     for (const id of new Set(plan.instances.map((item) => item.model)))
       models[id] = createForestModel(plan.models[id], options)
     if (atlases)
-      models.forEach(
-        (tree, id) => (atlases[id] = bakeImpostor(options.renderer, tree, forestAtlasOptions)),
-      )
+      models.forEach((tree, id) => {
+        if (!tree.recipe.planes) atlases[id] = bakeImpostor(options.renderer, tree, forestAtlasOptions)
+      })
     const forest = assembleForest(plan, models, atlases)
     const disposeInstances = forest.dispose
     forest.dispose = () => {

@@ -13,7 +13,7 @@
   --accent: light-dark(#096a50, #78ddaf);
   --soft: light-dark(#e4f3ec, #224438);
   --base: light-dark(#fff, #151d1b);
-  --left: clamp(242px, 19.2vw, 320px);
+  --left: clamp(268px, 20vw, 320px);
   --right: clamp(320px, 24vw, 384px);
   --pad: 20px;
   color: var(--ink);
@@ -301,28 +301,72 @@ input[type='search']::placeholder {
 .seed:focus-within {
   border-color: var(--accent);
 }
-#groups {
-  margin: 9px var(--pad);
+#filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 14px var(--pad);
+  flex: none;
+}
+.picker {
+  grid-template-columns: minmax(0, 1fr);
+  display: grid;
+  min-width: 0;
+  gap: 6px;
   position: relative;
+  font-size: 11px;
+  font-weight: 550;
+  color: var(--muted);
 }
-#groups select {
-  padding: 0 20px 0 0;
-  border: none;
-  background: none;
-  font-weight: 570;
-  font-size: 12px;
+.picker select {
   appearance: none;
-  field-sizing: content;
+  height: 35px;
+  width: 100%;
+  padding: 0 23px 0 9px;
+  font-size: 11.5px;
+  font-weight: 480;
+  text-overflow: ellipsis;
 }
-#groups > svg {
-  width: 14px;
-  margin-left: -18px;
+.picker > svg {
+  position: absolute;
+  right: 7px;
+  bottom: 11px;
+  width: 13px;
+  height: 13px;
   pointer-events: none;
 }
+.picker select:hover,
+.picker select:focus-visible {
+  border-color: var(--accent);
+}
+#groups {
+  grid-column: 1/-1;
+  gap: 10px;
+}
+#groups .picker {
+  flex: 1;
+}
 #groups button {
-  margin-left: auto;
-  margin-right: -6px;
   color: var(--muted);
+  height: 35px;
+  width: 35px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+#library {
+  overflow-y: auto;
+}
+#library h2 {
+  flex: none;
+}
+@media (max-height: 650px) {
+  #filters {
+    margin-block: 10px;
+    row-gap: 8px;
+  }
+  #library h2 {
+    height: 46px;
+  }
 }
 #groups .selected,
 #star.selected {
@@ -340,6 +384,7 @@ input[type='search']::placeholder {
   overscroll-behavior: contain;
 }
 #trees {
+  min-height: 108px;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-content: start;
@@ -1023,7 +1068,7 @@ main.clean aside {
 @media (max-width: 1160px) {
   :root {
     --pad: 15px;
-    --left: 222px;
+    --left: 254px;
     --right: 305px;
   }
   .tree {
@@ -1071,7 +1116,7 @@ main.clean aside {
     display: none;
     position: absolute;
     inset: 0 auto 0 0;
-    width: min(78vw, 275px);
+    width: min(90vw, 285px);
     box-shadow: 0 10px 40px #1434282a;
   }
   #inspector {
@@ -1184,19 +1229,11 @@ main.clean aside {
   }
 }
 
-.filterRow,
 .tagList {
   display: flex;
   gap: 6px;
   padding: 0 var(--pad) 10px;
   flex-shrink: 0;
-}
-.filterRow select {
-  flex: 1 1 0;
-  width: 0;
-  font-size: 11px;
-  padding: 0 4px;
-  height: 30px;
 }
 .tagList {
   flex-wrap: wrap;
