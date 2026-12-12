@@ -224,7 +224,11 @@ Use Chromium on PATH or set the `CHROME` environment variable to its executable.
 | `npm run build` then `npm run test:editor` | Standalone editor, rapid edits, exports and impostor baking |
 | `npm run build` then `npm run test:forest` | Forest filters, model reuse, meshlet ZIP, recipe loading, theme and Mobile preview |
 
-For GitHub Pages, set **Settings → Pages → Build and deployment → Source** to **GitHub Actions**. The [workflow](../.github/workflows/pages.yml) runs the unit and editor checks on pull requests and pushes to `main`. Only a successful build on `main` can publish. To redeploy, select **Actions → TreeGen Studio → Run workflow** on `main`. The site includes the Vite entry point, compiled assets and an offline ZIP. After deployment the workflow downloads the public files and checks their SHA-256 hashes against the build. Browser test images stay out of the deployment.
+For GitHub Pages, set **Settings → Pages → Build and deployment → Source** to **GitHub Actions**. The [workflow](../.github/workflows/pages.yml) runs the unit and editor checks on pull requests and pushes to `main`. The workflow publishes a successful build on `main`. To redeploy, select **Actions → TreeGen Studio → Run workflow** on `main`. The site includes a self-contained editor and an offline ZIP. After deployment the workflow downloads the public files and checks their SHA-256 hashes against the build. Browser test images stay out of the deployment.
+
+### Branch publishing fallback
+
+The development entry point is `editor/index.html`. Use `npm run dev` for local edits. The root `index.html` is a generated, self-contained snapshot. It lets Pages serve a working editor even if the repository is configured to publish directly from the root of `main` while the workflow runs. Run `npm run build:pages` to refresh the snapshot for a release. The Pages workflow always publishes its fresh build. Choosing **GitHub Actions** as the only source prevents competing deployments and keeps the offline ZIP available through updates.
 
 ## Rendering limits
 

@@ -165,7 +165,7 @@ npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite. Run `npm run build` for the static site in `dist/` and the standalone `dist/TreeGen.html`.
+Open the local URL printed by Vite. The editable entry point is `editor/index.html`. The root `index.html` is a generated [Pages fallback](docs/rendering.md#branch-publishing-fallback). Run `npm run build` for the static site in `dist/` and the standalone `dist/TreeGen.html`.
 
 The [GitHub Actions workflow](.github/workflows/pages.yml) tests pull requests and publishes successful builds of `main` to [GitHub Pages](https://samg-coder.github.io/ProcThreeTree/). See [testing and deployment](docs/rendering.md#testing-and-deployment) for the browser checks and publishing setup.
 

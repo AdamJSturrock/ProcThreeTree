@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TreeGen Studio · Procedural trees for Three.js</title>
+    <meta
+      name="description"
+      content="Design procedural trees, shrubs, grasses and flowers in WebGL2. Edit branches, bark and foliage, bake depth impostors and export GLB models and PBR textures."
+    />
+    <link rel="icon" href="../docs/treegen.svg?inline" />
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 36 38" fill="none" aria-hidden="true">
+          <path fill="#0b644e" d="M17 1 2 25l15-7Z" />
+          <path fill="#349776" d="M19 1v17l15 7Z" />
+          <path fill="#0a503f" d="m17 20-16 8 16 6Z" />
+          <path fill="#1d8063" d="m19 20 16 8-16 6Z" /></svg
+        >TreeGen<span>Studio</span>
+      </div>
+      <div class="history">
+        <button id="undo" title="Undo (Ctrl Z)">@Undo2</button
+        ><button id="redo" title="Redo (Ctrl Shift Z)">@Redo2</button>
+      </div>
+      <div class="segment" id="mode">
+        <button id="mesh" class="active">@Box Mesh</button><button id="forest">@Trees Forest</button
+        ><button id="trace">@Sun Path trace</button><button id="bill">@Layers2 Impostor</button>
+      </div>
+      <div class="actions">
+        <button id="theme" aria-label="Dark theme">@Moon</button>
+        <a
+          id="github"
+          href="https://github.com/SamG-Coder/ProcThreeTree"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Open ProcThreeTree on GitHub in a new tab"
+          title="View source on GitHub"
+        >
+          <!-- GitHub mark from Simple Icons, CC0 -->
+          <svg
+            fill="currentColor"
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"
+            /></svg
+          ><span>GitHub</span>
+        </a>
+        <input id="file" type="file" hidden accept=".json" /><button id="open" title="Open recipe">
+          @FolderOpen <span>Open</span></button
+        ><button id="save" title="Save recipe">@Save <span>Save</span></button
+        ><button id="export" class="primary">@Download Export @ChevronDown</button>
+      </div>
+      <div id="exportMenu" class="popover" hidden>
+        <button id="forestBuffers">@Boxes Forest meshlets <em>ZIP</em></button
+        ><button id="bundle">@Layers2 LOD bundle <em>ZIP</em></button
+        ><button id="glb">@Box Plant model <em>GLB</em></button
+        ><button id="gltf">@Box Plant model <em>glTF</em></button
+        ><button id="obj">@Box Model + materials <em>OBJ ZIP</em></button
+        ><button id="maps">@Images PBR textures <em>ZIP</em></button
+        ><button id="atlas">@Layers2 Impostor atlas <em>ZIP</em></button
+        ><button id="snap">@Camera Viewport <em>PNG</em></button>
+      </div>
+    </header>
+    <main>
+      <aside id="library">
+        <h2>
+          Plant library <small id="count">131</small
+          ><button id="listView" title="Switch to list view">@List</button>
+        </h2>
+        <div class="search">
+          @Search<input
+            type="search"
+            id="search"
+            placeholder="Search species or tags…"
+            aria-label="Search species"
+          />
+        </div>
+        <div class="filterRow">
+          <select id="plantKind" aria-label="Plant type">
+            <option value="">All plants</option>
+            <option value="tree">Trees</option>
+            <option value="shrub">Shrubs &amp; bushes</option>
+            <option value="grass">Grasses</option>
+            <option value="flower">Wildflowers</option>
+          </select>
+          <select id="plantVariant" aria-label="Filter by growth variant"></select>
+        </div>
+        <div id="groups">
+          <select id="category" aria-label="Filter by category or collection">
+            <option value="">All categories</option>
+            <option value="century">Centenary collection</option>
+            <option value="biomes">Biome collection</option>
+            <option value="canopy">Canopy collection</option>
+            <option value="forest">Forest collection</option>
+            <option value="latest">World collection</option>
+            <option value="global">Global collection</option>
+            <option>Broadleaf</option>
+            <option>Conifer</option>
+            <option>Flowering</option>
+            <option>Fern</option>
+            <option>Palm</option>
+            <option>Shrub</option>
+            <option>Grass</option>
+            <option>Flower</option></select
+          >@ChevronDown
+          <button id="favourites" title="Show favourites" aria-label="Show favourites">@Star</button>
+        </div>
+        <div class="filterRow">
+          <select id="addTag" aria-label="Add a species tag">
+            <option value="">Add tag…</option>
+          </select>
+          <select id="sortSpecies" aria-label="Sort species">
+            <option value="default">Default order</option>
+            <option value="name">Name A–Z</option>
+            <option value="name-desc">Name Z–A</option>
+            <option value="height">Shortest first</option>
+            <option value="height-desc">Tallest first</option>
+            <option value="kind">Plant type</option>
+            <option value="type">Category</option>
+          </select>
+        </div>
+        <div id="activeTags" class="tagList" aria-label="Active filters"></div>
+        <div id="trees"></div>
+      </aside>
+      <section id="stage">
+        <div id="viewport"></div>
+        <div class="top">
+          <button class="mobile" id="showTrees" title="Plant library">@Trees</button
+          ><button id="perspective">@Box <span>Perspective</span> @ChevronDown</button>
+          <div id="forestCamera" role="group" aria-label="Forest camera">
+            <button id="flyMode" aria-pressed="false" title="Free flight">Fly</button>
+            <button id="orbitMode" aria-pressed="true" title="Rotate around a target">Orbit</button>
+            <select id="flySpeed" aria-label="Flight speed">
+              <option value="3">3 m/s</option>
+              <option value="12" selected>12 m/s</option>
+              <option value="40">40 m/s</option>
+              <option value="100">100 m/s</option>
+            </select>
+          </div>
+          <button class="mobile" id="showControls" title="Inspector">@SlidersHorizontal</button>
+        </div>
+        <div id="viewMenu" class="popover" hidden></div>
+        <div id="gizmo"></div>
+        <button id="samples" hidden title="Pause or resume path tracing"></button>
+        <div id="lightPanel" class="popover" hidden>
+          <h3>Studio lighting</h3>
+          <div id="environment">
+            <button class="active" data-env="day">Daylight</button><button data-env="warm">Sunset</button
+            ><button data-env="dark">Dark</button>
+          </div>
+        </div>
+        <div id="flyHelp">Drag to look · WASD to move · Q / E down / up · Shift to boost</div>
+        <div id="flyStick" aria-label="Move camera"><span></span></div>
+        <div id="tools">
+          <button id="frame" title="Frame plant (F)">@Scan</button><i></i>
+          <button id="grid" class="lit" title="Ground grid">@Grid3x3</button>
+          <button id="wire" title="Wireframe">@Combine</button>
+          <button id="light" title="Lighting">@Sun</button>
+          <button id="wind" title="Wind preview">@Wind</button><i></i>
+          <button id="spin" title="Turntable">@Rotate3d</button>
+          <button id="full" title="Toggle sidebars (H)">@Maximize</button>
+        </div>
+        <div id="toast" role="status" hidden></div>
+        <div id="busy" hidden>Generating</div>
+      </section>
+      <aside id="inspector">
+        <div id="forestPanel">
+          <div class="forestIntro">
+            <h1>Forest generator</h1>
+            <p id="forestInfo" aria-live="polite"></p>
+            <div class="forestViews">
+              <button data-forest-view="canopy">Canopy</button>
+              <button data-forest-view="trail">Trail</button>
+              <button data-forest-view="overview">Overview</button>
+            </div>
+          </div>
+          <div class="forestSetup">
+            <label for="forestSeed">Forest seed</label>
+            <div class="forestSeed">
+              <input id="forestSeed" type="number" step="1" min="0" max="999999" />
+              <button id="related" title="Keep the layout and vary individual plants">Similar</button>
+              <button id="newLayout" class="primary" title="Start a new seed family">
+                @Shuffle New layout
+              </button>
+            </div>
+          </div>
+          <div id="forestFields"></div>
+          <div class="speciesMix">
+            <h3>Species mix</h3>
+            <p>Filter the library by tag or start with a habitat.</p>
+            <div class="tagList">
+              <button data-biome="boreal">Boreal</button>
+              <button data-biome="temperate">Temperate</button>
+              <button data-biome="tropical">Tropical</button>
+              <button data-biome="">All</button>
+            </div>
+            <div id="mix"></div>
+          </div>
+        </div>
+        <div id="identity">
+          <div>
+            <h1 id="name">English Oak</h1>
+            <div id="latin">Quercus robur</div>
+          </div>
+          <button id="star" title="Favourite this species">@Star</button>
+        </div>
+        <div class="tagList" id="specimenTags" aria-label="Species tags"></div>
+        <nav>
+          <button id="shapeTab">@SlidersHorizontal Shape</button
+          ><button id="matTab">@SwatchBook Material</button><button id="sceneTab">@Sun Scene</button
+          ><button id="impTab">@Layers2 LODs</button>
+        </nav>
+        <div id="scroll">
+          <div id="seedRow">
+            <div class="seed">
+              @Hash<input
+                id="seed"
+                aria-label="Random seed"
+                type="number"
+                min="0"
+                max="999999"
+                step="1"
+              />
+            </div>
+            <button id="shuffle" title="Randomise seed">@Shuffle Randomise</button>
+          </div>
+          <div id="panel"></div>
+        </div>
+        <div id="resetbar">
+          <button id="reset" title="Reset to preset">@RotateCcw Reset to preset</button>
+        </div>
+      </aside>
+    </main>
+    <footer>
+      <b></b><strong id="status">Preparing</strong><i></i>
+      <div id="stats"></div>
+      <span id="timing"></span><i></i><span id="release">Three.js r187</span>
+    </footer>
+    <dialog id="zoom">
+      <div>
+        <h2 id="mapName">Texture</h2>
+        <button id="closeZoom" title="Close">@X</button>
+      </div>
+      <div id="mapView"></div>
+      <button class="primary" id="mapDownload">@Download Download PNG</button>
+    </dialog>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

@@ -36,11 +36,11 @@ jobs:
         id: site
         run: |
           mkdir site
-          cp -R dist/index.html dist/assets site/
+          cp dist/TreeGen.html site/index.html
           zip -j site/TreeGen.zip dist/TreeGen.html
           unzip -t site/TreeGen.zip
           cd site
-          echo "checksums=$(sha256sum index.html assets/* TreeGen.zip | base64 -w0)" >> "$GITHUB_OUTPUT"
+          echo "checksums=$(sha256sum index.html TreeGen.zip | base64 -w0)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v5
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:
@@ -69,7 +69,7 @@ jobs:
           CHECKSUMS: ${{ needs.build.outputs.checksums }}
         run: |
           echo "$CHECKSUMS" | base64 --decode > SHA256SUMS
-          mkdir -p assets
+          # Both URLs work independently of cached asset paths.
           while read -r hash file; do
             url="${PAGE_URL%/}/${file#index.html}?v=$GITHUB_SHA"
             for attempt in {1..6}; do
