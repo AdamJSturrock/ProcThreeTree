@@ -5,6 +5,7 @@ import { profileKeys } from './designer.js'
 import { simple, spray, pinnate } from './plants/profiles.js'
 import { floraLeaves } from './plants/field.js'
 import { presets } from './rules.js'
+import { spruceProfile } from './spruce.js'
 
 const fan = (width, fingers, split) => ({ width, fingers, split })
 export const foliageProfiles = {
@@ -264,6 +265,10 @@ export function foliageProfile(p) {
         ? species
         : familySources[shape]
   const profile = { ...foliageProfiles[donor] }
+  if (shape === 'needle' && (donor === species || p.leafSource === donor)) {
+    const shoot = spruceProfile(donor)
+    if (shoot) profile.spruce = { ...shoot, scale: shoot.length / presets[donor].leafSize }
+  }
   if (shape === 'needle' || shape === 'pine') {
     profile.pairs ??= shape === 'pine' ? 7 : 14
     profile.rise ??= 0.37

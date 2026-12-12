@@ -187,7 +187,21 @@ export function materialDesigner(root, wood, p, { field, tint, commit }) {
     slider(shape, 'Base notch', 'basalNotch')
   }
   if (needle || compound) {
-    slider(shape, needle ? 'Needle rows' : 'Leaflet pairs', 'leafPairs', 1, 6)
+    if (profile.spruce) {
+      const { min, max } = profile.spruce
+      note(
+        shape,
+        `Spruce shoots branch into smaller twigs. At native size, individual needles are ${min}–${max} mm long. Use Inspect foliage to see them in 3D.`,
+      )
+      slider(shape, 'Side bend', 'leafBend', 0.01, 0)
+    }
+    slider(
+      shape,
+      profile.spruce ? 'Shoot density' : needle ? 'Needle rows' : 'Leaflet pairs',
+      'leafPairs',
+      1,
+      6,
+    )
     if (needle) {
       slider(shape, 'Bundle count', 'needleBundle', 1, 1)
       slider(shape, 'Needle rise', 'needleRise', 0.01, 0.37)
@@ -216,10 +230,12 @@ export function materialDesigner(root, wood, p, { field, tint, commit }) {
   ])
     slider(layout, label, k)
   const skin = drawer(root, 'Veins and finish')
-  menu(skin, 'Venation', 'venation')
-  slider(skin, 'Vein count', 'leafRibs', 1, 8)
-  slider(skin, 'Vein width', 'veinWidth')
-  field(skin, 'Vein strength', 'veins')
+  if (!profile.spruce) {
+    menu(skin, 'Venation', 'venation')
+    slider(skin, 'Vein count', 'leafRibs', 1, 8)
+    slider(skin, 'Vein width', 'veinWidth')
+  }
+  field(skin, profile.spruce ? 'Needle ridge' : 'Vein strength', 'veins')
   field(skin, 'Colour variation', 'variation')
   field(skin, 'Blemishes', 'spots')
   tint(skin, 'Underside', 'underside')

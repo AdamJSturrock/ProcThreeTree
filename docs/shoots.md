@@ -1,5 +1,7 @@
 # Tree foliage in close-up
 
+See [spruce shoots](spruce.md) for the current 3D needles, references and Godot captures. The original contact sheets below show the earlier spruce models.
+
 [Inspect English Oak](https://samg-coder.github.io/ProcThreeTree/?species=English%20Oak&focus=foliage) · [Cherry blossom](https://samg-coder.github.io/ProcThreeTree/?species=Cherry%20Bloom&focus=bloom) · [Apple](https://samg-coder.github.io/ProcThreeTree/?species=Apple%20Tree&focus=fruit) · [Branch join](https://samg-coder.github.io/ProcThreeTree/?view=join)
 
 In **Shape**, choose **Inspect foliage** to switch to the full Close-up mesh and frame one leaf, shoot or frond. Fifteen flowering presets have **Inspect bloom**. Sweet Orange and Apple Tree have **Inspect fruit**. Drag to orbit, uncheck **Isolate selection** to see the surrounding branch or press **F** to frame the tree. Isolation affects the mesh viewport and its PNG capture. Model exports, path tracing and impostor baking retain the whole tree.

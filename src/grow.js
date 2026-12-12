@@ -18,9 +18,11 @@ import { fitJunction, junction } from './junction.js'
 import { noiseSource } from './noise.js'
 import { barkField } from './bark.js'
 import { foliageProfile } from './foliage.js'
+import { spruceLength } from './spruce.js'
 import { random, rules } from './rules.js'
 const V = T.Vector3,
   up = new V(0, 1, 0),
+  forward = new V(0, 0, 1),
   { sin, cos, PI, pow, max, min } = Math
 const radial = (a) => new V(cos(a), 0, sin(a))
 const samplePath = (points, t) => {
@@ -655,6 +657,10 @@ export function grow(input = {}) {
     axis = new V(),
     across = new V()
   const profile = foliageProfile(p)
+  const spruceShoots = profile.spruce
+  const shootNormal = new V(),
+    shootU = new V(),
+    shootV = new V()
   const tipSpray = profile.tipSpray
   const width =
     profile.width ??
@@ -826,6 +832,8 @@ export function grow(input = {}) {
     if (!reproductive && (bloom || ['flame', 'magnolia', 'floss'].includes(p.shape))) variant %= 2
     if (p.organ === 'none') variant %= 2
     if (detail && variant === 3) variant = 2
+    const twig = spruceShoots && !blossom
+    if (twig) shootNormal.crossVectors(side, dir).normalize()
     // The crease, rachis and leaf tip remain connected to the supporting twig.
     for (let row = 0; row < rows; row++)
       for (let x = -1; x <= 1; x++) {
@@ -833,14 +841,20 @@ export function grow(input = {}) {
         pt.copy(base)
           .addScaledVector(dir, size * y)
           .addScaledVector(side, size * w * x)
-        if (!blossom) {
+        if (twig) {
+          // Fold the two flanks about the shoot. Even the single-quad LOD
+          // interpolates to the twig attachment at the centre of the base.
+          const lift = w * y * (Math.abs(x) * (0.32 + p.leafFold + p.leafCup * y) + p.leafTwist * x)
+          pt.addScaledVector(shootNormal, size * (lift - p.leafCurl * y * y))
+        } else if (!blossom) {
           const lift =
             w * (p.leafFold * Math.abs(x) + p.leafCup * x * x * (0.5 + y) + p.leafTwist * x * y) -
             p.leafCurl * y * y
           pt.addScaledVector(n, lift * size)
         }
-        pt.y +=
-          size * (Math.abs(x) * w * (0.21 + 0.1 * y) - y * curl + sin(PI * y) * (0.087 + curl * 0.22))
+        if (!twig)
+          pt.y +=
+            size * (Math.abs(x) * w * (0.21 + 0.1 * y) - y * curl + sin(PI * y) * (0.087 + curl * 0.22))
         fold
           .copy(n)
           .addScaledVector(side, x * (0.41 + p.leafFold + p.leafCup * y) + p.leafTwist * y)
@@ -872,6 +886,10 @@ export function grow(input = {}) {
     const link = { id: paths.get(line), t: 0 }
     origins.set(sprayBase, link)
     tangent.copy(line.at(-1)).sub(line[0]).normalize()
+    if (spruceShoots) {
+      shootU.crossVectors(tangent, Math.abs(tangent.y) > 0.95 ? forward : up).normalize()
+      shootV.crossVectors(tangent, shootU)
+    }
     const localTint = tint * (1 + j() * 0.21)
     for (let i = 0; i < count; i++) {
       // Longleaf needles concentrate in terminal tufts, leaving the lower shoot bare.
@@ -890,6 +908,25 @@ export function grow(input = {}) {
               : i * 2.39996) +
             phase +
             j() * (p.arrangement === 'native' ? 0.45 : 0.072)
+      if (spruceShoots) {
+        // Orient each spray around the parent twig, with the leader tending
+        // towards the tip. Shoot size is independent of mature tree height.
+        axis
+          .copy(tangent)
+          .multiplyScalar(0.6 + 0.23 * j() + 0.45 * t)
+          .addScaledVector(shootU, cos(a) * 0.8)
+          .addScaledVector(shootV, sin(a) * 0.8)
+        axis.y -= p.droop * (1 - t * 0.54)
+        axis.normalize()
+        across.copy(shootU).multiplyScalar(-sin(a)).addScaledVector(shootV, cos(a))
+        across
+          .addScaledVector(axis, -across.dot(axis))
+          .normalize()
+          .applyAxisAngle(axis, j() * 0.79)
+        const size = spruceLength(p, spruceShoots) * (1 + j() * 0.14)
+        blade(sprayBase, axis, across, size, cluster, localTint)
+        continue
+      }
       axis
         .set(cos(a), j() * 0.74 + 0.39 - p.droop, sin(a))
         .addScaledVector(tangent, willow ? 1.15 : 0.47)
@@ -1601,14 +1638,17 @@ export function grow(input = {}) {
           step.x *= 0.48
           step.z *= 0.48
         }
+        // A spruce shoot carries multiple branchlets right to its end.
+        // Leave a woody tip instead of tapering this support to a point.
         const shoot = limb(
           origin,
           step,
-          max(0.0011 * scale, radius * 0.061),
+          max(spruceShoots ? 0.009 * min(1, h / 13) : 0.0011 * scale, radius * 0.061),
           willow ? 8 : 3,
           3,
           3,
           willow ? 0.024 : 0.16,
+          spruceShoots ? 0.49 : 0,
         )
         spray(shoot, cluster, light, tipSpray ? 0.59 : willow ? 1.86 : p.shape === 'redbud' ? 0.32 : 1)
         if (fruit && leafRand() < p.density * (p.shape === 'citrus' ? 0.26 : 0.19)) {
@@ -1667,6 +1707,7 @@ export function grow(input = {}) {
   crown.rigLinks = Float32Array.from(blades)
   if (regions.length) crown.rigDetails = Uint32Array.from(regions)
   if (detailData) crown.userData = detailData
+  if (spruceShoots) crown.userData.spruceShoots = true
   deposit(p, trunkMesh, false)
   deposit(p, crown, true)
   if (p.habit === 'uprooted') topple(p, trunkMesh, crown)

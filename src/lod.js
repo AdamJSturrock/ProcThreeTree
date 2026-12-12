@@ -4,18 +4,53 @@ import { isPatchMesh, cardLayouts } from './plants/catalog.js'
 import { cardGeometry } from './grow.js'
 import { createImpostor, impostorSystems } from './impostor.js'
 
+// A reduced twig can lose its arch, or disappear altogether on Mobile.
+// Place the root of a spruce spray on the surviving wood at the same fork.
+function spruceAnchors(wood, crown) {
+  const paths = []
+  const p = wood.attributes.position
+  const a = new T.Vector3(),
+    b = new T.Vector3(),
+    point = new T.Vector3()
+  function ring(out, path, row) {
+    const { start, rows, cols, h } = path
+    const base = start + Math.round((row * rows) / h) * (cols + 1)
+    out.setScalar(0)
+    for (let k = 0; k < cols; k++) out.add(point.fromBufferAttribute(p, base + k))
+    return out.divideScalar(cols)
+  }
+  function at(i) {
+    let id = crown.rigLinks[2 * i],
+      t = crown.rigLinks[2 * i + 1]
+    if (!paths[id]) {
+      t = wood.rigLinks[id * 3 + 1]
+      id = wood.rigLinks[id * 3]
+    }
+    const path = paths[id]
+    if (!path) return
+    const row = t * path.h
+    return ring(a, path, Math.floor(row)).lerp(ring(b, path, Math.ceil(row)), row - Math.floor(row))
+  }
+  return { paths, at }
+}
+
 // Walk the growth grids twice. The planning pass counts exact triangles without
 // allocating geometry. The second pass copies just the retained vertices.
 function grids(tree, factor, emit) {
   let triangles = 0,
     vertices = 0,
     leaves = 0
-  function grid(start, rows, cols, h, w, scale = 1) {
-    emit?.(start, rows, cols, h, w, scale)
+  function grid(start, rows, cols, h, w, scale = 1, support) {
+    emit?.(start, rows, cols, h, w, scale, support)
     vertices += (h + 1) * (w + 1)
     triangles += 2 * h * w
   }
   const wood = tree.children[0].geometry.lodGrids
+  const crown = tree.children[1].geometry
+  const anchors =
+    emit && crown.userData?.spruceShoots && crown.rigLinks
+      ? spruceAnchors(tree.children[0].geometry, crown)
+      : null
   const step = Math.sqrt(factor)
   let start = 0
   for (let i = 0; i < wood.length; i += 3) {
@@ -32,6 +67,7 @@ function grids(tree, factor, emit) {
       const stone = tree.recipe.asset === 'rock'
       const h = Math.min(rows, Math.max(stone ? 2 : (minRows[level] ?? 1), Math.round(rows * step)))
       const w = stone ? h : Math.min(cols, Math.max(minSides[level] ?? 3, Math.round(cols * step)))
+      if (anchors) anchors.paths[i / 3] = { start, rows, cols, h }
       grid(start, rows, cols, h, w)
     }
     start += (rows + 1) * (cols + 1)
@@ -67,7 +103,6 @@ function grids(tree, factor, emit) {
     for (let i = 0; i < keep; i++) grid(i * 4, 1, 1, 1, 1)
     leaves = keep
   } else if (total) {
-    const crown = tree.children[1].geometry
     const stride = crown.userData.bladeStride ?? crown.attributes.position.count / total
     const cols = stride === 294 ? 48 : stride === 873 ? 96 : 2
     const rows = stride / (cols + 1) - 1
@@ -81,7 +116,7 @@ function grids(tree, factor, emit) {
     for (let i = 0; i < total; i++) {
       // Nested subsets preserve both seed layout and atlas quadrant choices.
       if ((i * 0.61803398875) % 1 >= keep) continue
-      grid(i * stride, rows, cols, h, w, scale)
+      grid(i * stride, rows, cols, h, w, scale, anchors?.at(i))
       leaves++
     }
   }
@@ -113,7 +148,7 @@ function writer(source, counts, stone = false) {
   g.setIndex(new T.BufferAttribute(idx, 1))
   let cursor = 0,
     vertex = 0
-  function write(start, rows, cols, h, w, scale) {
+  function write(start, rows, cols, h, w, scale, support) {
     const anchor = (start + 1) * 3
     for (let y = 0; y <= h; y++) {
       const row = start + (stone ? gridIndex(y, rows, h) : Math.round((y * rows) / h)) * (cols + 1)
@@ -124,10 +159,11 @@ function writer(source, counts, stone = false) {
           const [input, output, n] = attr[j]
           for (let k = 0; k < n; k++) output[id * n + k] = input[pick * n + k]
         }
-        if (scale !== 1)
+        if (scale !== 1 || support)
           for (let k = 0; k < 3; k++) {
             const base = src[anchor + k]
             pos[id * 3 + k] = base + (pos[id * 3 + k] - base) * scale
+            if (support) pos[id * 3 + k] += (support.getComponent(k) - base) * (1 - (0.35 * y) / h)
           }
         if (x && y) {
           const a = id - w - 2

@@ -2,6 +2,7 @@ import { organShape, customOrgan } from './designer.js'
 import { Vector3 as V, Color } from 'three'
 import { bladeContours } from './maps.js'
 import { foliageProfile } from './foliage.js'
+import { meshSpruce, spruceShoot } from './spruce.js'
 import { surfaces } from './plants/surfaces.js'
 import { appendBlossoms } from './crown-blooms.js'
 import { treeBloom } from './tree-blooms.js'
@@ -117,6 +118,8 @@ export function detailCanopy(p, crown, count, stride, Batch, regions = []) {
   const brush = surfaces(detail, { height: 1, species: p.species })
   const selected = new Set()
   const costsByType = []
+  const shoots = []
+  const spruce = (tile) => (shoots[tile] ??= spruceShoot(p, profile, tile))
   const rows = 16
   let contours
   function add(i, inspect = false) {
@@ -126,6 +129,7 @@ export function detailCanopy(p, crown, count, stride, Batch, regions = []) {
       start = detail.triangles * 3
     const { base, dir, len, green } = item
     if (item.organ) treeBloom(brush, organRecipe, item)
+    else if (profile.spruce) meshSpruce(detail, brush, spruce(item.tile), item)
     else if (profile.pairs || profile.scales) spray(brush, p, profile, item)
     else if (profile.fingers || p.shape === 'raceme') fingers(brush, profile, item)
     else {
@@ -158,9 +162,14 @@ export function detailCanopy(p, crown, count, stride, Batch, regions = []) {
   candidates.sort((a, b) => costs[a] - costs[b])
   for (const i of candidates) {
     if (selected.has(i)) continue
-    // All shoots of the same type in this recipe use the same tessellation.
-    const type = Number(mixed && tileAt(i * stride) === 2)
-    if (detail.triangles + costsByType[type] > 64000) break
+    // Branch and needle counts vary by tile. A smaller variant may still fit.
+    const tile = tileAt(i * stride)
+    const type = Number(mixed && tile === 2)
+    const cost = !type && profile.spruce ? spruce(tile).triangles : costsByType[type]
+    if (detail.triangles + cost > 64000) {
+      if (profile.spruce) continue
+      break
+    }
     add(i)
   }
   // All remaining fruit and blossom cards are LOD sources only. Keep
