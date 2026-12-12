@@ -1,3 +1,4 @@
+import { referenceFrame, relativePose, restorePose } from './framing.js'
 import './theme.css'
 import { setupLibrary } from './library.js'
 import { setupWorkspace } from './workspace.js'
@@ -340,6 +341,7 @@ function focusBark() {
   renderer.shadowMap.needsUpdate = true
   plantButtons()
   barkView = true
+  rememberView(forkView ? 'join' : 'bark')
   barkButton()
   $('perspective').querySelector('span').textContent = forkView ? 'Join' : 'Bark'
   dirty = true
@@ -422,12 +424,42 @@ function focusPlant() {
   controls.minDistance = radius * 0.34
   controls.maxDistance = tree.parameters.height * 32
   controls.update()
+  rememberView(plantFocus)
   plantButtons()
   renderer.shadowMap.needsUpdate = true
   $('perspective').querySelector('span').textContent = focusName(plantFocus)
   dirty = true
 }
-let fitOnResize = true
+let fitOnResize = true,
+  reference
+const scaleMenu = $('viewScale')
+let span = 4
+function overview(aspect) {
+  const rock = tree.recipe.asset === 'rock'
+  scaleMenu.hidden = !rock
+  scaleMenu.value = String(span)
+  controls.target.copy(frame(tree, camera, aspect, rock ? span : 0))
+  controls.minDistance = tree.parameters.height * 0.08
+  controls.maxDistance = Math.max(tree.parameters.height * 32, controls.getDistance() * 4)
+}
+scaleMenu.onchange = () => {
+  span = Number(scaleMenu.value)
+  resetView()
+}
+function fitModel() {
+  if (woods.active || tree?.recipe.asset !== 'rock' || !span) return resetView()
+  // Frame once. Only selecting Fit explicitly should turn on continuous fitting.
+  const previous = span
+  span = 0
+  resetView()
+  span = previous
+  fitOnResize = false
+  scaleMenu.value = 'custom'
+}
+function rememberView(mode) {
+  reference = referenceFrame(camera, controls, mode)
+  fitOnResize = true
+}
 function resetView() {
   if (woods.active) return woods.frame()
   if (!tree) return
@@ -448,10 +480,11 @@ function resetView() {
     camera.near = distance * 0.001
     camera.far = distance * 50
     camera.updateProjectionMatrix()
-  } else controls.target.copy(frame(tree, camera, aspect))
-  controls.minDistance = tree.parameters.height * 0.08
-  controls.maxDistance = Math.max(recipe.height, tree.parameters.height) * 32
+    controls.minDistance = tree.parameters.height * 0.08
+    controls.maxDistance = Math.max(recipe.height, tree.parameters.height) * 32
+  } else overview(aspect)
   controls.update()
+  rememberView('model')
   dirty = true
   $('perspective').querySelector('span').textContent = 'Perspective'
 }
@@ -484,7 +517,14 @@ function rebuild(fit = false) {
       if (path.active || (!previousHeight && params.get('view') === 'path')) path.prepare(tree)
       if (tab === 'scene') inspector()
       for (const child of tree.children) child.material.wireframe = $('wire').classList.contains('lit')
-      // Keep the chosen viewing angle while adjusting surface parameters.
+      // Read the live pose after the worker finishes so input during generation counts.
+      const before = reference
+      const label = $('perspective').querySelector('span')
+      const previousLabel = label.textContent
+      const pose =
+        (!fitOnResize || controls.autoRotate) && !timeline?.playing
+          ? relativePose(camera, controls, before)
+          : null
       if (barkView && !tree.children[0].geometry.userData.barkFocus) resetView()
       if (barkView) {
         const focus = tree.getObjectByName('bark').geometry.userData.barkFocus
@@ -497,6 +537,12 @@ function rebuild(fit = false) {
       } else if (plantFocus && (isFlowerMesh(recipe) || isTreeMesh(recipe)) && lod.profile === 'full') {
         if (fitRequested || result.changed.includes('geometry')) focusPlant()
       } else if (plantFocus || fitRequested || previousHeight !== tree.parameters.height) resetView()
+      if (reference !== before && restorePose(camera, controls, reference, pose)) {
+        fitOnResize = false
+        label.textContent = previousLabel
+        if (!scaleMenu.hidden && Math.abs(controls.getDistance() - reference.distance) > 1e-6)
+          scaleMenu.value = 'custom'
+      }
       fitRequested = false
       relight()
       showMesh()
@@ -1542,10 +1588,11 @@ toggle('grid', (on) => (ground.grid.visible = on))
 toggle('wire', (on) => {
   if (tree) for (const child of tree.children) child.material.wireframe = on
 })
-$('frame').onclick = resetView
+$('frame').onclick = fitModel
 $('full').onclick = () => {
   main.classList.toggle('clean')
-  if (!woods.active) requestAnimationFrame(barkView ? focusBark : plantFocus ? focusPlant : resetView)
+  if (!woods.active && fitOnResize)
+    requestAnimationFrame(barkView ? focusBark : plantFocus ? focusPlant : resetView)
 }
 for (const [id, menu] of [
   ['export', 'exportMenu'],
@@ -1600,9 +1647,8 @@ for (const [name, dir] of [
     $('viewMenu').hidden = true
     if (dir && tree) {
       fitOnResize = false
-      camera.position
-        .copy(controls.target)
-        .addScaledVector(new T.Vector3(...dir), controls.getDistance())
+      const distance = controls.getDistance()
+      camera.position.copy(controls.target).addScaledVector(new T.Vector3(...dir).normalize(), distance)
       controls.update()
       $('perspective').querySelector('span').textContent = name
     }
@@ -1730,7 +1776,7 @@ document.addEventListener('keydown', (e) => {
     return
   }
   if (e.target.matches('input,select')) return
-  if (e.key.toLowerCase() === 'f' && !e.ctrlKey && !e.metaKey) resetView()
+  if (e.key.toLowerCase() === 'f' && !e.ctrlKey && !e.metaKey) fitModel()
   if (!woods.active && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
     e.preventDefault()
     $(e.shiftKey ? 'redo' : 'undo').click()
@@ -1764,13 +1810,24 @@ function resize() {
     !chain &&
     !quad
   ) {
-    controls.target.copy(frame(tree, camera, camera.aspect))
+    overview(camera.aspect)
     controls.update()
+    rememberView('model')
   }
   dirty = true
 }
 new ResizeObserver(resize).observe(host)
-controls.addEventListener('change', () => (dirty = true))
+controls.addEventListener('change', () => {
+  dirty = true
+  if (
+    !fitOnResize &&
+    !woods.active &&
+    !scaleMenu.hidden &&
+    reference &&
+    Math.abs(controls.getDistance() - reference.distance) > 1e-6
+  )
+    scaleMenu.value = 'custom'
+})
 controls.addEventListener('start', () => {
   fitOnResize = false
   $('perspective').querySelector('span').textContent = 'Perspective'

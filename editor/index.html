@@ -178,6 +178,17 @@
         <div class="top">
           <button class="mobile" id="showTrees" title="Asset library">@Trees</button
           ><button id="perspective">@Box <span>Perspective</span> @ChevronDown</button>
+          <select id="viewScale" hidden aria-label="Viewport scale" title="World span across the shorter side at the orbit target">
+            <option value="custom" disabled>Custom</option>
+            <option value="0">Fit</option>
+            <option value="0.15">15 cm</option>
+            <option value="0.75">75 cm</option>
+            <option value="2">2 m</option>
+            <option value="4" selected>4 m</option>
+            <option value="10">10 m</option>
+            <option value="25">25 m</option>
+            <option value="60">60 m</option>
+          </select>
           <div id="forestCamera" role="group" aria-label="Forest camera">
             <button id="flyMode" aria-pressed="false" title="Free flight">Fly</button>
             <button id="orbitMode" aria-pressed="true" title="Rotate around a target">Orbit</button>

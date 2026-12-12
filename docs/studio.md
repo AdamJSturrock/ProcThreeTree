@@ -13,6 +13,12 @@ On desktop, drag **Asset library** or **Inspector** by its title bar to float th
 
 The browser remembers panel sizes, positions, visibility, library view and sort order locally when storage is available. Drawer widths are independent of the desktop arrangement.
 
+## Viewport scale
+
+Manual zoom, orbit angle and pan carry across model selections. If the next object is outside the view, use **Frame** or **F**. In a detail view the camera follows the corresponding feature when available.
+
+Rocks start at a fixed **4 m** span across the shorter side of the viewport. A pebble will look small next to a boulder. Select **15 cm** beside Perspective to compare pebbles or **75 cm** for stones. **Fit** automatically frames each rock. The scale menu changes only the view and leaves the exported dimensions alone.
+
 ## Compare presets
 
 ![Comparing tree geometry and mobile triangle counts in the expanded library](workspace.webp)

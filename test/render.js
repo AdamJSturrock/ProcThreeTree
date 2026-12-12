@@ -41,7 +41,7 @@ async function run() {
       const tree = createTree({
         species,
         detail: specimenDetail(species),
-        resolution: assetCatalog[id].kind === 'rock' ? 512 : 256,
+        resolution: assetCatalog[id].kind === 'rock' ? 1024 : 256,
       })
       scene.add(tree)
       frame(tree, cam)

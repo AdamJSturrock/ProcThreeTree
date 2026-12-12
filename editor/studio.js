@@ -6,7 +6,7 @@ export function lights(scene) {
   scene.add(hemi, sun)
   return { hemi, sun }
 }
-export function frame(tree, camera, aspect = 1) {
+export function frame(tree, camera, aspect = 1, span = 0) {
   const box = tree.bounds,
     center = box.getCenter(new T.Vector3()),
     extent = box.getSize(new T.Vector3())
@@ -16,6 +16,17 @@ export function frame(tree, camera, aspect = 1) {
   const right = new T.Vector3().crossVectors(camera.up, view).normalize()
   const up = new T.Vector3().crossVectors(view, right)
   const tan = Math.tan((camera.fov * Math.PI) / 360)
+  if (span > 0) {
+    // World span on the shorter viewport axis, measured at the orbit target.
+    const distance = span / (2 * tan * Math.min(1, aspect))
+    camera.position.copy(center).addScaledVector(view, distance)
+    camera.near = Math.min(distance * 0.001, extent.length() * 0.002)
+    camera.far = Math.max(distance * 12, extent.length() * 3)
+    camera.aspect = aspect
+    camera.updateProjectionMatrix()
+    camera.lookAt(center)
+    return center
+  }
   const points = []
   const point = new T.Vector3()
   for (const mesh of tree.children) {

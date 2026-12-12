@@ -4,7 +4,17 @@
 
 ![Four columns of rock presets rendered in Three.js, listed below in row order](rocks.webp)
 
+## Surface comparison
+
+The left column shows 1.3.0 and the right shows 1.3.1. Each pair uses the same seed, lighting and camera direction in Three.js. The rows show granite, red sandstone, limestone and scoria. The comparison frames each specimen individually.
+
+![Before and after WebGL renders of granite, sandstone, limestone and scoria](stone-comparison.webp)
+
 ## Working with stone
+
+The **4 m** menu next to Perspective sets the world span along the shorter viewport edge at the orbit target. Choose **15 cm** for pebbles or **75 cm** for stones. To compare actual sizes, keep the same span across selections. Press **F** to frame a single specimen, or choose **Fit** to frame every new selection.
+
+The new presets generate 1024 × 1024 texture maps by default. The larger maps cost about four times the pixels of the previous 512 × 512 maps. Choose 512 or 256 for lower memory use. Reopening an older recipe uses the revised generator, so the appearance may change even with the same seed.
 
 Choose **Asset type → Rocks** and select a category or tag. The three categories group assets by their intended scene scale. The family and habitat tags are artistic guides. These procedural models use no scans or photo textures.
 

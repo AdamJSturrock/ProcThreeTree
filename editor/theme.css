@@ -1525,3 +1525,22 @@ nav button {
     padding-inline: 4px;
   }
 }
+
+#viewScale {
+  width: 88px;
+  height: 34px;
+  background-color: light-dark(#ffffffed, #17201e);
+}
+body.forest #viewScale {
+  display: none;
+}
+@media (max-width: 880px) {
+  #viewScale {
+    height: 40px;
+  }
+}
+@media (max-width: 420px) {
+  .top:has(#viewScale:not([hidden])) #perspective span {
+    display: none;
+  }
+}

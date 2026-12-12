@@ -5,7 +5,7 @@
   <p>
     <a href="https://samg-coder.github.io/ProcThreeTree/"><strong>Open the editor</strong></a> &nbsp; · &nbsp;
     <a href="https://samg-coder.github.io/ProcThreeTree/TreeGen.zip">Download offline ZIP</a> &nbsp; · &nbsp;
-    <a href="https://github.com/SamG-Coder/ProcThreeTree/releases/tag/v1.3.0">v1.3.0 release</a> &nbsp; · &nbsp;
+    <a href="https://github.com/SamG-Coder/ProcThreeTree/releases/tag/v1.3.1">v1.3.1 release</a> &nbsp; · &nbsp;
     <a href="docs/studio.md">Editor guide</a> &nbsp; · &nbsp;
     <a href="docs/rendering.md">Three.js integration</a>
   </p>
@@ -77,6 +77,8 @@ Orbit the tree, then hold still as the image refines. Click the sample counter t
 [Open the rock collection](https://samg-coder.github.io/ProcThreeTree/?collection=rocks) · [Try a rocky riverbank](https://samg-coder.github.io/ProcThreeTree/?collection=riverbank&view=forest&count=80&seed=734) · [Material controls and Three.js API](docs/rocks.md)
 
 [![Twenty procedural rock presets rendered in Three.js](docs/rocks.webp)](docs/rocks.md)
+
+[Compare the new rock surfaces](docs/rocks.md#surface-comparison). Rocks open at a fixed 4 m scale. Use the scale menu for smaller specimens or press **F** to frame one.
 
 Choose a finish, cut fractures into the surface, adjust the mineral colours and inspect the normal and height maps. Each rock uses one visible mesh and one draw call. The Mobile profile starts at 588 triangles.
 
@@ -163,10 +165,10 @@ For the complete 3D specimen, select **Close-up · 3D** and export GLB. [Compare
 
 ## Add a tree to Three.js
 
-Install the versioned [library archive](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v1.3.0/threejs-tree-gen-1.3.0.tgz) alongside Three.js r187.
+Install the versioned [library archive](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v1.3.1/threejs-tree-gen-1.3.1.tgz) alongside Three.js r187.
 
 ```sh
-npm install three@0.187.0 https://github.com/SamG-Coder/ProcThreeTree/releases/download/v1.3.0/threejs-tree-gen-1.3.0.tgz
+npm install three@0.187.0 https://github.com/SamG-Coder/ProcThreeTree/releases/download/v1.3.1/threejs-tree-gen-1.3.1.tgz
 ```
 
 In an existing, lit Three.js scene, pass a recipe object or the JSON saved by the editor.

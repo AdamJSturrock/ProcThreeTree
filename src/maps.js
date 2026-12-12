@@ -17,7 +17,7 @@ export function generateMaps(input = {}, kind = 'bark') {
   const p = growthParameters(rules(input)),
     wood = kind === 'bark' || kind === 'stone',
     n = (wood && p.barkResolution) || p.resolution,
-    field = noiseSource(p.seed + 13)
+    field = p.asset === 'rock' ? null : noiseSource(p.seed + 13)
   // Keep a stable two-material API without synthesising unused bark for cutouts.
   if ((wood && p.planes) || (!wood && p.asset === 'rock'))
     return createMaps(

@@ -282,6 +282,23 @@ window.addEventListener('load', async () => {
   el('matTab').click()
   check(!el('inspectBark') && document.querySelectorAll('.tiles canvas').length === 4, 'Stone PBR maps')
   el('shapeTab').click()
+  check(!el('viewScale').hidden && el('viewScale').value === '4', 'Fixed rock viewport default')
+  choose('viewScale', '0.15')
+  Array.from(el('viewMenu').children)
+    .find((b) => b.textContent === 'Right')
+    .click()
+  el('trees').children[1].click()
+  await idle()
+  check(
+    el('perspective').textContent.includes('Right') && el('viewScale').value === '0.15',
+    'Preserve scale and angle on selection',
+  )
+  el('frame').click()
+  check(
+    el('viewScale').value === 'custom' && el('perspective').textContent.includes('Perspective'),
+    'Frame once',
+  )
+  choose('viewScale', '4')
   choose('plantKind', '')
   choose('category', '')
   el('trees').firstElementChild.click()
