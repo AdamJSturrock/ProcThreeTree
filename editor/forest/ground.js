@@ -9,7 +9,16 @@ export function defaultGround(plan) {
   const seed = Math.floor(plan.config.seed / 100) + 321
   if (plan.site.rockOnly) return groundSettings({ preset: 'dirt', soil: 'gravel', seed })
   if (groundCoverOnly(plan)) return groundSettings({ preset: 'dirt', soil: 'loam', seed })
-  return groundSettings({ preset: 'woodland', seed, patchiness: 0.55, density: 86 })
+  const scale = Math.min(plan.site.spacing, plan.site.plantHeight)
+  return groundSettings({
+    preset: 'woodland',
+    seed,
+    size: scale < 0.75 ? 2 : 4,
+    patchiness: 0.55,
+    density: 86,
+    height: T.MathUtils.clamp(scale * 0.24, 0.035, 0.21),
+    width: T.MathUtils.clamp(scale * 0.022, 0.003, 0.014),
+  })
 }
 
 export function terrainMaterial(p) {
@@ -17,19 +26,24 @@ export function terrainMaterial(p) {
   const ground = groundMaterial(maps, true)
   // The winding trail has its own bare soil sample. Keep the texture scale
   // locked to world metres as the forest grows from a few trees to thousands.
-  const dirt = generateGroundMaps({ ...p, density: 0 }, 128)
+  const dirt = generateGroundMaps({ ...p, density: 0 }, 256)
+  for (const t of [maps.albedo, maps.normal, dirt.albedo, dirt.orm]) t.anisotropy = 4
   ground.onBeforeCompile = (shader) => {
     shader.uniforms.trailMap = { value: dirt.albedo }
+    shader.uniforms.grainMap = { value: dirt.orm }
     shader.vertexShader =
       'attribute float trail; varying float vTrail;\n' +
       shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvTrail=trail;')
     shader.fragmentShader =
-      'varying float vTrail; uniform sampler2D trailMap;\n' +
+      'varying float vTrail; uniform sampler2D trailMap, grainMap;\n' +
       shader.fragmentShader.replace(
         '#include <map_fragment>',
         `
       #include <map_fragment>
-      diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(trailMap,vMapUv).rgb*1.29,vTrail);
+      // A second, finer soil octave supplies grain at grazing angles.
+      float grain=texture2D(grainMap,vMapUv*8.).a;
+      diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(trailMap,vMapUv).rgb*1.29,vTrail)
+        * clamp(1.+(grain-.45)*2.1,.5,1.58);
     `,
       )
   }
@@ -48,13 +62,14 @@ export function grassField({ site }, p) {
   const matrix = new T.Matrix4(),
     color = new T.Color(),
     sample = {}
+  const short = p.height < 0.13
   const bands = mobile
     ? [
-        [0, 4, 2, 'mobile'],
+        [0, 4, short ? 4 : 2, 'mobile'],
         [4, 16, 1, 'mobile'],
       ]
     : [
-        [0, 5, 3, 'balanced'],
+        [0, 5, short ? 6 : 3, 'balanced'],
         [5, 16, 1.5, 'mobile'],
       ]
   const soilY = Math.min(0.032, site.spacing * 0.014)

@@ -139,16 +139,20 @@ export function forestView(forest, camera, mode) {
     const z = 0.8 * r,
       x = trailCentre(site, z)
     camera.fov = 68
-    const eye = site.rockOnly ? Math.min(1.65, site.spacing * 1.5) : 1.65
+    // A full-height eye can sit above an entire dwarf stand, looking
+    // beyond the fog before the first ground sample enters the frustum.
+    const eye = Math.min(
+      1.65,
+      site.spacing * 1.5,
+      r * 0.56,
+      site.rockOnly ? 1.65 : site.plantHeight * 1.7,
+    )
+    const low = site.rockOnly || eye < 1.65 || h < 2
     camera.position.set(x, forestHeight(site, x, z) + eye, z)
     const lookAhead = Math.min(0.8 * r, site.spacing * 5)
     const goal = z - lookAhead,
       tx = trailCentre(site, goal)
-    target.set(
-      tx,
-      forestHeight(site, tx, goal) + eye + lookAhead * (site.rockOnly ? -0.18 : 0.125),
-      goal,
-    )
+    target.set(tx, forestHeight(site, tx, goal) + eye + lookAhead * (low ? -0.24 : 0.125), goal)
   }
   if (mode === 'overview' || (mode === 'canopy' && forest.stats.trees < 8)) {
     const size = forest.bounds.getBoundingSphere(new T.Sphere())

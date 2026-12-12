@@ -5,7 +5,7 @@
   <p>
     <a href="https://samg-coder.github.io/ProcThreeTree/"><strong>Open the editor</strong></a> &nbsp; · &nbsp;
     <a href="https://samg-coder.github.io/ProcThreeTree/TreeGen.zip">Download offline ZIP</a> &nbsp; · &nbsp;
-    <a href="https://github.com/SamG-Coder/ProcThreeTree/releases/tag/v2.6.0">v2.6.0 release</a> &nbsp; · &nbsp;
+    <a href="https://github.com/SamG-Coder/ProcThreeTree/releases/tag/v2.6.1">v2.6.1 release</a> &nbsp; · &nbsp;
     <a href="docs/studio.md">Editor guide</a> &nbsp; · &nbsp;
     <a href="docs/rendering.md">Three.js integration</a>
   </p>
@@ -22,9 +22,9 @@ Set **Shape → Mesh detail** to **Mobile · low poly**, **Game**, **Balanced** 
 
 Use [**Projects**](docs/studio.md#save-recover-and-share) to recover a recent design, copy a shareable link or save a recipe. For game physics, choose **LODs → Collision** to export [capsules fitted to the trunk and main limbs](docs/rendering.md#tree-collision).
 
-## New in 2.6.0
+## New in 2.6
 
-[Explore the 17 WebMCP tools](docs/webmcp.md) · [Open Grass tiles](https://samg-coder.github.io/ProcThreeTree/?view=grass&v=2.6.0) · [Browse 40 new bushes](https://samg-coder.github.io/ProcThreeTree/?collection=bushes&v=2.6.0) · [Export shader wind](docs/skinning.md#shader-wind)
+[Explore the 17 WebMCP tools](docs/webmcp.md) · [Open Grass tiles](https://samg-coder.github.io/ProcThreeTree/?view=grass&v=2.6.1) · [Browse 40 new bushes](https://samg-coder.github.io/ProcThreeTree/?collection=bushes&v=2.6.1) · [Export shader wind](docs/skinning.md#shader-wind)
 
 Use a compatible browser agent to find, generate and edit plants, simulate growth, build a forest, bake impostors and prepare downloads. Open **Workspace → WebMCP tools** to inspect the commands. **Projects** also provides access on mobile. [See the local JavaScript interface and reusable tool registry](docs/webmcp.md).
 
@@ -36,15 +36,15 @@ The library now has 100 bushes and shrubs. Try the six additional growth forms. 
 
 ## Tree and material library
 
-[Browse 295 new trees](https://samg-coder.github.io/ProcThreeTree/?collection=arboretum&v=2.6.0) · [Explore 24 bark and leaf studies](docs/arboretum.md) · [Change the editor theme](docs/studio.md#theme-and-forests)
+[Browse 295 new trees](https://samg-coder.github.io/ProcThreeTree/?collection=arboretum&v=2.6.1) · [Explore 24 bark and leaf studies](docs/arboretum.md) · [Change the editor theme](docs/studio.md#theme-and-forests)
 
-Open [Manna Gum](https://samg-coder.github.io/ProcThreeTree/?collection=specimens&species=Manna+Gum&view=bark&v=2.6.0) and choose **Material → Bark structure**. Adjust the rough base, lift the peeling ribbons and smooth the young limbs. Under **Foliage → Leaf source**, borrow a leaf from any of 500 trees or 100 shrubs. Edit the blade, arrangement and veins, then add flowers, fruit or cones.
+Open [Manna Gum](https://samg-coder.github.io/ProcThreeTree/?collection=specimens&species=Manna+Gum&view=bark&v=2.6.1) and choose **Material → Bark structure**. Adjust the rough base, lift the peeling ribbons and smooth the young limbs. Under **Foliage → Leaf source**, borrow a leaf from any of 500 trees or 100 shrubs. Edit the blade, arrangement and veins, then add flowers, fruit or cones.
 
 [![TreeGen Studio with the Midnight theme and eight workspace previews](docs/themes.webp)](docs/studio.md#theme-and-forests)
 
 ## Skeletal meshes and GPU instancing
 
-[Open the skeletal preview](https://samg-coder.github.io/ProcThreeTree/?view=rig&species=English+Oak&profile=game&v=2.6.0) and drag a branch. Change the instance count to see one tree react while its neighbours keep swaying. Choose **Export → Skeletal mesh** on any of 866 flexible models to download a rig with an optional wind loop.
+[Open the skeletal preview](https://samg-coder.github.io/ProcThreeTree/?view=rig&species=English+Oak&profile=game&v=2.6.1) and drag a branch. Change the instance count to see one tree react while its neighbours keep swaying. Choose **Export → Skeletal mesh** on any of 866 flexible models to download a rig with an optional wind loop.
 
 [![An oak with its generated trunk and branch joints visible](docs/rig.webp)](docs/skinning.md)
 
@@ -243,10 +243,10 @@ For the complete 3D specimen, select **Close-up · 3D** and export GLB. [Compare
 
 ## Add a tree to Three.js
 
-Install the [2.6.0 library archive](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.6.0/threejs-tree-gen-2.6.0.tgz) alongside Three.js r187.
+Install the [2.6.1 library archive](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.6.1/threejs-tree-gen-2.6.1.tgz) alongside Three.js r187.
 
 ```sh
-npm install three@0.187.0 https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.6.0/threejs-tree-gen-2.6.0.tgz
+npm install three@0.187.0 https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.6.1/threejs-tree-gen-2.6.1.tgz
 ```
 
 In an existing, lit Three.js scene, pass a recipe object or the JSON saved by the editor.

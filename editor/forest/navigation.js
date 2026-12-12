@@ -159,7 +159,8 @@ export function forestNavigation(camera, orbit, canvas, redraw) {
     frame(terrain, view) {
       site = terrain
       speed.value =
-        site.rockOnly && site.spacing < 0.5
+        (site.rockOnly && site.spacing < 0.5) ||
+        (view === 'trail' && Math.min(site.spacing, site.plantHeight) < 0.5)
           ? site.spacing < 0.15
             ? '0.1'
             : '0.5'

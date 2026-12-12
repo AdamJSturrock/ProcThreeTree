@@ -109,8 +109,17 @@ export function trailDistance(site, x, z) {
 }
 
 function makeSite(species, config, rng) {
-  const widths = species.map(({ name }) => {
+  const widths = species.map(({ name, kind, tags }) => {
     const p = rules({ species: name })
+    // Prostrate shrubs extend laterally from long, low canes. Their
+    // measured crown diameter is about three times the usual spacing.
+    if (
+      kind === 'shrub' &&
+      (config.variant === 'prostrate' ||
+        (tags.includes('prostrate') &&
+          ['', 'natural', 'sparse', 'spreading', 'compact'].includes(config.variant)))
+    )
+      return p.height * p.spread * 3.45
     // Low carpets and fallen logs can span many times their height.
     if (p.asset === 'nature')
       return (
@@ -125,6 +134,7 @@ function makeSite(species, config, rng) {
   return {
     radius,
     spacing,
+    plantHeight: Math.max(...species.map((item) => item.height)),
     rockOnly: species.every((item) => item.kind === 'rock'),
     phase: rng() * Math.PI * 2,
     amplitude: radius * 0.19 * config.relief,

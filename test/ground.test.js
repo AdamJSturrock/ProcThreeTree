@@ -98,3 +98,18 @@ test('forest files persist authored ground and preserve automatic ground on olde
   assert.deepEqual(readProject({ ...f, ground }).ground, ground)
   assert.throws(() => readProject({ ...f, ground: { seed: -1 } }))
 })
+
+test('trail frames a dwarf stand below the fog horizon and keeps automatic grass short', async () => {
+  const { forestView } = await import('../editor/forest/landscape.js')
+  const { defaultGround } = await import('../editor/forest/ground.js')
+  const { planForest, forestHeight } = await import('../src/forest/plan.js')
+  const { PerspectiveCamera } = await import('three')
+  const plan = planForest({}, { species: ['Bearberry', 'Bearberry Cotoneaster'], seed: 194, count: 34 })
+  const camera = new PerspectiveCamera()
+  const target = forestView({ plan, bounds: { max: { y: 0.27 } } }, camera, 'trail')
+  const { x, y, z } = camera.position
+  assert.ok(plan.site.spacing > 0.75)
+  assert.ok(y - forestHeight(plan.site, x, z) < 0.6)
+  assert.ok(target.y < y)
+  assert.ok(defaultGround(plan).height < 0.1)
+})

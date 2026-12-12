@@ -1,8 +1,13 @@
-# TreeGen Studio 2.6.0
+# TreeGen Studio 2.6.1
 
-[Open TreeGen](https://samg-coder.github.io/ProcThreeTree/?v=2.6.0) · [WebMCP guide](https://github.com/SamG-Coder/ProcThreeTree/blob/main/docs/webmcp.md) · [Grass tiles](https://samg-coder.github.io/ProcThreeTree/?view=grass&v=2.6.0) · [New bushes](https://samg-coder.github.io/ProcThreeTree/?collection=bushes&v=2.6.0)
+[Open TreeGen](https://samg-coder.github.io/ProcThreeTree/?v=2.6.1) · [WebMCP guide](https://github.com/SamG-Coder/ProcThreeTree/blob/main/docs/webmcp.md) · [Grass tiles](https://samg-coder.github.io/ProcThreeTree/?view=grass&v=2.6.1) · [New bushes](https://samg-coder.github.io/ProcThreeTree/?collection=bushes&v=2.6.1)
 
-Extract `TreeGen.zip` to open the offline editor. The Three.js library is available in `threejs-tree-gen-2.6.0.tgz`.
+Extract `TreeGen.zip` to open the offline editor. The Three.js library is available in `threejs-tree-gen-2.6.1.tgz`.
+
+## New in 2.6.1
+
+- Trail view now lowers the camera for dwarf plantings and leaves room for spreading shrubs along the path.
+- Automatic grass scales with the plants. Fine soil detail keeps the path visible up close.
 
 ## New in 2.6.0
 
