@@ -85,7 +85,12 @@ const proc = spawn(process.env.CHROME || 'chromium', args, { stdio: ['ignore', '
 let stderr = '',
   finished = false
 proc.stderr.on('data', (s) => (stderr = (stderr + s).slice(-1600)))
-const timer = setTimeout(() => done(1), 150000)
+// SwiftShader renders the 10,000-instance forest entirely on the CPU.
+const timeoutMs = process.argv.includes('--forest') ? 300000 : 150000
+const timer = setTimeout(() => {
+  console.error('WebGL fixture timed out after ' + timeoutMs / 1000 + ' seconds', process.argv.slice(2))
+  done(1)
+}, timeoutMs)
 function done(code) {
   if (finished) return
   finished = true
