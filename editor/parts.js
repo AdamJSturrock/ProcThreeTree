@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { isFlowerMesh } from '../src/plants/catalog.js'
+import { meshAtlas } from '../src/plants/catalog.js'
 import { grow } from '../src/grow.js'
 import { generateMaps, createMaps } from '../src/maps.js'
 
@@ -15,7 +15,7 @@ export const parts = Object.keys(fields)
 export function partKey(part, recipe) {
   if (part === 'bark' && recipe.planes) return 'cutout'
   const keys = fields[part] + (part === 'leaf' && recipe.planes ? ' variant density variation' : '')
-  return (keys + (part === 'leaf' && isFlowerMesh(recipe) ? ' detail' : ''))
+  return (keys + (part === 'leaf' && meshAtlas(recipe) ? ' detail' : ''))
     .split(' ')
     .map((k) =>
       part === 'bark' && k === 'resolution' ? recipe.barkResolution || recipe.resolution : recipe[k],
@@ -31,9 +31,7 @@ export function packGeometry(g, transfer) {
       g.meshlets && Object.fromEntries(Object.entries(g.meshlets).map(([key, a]) => [key, transfer(a)])),
     bounds: [...min, ...max],
     lodGrids: g.lodGrids && transfer(g.lodGrids),
-    bloomFocus: g.userData.bloomFocus,
-    forkFocus: g.userData.forkFocus,
-    barkFocus: g.userData.barkFocus,
+    userData: g.userData,
     index: transfer(g.index.array),
     attribs: Object.entries(g.attributes).map(([name, a]) => [name, transfer(a.array), a.itemSize]),
   }
@@ -66,14 +64,12 @@ export function prepare(part, recipe) {
 
 export function hydrate(part, recipe, data) {
   if (part !== 'geometry') return createMaps(data, Math.sqrt(data.albedo.length / 4), part)
-  function unpack({ bounds, index, attribs, meshlets, bloomFocus, barkFocus, forkFocus, lodGrids }) {
+  function unpack({ bounds, index, attribs, meshlets, userData, lodGrids }) {
     const g = new T.BufferGeometry()
     for (const [name, array, n] of attribs) g.setAttribute(name, new T.BufferAttribute(array, n))
     if (meshlets) g.meshlets = meshlets
     if (lodGrids) g.lodGrids = lodGrids
-    if (bloomFocus) g.userData.bloomFocus = bloomFocus
-    if (forkFocus) g.userData.forkFocus = forkFocus
-    if (barkFocus) g.userData.barkFocus = barkFocus
+    if (userData) g.userData = userData
     g.setIndex(new T.BufferAttribute(index, 1))
     g.boundingBox = new T.Box3(new T.Vector3().fromArray(bounds), new T.Vector3().fromArray(bounds, 3))
     g.boundingSphere = g.boundingBox.getBoundingSphere(new T.Sphere())

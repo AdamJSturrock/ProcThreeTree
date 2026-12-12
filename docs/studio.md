@@ -193,7 +193,7 @@ Compare the curved limbs and hanging shoots of Weeping Willow with the flat crow
 
 1. Choose **Shape → Randomise** to vary the seed. Keep a seed you like and switch between **Natural**, **Sapling**, **Old growth** and **Windswept** to compare forms.
 2. Adjust lean, branch spread, irregularity and density. Height sets the growth scale. In code, read `tree.bounds` for the actual dimensions.
-3. Under **Shape → Mesh detail** choose **Mobile · low poly**, **Game**, **Balanced** or **Close-up**. Mobile and Game set the matching LOD preset and preview the reduced base mesh. Balanced and Close-up restore full geometry. Set **Texture size** separately, from 128 to 2048 pixels. A manual **Material → Bark map size** overrides this for bark.
+3. Use **Shape → Inspect foliage** for a [close-up of any tree](shoots.md). Use **Inspect bloom** or **Inspect fruit** where available. Uncheck **Isolate selection** for branch context or press **F** to frame the whole tree. Under **Shape → Mesh detail** choose **Mobile · low poly**, **Game**, **Balanced** or **Close-up**. Mobile and Game set the matching LOD preset and preview the reduced base mesh. Balanced and Close-up restore full geometry. Set **Texture size** separately, from 128 to 2048 pixels. A manual **Material → Bark map size** overrides this for bark.
 4. Use **Save** to keep the editable recipe. **Open** restores it. Version 0.1 recipes still load in 0.2, but the generation rules changed. Keep the original GLB or atlas if you need the exact silhouette.
 
 ## Inspect bark and foliage

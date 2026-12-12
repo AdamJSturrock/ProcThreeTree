@@ -1,4 +1,4 @@
-import { isFlowerMesh } from '../src/plants/catalog.js'
+import { isFlowerMesh, isTreeMesh, fruitShape, floweringShape } from '../src/plants/catalog.js'
 import { forestController } from './forest/controller.js'
 import { section, slider, choice, cardOptions } from './controls.js'
 import '@fontsource/ibm-plex-mono/latin-400.css'
@@ -117,7 +117,8 @@ let tree,
   dirty = true,
   tab = 'shape',
   barkView = false,
-  bloomView = false,
+  plantFocus = false,
+  isolate = true,
   pending,
   request = 0
 const bake = { grid: 5, tile: 192, supersample: 2 },
@@ -277,7 +278,7 @@ async function billboard() {
   meshMode()
   const a = await ensureAtlas()
   if (!a || quad) return
-  if (barkView || bloomView) resetView()
+  if (barkView || plantFocus) resetView()
   quad = createImpostor(a, { castShadow: true })
   scene.add(quad)
   tree.visible = false
@@ -317,18 +318,80 @@ function focusBark() {
   controls.minDistance = r * 1.16
   controls.maxDistance = tree.recipe.height * 32
   controls.update()
+  plantFocus = false
+  renderer.shadowMap.needsUpdate = true
+  plantButtons()
   barkView = true
   barkButton()
   $('perspective').querySelector('span').textContent = forkView ? 'Join' : 'Bark'
   dirty = true
 }
-function bloomButton() {
-  const button = $('inspectBloom')
-  if (button) button.innerHTML = svg('Focus') + (bloomView ? 'Frame plant' : 'Inspect bloom')
+function focusName(key) {
+  return key === 'leaf' ? 'Foliage' : key === 'organ' && fruitShape(recipe.shape) ? 'Fruit' : 'Bloom'
 }
-function focusBloom() {
-  const focus = tree?.children[1].geometry.userData.bloomFocus
-  if (!focus) return resetView()
+function plantButtons() {
+  for (const key of ['bloom', 'leaf', 'organ']) {
+    const button = $('inspect' + key[0].toUpperCase() + key.slice(1))
+    if (button)
+      button.innerHTML =
+        svg('Focus') +
+        (plantFocus === key
+          ? key === 'bloom'
+            ? 'Frame plant'
+            : 'Frame tree'
+          : 'Inspect ' + focusName(key).toLowerCase())
+  }
+  const toggle = $('isolateShoot')
+  if (toggle) {
+    toggle.hidden = !plantFocus || plantFocus === 'bloom'
+    toggle.checked = isolate
+    toggle.parentElement.hidden = toggle.hidden
+  }
+}
+function inspection(parent, keys) {
+  const row = document.createElement('div')
+  row.className = 'inspection'
+  parent.append(row)
+  for (const key of keys) {
+    const button = document.createElement('button')
+    button.id = 'inspect' + key[0].toUpperCase() + key.slice(1)
+    row.append(button)
+    button.onclick = () => {
+      if (plantFocus === key) return resetView()
+      if (!recipe.density) return notify('Increase density to inspect this plant.')
+      if (path.active) meshMode()
+      barkView = false
+      forkView = false
+      plantFocus = key
+      if (recipe.detail !== 'closeup' || lod.profile !== 'full') {
+        record()
+        recipe.detail = 'closeup'
+        lod.profile = 'full'
+        rebuild(true)
+        inspector()
+      } else focusPlant()
+    }
+  }
+  if (keys[0] === 'leaf') {
+    parent.insertAdjacentHTML(
+      'beforeend',
+      '<label class="isolate"><input type="checkbox" id="isolateShoot">Isolate selection</label>',
+    )
+    $('isolateShoot').onchange = (e) => {
+      isolate = e.target.checked
+      renderer.shadowMap.needsUpdate = true
+      dirty = true
+    }
+  }
+  plantButtons()
+}
+function focusPlant() {
+  if (wind) $('wind').click()
+  const focus = tree?.children[1].geometry.userData[plantFocus + 'Focus']
+  if (!focus) {
+    notify('This specimen has no matching shoot. Try another seed or increase density.')
+    return resetView()
+  }
   if (quad || preview || chain) meshMode()
   const radius = focus[3]
   controls.target.fromArray(focus)
@@ -341,17 +404,18 @@ function focusBloom() {
   controls.minDistance = radius * 0.34
   controls.maxDistance = tree.recipe.height * 32
   controls.update()
-  bloomView = true
-  bloomButton()
-  $('perspective').querySelector('span').textContent = 'Bloom'
+  plantButtons()
+  renderer.shadowMap.needsUpdate = true
+  $('perspective').querySelector('span').textContent = focusName(plantFocus)
   dirty = true
 }
 function resetView() {
   if (woods.active) return woods.frame()
   if (!tree) return
   barkView = false
-  bloomView = false
-  bloomButton()
+  plantFocus = false
+  renderer.shadowMap.needsUpdate = true
+  plantButtons()
   forkView = false
   barkButton()
   controls.target.copy(frame(tree, camera, host.clientWidth / host.clientHeight))
@@ -399,9 +463,9 @@ function rebuild(fit = false) {
           focus.some((v, i) => v !== previousFocus?.[i])
         )
           focusBark()
-      } else if (bloomView && isFlowerMesh(recipe) && lod.profile === 'full') {
-        if (fitRequested || result.changed.includes('geometry')) focusBloom()
-      } else if (bloomView || fitRequested || previousHeight !== tree.recipe.height) resetView()
+      } else if (plantFocus && (isFlowerMesh(recipe) || isTreeMesh(recipe)) && lod.profile === 'full') {
+        if (fitRequested || result.changed.includes('geometry')) focusPlant()
+      } else if (plantFocus || fitRequested || previousHeight !== tree.recipe.height) resetView()
       fitRequested = false
       relight()
       showMesh()
@@ -646,6 +710,7 @@ function list() {
         ...variantRecipe(item, $('plantVariant').value),
         ...(isCard(name) && { planes: recipe.planes ?? initialPlanes }),
         ...(item.kind === 'flower' && isFlowerMesh(recipe) && { detail: 'closeup' }),
+        ...(item.kind === 'tree' && plantFocus && isTreeMesh(recipe) && { detail: 'closeup' }),
         ...(barkView &&
           !isCard(name) && {
             detail: recipe.detail,
@@ -786,7 +851,7 @@ function selectDetail(value) {
     rebuild()
   } else {
     meshMode()
-    if (barkView || bloomView) resetView()
+    if (barkView || plantFocus) resetView()
     showMesh()
   }
   inspector()
@@ -842,6 +907,7 @@ function lodPanel(root) {
     row.querySelector('button').onclick = async () => {
       if (!(await ready())) return
       meshMode()
+      if (plantFocus || barkView) resetView()
       if (level.impostor) return billboard()
       showMesh(level)
     }
@@ -883,7 +949,7 @@ function lodPanel(root) {
       meshMode()
       const a = enabled ? await ensureAtlas() : null
       if (enabled && !a) return
-      if (barkView || bloomView) resetView()
+      if (barkView || plantFocus) resetView()
       chain = createTreeLODChain(tree, a, { ...lod, castShadow: true })
       scene.add(chain)
       chain.update(camera)
@@ -928,6 +994,7 @@ function traceMode() {
   }
   meshMode()
   for (const key of ['spin', 'wire', 'wind']) if ($(key).classList.contains('lit')) $(key).click()
+  if (plantFocus && isolate && plantFocus !== 'bloom') resetView()
   path.prepare(tree)
   relight()
   if (path.active) {
@@ -1110,7 +1177,7 @@ function inspector() {
       [
         ...reducedProfiles,
         ['balanced', 'Balanced'],
-        ['closeup', kind === 'flower' ? 'Close-up · 3D' : 'Close-up'],
+        ['closeup', kind === 'flower' || kind === 'tree' ? 'Close-up · 3D' : 'Close-up'],
       ],
       selectDetail,
     )
@@ -1126,26 +1193,14 @@ function inspector() {
       },
     )
     root.append(habit)
+    if (kind === 'tree')
+      inspection(
+        habit,
+        floweringShape(recipe.shape) || fruitShape(recipe.shape) ? ['leaf', 'organ'] : ['leaf'],
+      )
     if (card) {
       const patch = section(root, kind === 'grass' ? 'Grass clump' : 'Flower patch', 'Leaf')
-      if (kind === 'flower') {
-        patch.insertAdjacentHTML(
-          'beforeend',
-          '<div class="inspection"><button id="inspectBloom"></button></div>',
-        )
-        bloomButton()
-        $('inspectBloom').onclick = () => {
-          if (bloomView) return resetView()
-          if (!isFlowerMesh(recipe) || lod.profile !== 'full') {
-            record()
-            recipe.detail = 'closeup'
-            lod.profile = 'full'
-            bloomView = true
-            rebuild(true)
-            inspector()
-          } else focusBloom()
-        }
-      }
+      if (kind === 'flower') inspection(patch, ['bloom'])
       field(patch, 'Height', 'height', 0.01, 'm')
       field(patch, 'Spread', 'spread')
       field(patch, 'Lean', 'lean')
@@ -1362,6 +1417,7 @@ function toggle(id, fn) {
   }
 }
 toggle('wind', (on) => {
+  if (on && plantFocus) resetView()
   wind = on
   if (!on && tree) (woods.forest ?? tree).updateWind(0, 0)
 })
@@ -1373,7 +1429,7 @@ toggle('wire', (on) => {
 $('frame').onclick = resetView
 $('full').onclick = () => {
   main.classList.toggle('clean')
-  if (!woods.active) requestAnimationFrame(barkView ? focusBark : bloomView ? focusBloom : resetView)
+  if (!woods.active) requestAnimationFrame(barkView ? focusBark : plantFocus ? focusPlant : resetView)
 }
 for (const [id, menu] of [
   ['export', 'exportMenu'],
@@ -1453,7 +1509,7 @@ const woods = forestController({
 async function enterForest(file, initialSeed, initialCount) {
   if (!(await ready())) return
   meshMode(true)
-  if (barkView || bloomView) resetView()
+  if (barkView || plantFocus) resetView()
   for (const key of ['spin', 'wind']) if ($(key).classList.contains('lit')) $(key).click()
   $('lightPanel').hidden = $('viewMenu').hidden = true
   woods.enter(file, initialSeed, initialCount)
@@ -1549,7 +1605,7 @@ for (const action of ['glb', 'gltf', 'obj', 'bundle', 'atlas', 'maps', 'snap'])
       else {
         if (path.active) path.snapshot()
         else if (woods.active) woods.render()
-        else renderer.render(scene, camera)
+        else renderSpecimen()
         download(await png(renderer.domElement), name + '.png')
       }
     } catch (error) {
@@ -1622,7 +1678,18 @@ if (
   lod.profile === 'full'
 ) {
   recipe.detail = 'closeup'
-  bloomView = true
+  plantFocus = 'bloom'
+}
+if (plantKind[recipe.species] === 'tree' && lod.profile === 'full' && !startOnBark) {
+  const focus = params.get('focus')
+  if (
+    focus === 'foliage' ||
+    (focus === 'bloom' && floweringShape(recipe.shape)) ||
+    (focus === 'fruit' && fruitShape(recipe.shape))
+  ) {
+    recipe.detail = 'closeup'
+    plantFocus = focus === 'foliage' ? 'leaf' : 'organ'
+  }
 }
 if (startOnBark && !recipe.planes) {
   tab = 'mat'
@@ -1634,6 +1701,31 @@ rebuild(true)
 list()
 inspector()
 history()
+// Restrict the viewport for one draw only. Exports, impostor capture and
+// path tracing always see the entire specimen and its original buffers.
+function renderSpecimen() {
+  const [wood, crown] = tree.children
+  const g = crown.geometry
+  const range =
+    plantFocus &&
+    isolate &&
+    !path.active &&
+    !chain &&
+    !preview &&
+    !quad &&
+    g.userData[plantFocus + 'Range']
+  if (!range) return renderer.render(scene, camera)
+  const { start, count } = g.drawRange,
+    visible = wood.visible
+  try {
+    wood.visible = false
+    g.setDrawRange(...range)
+    renderer.render(scene, camera)
+  } finally {
+    g.setDrawRange(start, count)
+    wood.visible = visible
+  }
+}
 function render(t) {
   if (controls.enabled) controls.update()
   else if (woods.active) woods.update(t)
@@ -1649,7 +1741,7 @@ function render(t) {
     }
     if (path.active) path.invalidate()
     if (woods.active) woods.render()
-    else renderer.render(scene, camera)
+    else renderSpecimen()
     $('gizmo').innerHTML = axes(camera)
     dirty = false
   }

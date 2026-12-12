@@ -38,7 +38,10 @@ export function flowerSurface(p, form, { n, height, albedo, orm }) {
             if (abs(u) < 0.3 && v > 0.29 && v < 0.4) mark = 0
           }
         } else if (panel === 3) {
-          const bump = sin(u * 32) ** 2 * cos(v * 82) ** 2
+          const bump =
+            form === 'apple' || form === 'citrus'
+              ? 0.35 + 0.48 * grain + 0.16 * sin(17 * u + sin(29 * u) + v * 3)
+              : sin(u * 32) ** 2 * cos(v * 82) ** 2
           shade = 0.85 + 0.14 * bump + 0.055 * grain
           depth = 0.076 * bump
         }

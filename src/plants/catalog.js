@@ -69,6 +69,23 @@ export const plantKind = Object.fromEntries(
   plantRows.filter(([name]) => !canopyPresets[name]).map(([name, , type]) => [name, type.toLowerCase()]),
 )
 export const isFlowerMesh = (p) => p.detail === 'closeup' && plantKind[p.species] === 'flower'
+export const isTreeMesh = (p) => p.detail === 'closeup' && !plantKind[p.species]
+export const meshAtlas = (p) => isFlowerMesh(p) || isTreeMesh(p)
+export const fruitShape = (s) => s === 'apple' || s === 'citrus'
+export const floweringShape = (s) =>
+  [
+    'bloom',
+    'flame',
+    'magnolia',
+    'floss',
+    'redbud',
+    'raceme',
+    'brush',
+    'silk',
+    'wattle',
+    'firebush',
+    'rhododendron',
+  ].includes(s)
 export const isCard = (name) => ['grass', 'flower'].includes(plantKind[name])
 
 // Height (m), half-spread relative to height, stem count, leaf length

@@ -243,6 +243,22 @@ window.addEventListener('load', async () => {
   el('trees').firstElementChild.click()
   await idle()
   check(el('name').textContent === 'Royal Poinciana', 'New preset failed')
+  el('shapeTab').click()
+  el('inspectLeaf').click()
+  await idle()
+  check(
+    el('perspective').innerText.includes('Foliage') && el('isolateShoot').checked,
+    'Tree foliage inspection',
+  )
+  el('isolateShoot').click()
+  el('inspectOrgan').click()
+  await idle()
+  check(
+    el('perspective').innerText.includes('Bloom') && !el('isolateShoot').checked,
+    'Tree flower inspection',
+  )
+  el('inspectOrgan').click()
+  check(el('isolateShoot').parentElement.hidden, 'Full tree framing')
   el('matTab').click()
   check(el('panel').innerText.includes('Flower colour'), 'Missing flower colour')
   el('save').click()

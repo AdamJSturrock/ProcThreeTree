@@ -1,6 +1,7 @@
+import { detailCanopy } from './canopy.js'
 import { growFlowers } from './plants/flowers.js'
 import { growCards, emptyBark } from './plants/cards.js'
-import { shrubs, isCard, isFlowerMesh } from './plants/catalog.js'
+import { shrubs, isCard, isFlowerMesh, isTreeMesh } from './plants/catalog.js'
 import { shrubStem } from './plants/shrub.js'
 import * as T from 'three'
 import { montereyBranch } from './monterey.js'
@@ -594,12 +595,13 @@ export function grow(input = {}) {
     (bush && p.shape === 'bloom') || fruit || p.shape === 'redbud' || p.shape === 'raceme'
   // Large fan leaves need curved ribs even in Balanced mode. Sample the
   // pleated tile as a radial grid with a short petiole at its centre.
+  const detail = isTreeMesh(p)
   const curvedFans = fanPalm && p.shape === 'pleated'
   const ribs = rows === 3 ? 96 : 48
   const fanRows = rows === 3 ? 9 : 6
   function fanBlade(base, dir, side, size, shade) {
     const normal = side.clone().cross(dir).normalize()
-    const variant = leaves % 4
+    const variant = leaves % (detail ? 3 : 4)
     const tint = 1 + 0.22 * j() * p.variation
     for (let k = 0; k < fanRows; k++) {
       const t = 0.002 + (0.998 * k) / (fanRows - 1)
@@ -608,12 +610,15 @@ export function grow(input = {}) {
           x = sin(a),
           y = cos(a)
         const ridge = sin(a * ((profile.fingers ?? 21) + variant))
-        const fold = 0.024 * ridge * ridge + 0.18 * x * x
+        const fold = (detail ? 0.043 : 0.024) * ridge * ridge + 0.18 * x * x
+        // Flexible tips curl independently beyond the species' split line.
+        const split = profile.split ?? 0.3
+        const flex = detail ? max(0, (t - 1 + split) / split) ** 2 : 0
         pt.copy(base)
           .addScaledVector(dir, size * t * (0.11 + y * 0.76))
           .addScaledVector(side, size * t * x * 0.76)
           .addScaledVector(normal, size * t * fold)
-        pt.y -= size * t * t * (0.16 + p.droop * 0.28)
+        pt.y -= size * (t * t * (0.16 + p.droop * 0.28) + flex * 0.096 * (1 + sin(19 * a + variant)))
         smoothNormal
           .copy(normal)
           .addScaledVector(up, 0.46 * t)
@@ -683,6 +688,7 @@ export function grow(input = {}) {
       variant = (flower ? 2 : 0) + (leaves % 2)
       if (flower) size *= p.shape === 'magnolia' ? 1.23 : 0.83
     }
+    if (detail && variant === 3) variant = 2
     // The crease, rachis and leaf tip remain connected to the supporting twig.
     for (let row = 0; row < rows; row++)
       for (let x = -1; x <= 1; x++) {
@@ -1382,6 +1388,7 @@ export function grow(input = {}) {
           j = i + stride
         vox[i] += 0.86 * (vox[j] * 0.4 + 0.15 * (vox[j - 1] + vox[j + 1] + vox[j - N] + vox[j + N]))
       }
+  const detailData = detail && leaves ? detailCanopy(p, foliage, leaves, bladeStride / 3, Batch) : null
   for (const batch of [wood, foliage])
     for (let i = 0; i < batch.count * 3; i += 3) {
       const ao = 0.18 + 0.82 * Math.exp(-vox[index(batch.pos, i)] * 1.28)
@@ -1395,5 +1402,7 @@ export function grow(input = {}) {
   trunkMesh.setAttribute('joint', joint)
   trunkMesh.userData.barkFocus = barkFocus
   if (forkFocus) trunkMesh.userData.forkFocus = forkFocus
-  return { wood: trunkMesh, foliage: foliage.geometry(), leaves }
+  const crown = foliage.geometry()
+  if (detailData) crown.userData = detailData
+  return { wood: trunkMesh, foliage: crown, leaves }
 }

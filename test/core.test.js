@@ -107,7 +107,7 @@ test('close-up detail preserves seed layout and leaf count with more curved face
   const base = grow({ branches: 7, forks: 4 })
   const detail = grow({ branches: 7, forks: 4, detail: 'closeup' })
   assert.equal(base.leaves, detail.leaves)
-  assert.equal(detail.foliage.index.count, 2 * base.foliage.index.count)
+  assert.ok(detail.foliage.index.count > 2 * base.foliage.index.count)
   assert.ok(detail.wood.index.count > base.wood.index.count)
   for (let i = 0; i < base.leaves; i += 35) {
     const a = base.foliage.attributes.position.array.slice(i * 18 + 3, i * 18 + 6)

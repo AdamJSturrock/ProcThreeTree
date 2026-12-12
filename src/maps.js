@@ -1,5 +1,6 @@
 import { foliageMips } from './foliage-mips.js'
-import { isCard } from './plants/catalog.js'
+import { flowerSurface } from './plants/flower-surface.js'
+import { isCard, isTreeMesh, floweringShape, fruitShape } from './plants/catalog.js'
 import { paintCover } from './plants/paint.js'
 import * as T from 'three'
 import { noiseSource } from './noise.js'
@@ -33,7 +34,9 @@ export function generateMaps(input = {}, kind = 'bark') {
     orm = rgba()
   const tint = new T.Color(wood ? p.bark : p.leaf).convertLinearToSRGB().toArray()
   const paint = wood ? paintBark : isCard(p.species) ? paintCover : paintLeaves
-  paint(p, field, tint, { albedo, orm, height, n })
+  const buffers = { albedo, orm, height, n }
+  paint(p, field, tint, buffers)
+  if (!wood && isTreeMesh(p)) flowerSurface(p, p.shape, buffers)
   for (let j = 0, i = 0; j < n; j++)
     for (let x = 0; x < n; x++, i++) {
       const dx =
@@ -72,7 +75,42 @@ function bakeCavities(height, orm, n) {
     }
   }
 }
+// Match the tessellated blade to the silhouette used by its lower levels.
+// Take the union of neighbouring scanlines so even sharp lobes fit the mesh.
+export function bladeContours(p, rows) {
+  const n = 128,
+    side = n / 2,
+    albedo = new Uint8ClampedArray(n * n * 4)
+  paintLeaves(p, noiseSource(p.seed + 13), [0, 0, 0], {
+    albedo,
+    orm: new Uint8ClampedArray(albedo.length),
+    height: new Float32Array(n * n),
+    n,
+  })
+  return Array.from({ length: 3 }, (_, tile) =>
+    Array.from({ length: rows + 1 }, (_, j) => {
+      let left = side / 2 - 1,
+        right = side / 2 + 1
+      for (
+        let y = Math.max(0, Math.floor(((j - 1) * side) / rows));
+        y < Math.min(side, ((j + 1) * side) / rows);
+        y++
+      )
+        for (let x = 0; x < side; x++) {
+          const i = (y + (tile >> 1) * side) * n + (tile % 2) * side + x
+          if (albedo[4 * i + 3]) {
+            left = Math.min(left, x - 2)
+            right = Math.max(right, x + 3)
+          }
+        }
+      return [Math.max(-1, (left * 2) / side - 1), Math.min(1, (right * 2) / side - 1)]
+    }),
+  )
+}
+
 function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
+  const fruit = fruitShape(p.shape),
+    mixed = fruit || floweringShape(p.shape)
   const profile = foliageProfile(p),
     sample = {}
   const { form, ribs = 8, teeth = 0, bend = 0 } = profile
@@ -281,19 +319,6 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
       // Two quadrants hold flowers, two hold foliage. Keep them in one draw.
       const plume = p.shape === 'brush' || p.shape === 'silk'
       const flame = p.shape === 'flame' || p.shape === 'silk'
-      const fruit = p.shape === 'apple' || p.shape === 'citrus'
-      const mixed =
-        p.shape === 'bloom' ||
-        fruit ||
-        p.shape === 'rhododendron' ||
-        p.shape === 'wattle' ||
-        p.shape === 'firebush' ||
-        plume ||
-        flame ||
-        p.shape === 'magnolia' ||
-        p.shape === 'floss' ||
-        p.shape === 'redbud' ||
-        p.shape === 'raceme'
       const flower = mixed && variant >= 2
       if (!flower && p.shape === 'redbud') {
         const a = Math.atan2(signed, (f - 0.24) * 1.27)

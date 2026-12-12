@@ -44,14 +44,17 @@ function grids(tree, factor, emit) {
     for (let i = 0; i < keep; i++) grid(i * 4, 1, 1, 1, 1)
     leaves = keep
   } else if (total) {
-    const stride = tree.children[1].geometry.attributes.position.count / total
+    const crown = tree.children[1].geometry
+    const stride = crown.userData.bladeStride ?? crown.attributes.position.count / total
     const cols = stride === 294 ? 48 : stride === 873 ? 96 : 2
     const rows = stride / (cols + 1) - 1
     const fan = cols > 2
     const keep = fan ? 1 : Math.min(1, factor ** 0.65 * 1.3)
     const h = Math.max(1, Math.round(rows * step))
     const w = fan ? Math.max(6, Math.round(cols * step)) : factor > 0.35 ? 2 : 1
-    const scale = Math.min(1.98, keep ** -0.36)
+    // Compensate projected area as sprays are thinned. Limit enlargement
+    // at the last two levels to keep individual cards inside the crown.
+    const scale = Math.min(2.52, keep ** -0.43)
     for (let i = 0; i < total; i++) {
       // Nested subsets preserve both seed layout and atlas quadrant choices.
       if ((i * 0.61803398875) % 1 >= keep) continue

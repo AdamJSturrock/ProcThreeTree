@@ -75,6 +75,10 @@ The library contains **105 trees, 19 shrubs, 15 grasses and 17 wildflowers**. Fi
 
 ### Trees
 
+[![Procedural oak, spruce, acacia, ginkgo and palm foliage with cherry, magnolia, pōhutukawa, wattle and apple details](docs/shoots-highlights-preview.webp)](docs/shoots.md)
+
+Use **Shape → Inspect foliage** on any of the 105 trees. Orbit a [spruce shoot](https://samg-coder.github.io/ProcThreeTree/?species=Blue%20Spruce&focus=foliage), open a [cherry blossom](https://samg-coder.github.io/ProcThreeTree/?species=Cherry%20Bloom&focus=bloom) or inspect an [apple](https://samg-coder.github.io/ProcThreeTree/?species=Apple%20Tree&focus=fruit). Turn off **Isolate selection** to see the branch. [Browse all 105 foliage renders, 15 blooms, two fruits and reference notes](docs/shoots.md).
+
 [Monterey Cypress](https://samg-coder.github.io/ProcThreeTree/?species=Monterey%20Cypress) has its own [coastal growth controls](docs/studio.md#monterey-cypress). Hold the seed constant and change exposure to compare upright growth with sweeping, wind-pruned limbs.
 
 [![The fourteen new trees, from Great Basin Bristlecone Pine to Mexican Weeping Pine](docs/century.webp)](https://samg-coder.github.io/ProcThreeTree/?collection=century)
