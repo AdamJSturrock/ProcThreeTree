@@ -25,6 +25,8 @@ Open any asset and select **Compare** next to the scale menu or **Workspace → 
 
 Orbit, pan and zoom affect both panes. **Fit each** frames each shape independently. **True scale** uses a common camera distance. Select a metre span to lock both views to a particular scale. **Pin B** replaces the reference. Press Escape or use the close button to return to the current asset. Comparison shows the base meshes. Model exports use the editable asset.
 
+[Browse ferns](ferns.md) and choose **Shape → Inspect frond** to study the leaflets. Tune **Unfurl**, **Frond arch** and **Frond width** on the whole plant.
+
 [Try the crop library](crops.md) or select **Add tag → Edible** to include fruit trees and berry shrubs in the same search.
 
 ![Comparing tree geometry and mobile triangle counts in the expanded library](workspace.webp)
@@ -33,12 +35,12 @@ Choose **Grid** for thumbnails, **List** for common and botanical names or **Det
 
 | Field | Meaning |
 | --- | --- |
-| Category / Asset type | The category distinguishes conifers, broadleaf trees, palms and other groups. Asset type groups trees, shrubs, grasses, flowers, crops and rocks. |
+| Category / Asset type | The category distinguishes conifers, broadleaf trees, palms and other groups. Asset type groups trees, shrubs, grasses, flowers, crops, ferns and rocks. |
 | Region | First listed region. A + number indicates additional regions. Use tags to search all regions. |
 | Height | Height parameter of the preset, in metres. |
 | Tris | Triangle count at the preset seed and default inspection detail. |
 | Game / Mobile | Triangle counts for the first mesh level when opening the preset with each quality profile. |
-| Foliage | Leaf count for woody plants, stems for flowers and crops and planes for grasses. |
+| Foliage | Leaf count for woody plants, stems for flowers and crops, fronds for ferns and planes for cards. |
 | Created | First introduction of the preset. |
 | Last updated | Last revision of that preset's recipe, profile, catalogue metadata or thumbnail. |
 
@@ -86,7 +88,7 @@ Choose **All categories → New habitats · 25** to [browse the latest additions
 
 Open [Field collections](field.md) for 100 plants in ten regional groups. Choose one from the category menu, then narrow it by growth form or habitat. **Fit** keeps the whole specimen in view as you compare a flower with a tree.
 
-Select **Trees**, **Shrubs**, **Grasses**, **Wildflowers** or **Crops** in the plant library. Choose a growth variant to filter compatible species and apply it when you select a thumbnail. [Compare shrubs, grass and flower presets](plants.md) and learn how to switch between card layouts.
+Select **Trees**, **Shrubs**, **Grasses**, **Wildflowers**, **Crops** or **Ferns** in the plant library. Choose a growth variant to filter compatible species and apply it when you select a thumbnail. [Compare shrubs, grass and flower presets](plants.md) and learn how to switch between card layouts.
 
 Search by common or botanical name, filter by category or star a favourite. Grid, List and Details use the same filters. Favourites stay on this device when the browser allows local storage.
 

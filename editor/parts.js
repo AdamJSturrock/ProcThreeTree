@@ -30,7 +30,10 @@ export function partKey(part, recipe) {
   }
   if (part === 'bark' && recipe.planes) return 'cutout'
   recipe = growthParameters(recipe)
-  const keys = fields[part] + (part === 'leaf' && recipe.planes ? ' variant density variation' : '')
+  const keys =
+    fields[part] +
+    (part !== 'bark' && recipe.frondWidth ? ' frondWidth frondArch unfurl' : '') +
+    (part === 'leaf' && recipe.planes ? ' variant density variation' : '')
   return (
     (keys + (part === 'leaf' && meshAtlas(recipe) ? ' detail' : ''))
       .split(' ')

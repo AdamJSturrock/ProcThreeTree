@@ -52,6 +52,7 @@ export class ThreeJSTreeGen extends T.Group {
           'species',
           'shape',
           'variant',
+          ...(this.recipe.frondWidth ? ['frondWidth', 'frondArch', 'unfurl'] : []),
           ...(this.recipe.planes ? ['density', 'variation'] : []),
           'leaf',
           'tips',

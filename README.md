@@ -1,11 +1,11 @@
 <div align="center">
   <img src="docs/treegen.svg" width="54" alt="">
   <h1>TreeGen Studio</h1>
-  <p>Procedural trees, shrubs, grasses, flowers, crops and rocks with editable PBR materials, game LODs and relightable impostors for Three.js.</p>
+  <p>Procedural trees, shrubs, grasses, flowers, crops, ferns and rocks with editable PBR materials, game LODs and relightable impostors for Three.js.</p>
   <p>
     <a href="https://samg-coder.github.io/ProcThreeTree/"><strong>Open the editor</strong></a> &nbsp; · &nbsp;
     <a href="https://samg-coder.github.io/ProcThreeTree/TreeGen.zip">Download offline ZIP</a> &nbsp; · &nbsp;
-    <a href="https://github.com/SamG-Coder/ProcThreeTree/releases/tag/v1.6.2">v1.6.2 release</a> &nbsp; · &nbsp;
+    <a href="https://github.com/SamG-Coder/ProcThreeTree/releases/tag/v1.7.0">v1.7.0 release</a> &nbsp; · &nbsp;
     <a href="docs/studio.md">Editor guide</a> &nbsp; · &nbsp;
     <a href="docs/rendering.md">Three.js integration</a>
   </p>
@@ -14,7 +14,7 @@
 
 [![Boreal forest in TreeGen Studio’s dark theme](docs/forest-studio.webp)](https://samg-coder.github.io/ProcThreeTree/?view=forest&tags=boreal&seed=734&theme=dark)
 
-**TreeGen Studio** runs in a WebGL2 browser. Choose from [392 plant species](docs/studio.md#species-library) and [20 rocks, stones and pebbles](docs/rocks.md). Change the seed for a new shape and edit its material. The editor generates the geometry and textures locally. For offline use, extract the ZIP and open `TreeGen.html`.
+**TreeGen Studio** runs in a WebGL2 browser. Choose from [408 plant species](docs/studio.md#species-library) and [20 rocks, stones and pebbles](docs/rocks.md). Change the seed for a new shape and edit its material. The editor generates the geometry and textures locally. For offline use, extract the ZIP and open `TreeGen.html`.
 
 **ThreeJSTreeGen** is the module behind the editor. Load a saved recipe into your own scene, use a full mesh near the camera and switch to a two-triangle impostor in the distance.
 
@@ -28,7 +28,7 @@ Open one model, click **Compare** beside the scale menu, then select a second mo
 
 [![Garden Strawberry and Bell Pepper rendered in two linked viewports](docs/compare.webp)](docs/studio.md#compare-presets)
 
-Open [**Details**](https://samg-coder.github.io/ProcThreeTree/?library=details&sort=updated-desc) to sort 412 models by creation time, last update, category, region, height, foliage or triangle counts. On desktop, **Workspace → Compare statistics** expands the table. Drag a panel by its title bar to move it, or drag its edge to resize it. On mobile, tap the tree or sliders icon to open a resizable drawer. [Workspace controls and preset measurements](docs/studio.md#arrange-your-workspace)
+Open [**Details**](https://samg-coder.github.io/ProcThreeTree/?library=details&sort=updated-desc) to sort 428 models by creation time, last update, category, region, height, foliage or triangle counts. On desktop, **Workspace → Compare statistics** expands the table. Drag a panel by its title bar to move it, or drag its edge to resize it. On mobile, tap the tree or sliders icon to open a resizable drawer. [Workspace controls and preset measurements](docs/studio.md#arrange-your-workspace)
 
 ## Grow a tree over time
 
@@ -88,7 +88,11 @@ Path tracing opens at native viewport resolution with 128 samples per pixel and 
 
 Choose a finish, cut fractures into the surface, adjust the mineral colours and inspect the normal and height maps. Each rock uses one visible mesh and one draw call. The Mobile profile starts at 588 triangles.
 
-## 392 plant species
+## 408 plant species
+
+[Browse 16 ferns](https://samg-coder.github.io/ProcThreeTree/?collection=ferns) · [Inspect a frond](https://samg-coder.github.io/ProcThreeTree/?species=Autumn+Fern&focus=frond) · [Fern guide and photo references](docs/ferns.md)
+
+[![Sixteen procedural ferns grouped by frond structure](docs/ferns.webp)](docs/ferns.md)
 
 [Browse 32 crops](https://samg-coder.github.io/ProcThreeTree/?collection=crops) · [Filter by Edible](https://samg-coder.github.io/ProcThreeTree/?tags=edible) · [Crop guide and code](docs/crops.md)
 
@@ -120,7 +124,7 @@ The editor opens all 58 wildflowers as full 3D patches with petals, leaves and s
 
 [Explore the 25 habitat additions](https://samg-coder.github.io/ProcThreeTree/?collection=habitats&theme=dark) · [Gallery and quality review](docs/habitats.md)
 
-The library contains **186 trees, 60 shrubs, 56 grasses, 58 wildflowers and 32 crops**. Filter by plant type, region, habitat and growth variant. Shrubs grow multiple stems. Grass and flowers use procedural cutouts on flat, crossed, star or hash layouts, from 2 to 8 triangles per clump.
+The library contains **186 trees, 60 shrubs, 56 grasses, 58 wildflowers, 32 crops and 16 ferns**. Filter by plant type, region, habitat and growth variant. Shrubs grow multiple stems. Grass and flowers use procedural cutouts on flat, crossed, star or hash layouts, from 2 to 8 triangles per clump.
 
 [Browse shrubs](https://samg-coder.github.io/ProcThreeTree/?kind=shrub) · [Try crossed grass](https://samg-coder.github.io/ProcThreeTree/?kind=grass&variant=seeded&planes=cross) · [See peak bloom](https://samg-coder.github.io/ProcThreeTree/?kind=flower&variant=peak&planes=hash) · [Fly through a meadow](https://samg-coder.github.io/ProcThreeTree/?view=forest&tags=groundcover&count=1000&theme=dark) · [Gallery and reference guide](docs/plants.md)
 
@@ -185,10 +189,10 @@ For the complete 3D specimen, select **Close-up · 3D** and export GLB. [Compare
 
 ## Add a tree to Three.js
 
-Install the versioned [library archive](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v1.6.2/threejs-tree-gen-1.6.2.tgz) alongside Three.js r187.
+Install the versioned [library archive](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v1.7.0/threejs-tree-gen-1.7.0.tgz) alongside Three.js r187.
 
 ```sh
-npm install three@0.187.0 https://github.com/SamG-Coder/ProcThreeTree/releases/download/v1.6.2/threejs-tree-gen-1.6.2.tgz
+npm install three@0.187.0 https://github.com/SamG-Coder/ProcThreeTree/releases/download/v1.7.0/threejs-tree-gen-1.7.0.tgz
 ```
 
 In an existing, lit Three.js scene, pass a recipe object or the JSON saved by the editor.

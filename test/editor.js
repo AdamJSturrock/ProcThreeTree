@@ -31,8 +31,8 @@ window.addEventListener('load', async () => {
   )
   check(repo.getBoundingClientRect().left > el('mode').getBoundingClientRect().right, 'Header overlap')
   await Promise.all(Array.from(document.images, (img) => img.decode()))
-  check(document.images.length === 412, 'Missing thumbnails')
-  check(new Set(Array.from(document.images, (img) => img.src)).size === 412, 'Duplicate thumbnails')
+  check(document.images.length === 428, 'Missing thumbnails')
+  check(new Set(Array.from(document.images, (img) => img.src)).size === 428, 'Duplicate thumbnails')
   const idle = async () => {
     while (!el('busy').hidden) await new Promise(requestAnimationFrame)
   }
@@ -78,7 +78,7 @@ window.addEventListener('load', async () => {
         Date.parse(t.dateTime),
       )
       check(
-        dates.length === 412 &&
+        dates.length === 428 &&
           dates.every(
             (n, i) => Number.isFinite(n) && (!i || (desc ? n <= dates[i - 1] : n >= dates[i - 1])),
           ) &&
@@ -105,7 +105,7 @@ window.addEventListener('load', async () => {
     Number(cell.textContent.replace(/\D/g, '')),
   )
   check(
-    mobileCounts.length === 412 &&
+    mobileCounts.length === 428 &&
       mobileCounts.every((n, i) => n > 0 && (!i || n >= mobileCounts[i - 1])),
     'Mobile stats',
   )
@@ -346,6 +346,19 @@ window.addEventListener('load', async () => {
   el('closeCompare').click()
   check(el('comparison').hidden && el('stats').textContent.includes('stems'), 'Close comparison')
   document.querySelector('#activeTags .clearFilters').click()
+  choose('plantKind', 'fern')
+  check(+el('count').textContent === 16, 'Fern filter')
+  choose('category', 'colourFerns')
+  check(+el('count').textContent === 4, 'Fern collection')
+  el('trees').children[2].click()
+  await idle()
+  el('shapeTab').click()
+  check(el('stats').innerText.includes('fronds') && el('inspectFrond'), '3D fern')
+  el('inspectFrond').click()
+  await idle()
+  check(el('perspective').innerText.includes('Frond') && !el('isolateShoot').hidden, 'Frond focus')
+  el('inspectFrond').click()
+  document.querySelector('#activeTags .clearFilters').click()
   choose('category', 'flora')
   check(+el('count').textContent === 100, 'Field collections')
   choose('category', 'eastAU')
@@ -379,10 +392,10 @@ window.addEventListener('load', async () => {
   choose('addTag', 'australia')
   check(+el('count').textContent === 0, 'Conflicting tags should give an empty result')
   document.querySelector('#activeTags .clearFilters').click()
-  check(+el('count').textContent === 412, 'Clear filters')
+  check(+el('count').textContent === 428, 'Clear filters')
   choose('sortSpecies', 'default')
   el('specimenTags').firstElementChild.click()
-  check(+el('count').textContent < 412, 'Specimen tags inactive')
+  check(+el('count').textContent < 428, 'Specimen tags inactive')
   el('activeTags').firstElementChild.click()
   choose('category', 'woodlands')
   check(

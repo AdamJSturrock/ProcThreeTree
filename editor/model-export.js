@@ -122,7 +122,7 @@ function tintedImage(image, palettes, albedo) {
 
 export function objSnapshot(tree) {
   const leaf = tree.children[1].geometry
-  if (!leaf.userData.refinedCards && !leaf.userData.bloomFocus) return tree
+  if (!leaf.userData.refinedCards && !leaf.userData.bloomFocus && !leaf.userData.frondFocus) return tree
   const children = tree.children.map((m) => {
     const mesh = new Mesh(visibleGeometry(m.geometry), m.material)
     mesh.name = m.name

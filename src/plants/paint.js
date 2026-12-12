@@ -1,3 +1,4 @@
+import { paintFern } from './fern-geometry.js'
 import { cropFinish } from './crop-surfaces.js'
 import { paintCrop } from './crop-geometry.js'
 import { basalLeaves } from './field-flowers.js'
@@ -799,6 +800,11 @@ function padCutouts({ n, albedo, orm }) {
 export function paintCover(p, field, tint, out) {
   if (!p.density) return
   const preset = cover[p.species]
+  if (plantKind[p.species] === 'fern') {
+    paintFern(out, p, preset, random(p.seed), field, isPatchMesh(p))
+    padCutouts(out)
+    return
+  }
   const paint = plantKind[p.species] === 'grass' ? grass : flowers
   const fade = p.variant === 'dry' ? 0.86 : p.variant === 'faded' ? 0.46 : 0
   const base = mix(rgb(p.leaf), [192, 139, 66], fade)

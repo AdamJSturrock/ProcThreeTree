@@ -30,7 +30,7 @@ If a query matches trees as well as smaller plants, the generator picks a tree f
 
 [Try 1,000 groundcover plants](https://samg-coder.github.io/ProcThreeTree/?view=forest&tags=groundcover&count=1000&theme=dark). Use **Ground cards** to change how grass and flowers are rendered. Grass and flowers use instanced cards and skip the distant atlas bake even when mixed with trees. **Variants each** sets the number of shared seeds per species. The growth variant filter selects a form such as dry grass or peak bloom.
 
-Terrain, decorative grass, lights and shadows belong to the preview. Grass, wildflowers and crops selected from the library are included in the meshlet export. The archive includes the site parameters and each tree's ground height. The selected quality controls the source geometry and meshlet export. For over 240 trees the editor automatically switches distant trees to instanced impostors. Try [10,000 trees](https://samg-coder.github.io/ProcThreeTree/?view=forest&tags=boreal&count=10000) or [100,000 trees](https://samg-coder.github.io/ProcThreeTree/?view=forest&tags=boreal&count=100000). Larger scenes need more memory to open and export.
+Terrain, decorative grass, lights and shadows belong to the preview. Grass, wildflowers, crops and ferns selected from the library are included in the meshlet export. The archive includes the site parameters and each tree's ground height. The selected quality controls the source geometry and meshlet export. For over 240 trees the editor automatically switches distant trees to instanced impostors. Try [10,000 trees](https://samg-coder.github.io/ProcThreeTree/?view=forest&tags=boreal&count=10000) or [100,000 trees](https://samg-coder.github.io/ProcThreeTree/?view=forest&tags=boreal&count=100000). Larger scenes need more memory to open and export.
 
 ## In Three.js
 
@@ -60,7 +60,7 @@ Use a lit, Y-up scene in metres. Pass a tag string, an array of required tags or
 | --- | --- | --- |
 | seed | 734 | Integer 0–999999. Each block of 100 shares a layout. |
 | count | 96 | 1–100,000 placements |
-| speciesLimit | 4 | 1–412 assets, capped by matches and count |
+| speciesLimit | 4 | 1–428 assets, capped by matches and count |
 | species | All matches | Optional array of allowed species names |
 | variant | Species default | Use a compatible [growth variant](plants.md) |
 | planes | Species default | Ground cards use flat, cross, star or hash layouts |

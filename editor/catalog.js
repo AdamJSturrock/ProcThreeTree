@@ -17,6 +17,11 @@ export const canopyCollection = collection(56, 66)
 export const biomeCollection = collection(66, 86)
 export const centuryCollection = collection(86, 100)
 export const collections = {
+  ferns: collection(412, 428),
+  featherFerns: collection(412, 416),
+  colourFerns: collection(416, 420),
+  dividedFerns: collection(420, 424),
+  bladeFerns: collection(424, 428),
   crops: collection(380, 412),
   grains: collection(380, 388),
   pulses: collection(388, 396),

@@ -826,7 +826,7 @@ export const speciesCatalog = freeze(
           ? ['bush']
           : kind === 'flower'
             ? ['wildflower', 'groundcover']
-            : kind === 'grass'
+            : kind === 'grass' || kind === 'fern'
               ? ['groundcover']
               : []),
         ...regions,
@@ -866,6 +866,7 @@ export const tagGroups = freeze({
     'grass',
     'flower',
     'crop',
+    'fern',
     'wildflower',
     'groundcover',
     'cutout',

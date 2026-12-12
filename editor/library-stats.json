@@ -410,5 +410,21 @@
   "Onion": {"triangles":2176,"leaves":9,"game":6,"mobile":4},
   "Leek": {"triangles":1564,"leaves":11,"game":6,"mobile":4},
   "Radish": {"triangles":8740,"leaves":9,"game":6,"mobile":4},
-  "Potato": {"triangles":40800,"leaves":6,"game":6,"mobile":4}
+  "Potato": {"triangles":40800,"leaves":6,"game":6,"mobile":4},
+  "Western Sword Fern": {"triangles":61136,"leaves":21,"game":6,"mobile":4},
+  "Boston Fern": {"triangles":53440,"leaves":31,"game":6,"mobile":4},
+  "Ostrich Fern": {"triangles":39176,"leaves":16,"game":6,"mobile":4},
+  "Deer Fern": {"triangles":35552,"leaves":23,"game":6,"mobile":4},
+  "Delta Maidenhair": {"triangles":96104,"leaves":14,"game":6,"mobile":4},
+  "Northern Maidenhair": {"triangles":155040,"leaves":9,"game":6,"mobile":4},
+  "Japanese Painted Fern": {"triangles":113656,"leaves":13,"game":6,"mobile":4},
+  "Autumn Fern": {"triangles":142564,"leaves":14,"game":6,"mobile":4},
+  "Lady Fern": {"triangles":137496,"leaves":13,"game":6,"mobile":4},
+  "Bracken": {"triangles":43536,"leaves":6,"game":6,"mobile":4},
+  "Leatherleaf Fern": {"triangles":94632,"leaves":11,"game":6,"mobile":4},
+  "Royal Fern": {"triangles":48496,"leaves":10,"game":6,"mobile":4},
+  "Bird’s Nest Fern": {"triangles":27336,"leaves":24,"game":6,"mobile":4},
+  "Hart’s Tongue Fern": {"triangles":21736,"leaves":19,"game":6,"mobile":4},
+  "Blue Star Fern": {"triangles":31256,"leaves":14,"game":6,"mobile":4},
+  "Kangaroo Paw Fern": {"triangles":21496,"leaves":18,"game":6,"mobile":4}
 }

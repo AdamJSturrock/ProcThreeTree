@@ -2203,6 +2203,9 @@ export const presets = {
   ...plantPresets,
 }
 export const limits = {
+  frondWidth: [0.4, 1.6],
+  frondArch: [0.3, 1.5],
+  unfurl: [0, 1],
   coastalExposure: [0, 1],
   windAngle: [0, 360],
   seed: [0, 999999],
@@ -2278,7 +2281,7 @@ export function plantLimits(species, key) {
   if (isRock(species)) return rockLimits[key]
   if (plantKind[species]) {
     if (key === 'height') return plantKind[species] === 'shrub' ? [0.15, 6] : [0.08, 3]
-    if (key === 'spread' && plantKind[species] === 'crop') return [0.08, 2.4]
+    if (key === 'spread' && ['fern', 'crop'].includes(plantKind[species])) return [0.08, 2.4]
     if (key === 'radius') return [0.002, 0.2]
   }
   return limits[key]

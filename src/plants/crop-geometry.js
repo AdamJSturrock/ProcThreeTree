@@ -1,4 +1,4 @@
-import { cropAtlas } from './crop-atlas.js'
+import { projectedAtlas } from './crop-atlas.js'
 import { Vector3, Color } from 'three'
 import { cropSurfaces } from './crop-surfaces.js'
 import { frame } from './surfaces.js'
@@ -707,6 +707,6 @@ export function growCrop(p, batch, rng) {
 }
 
 export function paintCrop(out, p, s, rng, views) {
-  const batch = cropAtlas(out, p, s.spread, views)
+  const batch = projectedAtlas(out, p, s.spread, views)
   draw(cropSurfaces(batch, { height: 1 }), p, s, rng)
 }

@@ -1,7 +1,7 @@
 // Rasterise the same surface stream as the close-up model. Project once per
 // angle directly into the atlas, sharing a small rolling vertex buffer across
 // all organs. Surface quads reference the current and previous rows only.
-export function cropAtlas({ albedo, orm, height, n }, p, spread, views) {
+export function projectedAtlas({ albedo, orm, height, n }, p, spread, views) {
   const cell = n / 2
   const depth = new Float32Array(n * n).fill(-Infinity)
   const planes = Array.from({ length: views }, (_, i) => {

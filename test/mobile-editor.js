@@ -31,7 +31,7 @@ window.addEventListener('load', async () => {
   el('detailView').click()
   el('detailHead').querySelector('[data-key=updated]').click()
   check(
-    el('sortSpecies').value === 'updated' && el('trees').querySelectorAll('time').length === 824,
+    el('sortSpecies').value === 'updated' && el('trees').querySelectorAll('time').length === 856,
     'Mobile date sort',
   )
   el('sortSpecies').value = 'mobile-desc'
@@ -45,6 +45,9 @@ window.addEventListener('load', async () => {
     .dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }))
   check(drawer.offsetWidth < w, 'Drawer resize')
   el('filterToggle').click()
+  el('plantKind').value = 'fern'
+  el('plantKind').onchange()
+  check(el('trees').children.length === 16, 'Mobile fern filter')
   el('plantKind').value = 'flower'
   el('plantKind').onchange()
   check(el('trees').children.length === 58, 'Mobile filter')

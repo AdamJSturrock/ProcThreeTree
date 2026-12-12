@@ -26,6 +26,7 @@ test('plant types combine with regions, traits and compatible variants', () => {
     grass: 56,
     flower: 58,
     crop: 32,
+    fern: 16,
   })) {
     const matches = findSpecies({ kind })
     assert.equal(matches.length, count)
@@ -135,7 +136,14 @@ test('habitat filters cover all growth forms and preserve thumbnail order', () =
     const kinds = new Set(findSpecies(tag).map((s) => s.kind))
     assert.deepEqual(
       kinds,
-      new Set(['tree', 'grass', 'shrub', 'flower', ...(tag === 'south-america' ? ['crop'] : [])]),
+      new Set([
+        'tree',
+        'grass',
+        'shrub',
+        'flower',
+        ...(tag === 'south-america' ? ['crop'] : []),
+        ...(['wetland', 'tropical', 'rainforest', 'south-america'].includes(tag) ? ['fern'] : []),
+      ]),
       tag,
     )
   }

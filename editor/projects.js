@@ -58,7 +58,7 @@ export function readProject(input) {
       !Array.isArray(tags) ||
       tags.length > assetTags.length ||
       !tags.every((t) => assetTags.includes(t)) ||
-      !['', 'tree', 'shrub', 'flower', 'crop', 'grass', 'rock'].includes(kind) ||
+      !['', 'tree', 'shrub', 'flower', 'crop', 'fern', 'grass', 'rock'].includes(kind) ||
       !['mobile', 'game', 'high'].includes(preset)
     )
       throw Error('Invalid forest recipe or unknown species.')

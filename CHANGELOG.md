@@ -1,8 +1,14 @@
-# TreeGen Studio 1.6.2
+# TreeGen Studio 1.7.0
 
-[Open the editor](https://samg-coder.github.io/ProcThreeTree/) · [Editor guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v1.6.2/docs/studio.md) · [Three.js integration](https://github.com/SamG-Coder/ProcThreeTree/blob/v1.6.2/docs/rendering.md)
+[Open the editor](https://samg-coder.github.io/ProcThreeTree/) · [Editor guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v1.7.0/docs/studio.md) · [Three.js integration](https://github.com/SamG-Coder/ProcThreeTree/blob/v1.7.0/docs/rendering.md)
 
-Generate 392 plant species and 20 procedural rocks, grow trees under different site conditions and assemble forests from tagged species. Export meshes, PBR textures, up to six mesh levels and optional relightable impostors.
+Generate 408 plant species and 20 procedural rocks, grow trees under different site conditions and assemble forests from tagged species. Export meshes, PBR textures, up to six mesh levels and optional relightable impostors.
+
+## New in 1.7.0
+
+- [Browse 16 new ferns](https://samg-coder.github.io/ProcThreeTree/?collection=ferns) in four collections. Filter by region, habitat and growth variant or plant a fern understorey in Forest.
+- Inspect a single 3D frond. Tune its width, arch and unfurling, then compare the result with [the photo guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v1.7.0/docs/ferns.md).
+- Generate lightweight fern cards from the same seeded geometry for mobile and distance LODs. Existing asset IDs are unchanged.
 
 ## New in 1.6.2
 

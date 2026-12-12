@@ -36,9 +36,13 @@ export function frame(tree, camera, aspect = 1, span = 0) {
     extent = box.getSize(new T.Vector3())
   // Fit the projected silhouette, including off-centre crowns, using a bounded
   // number of vertices. Leave room below the roots for the viewport toolbar.
-  const crop = plantKind[tree.recipe?.species] === 'crop'
+  const lowPlant = ['crop', 'fern'].includes(plantKind[tree.recipe?.species])
   const elevation =
-    tree.recipe?.asset === 'rock' ? 0.58 : crop ? Math.min(0.68, 0.19 + tree.recipe.spread * 0.39) : 0.14
+    tree.recipe?.asset === 'rock'
+      ? 0.58
+      : lowPlant
+        ? Math.min(0.68, 0.19 + tree.recipe.spread * 0.39)
+        : 0.14
   const view = new T.Vector3(0.32, elevation, 1).normalize()
   const right = new T.Vector3().crossVectors(camera.up, view).normalize()
   const up = new T.Vector3().crossVectors(view, right)

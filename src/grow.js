@@ -1,3 +1,4 @@
+import { growFern } from './plants/fern-geometry.js'
 import { growCrop } from './plants/crop-geometry.js'
 import { rockGeometry } from './rocks/geometry.js'
 import { growthParameters } from './growth.js'
@@ -118,6 +119,7 @@ function specimen(recipe) {
 export function cardGeometry(recipe) {
   return growCards(recipe, new Batch(1), new Batch(16), random(recipe.seed))
 }
+const patchGrowers = { flower: growFlowers, crop: growCrop, fern: growFern }
 export function grow(input = {}) {
   const recipe = rules(input)
   if (recipe.asset === 'rock')
@@ -125,11 +127,7 @@ export function grow(input = {}) {
   if (isPatchMesh(recipe))
     return {
       wood: emptyBark(new Batch(1)),
-      ...(plantKind[recipe.species] === 'crop' ? growCrop : growFlowers)(
-        recipe,
-        new Batch(8192),
-        random(recipe.seed),
-      ),
+      ...patchGrowers[plantKind[recipe.species]](recipe, new Batch(8192), random(recipe.seed)),
     }
   if (isCard(recipe.species)) return cardGeometry(recipe)
   const p = specimen(growthParameters(recipe))

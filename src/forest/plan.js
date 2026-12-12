@@ -275,7 +275,8 @@ export function planForest(query = {}, options = {}) {
       species: item.name,
       ...variantRecipe(item, config.variant),
       ...(item.isTree && config.growth && { growth: config.growth }),
-      ...(['grass', 'flower', 'crop'].includes(item.kind) && config.planes && { planes: config.planes }),
+      ...(['grass', 'flower', 'crop', 'fern'].includes(item.kind) &&
+        config.planes && { planes: config.planes }),
       seed: Math.floor(genes() * 1000000),
     }))
   })

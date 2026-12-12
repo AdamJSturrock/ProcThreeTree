@@ -212,7 +212,9 @@ function stats() {
             'Leaf',
             shown.stats.leaves,
             isPatchMesh(recipe) && !preview && level === 0 && lod.profile === 'full'
-              ? 'stems'
+              ? assetKind[recipe.species] === 'fern'
+                ? 'fronds'
+                : 'stems'
               : recipe.planes
                 ? 'planes'
                 : 'leaves',
@@ -226,7 +228,13 @@ function stats() {
         : entry(
             'Leaf',
             tree.stats.leaves,
-            isPatchMesh(recipe) ? 'stems' : recipe.planes ? 'planes' : 'leaves',
+            isPatchMesh(recipe)
+              ? assetKind[recipe.species] === 'fern'
+                ? 'fronds'
+                : 'stems'
+              : recipe.planes
+                ? 'planes'
+                : 'leaves',
           ))
 
   $('status').textContent = isAtlas ? 'Impostor' : chain || preview ? 'LOD ' + level : 'Mesh'
@@ -387,16 +395,17 @@ function focusBark() {
   dirty = true
 }
 function focusName(key) {
+  if (key === 'frond') return 'Frond'
   return key === 'leaf' ? 'Foliage' : key === 'organ' && fruitShape(recipe.shape) ? 'Fruit' : 'Bloom'
 }
 function plantButtons() {
-  for (const key of ['bloom', 'leaf', 'organ']) {
+  for (const key of ['bloom', 'leaf', 'organ', 'frond']) {
     const button = $('inspect' + key[0].toUpperCase() + key.slice(1))
     if (button)
       button.innerHTML =
         svg('Focus') +
         (plantFocus === key
-          ? key === 'bloom'
+          ? ['bloom', 'frond'].includes(key)
             ? 'Frame asset'
             : 'Frame tree'
           : 'Inspect ' + focusName(key).toLowerCase())
@@ -432,7 +441,7 @@ function inspection(parent, keys) {
       } else focusPlant()
     }
   }
-  if (keys[0] === 'leaf') {
+  if (keys[0] === 'leaf' || keys[0] === 'frond') {
     parent.insertAdjacentHTML(
       'beforeend',
       '<label class="isolate"><input type="checkbox" id="isolateShoot">Isolate selection</label>',
@@ -1363,8 +1372,8 @@ function inspector() {
       lod.profile === 'full' ? recipe.detail : lod.profile,
       [
         ...reducedProfiles,
-        ['balanced', ['flower', 'crop'].includes(kind) ? 'Balanced · cards' : 'Balanced'],
-        ['closeup', ['flower', 'crop', 'tree'].includes(kind) ? 'Close-up · 3D' : 'Close-up'],
+        ['balanced', ['flower', 'crop', 'fern'].includes(kind) ? 'Balanced · cards' : 'Balanced'],
+        ['closeup', ['flower', 'crop', 'fern', 'tree'].includes(kind) ? 'Close-up · 3D' : 'Close-up'],
       ],
       selectDetail,
     )
@@ -1400,10 +1409,22 @@ function inspector() {
     if (card) {
       const patch = section(
         root,
-        kind === 'grass' ? 'Grass clump' : kind === 'crop' ? 'Crop' : 'Flower patch',
+        kind === 'grass'
+          ? 'Grass clump'
+          : kind === 'crop'
+            ? 'Crop'
+            : kind === 'fern'
+              ? 'Fern crown'
+              : 'Flower patch',
         'Leaf',
       )
       if (kind === 'flower') inspection(patch, ['bloom'])
+      if (kind === 'fern') {
+        inspection(patch, ['frond'])
+        field(patch, 'Unfurl', 'unfurl')
+        field(patch, 'Frond arch', 'frondArch')
+        field(patch, 'Frond width', 'frondWidth')
+      }
       field(patch, 'Height', 'height', 0.01, 'm')
       field(patch, 'Spread', 'spread')
       field(patch, 'Lean', 'lean')
@@ -1464,18 +1485,26 @@ function inspector() {
     if (card) {
       const foliage = section(
         root,
-        kind === 'crop' && isPatchMesh(recipe)
-          ? 'Crop and LOD cards'
-          : isPatchMesh(recipe)
-            ? 'Petals and LOD cards'
-            : 'Cutout atlas',
+        kind === 'fern' && isPatchMesh(recipe)
+          ? 'Fronds and LOD cards'
+          : kind === 'crop' && isPatchMesh(recipe)
+            ? 'Crop and LOD cards'
+            : isPatchMesh(recipe)
+              ? 'Petals and LOD cards'
+              : 'Cutout atlas',
         'Leaf',
       )
       foliage.insertAdjacentHTML('beforeend', '<div class="tiles" data-kind="leaf"></div>')
       tint(foliage, kind === 'grass' ? 'Blade colour' : 'Leaf colour', 'leaf')
       tint(
         foliage,
-        kind === 'grass' ? 'Seed heads' : kind === 'crop' ? 'Produce colour' : 'Flower colour',
+        kind === 'grass'
+          ? 'Seed heads'
+          : kind === 'crop'
+            ? 'Produce colour'
+            : kind === 'fern'
+              ? 'New growth'
+              : 'Flower colour',
         'tips',
       )
       field(foliage, 'Roughness', 'roughness')
@@ -1949,6 +1978,10 @@ if (
 ) {
   recipe.detail = 'closeup'
   plantFocus = 'bloom'
+}
+if (params.get('focus') === 'frond' && assetKind[recipe.species] === 'fern' && lod.profile === 'full') {
+  recipe.detail = 'closeup'
+  plantFocus = 'frond'
 }
 if (assetKind[recipe.species] === 'tree' && lod.profile === 'full' && !startOnBark) {
   const focus = params.get('focus')

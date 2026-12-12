@@ -1,3 +1,4 @@
+import { fernCover, fernRows } from './ferns.js'
 import { cropRows, cropCover } from './crops.js'
 import { shrub } from './profiles.js'
 import { floraTrees, floraRows, floraCover, floraShrubs } from './field.js'
@@ -81,11 +82,13 @@ export const plantRows = [
   ...regionRows,
   ...floraRows,
   ...cropRows,
+  ...fernRows,
 ]
 export const plantVariants = {
   tree: ['natural', 'sapling', 'old', 'windswept'],
   shrub: ['natural', 'compact', 'spreading', 'sparse', 'hedge'],
   grass: ['natural', 'short', 'lush', 'dry', 'seeded', 'windswept'],
+  fern: ['natural', 'unfurling', 'lush', 'sparse', 'dry'],
   crop: ['natural', 'young', 'ripe', 'dry', 'sparse'],
   flower: ['natural', 'buds', 'peak', 'sparse', 'faded', 'windswept'],
 }
@@ -98,7 +101,7 @@ export const plantKind = Object.fromEntries(
   plantRows.filter(([name]) => !trees[name]).map(([name, , type]) => [name, type.toLowerCase()]),
 )
 export const isPatchMesh = (p) =>
-  p.detail === 'closeup' && ['flower', 'crop'].includes(plantKind[p.species])
+  p.detail === 'closeup' && ['flower', 'crop', 'fern'].includes(plantKind[p.species])
 export const isTreeMesh = (p) => p.asset !== 'rock' && p.detail === 'closeup' && !plantKind[p.species]
 export const meshAtlas = (p) => isPatchMesh(p) || isTreeMesh(p)
 export const fruitShape = (s) => s === 'apple' || s === 'citrus'
@@ -116,7 +119,7 @@ export const floweringShape = (s) =>
     'firebush',
     'rhododendron',
   ].includes(s)
-export const isCard = (name) => ['grass', 'flower', 'crop'].includes(plantKind[name])
+export const isCard = (name) => ['grass', 'flower', 'crop', 'fern'].includes(plantKind[name])
 
 export const shrubs = {
   ...floraShrubs,
@@ -166,6 +169,7 @@ function card(height, spread, leaf, tips, form, count, size, core) {
 }
 export const cover = {
   ...cropCover,
+  ...fernCover,
   ...floraCover,
   'California Oatgrass': card(0.67, 0.52, '#698247', '#c4a15e', 'rice', 76, 0.013),
   'Bottlebrush Grass': card(1.19, 0.45, '#538043', '#a8b369', 'brush', 54, 0.018),
@@ -250,7 +254,15 @@ export const plantPresets = Object.fromEntries(
     if (trees[name]) return [name, trees[name]]
     const preset = shrubs[name] ?? cover[name]
     const { height, spread, leaf, tips } = preset
-    const common = { seed: 31567 + id * 179, height, spread, leaf, tips, variant: 'natural' }
+    const common = {
+      ...(fernCover[name] && { frondWidth: 1, frondArch: 1, unfurl: 1 }),
+      seed: 31567 + id * 179,
+      height,
+      spread,
+      leaf,
+      tips,
+      variant: 'natural',
+    }
     if (shrubs[name]) {
       const { branches, leafSize, shape, lift } = preset
       return [

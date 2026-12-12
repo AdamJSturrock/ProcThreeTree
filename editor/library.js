@@ -136,7 +136,14 @@ export function setupLibrary(refresh, initialSort, initialView) {
       if (view !== 'details') return
       const { name, kind, type, regions, height } = item
       const counts = stats[name]
-      const unit = ['flower', 'crop'].includes(kind) ? 'stems' : kind === 'grass' ? 'planes' : 'leaves'
+      const unit =
+        kind === 'fern'
+          ? 'fronds'
+          : ['flower', 'crop'].includes(kind)
+            ? 'stems'
+            : kind === 'grass'
+              ? 'planes'
+              : 'leaves'
       const place = region(regions[0]) + (regions.length > 1 ? ' +' + (regions.length - 1) : '')
       const category =
         kind === 'rock' ? 'Rock · ' + type : type.toLowerCase() === kind ? type : 'Tree · ' + type
