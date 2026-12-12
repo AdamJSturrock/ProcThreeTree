@@ -85,8 +85,8 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
         panicle: 14,
         candle: 34,
         globe: 23,
-        flat: 13,
-        protea: 26,
+        flat: 21,
+        protea: 56,
         single: 3,
         cluster: 5,
       }[kind]
@@ -96,27 +96,38 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
         const direction = radial(bearing),
           point = tip.clone()
         let size = 0.92
+        let width = 0.55,
+          tile
         if (spike) {
           point.y += scale * t * (kind === 'candle' ? 3.3 : 2.1)
           size = kind === 'candle' ? 1.04 : kind === 'spire' ? 0.62 : 1.45 - 0.68 * t
           direction.y = 0.34
         } else if (kind === 'protea') {
-          point.addScaledVector(direction, 0.95 * scale * t)
-          direction.y = 2.1 - 1.6 * t
-          size = 1.58
+          // A pale domed brush inside a ring of overlapping pink bracts.
+          const core = f < 30
+          const radius = core ? Math.sqrt(f / 30) * 0.88 : 0.86 + (0.38 * (f - 30)) / 26
+          point.addScaledVector(direction, scale * radius)
+          direction.multiplyScalar(core ? 0.09 : 0.15 + (0.5 * (f - 30)) / 26)
+          direction.y = 1
+          size = core ? 2.1 - 0.52 * radius * radius : 1.83
+          width = core ? 0.112 : 0.234
+          tile = core ? 1 : 0
         } else {
           direction.y = kind === 'flat' ? 2 : 1.5 - t * 1.4
           if (kind !== 'single') {
-            point.addScaledVector(direction, scale * Math.sqrt(t) * (kind === 'globe' ? 1.37 : 0.96))
-            point.y += scale * (kind === 'flat' ? 0.25 : 1.16 * (1 - t))
+            point.addScaledVector(
+              direction,
+              scale * Math.sqrt(t) * (kind === 'globe' || kind === 'flat' ? 1.37 : 0.96),
+            )
+            point.y += scale * (kind === 'flat' ? 0.69 - 0.34 * t : 1.16 * (1 - t))
           }
-          size = kind === 'globe' ? 0.98 : kind === 'flat' ? 0.76 : kind === 'single' ? 1.42 : 1.24
+          size = kind === 'globe' ? 0.98 : kind === 'flat' ? 1.01 : kind === 'single' ? 1.42 : 1.24
         }
         const dir = direction.normalize()
         const side = radial(bearing + Math.PI / 2).applyAxisAngle(dir, 0.46 * j())
         const length = scale * size * (1 + 0.19 * j())
         point.addScaledVector(up, 0.08 * scale)
-        blade(point, dir, side, length, tip, light * 1.24, kind === 'protea' ? 0.27 : 0.55, true)
+        blade(point, dir, side, length, tip, light * 1.24, width, true, tile)
       }
     }
   }

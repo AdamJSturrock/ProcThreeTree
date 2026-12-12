@@ -620,7 +620,17 @@ export function grow(input = {}) {
     leaves++
   }
   const bloom = p.shape === 'bloom'
-  function blade(base, dir, side, size, cluster, tint, w = width, blossom = false) {
+  function blade(
+    base,
+    dir,
+    side,
+    size,
+    cluster,
+    tint,
+    w = width,
+    blossom = false,
+    flowerTile = leaves % 2,
+  ) {
     end.copy(base).addScaledVector(dir, size * 0.58)
     const n = smoothNormal
       .copy(end)
@@ -644,7 +654,7 @@ export function grow(input = {}) {
           : min(4.2, color[c] / max(0.012, leafColor[c] * 0.7 + tipColor[c] * 0.3)) * shade
     const b = foliage.count
     const curl = j() * 0.12 + 0.085
-    let variant = mixedFlowers || plumes ? (blossom ? 2 : 0) + (leaves % 2) : leaves % 4
+    let variant = mixedFlowers || plumes ? (blossom ? 2 + flowerTile : leaves % 2) : leaves % 4
     if (bloom && !bush) {
       const flower = leafRand() < (profile.bloom ?? 0.7)
       variant = (flower ? 2 : 0) + (leaves % 2)

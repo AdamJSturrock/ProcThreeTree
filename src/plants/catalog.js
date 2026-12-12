@@ -60,10 +60,10 @@ export const shrubs = {
   'Bigleaf Hydrangea': shrub(1.52, 0.62, 15, 0.4, '#387331', '#799df5', 'bloom', 'globe'),
   Rosemary: shrub(1.25, 0.52, 26, 0.26, '#446040', '#9ea989', 'lance', null, 0.88),
   'Big Sagebrush': shrub(1.28, 0.75, 16, 0.23, '#7b866c', '#bcc0a1', 'oval', null, 0.57),
-  Mānuka: shrub(2.55, 0.49, 17, 0.13, '#374f28', '#ffb1be', 'bloom', 'single', 0.81),
+  Mānuka: shrub(2.55, 0.49, 17, 0.13, '#374f28', '#fc72af', 'bloom', 'single', 0.81),
   Oleander: shrub(2.6, 0.49, 16, 0.39, '#21482a', '#f47c9c', 'bloom', 'cluster', 0.91),
-  'Japanese Spirea': shrub(0.95, 0.72, 21, 0.27, '#578032', '#ec83ac', 'bloom', 'flat', 0.51),
-  'King Protea': shrub(1.41, 0.64, 12, 0.4, '#456345', '#e07791', 'bloom', 'protea', 0.7),
+  'Japanese Spirea': shrub(0.95, 0.72, 21, 0.27, '#578032', '#f595c6', 'bloom', 'flat', 0.51),
+  'King Protea': shrub(1.41, 0.64, 12, 0.4, '#456345', '#ea6686', 'bloom', 'protea', 0.7),
 }
 function card(height, spread, leaf, tips, form, count, size, core) {
   return { height, spread, leaf, tips, form, count, size, core }

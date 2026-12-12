@@ -348,6 +348,11 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
             ? 1
             : 0
         vein = 0.5 * (1 - strand)
+      } else if (flower && p.species === 'King Protea' && p.shape === 'bloom') {
+        const core = variant === 3
+        const rim = core ? 0.91 - 0.16 * f : 0.94 * pow(sin(PI * f), 0.7) * (1.3 - 0.72 * f)
+        alpha = v > 0 && v < 1 && x < rim ? 1 : 0
+        vein = core ? 0.39 * pow(abs(cos(18 * x)), 4) : 0.35 * rib + 0.2 * (1 - x)
       } else if (flower) {
         const dy = (f - 0.5) * 1.74,
           angle = Math.atan2(signed, dy)
@@ -423,6 +428,12 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         let colour = mix(tint[c], tip[c], t)
         if (p.shape === 'bloom' && flower)
           colour = mix(colour, 1, 0.06 + 0.26 * sat(0.5 + sin(v * 8) * 0.5))
+        if (p.shape === 'bloom' && flower) {
+          if (p.species === 'King Protea' && variant === 3)
+            colour = mix(colour, c === 0 ? 0.91 : c === 1 ? 0.89 : 1, 0.86)
+          if (p.species === 'Mānuka')
+            colour *= 0.44 + 0.56 * smooth(sat((Math.hypot(signed, (f - 0.5) * 1.74) - 0.11) * 5))
+        }
         if (plume && flower)
           colour = mix(colour, 1, (p.shape === 'silk' ? 0.75 : 0.27) * sat(1 - 1.53 * f))
         colour = mix(colour, c === 0 ? 0.47 : c === 1 ? 0.25 : 0.106, rust)

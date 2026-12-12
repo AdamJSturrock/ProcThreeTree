@@ -57,16 +57,16 @@ Select a plant name to open the generated model. The last column links to extern
 | --- | --- | --- |
 | [Blue Blossom](https://samg-coder.github.io/ProcThreeTree/?species=Blue%20Blossom) | Blue panicles above dark foliage | [Photo](https://sonomacountyplants.com/plants/blue-blossom/) |
 | [Hairpin Banksia](https://samg-coder.github.io/ProcThreeTree/?species=Hairpin%20Banksia) | Upright golden spikes on spreading stems | [Photo](https://foliagelandscaping.com.au/blog/easy-low-maintenance-plants) |
-| [Common Box](https://samg-coder.github.io/ProcThreeTree/?species=Common%20Box) | Rounded evergreen outline and small oval leaves | [Description](https://tinginiosodas.lt/index.php?product_id=648&route=product%2Fproduct) |
+| [Common Box](https://samg-coder.github.io/ProcThreeTree/?species=Common%20Box) | Rounded evergreen outline and small oval leaves | [Photo](https://verdena.ro/products/buxus-sempervirens-globular) |
 | [Common Heather](https://samg-coder.github.io/ProcThreeTree/?species=Common%20Heather) | Low mass of pink-purple spikes | [Photo](https://kijkenindenatuur.nl/bloemen/struikhei.htm) |
 | [Satsuki Azalea](https://samg-coder.github.io/ProcThreeTree/?species=Satsuki%20Azalea) | Pink flowers over a rounded mound | [Description](https://www.klta.or.kr/html/tree_dic_read.php?no=0000114&page=1) |
 | [Bigleaf Hydrangea](https://samg-coder.github.io/ProcThreeTree/?species=Bigleaf%20Hydrangea) | Blue mophead clusters and wide blades | [Photo](https://plantes-avenue.fr/arbustes/99997852-hortensia-macrophylla-bleu-3565421149396.html) |
 | [Rosemary](https://samg-coder.github.io/ProcThreeTree/?species=Rosemary) | Narrow leaves on upright stems | [Photo](https://www.palmers.co.nz/products/998032302) |
 | [Big Sagebrush](https://samg-coder.github.io/ProcThreeTree/?species=Big%20Sagebrush) | Silvery irregular branching | [Description](https://www.calfloranursery.com/plants/artemisia-tridentata/) |
-| [Mānuka](https://samg-coder.github.io/ProcThreeTree/?species=M%C4%81nuka) | Fine foliage and small pink flowers | [Description](https://www.plantmaster.com/gardens/eplant.php?plantnum=24758) |
-| [Oleander](https://samg-coder.github.io/ProcThreeTree/?species=Oleander) | Pink terminal clusters and lance-like leaves | [Description](https://nl-be.bakker.com/products/oleander-1) |
-| [Japanese Spirea](https://samg-coder.github.io/ProcThreeTree/?species=Japanese%20Spirea) | Flattened pink clusters on arching stems | [Description](https://www.praskac.at/zwerg-japanspiere/spiraea-japonica-nana) |
-| [King Protea](https://samg-coder.github.io/ProcThreeTree/?species=King%20Protea) | Broad leaves and layered pink bracts | [Description](https://danviet.vn/4-cay-canh-ba-dao-hoa-to-hon-mat-doc-la-sang-chanh-nhieu-nguoi-chua-biet-20230503015427399-d1091295.html) |
+| [Mānuka](https://samg-coder.github.io/ProcThreeTree/?species=M%C4%81nuka) | Fine foliage and small pink flowers | [Photo](https://nurserynearme.com.au/cdn/shop/files/Tea-Tree-Leptospermum-Kiwi.png?v=1766223767&width=1214) |
+| [Oleander](https://samg-coder.github.io/ProcThreeTree/?species=Oleander) | Pink terminal clusters and lance-like leaves | [Photo](https://plantes-avenue.fr/arbustes/100001335-laurier-rose-rose-simple-silence-ca-pousse--3565421278010.html) |
+| [Japanese Spirea](https://samg-coder.github.io/ProcThreeTree/?species=Japanese%20Spirea) | Flattened pink clusters on arching stems | [Photo](https://plantes-avenue.fr/arbustes/99995965-spiree-japonica-manon-3565420303058.html) |
+| [King Protea](https://samg-coder.github.io/ProcThreeTree/?species=King%20Protea) | Broad leaves and layered pink bracts | [Photo](https://seedschoice.com/products/king-protea-seeds-protea-cynaroides) |
 | [Blue Fescue](https://samg-coder.github.io/ProcThreeTree/?species=Blue%20Fescue) | Fine blue-grey blades | [Description](https://ecgrowers.com/festuca-glauca-elijah-blue-50/) |
 | [Mexican Feather Grass](https://samg-coder.github.io/ProcThreeTree/?species=Mexican%20Feather%20Grass) | Pale, airy seed heads | [Description](https://www.walmart.com/ip/3426415123) |
 | [Kangaroo Grass](https://samg-coder.github.io/ProcThreeTree/?species=Kangaroo%20Grass) | Copper forked seed heads | [Description](https://www.nativeshop.com.au/products/themeda-australis) |
