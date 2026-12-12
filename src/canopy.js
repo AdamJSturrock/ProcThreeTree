@@ -2,6 +2,7 @@ import { Vector3 as V, Color } from 'three'
 import { bladeContours } from './maps.js'
 import { foliageProfile } from './foliage.js'
 import { surfaces } from './plants/surfaces.js'
+import { appendBlossoms } from './crown-blooms.js'
 import { treeBloom } from './tree-blooms.js'
 import { floweringShape, fruitShape } from './plants/catalog.js'
 
@@ -24,7 +25,8 @@ export function detailCanopy(p, crown, count, stride, Batch) {
   const tipOffset = stride - 1 - root
   const tileAt = (k) =>
     Math.floor(crown.uv[2 * (k + 1)] * 2) + 2 * Math.floor(crown.uv[2 * (k + 1) + 1] * 2)
-  const candidates = []
+  const candidates = [],
+    organs = []
   const best = [null, null]
   const b = new V(),
     d = new V(),
@@ -46,6 +48,7 @@ export function detailCanopy(p, crown, count, stride, Batch) {
     const score = b.dot(view) + 0.55 * d.dot(view) + d.length() * 0.84 * abs(normal.dot(view))
     if (!best[organ] || score > best[organ].score) best[organ] = { i, score }
     if (!fan) candidates.push(i)
+    if (organ) organs.push(i)
     if (organ && fruit) i++ // the two crossed fruit cards represent one fruit
   }
   function shoot(i) {
@@ -155,6 +158,13 @@ export function detailCanopy(p, crown, count, stride, Batch) {
     if (detail.triangles + costsByType[type] > 64000) break
     add(i)
   }
+  // All remaining fruit and blossom cards are LOD sources only. Keep
+  // their anchors so lower LODs and exports use the same seeded layout.
+  const remaining = organs.filter((i) => !selected.has(i))
+  for (const i of remaining) {
+    selected.add(i)
+    if (fruit) selected.add(i + 1)
+  }
   let dst = 0
   const step = 3 * originalTris
   for (let i = 0; i < count; i++)
@@ -180,6 +190,11 @@ export function detailCanopy(p, crown, count, stride, Batch) {
   crown.triangles = dst / 3
   data.detailTriangles = detail.triangles
   data.refinedCards = selected.size
+  if (organs.length) {
+    data.organCount = organs.length
+    if (remaining.length) appendBlossoms(crown, p, remaining, shoot, Batch)
+    data.organTriangles = crown.triangles - dst / 3
+  }
   g.dispose()
   return data
 }

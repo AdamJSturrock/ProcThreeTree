@@ -23,7 +23,7 @@ Shrubs grow multiple woody stems from the base. The preset controls stem spacing
 
 [Inspect a Golden Peruvian Lily](https://samg-coder.github.io/ProcThreeTree/?species=Golden%20Peruvian%20Lily&focus=flower) · [See all 17 close-ups and photographic comparisons](flowers.md)
 
-Under **Shape**, select **Close-up · 3D** or click **Inspect bloom**. **LOD cards** controls the distant geometry. The near mesh uses the fourth atlas quadrant for its surfaces. The remaining three quadrants provide cutouts for distance.
+Wildflowers open in **Close-up · 3D** in the full editor profile. Click **Shape → Inspect bloom** to frame a flower. **LOD cards** controls the distant geometry. The near mesh uses the fourth atlas quadrant for its surfaces. The remaining three quadrants provide cutouts for distance.
 
 ## Grass and flower cards
 

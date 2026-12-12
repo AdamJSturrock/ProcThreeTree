@@ -9,6 +9,8 @@ import { join } from 'node:path'
 const folder = mkdtempSync(join(tmpdir(), 'tree-test-'))
 const entry =
   process.env.ENTRY ||
+  (process.argv.includes('--roundtrip') && 'test/roundtrip.js') ||
+  (process.argv.includes('--whole-plants') && 'test/whole-plants.js') ||
   (process.argv.includes('--trace') && 'test/trace.js') ||
   (process.argv.includes('--lods') && 'test/lods.js') ||
   'test/render.js'

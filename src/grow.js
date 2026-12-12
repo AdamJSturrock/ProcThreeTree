@@ -32,15 +32,18 @@ class Batch {
     this.uv = new Float32Array(capacity * 2)
     this.idx = new Uint32Array(capacity * 6)
   }
-  vertex(p, n, u, v, c) {
-    if (this.count === this.capacity) {
+  reserve(capacity) {
+    if (capacity > this.capacity) {
       for (const key of ['pos', 'nor', 'tint', 'uv', 'idx']) {
         const old = this[key]
-        this[key] = new old.constructor(old.length * 2)
+        this[key] = new old.constructor((old.length / this.capacity) * capacity)
         this[key].set(old)
       }
-      this.capacity *= 2
+      this.capacity = capacity
     }
+  }
+  vertex(p, n, u, v, c) {
+    if (this.count === this.capacity) this.reserve(this.capacity * 2)
     const i = this.count++
     p.toArray(this.pos, i * 3)
     n.toArray(this.nor, i * 3)
@@ -1312,7 +1315,9 @@ export function grow(input = {}) {
       )
       const cluster = at(branch, 0.59),
         light = 0.68 + 0.39 * rng() + 0.27 * u
-      if (mixedFlowers) flowers(branch, cluster, light + 0.18)
+      // Fruit uses the same atlas layout but grows once per fruiting shoot.
+      // A flower whorl here would scatter extra fruit images around each node.
+      if (mixedFlowers && !fruit) flowers(branch, cluster, light + 0.18)
       const shoots = spruce || larch ? 4 : willow ? 5 : oak ? 9 : 6
       for (let m = 0; m < shoots; m++) {
         const q = (m + 0.88 + r() * 0.115) / shoots,

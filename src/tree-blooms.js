@@ -9,7 +9,12 @@ const turn = PI * (3 - Math.sqrt(5))
 
 // The axes and lengths come from the seeded flowering shoots, including
 // each separate floret on the hanging laburnum strings.
-export function treeBloom({ blade, bead, tube }, p, { base, dir, len, green, tint, phase }) {
+export function treeBloom(
+  { blade, bead, tube },
+  p,
+  { base, dir, len, green, tint, phase },
+  compact = false,
+) {
   const colour = new Color(p.tips).multiply(tint)
   const around = frame(dir)
   const form = p.shape
@@ -18,13 +23,24 @@ export function treeBloom({ blade, bead, tube }, p, { base, dir, len, green, tin
   if (fruitShape(form)) {
     const apple = form === 'apple'
     const core = shift(base, dir, 0.56 * len)
-    bead(core, dir, len * (apple ? 0.41 : 0.39), len * 0.39, colour, 28, 18, form)
+    bead(
+      core,
+      dir,
+      len * (apple ? 0.41 : 0.39),
+      len * 0.39,
+      colour,
+      compact ? 14 : 28,
+      compact ? 9 : 18,
+      form,
+    )
     bead(
       shift(core, dir, len * (apple ? 0.311 : 0.386)),
       dir,
       len * 0.061,
       len * 0.021,
       new Color('#74462e'),
+      compact ? 4 : 7,
+      compact ? 2 : 4,
     )
     if (apple) tube(start, core, 0.016 * len, 0.01 * len, green)
     for (let i = 0; i < 5; i++)
@@ -37,6 +53,7 @@ export function treeBloom({ blade, bead, tube }, p, { base, dir, len, green, tin
         len * 0.018,
         -len * 0.017,
         green,
+        compact ? { rows: 2, cols: 2 } : undefined,
       )
     return
   }

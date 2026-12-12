@@ -266,6 +266,8 @@ Open **Lighting** and try Daylight, Sunset or Dark. Change the sun angle and sky
 
 **Export → Tree model** writes LOD 0 as a binary GLB or self-contained glTF with standard materials. **Model + materials** writes an OBJ ZIP with an MTL, colour and normal textures, leaf opacity and PBR maps. OBJ support for vertex colours, normals and transparency varies by importer. All three formats retain the curved collar geometry and interpolated normals. The secondary bark projection, parallax, wind, additional foliage lighting and impostor shaders run in the module. Use **Export → Viewport** in mesh mode for a transparent PNG.
 
+For fruit, blossoms or whole wildflower patches, export **Close-up · 3D**. [See reloaded models and importer settings](exports.md). Isolating a shoot changes the viewport and its PNG capture. The model export keeps the full plant.
+
 **Export → Impostor atlas** bakes the current tree if needed and downloads a ZIP. It includes `atlas.json`, `colour.rgba`, `surface.rgba` and two PNG previews. Load the [raw atlas in Three.js](rendering.md#rendering-many-trees) to render distant trees without creating their source meshes.
 
 | Control | Action |

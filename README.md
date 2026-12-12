@@ -63,7 +63,7 @@ Orbit the tree, then hold still as the image refines. Click the sample counter t
 
 [Inspect a 3D iris](https://samg-coder.github.io/ProcThreeTree/?species=Yellow%20Flag%20Iris&focus=flower) · [View 17 close-ups and photo checks for 35 species](docs/flowers.md)
 
-Choose **Shape → Inspect bloom** on any wildflower to see the individual petals, leaves and stems. Distant levels use cards that share the material. The editor preserves more of the thin foliage as the plant gets smaller on screen.
+The editor opens all 17 wildflowers as full 3D patches with petals, leaves and stems. **Shape → Inspect bloom** moves the camera to one bloom. Distant levels use cards that share the material. The editor preserves more of the thin foliage as the plant gets smaller on screen.
 
 [Explore the 25 habitat additions](https://samg-coder.github.io/ProcThreeTree/?collection=habitats&theme=dark) · [Gallery and quality review](docs/habitats.md)
 
@@ -77,7 +77,7 @@ The library contains **105 trees, 19 shrubs, 15 grasses and 17 wildflowers**. Fi
 
 [![Procedural oak, spruce, acacia, ginkgo and palm foliage with cherry, magnolia, pōhutukawa, wattle and apple details](docs/shoots-highlights-preview.webp)](docs/shoots.md)
 
-Use **Shape → Inspect foliage** on any of the 105 trees. Orbit a [spruce shoot](https://samg-coder.github.io/ProcThreeTree/?species=Blue%20Spruce&focus=foliage), open a [cherry blossom](https://samg-coder.github.io/ProcThreeTree/?species=Cherry%20Bloom&focus=bloom) or inspect an [apple](https://samg-coder.github.io/ProcThreeTree/?species=Apple%20Tree&focus=fruit). Turn off **Isolate selection** to see the branch. [Browse all 105 foliage renders, 15 blooms, two fruits and reference notes](docs/shoots.md).
+The 15 flowering trees, [Apple Tree](https://samg-coder.github.io/ProcThreeTree/?species=Apple%20Tree) and Sweet Orange open with 3D blossoms or fruit throughout the crown. Use **Shape → Inspect foliage** on any of the 105 trees. Orbit a [spruce shoot](https://samg-coder.github.io/ProcThreeTree/?species=Blue%20Spruce&focus=foliage), open a [cherry blossom](https://samg-coder.github.io/ProcThreeTree/?species=Cherry%20Bloom&focus=bloom) or inspect an [apple](https://samg-coder.github.io/ProcThreeTree/?species=Apple%20Tree&focus=fruit). Turn off **Isolate selection** to see the branch. [Browse all 105 foliage renders, 15 blooms, two fruits and reference notes](docs/shoots.md).
 
 [Monterey Cypress](https://samg-coder.github.io/ProcThreeTree/?species=Monterey%20Cypress) has its own [coastal growth controls](docs/studio.md#monterey-cypress). Hold the seed constant and change exposure to compare upright growth with sweeping, wind-pruned limbs.
 
@@ -127,6 +127,8 @@ Try **River Red Gum** with the **Windswept** growth form, or switch an **English
 | Textures for another renderer | **Export → PBR textures** | Seven PNGs including bark height, plus the recipe |
 | Trees for a distant forest | **Export → Impostor atlas** | Colour and surface data, previews and metadata |
 | A rendered image | **Export → Viewport** | Transparent mesh PNG or path-traced scene PNG |
+
+For the complete 3D specimen, select **Close-up · 3D** and export GLB. [Compare the source mesh with the reloaded GLB, glTF and OBJ files](docs/exports.md).
 
 ## Add a tree to Three.js
 

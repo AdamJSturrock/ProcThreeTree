@@ -67,6 +67,17 @@ window.addEventListener('load', async () => {
     return old.call(URL, b)
   }
   HTMLAnchorElement.prototype.click = () => {}
+  async function checkFullModel() {
+    const expected = Number(el('stats').querySelector('strong').textContent.replace(/\D/g, ''))
+    await el('glb').onclick()
+    const bytes = await blob.arrayBuffer()
+    const json = new Uint8Array(bytes, 20, new DataView(bytes).getUint32(12, true))
+    const model = JSON.parse(new TextDecoder().decode(json))
+    const triangles = model.meshes
+      .flatMap((m) => m.primitives)
+      .reduce((total, p) => total + model.accessors[p.indices].count / 3, 0)
+    check(triangles === expected && expected > 1000, 'Export should include the complete plant')
+  }
   await el('snap').onclick()
   const reader = new FileReader()
   reader.onload = () => report('studio', reader.result)
@@ -250,6 +261,7 @@ window.addEventListener('load', async () => {
     el('perspective').innerText.includes('Foliage') && el('isolateShoot').checked,
     'Tree foliage inspection',
   )
+  await checkFullModel()
   el('isolateShoot').click()
   el('inspectOrgan').click()
   await idle()
@@ -290,13 +302,13 @@ window.addEventListener('load', async () => {
     'Groundcover material',
   )
   el('shapeTab').click()
-  setting('Card layout', 'hash')
+  check(el('stats').innerText.includes('stems'), 'Wildflower default should be a complete 3D patch')
+  setting('LOD cards', 'hash')
   await idle()
   el('save').click()
   const patch = JSON.parse(await blob.text())
   check(patch.planes === 'hash' && patch.variant === 'peak', 'Flower recipe')
-  await el('glb').onclick()
-  check(new DataView(await blob.arrayBuffer()).getUint32(0, true) === 0x46546c67, 'Flower GLB')
+  await checkFullModel()
   el('inspectBloom').click()
   await idle()
   check(
@@ -305,6 +317,7 @@ window.addEventListener('load', async () => {
   )
   el('save').click()
   const detail = JSON.parse(await blob.text())
+  await checkFullModel()
   check(detail.detail === 'closeup' && detail.planes === 'hash', '3D recipe')
   setting('Mesh detail', 'mobile')
   await idle()

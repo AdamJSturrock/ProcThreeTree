@@ -2,7 +2,7 @@
 
 [Inspect an iris](https://samg-coder.github.io/ProcThreeTree/?species=Yellow%20Flag%20Iris&focus=flower) · [View all wildflowers in 3D](https://samg-coder.github.io/ProcThreeTree/?kind=flower&detail=closeup) · [Grass and flower cards](plants.md)
 
-In **Shape**, choose **Mesh detail → Close-up · 3D** for a whole plant. Choose **Inspect bloom** to switch to that detail and focus on an open bloom. Drag to orbit or press **F** to frame the plant. The seed, growth variant, density, spread, lean and colours still apply.
+The full editor profile opens the whole patch in **Close-up · 3D**. Choose **Shape → Inspect bloom** to focus on an open bloom. Drag to orbit or press **F** to frame the plant. The seed, growth variant, density, spread, lean and colours still apply.
 
 ![Seven flower close-ups from the habitat collection and a full heliconia plant](habitat-flowers.webp)
 
@@ -23,7 +23,7 @@ lod.update(camera)
 
 The first level contains individual petals, leaves and stems. Three cutouts share the atlas with the petal, leaf and pollen surfaces in the fourth quadrant. Lower levels switch to cards. **Hash** reuses one of the three cutouts. The cards approximate the patch and do not reproduce every stem position, so a change in silhouette can be visible at the transition. Adjust the switch height in **LODs**.
 
-The default Balanced preset and forest generator use cards. Game and Mobile export reduced card levels. For an editable 3D model use the full profile and export GLB or glTF. Keep vertex colours enabled on import. The close-up mesh uses those colours with the surface textures. Dispose of both the LOD chain and the original plant when finished.
+The module defaults to Balanced. Both Balanced and the forest generator use cards. Game and Mobile export reduced card levels. For an editable 3D model use the full profile and export GLB or glTF. Keep vertex colours enabled on import. The close-up mesh uses those colours with the surface textures. Dispose of both the LOD chain and the original plant when finished.
 
 ## Distant foliage
 

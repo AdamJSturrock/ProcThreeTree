@@ -16,6 +16,7 @@
     "test:gpu": "node test/gpu.js && node test/gpu.js --lods",
     "test:trace": "node test/gpu.js --trace && node test/gpu.js --editor --preview",
     "test:forest": "node test/gpu.js --editor --forest",
+    "test:exports": "node test/gpu.js --roundtrip && node test/gpu.js --whole-plants",
     "test:editor": "node test/gpu.js --editor"
   },
   "peerDependencies": {

@@ -1,3 +1,4 @@
+import { visibleGeometry, objSnapshot } from './model-export.js'
 import { createMeshLOD, planTreeLODs } from '../src/index.js'
 import { OBJExporter } from 'three/addons/exporters/OBJExporter.js'
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
@@ -56,10 +57,7 @@ export async function glb(tree, binary = true) {
     }
     mat.wireframe = false
     // Standard glTF doesn't execute our bark shader or use the joint attribute.
-    const geometry = new T.BufferGeometry()
-    for (const [key, attr] of Object.entries(mesh.geometry.attributes))
-      if (key !== 'joint') geometry.setAttribute(key, attr)
-    geometry.setIndex(mesh.geometry.index)
+    const geometry = visibleGeometry(mesh.geometry)
     const copy = new T.Mesh(geometry, mat)
     copy.name = mesh.name
     group.add(copy)
@@ -147,7 +145,8 @@ function objMesh(tree) {
   for (const mesh of tree.children) if (mesh.geometry.index.count) group.add(mesh.clone(false))
   return strToU8('mtllib tree.mtl\n' + new OBJExporter().parse(group))
 }
-export async function obj(tree) {
+export async function obj(model) {
+  const tree = objSnapshot(model)
   return zipSync({ ...(await objMaterials(tree)), 'tree.obj': objMesh(tree) }, { level: 1 })
 }
 
@@ -157,7 +156,8 @@ export async function lodBundle(renderer, tree, atlas, options = {}, progress = 
   const plan = planTreeLODs(tree, options)
   const format = options.format ?? 'glb'
   if (!['glb', 'gltf', 'obj'].includes(format)) throw Error('Unsupported mesh format')
-  const files = format === 'obj' ? await objMaterials(tree) : {}
+  const base = format === 'obj' && plan.levels[0].factor === 1 ? objSnapshot(tree) : tree
+  const files = format === 'obj' ? await objMaterials(base) : {}
   files['recipe.json'] = strToU8(JSON.stringify({ ...tree.recipe, lod: options }, null, 2))
   for (const level of plan.levels) {
     if (level.impostor) {
@@ -167,7 +167,7 @@ export async function lodBundle(renderer, tree, atlas, options = {}, progress = 
       continue
     }
     progress(level.level + 1, plan.count)
-    const model = level.factor === 1 ? tree : createMeshLOD(tree, level.factor)
+    const model = level.factor === 1 ? base : createMeshLOD(tree, level.factor)
     try {
       level.file = 'LOD' + level.level + '.' + format
       files[level.file] =
@@ -177,7 +177,7 @@ export async function lodBundle(renderer, tree, atlas, options = {}, progress = 
             ? new Uint8Array(await glb(model))
             : strToU8(await glb(model, false))
     } finally {
-      if (model !== tree) model.dispose()
+      if (model !== base) model.dispose()
     }
   }
   files['lod.json'] = strToU8(

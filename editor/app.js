@@ -165,7 +165,11 @@ function stats() {
       : entry(
           'Leaf',
           shown.stats.leaves,
-          isFlowerMesh(recipe) && shown === tree ? 'stems' : recipe.planes ? 'planes' : 'leaves',
+          isFlowerMesh(recipe) && !preview && level === 0 && lod.profile === 'full'
+            ? 'stems'
+            : recipe.planes
+              ? 'planes'
+              : 'leaves',
         ) + entry('Boxes', shown.children.filter((c) => c.visible).length, 'draw calls'))
 
   if (path.active)
@@ -510,6 +514,18 @@ function record() {
   redo.length = 0
   history()
 }
+// Standalone specimens favour visible 3D organs. Forests, saved recipes
+// and explicit geometry choices keep their own performance settings.
+function specimenDetail(name) {
+  if (lod.profile !== 'full') return 'balanced'
+  const shape = presets[name]?.shape
+  if (
+    plantKind[name] === 'flower' ||
+    (plantKind[name] === 'tree' && (floweringShape(shape) || fruitShape(shape)))
+  )
+    return 'closeup'
+  return 'balanced'
+}
 function apply(next, save = true) {
   if (woods.active) meshMode()
   const clean = rules(next)
@@ -529,7 +545,7 @@ function step(from, to) {
 }
 $('undo').onclick = () => step(undo, redo)
 $('redo').onclick = () => step(redo, undo)
-$('reset').onclick = () => apply({ species: recipe.species })
+$('reset').onclick = () => apply({ species: recipe.species, detail: specimenDetail(recipe.species) })
 $('mesh').onclick = () => {
   meshMode()
   showMesh()
@@ -709,11 +725,11 @@ function list() {
         species: name,
         ...variantRecipe(item, $('plantVariant').value),
         ...(isCard(name) && { planes: recipe.planes ?? initialPlanes }),
-        ...(item.kind === 'flower' && isFlowerMesh(recipe) && { detail: 'closeup' }),
+        detail: specimenDetail(name),
         ...(item.kind === 'tree' && plantFocus && isTreeMesh(recipe) && { detail: 'closeup' }),
         ...(barkView &&
           !isCard(name) && {
-            detail: recipe.detail,
+            ...(recipe.detail === 'closeup' && { detail: 'closeup' }),
             barkResolution: recipe.barkResolution,
             resolution: recipe.resolution,
           }),
@@ -1144,7 +1160,7 @@ function inspector() {
       if (card)
         choice(
           habit,
-          isFlowerMesh(recipe) ? 'LOD cards' : 'Card layout',
+          isFlowerMesh(recipe) && lod.profile === 'full' ? 'LOD cards' : 'Card layout',
           recipe.planes,
           cardOptions,
           (v) => {
@@ -1176,7 +1192,7 @@ function inspector() {
       lod.profile === 'full' ? recipe.detail : lod.profile,
       [
         ...reducedProfiles,
-        ['balanced', 'Balanced'],
+        ['balanced', kind === 'flower' ? 'Balanced · cards' : 'Balanced'],
         ['closeup', kind === 'flower' || kind === 'tree' ? 'Close-up · 3D' : 'Close-up'],
       ],
       selectDetail,
@@ -1656,6 +1672,7 @@ if (speciesSorts.includes(params.get('sort'))) $('sortSpecies').value = params.g
 if (Object.hasOwn(plantVariants, params.get('kind'))) $('plantKind').value = params.get('kind')
 syncVariants(params.get('variant'))
 const initialPlanes = Object.hasOwn(cardLayouts, params.get('planes')) ? params.get('planes') : undefined
+if (['mobile', 'game'].includes(params.get('profile'))) lod.profile = params.get('profile')
 const initial = matchedSpecies()
 const preferred = selected || (collectionKey === 'global' ? 'Ginkgo' : null)
 const initialItem = initial.find((item) => item.name === preferred) ?? initial[0]
@@ -1663,7 +1680,9 @@ recipe = rules({
   species: initialItem?.name,
   ...variantRecipe(initialItem, $('plantVariant').value),
   planes: initialPlanes,
-  detail: params.get('detail') === 'closeup' ? 'closeup' : undefined,
+  detail: options.detail.includes(params.get('detail'))
+    ? params.get('detail')
+    : specimenDetail(initialItem?.name),
 })
 if (recipe.species === 'Monterey Cypress' && params.has('exposure')) {
   const value = Number(params.get('exposure'))
@@ -1671,7 +1690,6 @@ if (recipe.species === 'Monterey Cypress' && params.has('exposure')) {
 }
 if (params.get('view') === 'path') tab = 'scene'
 if (params.get('view') === 'lod') tab = 'imp'
-if (['mobile', 'game'].includes(params.get('profile'))) lod.profile = params.get('profile')
 if (
   params.get('focus') === 'flower' &&
   plantKind[recipe.species] === 'flower' &&
