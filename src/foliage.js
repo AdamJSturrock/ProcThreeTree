@@ -76,6 +76,7 @@ export const foliageProfiles = {
   'Siberian Fir': spray(0.36, 15, 0.15),
   'Bald Cypress': spray(0.31, 14, 0.14),
   'Coast Redwood': spray(0.32, 15, 0.11),
+  'Monterey Cypress': { width: 0.38, scales: true, rows: 8, rise: 0.28 },
   'Italian Cypress': { width: 0.26, scales: true },
   'Norfolk Island Pine': spray(0.31, 14, 0.34),
   'European Larch': spray(0.37, 5, 0.26, 6),
@@ -146,13 +147,15 @@ export function leaflet(profile, x, v, side, variant, out) {
 export function needles(profile, x, v, side, variant, out) {
   if (profile.scales) {
     // Overlapping scales follow the branchlets on a cypress spray.
-    const phase = (v - 0.37 * x) * 7 + side * 0.26
+    const rows = profile.rows ?? 7
+    const phase = (v - (profile.rise ?? 0.37) * x) * rows + side * 0.26
     const row = round(phase)
     const reach = (0.76 + 0.09 * cos(row * 16 + variant)) * (1 - 0.036 * row)
     const overlap = abs(sin((x * 16 + v * 19) * PI))
     const width = (0.34 + 0.088 * overlap) * clamp((reach - x) * 4)
     out.alpha =
-      (x < 0.095 * (1 - v * 0.64) && v < 0.97) || (row >= 1 && row <= 5 && abs(phase - row) < width)
+      (x < 0.095 * (1 - v * 0.64) && v < 0.97) ||
+      (row >= 1 && row <= rows - 2 && abs(phase - row) < width)
     out.vein = 0.44 * overlap + 0.32 * exp(-abs(phase - row) * 12)
     return
   }

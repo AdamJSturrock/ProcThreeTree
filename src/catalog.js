@@ -790,6 +790,14 @@ const rows = [
     'mountain subtropical woodland',
     'evergreen weeping',
   ],
+  [
+    'Monterey Cypress',
+    'Hesperocyparis macrocarpa',
+    'Conifer',
+    'north-america usa california',
+    'coastal mediterranean',
+    'evergreen spreading windswept',
+  ],
 ]
 const freeze = Object.freeze
 const words = (s) => freeze(s.split(' '))

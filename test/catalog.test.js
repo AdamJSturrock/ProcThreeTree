@@ -28,7 +28,7 @@ test('species queries combine required, optional and excluded tags with stable s
   })
   assert.deepEqual(
     trees.map((t) => t.name),
-    ['Coast Redwood', 'Douglas Fir', 'Jack Pine'],
+    ['Coast Redwood', 'Douglas Fir', 'Jack Pine', 'Monterey Cypress'],
   )
   assert.equal(findSpecies('boreal').length, findSpecies(['BOREAL']).length)
   assert.equal(findSpecies('unknown-tag').length, 0)

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { montereyBranch } from './monterey.js'
 import { fitJunction, junction } from './junction.js'
 import { noiseSource } from './noise.js'
 import { barkField } from './bark.js'
@@ -89,7 +90,8 @@ function specimen(recipe) {
     p.density *= 0.78
     p.irregularity = Math.max(0.82, p.irregularity)
   } else if (p.habit === 'windswept') {
-    p.lean += 0.23
+    if (p.species === 'Monterey Cypress') p.coastalExposure = Math.min(1, p.coastalExposure * 1.18)
+    else p.lean += 0.23
     p.lift *= 0.68
     p.irregularity *= 1.3
   }
@@ -148,6 +150,16 @@ export function grow(input = {}) {
       const f = (level ? 1 : p.bend) * length * rough * 0.32
       pt.addScaledVector(new V(r(), r() * 0.6, r()), f)
       if (!level) pt.x += length * (sin(8 * t + phase) - sin(phase)) * 0.022 * p.bend
+      if (coast && level <= 2) {
+        // A vertical start followed by a turn towards the lee, with separate
+        // bends along each scaffold. Keep both attachment points fixed.
+        const curve = length * p.coastalExposure * sin(PI * t)
+        pt.addScaledVector(coast, -curve * (level ? 0.072 : 0.113))
+        if (level) {
+          pt.y += curve * (0.074 * sin(t * 7 + phase) + 0.047 * cos(phase))
+          pt.addScaledVector(lateral, curve * 0.066 * sin(t * 8 + phase))
+        }
+      }
       if (level === 3 && willow) pt.x += sin(t * 10 + phase) * length * 0.015
       points.push(pt)
     }
@@ -378,6 +390,7 @@ export function grow(input = {}) {
     poinciana = p.species === 'Royal Poinciana' || p.species === 'Golden Trumpet Tree',
     bald = p.species === 'Bald Cypress',
     beech = p.species === 'European Hornbeam' || p.species === 'European Beech'
+  const coast = p.species === 'Monterey Cypress' ? radial((p.windAngle * PI) / 180) : null
   let stemHeight = 0.97
   if (grandidier) stemHeight = 0.804
   if (pohutukawa || silk || palo || fever) stemHeight = 0.68
@@ -400,7 +413,10 @@ export function grow(input = {}) {
   if (baobab || olive || banyan) stemHeight = 0.68
   if (dragon) stemHeight = 0.61
   if (poinciana) stemHeight = 0.76
-  const trunk = limb(new V(), new V(h * p.lean, h * stemHeight, 0), p.radius, 36, 32, 0)
+  if (coast) stemHeight = 0.9 - 0.29 * p.coastalExposure
+  const leader = new V(h * p.lean, h * stemHeight, 0)
+  if (coast) leader.addScaledVector(coast, h * 0.24 * p.coastalExposure)
+  const trunk = limb(new V(), leader, p.radius, 36, 32, 0)
   for (let a = 0; a < (palm ? 5 : 9); a++) {
     const d = ((a + 0.16 * r()) * PI * 2) / (palm ? 5 : 9)
     limb(
@@ -922,6 +938,10 @@ export function grow(input = {}) {
   for (let i = 0; i < p.branches; i++) {
     const u = (i + 0.5 + r() * 0.32) / p.branches,
       a = i * 2.39996 + offset + r() * 0.44
+    if (coast) {
+      montereyBranch(p, trunk, coast, a, u, { at, limb, spray, r, rows })
+      continue
+    }
     if (traveller) {
       // Two opposing ranks of long petioles open like a fan. The blades
       // turn about the rachis, with irregular tears supplied by the atlas.

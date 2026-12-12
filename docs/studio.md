@@ -12,13 +12,29 @@ Use the sun or moon button in the toolbar to switch themes. The editor follows t
 
 Search by common or botanical name, filter by tree type or star a favourite. The grid and list show the same presets. Favourites stay on this device when the browser allows local storage.
 
-Use **Add tag** to combine regions, habitats, tree types, visible traits, bark and foliage. Every selected tag must match. The tags below the current species name are clickable. Select **+** to reveal the remaining tags, remove an active tag with **×**, or choose **Clear filters** to return to all 100 species. Sort by name, preset height or tree type. Filtering leaves the current tree in the viewport until you select another.
+Use **Add tag** to combine regions, habitats, tree types, visible traits, bark and foliage. Every selected tag must match. The tags below the current species name are clickable. Select **+** to reveal the remaining tags, remove an active tag with **×**, or choose **Clear filters** to return to all 101 species. Sort by name, preset height or tree type. Filtering leaves the current tree in the viewport until you select another.
 
 Open [European conifers, tallest first](https://samg-coder.github.io/ProcThreeTree/?tags=europe,conifer&sort=height-desc) for a worked example. Locations and habitats are suggestions for scene design. A species can have several regions and the tags do not describe its entire range.
 
-### New species
+### Monterey Cypress
 
-[Open the 14 new presets](https://samg-coder.github.io/ProcThreeTree/?collection=century). The gallery follows the table by row. In **Material**, use **Fruit colour** for Apple Tree and Sweet Orange. Their fruit uses crossed cutout cards in the same atlas as the leaves.
+[Open the sheltered tree](https://samg-coder.github.io/ProcThreeTree/?species=Monterey%20Cypress&exposure=0) · [Open the exposed tree](https://samg-coder.github.io/ProcThreeTree/?species=Monterey%20Cypress&exposure=0.85)
+
+![Seed 831 in shelter on the left and under coastal exposure on the right](monterey.webp)
+
+Both trees use seed 831. Under **Shape → Coastal growth**, move **Exposure** from 0 to 1 to lower the crown, reduce windward foliage and extend the leeward branches. **Wind direction** sets the direction of growth downwind. Zero points along +X, 90° along +Z. The Wind toolbar button controls temporary animation independently.
+
+The model approximates long-term coastal pruning. It does not simulate salt deposition or wind loads. See the [Gymnosperm Database description](https://s3.lite.msu.edu/res/msu/botonl/b_online/earle/cu/cup/macrocarpa.htm) and [Royal Botanic Gardens Victoria](https://hortflora.rbg.vic.gov.au/taxon/ad8abc98-5340-11e7-b82b-005056b0018f). In the module, try the following recipe.
+
+```js
+const tree = createTree({ species: 'Monterey Cypress', seed: 831, coastalExposure: 0.85, windAngle: 0 })
+```
+
+[Open a coastal cypress grove](https://samg-coder.github.io/ProcThreeTree/?view=forest&tags=california,coastal,windswept&count=1000). The trees share a prevailing wind with small variations in orientation.
+
+### Centenary collection
+
+[Open the 14 presets](https://samg-coder.github.io/ProcThreeTree/?collection=century). The gallery follows the table by row. In **Material**, use **Fruit colour** for Apple Tree and Sweet Orange. Their fruit uses crossed cutout cards in the same atlas as the leaves.
 
 ![Fourteen new tree presets](century.webp)
 
@@ -176,7 +192,7 @@ Compare the curved limbs and hanging shoots of Weeping Willow with the flat crow
 
 ## Inspect bark and foliage
 
-[Compare all 100 procedural leaf shapes and botanical references](foliage.md). Tree presets include species-specific leaf card proportions, margins and venation. Older saved recipes retain their own colours.
+[Compare all 101 procedural leaf shapes and botanical references](foliage.md). Tree presets include species-specific leaf card proportions, margins and venation. Older saved recipes retain their own colours.
 
 ![Bark close-ups of oak, spruce, birch, gum, palm and beech](bark.webp)
 

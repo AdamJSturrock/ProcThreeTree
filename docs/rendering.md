@@ -26,7 +26,7 @@ scene.add(tree)
 
 | Export | Use |
 | --- | --- |
-| `speciesCatalog` | All 100 records with name, botanical name, type, regions, habitats, traits, preset height in metres, leaf shape, bark type and tags. |
+| `speciesCatalog` | All 101 records with name, botanical name, type, regions, habitats, traits, preset height in metres, leaf shape, bark type and tags. |
 | `speciesTags`, `tagGroups` | All available tag strings and their groups for a custom selector. |
 | `findSpecies(query)` | Filter and sort metadata without generating any geometry or maps. A single string or an array is shorthand for required tags. |
 | `createTreeByTag(query, options)` | Build one tree. The seed selects a species and sets the tree seed. The default selection seed is zero. |

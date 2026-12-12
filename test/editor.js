@@ -23,8 +23,8 @@ window.addEventListener('load', async () => {
   )
   check(repo.getBoundingClientRect().left > el('mode').getBoundingClientRect().right, 'Header overlap')
   await Promise.all(Array.from(document.images, (img) => img.decode()))
-  check(document.images.length === 100, 'Missing thumbnails')
-  check(new Set(Array.from(document.images, (img) => img.src)).size === 100, 'Duplicate thumbnails')
+  check(document.images.length === 101, 'Missing thumbnails')
+  check(new Set(Array.from(document.images, (img) => img.src)).size === 101, 'Duplicate thumbnails')
   const idle = async () => {
     while (!el('busy').hidden) await new Promise(requestAnimationFrame)
   }
@@ -180,10 +180,10 @@ window.addEventListener('load', async () => {
   choose('addTag', 'australia')
   check(+el('count').textContent === 0, 'Conflicting tags should give an empty result')
   document.querySelector('#activeTags .clearFilters').click()
-  check(+el('count').textContent === 100, 'Clear filters')
+  check(+el('count').textContent === 101, 'Clear filters')
   choose('sortSpecies', 'default')
   el('specimenTags').firstElementChild.click()
-  check(+el('count').textContent < 100, 'Specimen tags inactive')
+  check(+el('count').textContent < 101, 'Specimen tags inactive')
   el('activeTags').firstElementChild.click()
   el('category').value = 'latest'
   el('category').onchange()
@@ -195,7 +195,21 @@ window.addEventListener('load', async () => {
   check(el('trees').innerText.includes('Ginkgo'), 'Missing ginkgo')
   el('category').value = 'Conifer'
   el('category').onchange()
-  check(+el('count').textContent === 24, 'Filter failed')
+  check(+el('count').textContent === 25, 'Filter failed')
+  el('search').value = 'Monterey'
+  el('search').oninput()
+  el('trees').firstElementChild.click()
+  await idle()
+  el('shapeTab').click()
+  const exposure = document.querySelector('#panel input[aria-label="Exposure"]')
+  check(exposure && +exposure.value === 0.85, 'Missing coastal growth controls')
+  exposure.value = 0
+  exposure.oninput()
+  await new Promise((resolve) => setTimeout(resolve, 100))
+  await idle()
+  el('save').click()
+  check(JSON.parse(await blob.text()).coastalExposure === 0, 'Lost sheltered preset')
+  el('search').value = ''
   el('category').value = 'Flowering'
   el('category').onchange()
   el('search').value = 'delonix regia'

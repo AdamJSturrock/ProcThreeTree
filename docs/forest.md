@@ -50,7 +50,7 @@ Use a lit, Y-up scene in metres. Pass a tag string, an array of required tags or
 | --- | --- | --- |
 | seed | 734 | Integer 0–999999. Each block of 100 shares a layout. |
 | count | 96 | 1–100,000 placements |
-| speciesLimit | 4 | 1–100 species, capped by matches and count |
+| speciesLimit | 4 | 1–101 species, capped by matches and count |
 | species | All matches | Optional array of allowed species names |
 | variants | 2 | 1–8 shared models per species |
 | spacing | 1 | 0.6–2 times typical spacing derived from growth parameters |

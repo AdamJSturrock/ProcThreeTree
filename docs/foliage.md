@@ -2,7 +2,9 @@
 
 [Editor](https://samg-coder.github.io/ProcThreeTree/) · [Species library](studio.md#species-library) · [Foliage profiles](../src/foliage.js)
 
-![One procedural foliage sample for each of the 100 tree species](foliage.webp)
+![Monterey Cypress scale foliage](monterey-leaf.webp)
+
+![Procedural foliage samples for the first 100 species](foliage.webp)
 
 Each sample shows the first foliage tile at its nominal card proportions. The chart scales each sample to fit its cell. The actual trees vary the size and orientation, curve or fold the geometry and use up to four tiles. A conifer tile represents a short shoot. A palm tile may represent one leaflet, and a fern tile represents a section of the frond.
 
@@ -121,3 +123,4 @@ The profiles interpret botanical descriptions for real-time graphics. Individual
 | [Apple Tree](https://samg-coder.github.io/ProcThreeTree/?species=Apple%20Tree) | [Malus domestica](https://apps.worldagroforestry.org/treedb2/AFTPDFS/Malus_domestica.PDF#page=1) |
 | [Ghaf Tree](https://samg-coder.github.io/ProcThreeTree/?species=Ghaf%20Tree) | [Prosopis cineraria](https://apps.worldagroforestry.org/treedb2/speciesprofile.php/AFTPDFS/docs/docs/img/Photos/IMG01286.JPG?Spid=1743) |
 | [Mexican Weeping Pine](https://samg-coder.github.io/ProcThreeTree/?species=Mexican%20Weeping%20Pine) | [Pinus patula](https://directory.afrda.org/afrda-tree/pinus-patula-1249/) |
+| [Monterey Cypress](https://samg-coder.github.io/ProcThreeTree/?species=Monterey%20Cypress) | [Hesperocyparis macrocarpa](https://hortflora.rbg.vic.gov.au/taxon/ad8abc98-5340-11e7-b82b-005056b0018f) |

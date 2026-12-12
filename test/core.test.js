@@ -161,13 +161,13 @@ test('four leaf silhouettes stay inside their quadrants and vary with profile', 
 })
 
 test('all collections preserve branch placement when foliage is removed', () => {
-  assert.equal(Object.keys(presets).length, 100)
+  assert.equal(Object.keys(presets).length, 101)
   assert.equal(Object.keys(globalCollection).length, 10)
   assert.equal(Object.keys(latestCollection).length, 10)
   assert.equal(Object.keys(forestCollection).length, 20)
   assert.deepEqual(Object.keys(canopyCollection), Object.keys(presets).slice(56, 66))
   assert.deepEqual(Object.keys(biomeCollection), Object.keys(presets).slice(66, 86))
-  assert.deepEqual(Object.keys(centuryCollection), Object.keys(presets).slice(86))
+  assert.deepEqual(Object.keys(centuryCollection), Object.keys(presets).slice(86, 100))
   for (const species of Object.keys(presets)) {
     const recipe = rules({ species, branches: 9, forks: 5, seed: 1241 })
     assert.deepEqual(rules(JSON.parse(JSON.stringify(recipe))), recipe)
@@ -277,4 +277,23 @@ test('bark size and lichen are independent of foliage and geometry', () => {
     assert.notDeepEqual(clean.albedo.image.data, edited.albedo.image.data)
     assert.notDeepEqual(clean.orm.image.data, edited.orm.image.data)
   }
+})
+
+test('Monterey Cypress responds to shelter and reversed prevailing winds', () => {
+  const species = 'Monterey Cypress'
+  const form = (coastalExposure, windAngle) => {
+    const { foliage, leaves } = grow({ species, coastalExposure, windAngle })
+    const positions = foliage.attributes.position
+    let x = 0
+    for (let i = 0; i < positions.count; i++) x += positions.getX(i)
+    foliage.computeBoundingBox()
+    return { x: x / positions.count, top: foliage.boundingBox.max.y, leaves }
+  }
+  const sheltered = form(0, 0)
+  const exposed = form(1, 0)
+  assert.deepEqual(form(0, 180), sheltered)
+  assert.ok(exposed.top < sheltered.top && exposed.leaves < sheltered.leaves)
+  assert.ok(exposed.x > 3 && form(1, 180).x < -3)
+  assert.throws(() => rules({ species, windAngle: NaN }))
+  assert.equal(rules({ species, coastalExposure: -1 }).coastalExposure, 0)
 })

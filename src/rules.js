@@ -2171,8 +2171,36 @@ export const presets = {
     ridges: 1.49,
     irregularity: 0.78,
   },
+  'Monterey Cypress': {
+    seed: 831,
+    height: 13,
+    radius: 0.62,
+    start: 0.19,
+    bend: 0.65,
+    flare: 0.89,
+    branches: 12,
+    forks: 9,
+    lift: 0.51,
+    twist: 0.87,
+    spread: 0.65,
+    irregularity: 0.78,
+    shape: 'needle',
+    leaf: '#25452e',
+    tips: '#83a04e',
+    leafSize: 0.32,
+    density: 1.53,
+    droop: 0.04,
+    bark: '#776a5d',
+    ridges: 1.55,
+    weathering: 0.77,
+    lichen: 0.56,
+    coastalExposure: 0.85,
+    windAngle: 0,
+  },
 }
 export const limits = {
+  coastalExposure: [0, 1],
+  windAngle: [0, 360],
   seed: [0, 999999],
   lean: [-0.4, 0.4],
   irregularity: [0, 1],
@@ -2244,7 +2272,8 @@ export const options = {
 export function rules(input = {}) {
   const species = Object.hasOwn(presets, input.species) ? input.species : 'English Oak'
   const r = { ...base, ...presets[species], species }
-  for (const key of Object.keys(base)) {
+  for (const key of Object.keys(r)) {
+    if (key === 'species') continue
     const v = input[key]
     if (v === undefined) continue
     if (Object.hasOwn(limits, key)) {

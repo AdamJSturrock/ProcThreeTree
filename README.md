@@ -13,11 +13,11 @@
 
 [![Boreal forest in TreeGen Studio’s dark theme](docs/forest-studio.webp)](https://samg-coder.github.io/ProcThreeTree/?view=forest&tags=boreal&seed=734&theme=dark)
 
-**TreeGen Studio** runs in a WebGL2 browser. Start with one of [100 species](docs/studio.md#species-library), change the seed to grow a new specimen, then adjust its branches, bark and foliage. The editor generates the geometry and textures locally. For offline use, extract the ZIP and open `TreeGen.html`.
+**TreeGen Studio** runs in a WebGL2 browser. Start with one of [101 species](docs/studio.md#species-library), change the seed to grow a new specimen, then adjust its branches, bark and foliage. The editor generates the geometry and textures locally. For offline use, extract the ZIP and open `TreeGen.html`.
 
 **ThreeJSTreeGen** is the module behind the editor. Load a saved recipe into your own scene, use a full mesh near the camera and switch to a two-triangle impostor in the distance.
 
-Set **Shape → Mesh detail** to **Mobile · low poly**, **Game**, **Balanced** or **Close-up**. Choose the texture size directly below it. [Compare all 100 leaf profiles and their botanical references](docs/foliage.md).
+Set **Shape → Mesh detail** to **Mobile · low poly**, **Game**, **Balanced** or **Close-up**. Choose the texture size directly below it. [Compare all 101 leaf profiles and their botanical references](docs/foliage.md).
 
 ## Generate a forest
 
@@ -59,11 +59,13 @@ Each call to `next()` returns a species name and a tree seed. [See the query API
 
 Orbit the tree, then hold still as the image refines. Click the sample counter to pause and use **Export → Viewport** to save a PNG. [Lighting and quality controls](docs/studio.md#path-tracing)
 
-## 100 species
+## 101 species
+
+[Monterey Cypress](https://samg-coder.github.io/ProcThreeTree/?species=Monterey%20Cypress) has its own [coastal growth controls](docs/studio.md#monterey-cypress). Hold the seed constant and change exposure to compare upright growth with sweeping, wind-pruned limbs.
 
 [![The fourteen new trees, from Great Basin Bristlecone Pine to Mexican Weeping Pine](docs/century.webp)](https://samg-coder.github.io/ProcThreeTree/?collection=century)
 
-[Browse the latest 14](https://samg-coder.github.io/ProcThreeTree/?collection=century) · [Biome collection](https://samg-coder.github.io/ProcThreeTree/?collection=biomes) · [Full catalogue](docs/studio.md#species-library)
+[Centenary collection](https://samg-coder.github.io/ProcThreeTree/?collection=century) · [Biome collection](https://samg-coder.github.io/ProcThreeTree/?collection=biomes) · [Full catalogue](docs/studio.md#species-library)
 
 Build a high-elevation scene with [alpine trees](https://samg-coder.github.io/ProcThreeTree/?tags=alpine), fill an [orchard](https://samg-coder.github.io/ProcThreeTree/?tags=orchard) with apples and oranges or try the two opposing rows of paddle leaves on the [Traveller’s Tree](https://samg-coder.github.io/ProcThreeTree/?species=Traveller%E2%80%99s+Tree).
 

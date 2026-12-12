@@ -16,7 +16,7 @@ export const maxForestTrees = 100000
 const ranges = {
   seed: [0, 999999],
   count: [1, maxForestTrees],
-  speciesLimit: [1, 100],
+  speciesLimit: [1, 101],
   variants: [1, 8],
   spacing: [0.6, 2],
   grouping: [0, 1],
@@ -188,7 +188,7 @@ function nearestGroup(groups, point) {
   return best
 }
 
-function populate(points, groups, config, site, rng) {
+function populate(points, groups, config, site, rng, species) {
   const { grouping, variation, variants } = config
   // A family owns 100 adjacent seeds. Continuous phase offsets produce
   // related specimens without changing the species map or consuming the
@@ -206,13 +206,19 @@ function populate(points, groups, config, site, rng) {
     const warmth = variation * (group.warmth + 0.07 * signed(rng) + wave * 0.045)
     const value = 1 + variation * (0.2 * signed(rng) + 0.12 * wave)
     const { x, z } = point
+    const rotation = rng()
+    // Neighbouring coastal cypresses share a prevailing wind.
+    const yaw =
+      species[group.species].name === 'Monterey Cypress'
+        ? variation * (rotation - 0.5) * 0.48
+        : Math.PI * 2 * rotation + variation * wave * 0.42
     return {
       group: group.id,
       model: group.species * variants + sibling,
       x,
       y: forestHeight(site, x, z),
       z,
-      yaw: Math.PI * 2 * rng() + variation * wave * 0.42,
+      yaw,
       height: scale,
       width,
       depth: width * (1 + variation * 0.12 * signed(rng)),
@@ -244,6 +250,6 @@ export function planForest(query = {}, options = {}) {
       seed: Math.floor(genes() * 1000000),
     }))
   })
-  const instances = populate(points, groups, config, site, rng)
+  const instances = populate(points, groups, config, site, rng, species)
   return { config, site, models, instances }
 }

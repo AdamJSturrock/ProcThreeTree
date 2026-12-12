@@ -601,6 +601,7 @@ function field(parent, title, key, step = 0.01, unit = '', source = recipe, boun
         if (done && +v !== recipe[key] && !pending) record()
         recipe[key] = v
         clearTimeout(pending)
+        fitRequested ||= key === 'coastalExposure' || key === 'windAngle'
         if (done) rebuild()
         else pending = setTimeout(() => rebuild(), 64)
       } else {
@@ -1005,6 +1006,11 @@ function inspector() {
       },
     )
     root.append(habit)
+    if (recipe.species === 'Monterey Cypress') {
+      const coast = section(root, 'Coastal growth', 'Wind')
+      field(coast, 'Exposure', 'coastalExposure')
+      field(coast, 'Wind direction', 'windAngle', 1, '°')
+    }
     const trunk = section(root, 'Trunk', 'TreeDeciduous')
     field(trunk, 'Height', 'height', 0.1, 'm')
     field(trunk, 'Base radius', 'radius', 0.01, 'm')
@@ -1428,6 +1434,10 @@ if (speciesSorts.includes(params.get('sort'))) $('sortSpecies').value = params.g
 const initial = matchedSpecies()
 const preferred = selected || (collectionKey === 'global' ? 'Ginkgo' : null)
 recipe = rules({ species: initial.find((item) => item.name === preferred)?.name ?? initial[0]?.name })
+if (recipe.species === 'Monterey Cypress' && params.has('exposure')) {
+  const value = Number(params.get('exposure'))
+  if (Number.isFinite(value)) recipe = rules({ ...recipe, coastalExposure: value })
+}
 if (params.get('view') === 'path') tab = 'scene'
 if (params.get('view') === 'lod') tab = 'imp'
 if (['mobile', 'game'].includes(params.get('profile'))) lod.profile = params.get('profile')

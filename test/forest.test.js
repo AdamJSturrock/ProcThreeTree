@@ -253,3 +253,9 @@ test('camera direction, canopy height and zoom determine the active trees in a t
   forest.dispose()
   model.dispose()
 })
+
+test('a coastal grove keeps a common prevailing wind across variants', () => {
+  const plan = planForest(['california', 'coastal', 'windswept'], { count: 200 })
+  assert.ok(plan.models.every((model) => model.species === 'Monterey Cypress'))
+  assert.ok(plan.instances.every((item) => Math.abs(item.yaw) <= 0.24))
+})
