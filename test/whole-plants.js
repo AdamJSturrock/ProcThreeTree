@@ -17,6 +17,7 @@ async function run() {
     'Kousa Dogwood',
     'Coast Banksia',
     ...rockCatalog.map((s) => s.name),
+    ...findSpecies({ kind: 'crop' }).map((s) => s.name),
   ]
   const results = []
   for (const [id, species] of plants.entries()) {

@@ -17,6 +17,11 @@ export const canopyCollection = collection(56, 66)
 export const biomeCollection = collection(66, 86)
 export const centuryCollection = collection(86, 100)
 export const collections = {
+  crops: collection(380, 412),
+  grains: collection(380, 388),
+  pulses: collection(388, 396),
+  fruiting: collection(396, 404),
+  vegetables: collection(404, 412),
   flora: collection(280, 380),
   ...Object.fromEntries(palettes.map(([key], i) => [key, collection(280 + 10 * i, 290 + 10 * i)])),
   regions: collection(230, 280),

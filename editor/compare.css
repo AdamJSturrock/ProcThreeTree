@@ -1,0 +1,110 @@
+#compare[aria-pressed='true'],
+#comparison button[aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--soft);
+}
+#comparison {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#comparison::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  border-left: 1px solid var(--line);
+}
+#comparison.stacked::before {
+  inset: 50% 0 auto;
+  border-left: none;
+  border-top: 1px solid var(--line);
+}
+#comparison .caption {
+  position: absolute;
+  top: 62px;
+  left: 12px;
+  max-width: calc(50% - 24px);
+  padding: 7px 10px;
+  line-height: 1.5;
+  background: color-mix(in srgb, var(--base) 88%, transparent);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+#comparison .caption strong,
+#comparison small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#comparison small {
+  color: var(--muted);
+  font-size: 11px;
+}
+#comparison #liveLabel {
+  left: calc(50% + 12px);
+}
+#comparison.stacked .caption {
+  max-width: calc(100% - 24px);
+}
+#comparison.stacked #liveLabel {
+  left: 12px;
+  top: calc(50% + 10px);
+}
+#comparison .pairButtons {
+  pointer-events: auto;
+  display: flex;
+  position: absolute;
+  bottom: 78px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  background: var(--base);
+  border: 1px solid var(--line);
+  padding: 3px;
+  gap: 2px;
+  border-radius: 9px;
+  box-shadow: 0 3px 10px #0002;
+}
+#comparison .pairButtons button {
+  font-size: 12px;
+  padding: 0 9px;
+  min-height: 30px;
+}
+#comparison #pickAsset {
+  color: var(--accent);
+  font-size: 12px;
+}
+@container (max-width:530px) {
+  #compare span {
+    display: none;
+  }
+  #comparison .caption {
+    font-size: 12px;
+  }
+  #comparison .pairButtons button {
+    padding: 0 6px;
+    font-size: 11px;
+  }
+}
+@container (max-width:400px) {
+  #comparison .pairButtons {
+    bottom: 68px;
+  }
+  #compare {
+    padding: 0 7px;
+  }
+}
+#comparison.stacked .pairButtons {
+  bottom: 50%;
+  transform: translate(-50%, 50%);
+  z-index: 2;
+}
+#comparison.stacked #liveLabel {
+  top: calc(50% + 25px);
+}
+body.forest #compare {
+  display: none;
+}

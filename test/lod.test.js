@@ -11,6 +11,7 @@ import {
   atlasInfo,
   captureDirection,
   createSpeciesPicker,
+  findSpecies,
   speciesCatalog,
 } from '../src/index.js'
 
@@ -129,10 +130,16 @@ test('every biome addition participates in seeded forest queries', () => {
     const tags = [item.regions[0], item.habitats[0], item.type.toLowerCase()]
     const first = createSpeciesPicker(tags, 221)
     const second = createSpeciesPicker(tags, 221)
+    // Sample in proportion to the pool. A broad farmland query can now
+    // contain dozens of matches drawn with replacement.
+    const matches = new Set(findSpecies(tags).map((p) => p.name))
+    assert.ok(matches.has(item.name), item.name)
     const names = new Set()
-    for (let i = 0; i < 128; i++) {
+    const draws = Math.max(128, matches.size * 16)
+    for (let i = 0; i < draws; i++) {
       const pick = first()
       assert.deepEqual(pick, second())
+      assert.ok(matches.has(pick.species))
       names.add(pick.species)
     }
     assert.ok(names.has(item.name), item.name)

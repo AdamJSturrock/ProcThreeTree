@@ -18,11 +18,20 @@ window.addEventListener('load', async () => {
     [...scale.options].map((o) => o.value).join(',') === 'custom,0,0.15,0.75,2,4,10,25,60',
     'Missing scale options',
   )
+  await el('compare').onclick()
+  await new Promise(requestAnimationFrame)
+  const rect = el('trueScale').getBoundingClientRect()
+  check(
+    document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2) ===
+      el('trueScale'),
+    'Hidden comparison controls',
+  )
+  el('closeCompare').click()
   el('showTrees').click()
   el('detailView').click()
   el('detailHead').querySelector('[data-key=updated]').click()
   check(
-    el('sortSpecies').value === 'updated' && el('trees').querySelectorAll('time').length === 760,
+    el('sortSpecies').value === 'updated' && el('trees').querySelectorAll('time').length === 824,
     'Mobile date sort',
   )
   el('sortSpecies').value = 'mobile-desc'

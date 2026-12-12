@@ -30,7 +30,8 @@
           <button id="toggleLibrary">@PanelLeft Asset library @Check</button>
           <button id="toggleInspector">@PanelRight Inspector @Check</button>
           <hr />
-          <button id="compareLayout">@TableProperties Compare assets</button>
+          <button id="compareMeshes">@ArrowLeftRight Compare assets</button>
+          <button id="compareLayout">@TableProperties Compare statistics</button>
           <button id="swapLayout">@ArrowLeftRight Swap sides</button>
           <button id="focusLayout">@Maximize Focus viewport <em>H</em></button>
           <button id="resetLayout">@RotateCcw Reset layout</button>
@@ -102,6 +103,7 @@
               <option value="shrub">Shrubs</option>
               <option value="grass">Grasses</option>
               <option value="flower">Wildflowers</option>
+              <option value="crop">Crops</option>
               <option value="rock">Rocks</option></select
             >@ChevronDown
           </label>
@@ -114,6 +116,13 @@
             <label class="picker">
               <select id="category" aria-label="Filter by category or collection">
                 <option value="">All categories</option>
+                <optgroup label="Crops">
+                  <option value="crops">All crops · 32</option>
+                  <option value="grains">Grains · 8</option>
+                  <option value="pulses">Pulses &amp; oilseeds · 8</option>
+                  <option value="fruiting">Fruiting crops · 8</option>
+                  <option value="vegetables">Leaf &amp; root crops · 8</option>
+                </optgroup>
                 <optgroup label="Geology">
                   <option value="rocks">All rocks · 20</option>
                   <option value="boulders">Boulders · 8</option>
@@ -179,6 +188,16 @@
       </aside>
       <section id="stage">
         <div id="viewport"></div>
+        <div id="comparison" hidden>
+          <div class="caption" id="pinLabel">A · Pinned<strong></strong><small></small></div>
+          <div class="caption" id="liveLabel">B · Editing<strong></strong><small></small><div id="pickAsset">Select a second asset or edit B</div></div>
+          <div class="pairButtons" role="group" aria-label="Comparison controls">
+            <button id="fitPair" aria-pressed="true">Fit each</button>
+            <button id="trueScale" aria-pressed="false">True scale</button>
+            <button id="repin" title="Replace the pinned asset with the current selection">@Pin Pin B</button>
+            <button id="closeCompare" aria-label="Close comparison" title="Close comparison">@X</button>
+          </div>
+        </div>
         <div class="top">
           <button class="mobile" id="showTrees" title="Asset library">@Trees</button
           ><button id="perspective" aria-label="Camera perspective">@Box <span>Perspective</span> @ChevronDown</button>
@@ -193,6 +212,7 @@
             <option value="25">25 m</option>
             <option value="60">60 m</option>
           </select>
+          <button id="compare" title="Compare assets side by side" aria-label="Compare assets" aria-pressed="false">@ArrowLeftRight <span>Compare</span></button>
           <div id="forestCamera" role="group" aria-label="Forest camera">
             <button id="flyMode" aria-pressed="false" title="Free flight">Fly</button>
             <button id="orbitMode" aria-pressed="true" title="Rotate around a target">Orbit</button>

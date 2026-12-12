@@ -31,8 +31,8 @@ window.addEventListener('load', async () => {
   )
   check(repo.getBoundingClientRect().left > el('mode').getBoundingClientRect().right, 'Header overlap')
   await Promise.all(Array.from(document.images, (img) => img.decode()))
-  check(document.images.length === 380, 'Missing thumbnails')
-  check(new Set(Array.from(document.images, (img) => img.src)).size === 380, 'Duplicate thumbnails')
+  check(document.images.length === 412, 'Missing thumbnails')
+  check(new Set(Array.from(document.images, (img) => img.src)).size === 412, 'Duplicate thumbnails')
   const idle = async () => {
     while (!el('busy').hidden) await new Promise(requestAnimationFrame)
   }
@@ -78,7 +78,7 @@ window.addEventListener('load', async () => {
         Date.parse(t.dateTime),
       )
       check(
-        dates.length === 380 &&
+        dates.length === 412 &&
           dates.every(
             (n, i) => Number.isFinite(n) && (!i || (desc ? n <= dates[i - 1] : n >= dates[i - 1])),
           ) &&
@@ -105,7 +105,7 @@ window.addEventListener('load', async () => {
     Number(cell.textContent.replace(/\D/g, '')),
   )
   check(
-    mobileCounts.length === 380 &&
+    mobileCounts.length === 412 &&
       mobileCounts.every((n, i) => n > 0 && (!i || n >= mobileCounts[i - 1])),
     'Mobile stats',
   )
@@ -323,6 +323,29 @@ window.addEventListener('load', async () => {
   check(el('viewScale').offsetWidth > 0 && el('viewScale').value === '4', 'Keep chosen span on trees')
   choose('viewScale', '0')
   check(el('viewScale').value === '0', 'Plant auto fit')
+  choose('addTag', 'edible')
+  check(+el('count').textContent === 52 && el('trees').innerText.includes('Apple Tree'), 'Edible filter')
+  choose('plantKind', 'crop')
+  check(+el('count').textContent === 32, 'Crop type')
+  choose('category', 'grains')
+  check(+el('count').textContent === 8, 'Grain collection')
+  await el('compare').onclick()
+  el('trees').firstElementChild.click()
+  await idle()
+  await new Promise(requestAnimationFrame)
+  check(
+    !el('comparison').hidden &&
+      el('pinLabel').innerText.includes('English Oak') &&
+      el('liveLabel').innerText.includes('Bread Wheat'),
+    'Comparison did not retain the first mesh',
+  )
+  el('trueScale').click()
+  check(el('trueScale').getAttribute('aria-pressed') === 'true', 'Same scale mode')
+  await el('repin').onclick()
+  check(el('pinLabel').innerText.includes('Bread Wheat'), 'Repin')
+  el('closeCompare').click()
+  check(el('comparison').hidden && el('stats').textContent.includes('stems'), 'Close comparison')
+  document.querySelector('#activeTags .clearFilters').click()
   choose('category', 'flora')
   check(+el('count').textContent === 100, 'Field collections')
   choose('category', 'eastAU')
@@ -356,10 +379,10 @@ window.addEventListener('load', async () => {
   choose('addTag', 'australia')
   check(+el('count').textContent === 0, 'Conflicting tags should give an empty result')
   document.querySelector('#activeTags .clearFilters').click()
-  check(+el('count').textContent === 380, 'Clear filters')
+  check(+el('count').textContent === 412, 'Clear filters')
   choose('sortSpecies', 'default')
   el('specimenTags').firstElementChild.click()
-  check(+el('count').textContent < 380, 'Specimen tags inactive')
+  check(+el('count').textContent < 412, 'Specimen tags inactive')
   el('activeTags').firstElementChild.click()
   choose('category', 'woodlands')
   check(

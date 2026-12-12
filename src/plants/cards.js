@@ -1,5 +1,5 @@
 import { Vector3, Color, BufferAttribute } from 'three'
-import { cardLayouts, isFlowerMesh } from './catalog.js'
+import { cardLayouts, isPatchMesh } from './catalog.js'
 
 // X and star intersect at the root. Hash offsets parallel pairs so the
 // silhouette retains volume. Detailed flowers cycle through the three remaining cutouts.
@@ -8,7 +8,7 @@ export function growCards(p, wood, foliage, rng) {
   const height = p.height * (p.variant === 'short' ? 0.58 : 1)
   const width = height * p.spread
   const phase = Math.floor(rng() * 4)
-  const mesh = isFlowerMesh(p)
+  const mesh = isPatchMesh(p)
   const inset = mesh ? 0.035 : 0
   for (let i = 0; i < count; i++) {
     const angle = p.planes === 'hash' ? ((i % 2) * Math.PI) / 2 : (i * Math.PI) / count

@@ -2278,6 +2278,7 @@ export function plantLimits(species, key) {
   if (isRock(species)) return rockLimits[key]
   if (plantKind[species]) {
     if (key === 'height') return plantKind[species] === 'shrub' ? [0.15, 6] : [0.08, 3]
+    if (key === 'spread' && plantKind[species] === 'crop') return [0.08, 2.4]
     if (key === 'radius') return [0.002, 0.2]
   }
   return limits[key]

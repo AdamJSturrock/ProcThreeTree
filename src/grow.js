@@ -1,10 +1,11 @@
+import { growCrop } from './plants/crop-geometry.js'
 import { rockGeometry } from './rocks/geometry.js'
 import { growthParameters } from './growth.js'
 import { branchReach, woodlandCrowns } from './plants/woodlands.js'
 import { detailCanopy } from './canopy.js'
 import { growFlowers } from './plants/flowers.js'
 import { growCards, emptyBark } from './plants/cards.js'
-import { shrubs, isCard, isFlowerMesh, isTreeMesh } from './plants/catalog.js'
+import { plantKind, shrubs, isCard, isPatchMesh, isTreeMesh } from './plants/catalog.js'
 import { shrubStem } from './plants/shrub.js'
 import * as T from 'three'
 import { montereyBranch } from './monterey.js'
@@ -121,10 +122,14 @@ export function grow(input = {}) {
   const recipe = rules(input)
   if (recipe.asset === 'rock')
     return { wood: rockGeometry(recipe), foliage: new Batch(1).geometry(), leaves: 0 }
-  if (isFlowerMesh(recipe))
+  if (isPatchMesh(recipe))
     return {
       wood: emptyBark(new Batch(1)),
-      ...growFlowers(recipe, new Batch(8192), random(recipe.seed)),
+      ...(plantKind[recipe.species] === 'crop' ? growCrop : growFlowers)(
+        recipe,
+        new Batch(8192),
+        random(recipe.seed),
+      ),
     }
   if (isCard(recipe.species)) return cardGeometry(recipe)
   const p = specimen(growthParameters(recipe))

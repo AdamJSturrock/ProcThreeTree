@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { isFlowerMesh, cardLayouts } from './plants/catalog.js'
+import { isPatchMesh, cardLayouts } from './plants/catalog.js'
 import { cardGeometry } from './grow.js'
 import { createImpostor, impostorSystems } from './impostor.js'
 
@@ -38,7 +38,7 @@ function grids(tree, factor, emit) {
   const bark = { triangles, vertices }
   vertices = triangles = 0
   const total =
-    isFlowerMesh(tree.recipe) && tree.stats.leaves ? cardLayouts[tree.recipe.planes] : tree.stats.leaves
+    isPatchMesh(tree.recipe) && tree.stats.leaves ? cardLayouts[tree.recipe.planes] : tree.stats.leaves
   if (tree.recipe.planes) {
     // A single card is already two triangles. Retain the cross at range
     // before dropping to a single plane in the lowest mobile level.
@@ -131,7 +131,7 @@ export function createMeshLOD(tree, factor) {
   const bark = writer(tree.children[0].geometry, counts.bark, tree.recipe.asset === 'rock')
   // Detailed petals are not a regular card grid. Reconstruct the patch
   // from its seed and use the cutouts in the same material.
-  const cards = isFlowerMesh(tree.recipe) ? cardGeometry(tree.recipe) : null
+  const cards = isPatchMesh(tree.recipe) ? cardGeometry(tree.recipe) : null
   const leaf = writer(cards?.foliage ?? tree.children[1].geometry, counts.leaf)
   grids(tree, factor, (...args) => (bark.full() ? leaf : bark).write(...args))
   cards?.foliage.dispose()

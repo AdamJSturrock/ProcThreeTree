@@ -30,13 +30,15 @@ scene.add(tree)
 
 | Export | Use |
 | --- | --- |
-| `assetCatalog`, `findAssets(query)` | All 380 presets, including ISO timestamps `createdAt` and `updatedAt`. Sort by `created`, `created-desc`, `updated` or `updated-desc`. |
+| `assetCatalog`, `findAssets(query)` | All 412 presets, including ISO timestamps `createdAt` and `updatedAt`. Sort by `created`, `created-desc`, `updated` or `updated-desc`. |
 | `rockCatalog`, `findRocks(query)`, `createRock(input)` | [Rock metadata, filters and generation](rocks.md). |
-| `speciesCatalog` | All 360 plant records with name, botanical name, kind, isTree, variants, type, regions, habitats, traits, preset height in metres, leaf shape, bark type and tags. |
+| `speciesCatalog` | All 392 plant records with name, botanical name, kind, isTree, variants, type, regions, habitats, traits, preset height in metres, leaf shape, bark type and tags. |
 | `speciesTags`, `tagGroups` | All available tag strings and their groups for a custom selector. |
 | `findSpecies(query)` | Filter and sort metadata without generating any geometry or maps. A single string or an array is shorthand for required tags. |
 | `createTreeByTag(query, options)` | Build one tree. The seed selects a species and sets the tree seed. The default selection seed is zero. |
 | `createSpeciesPicker(query, seed)` | Filter once, then draw a uniformly random matching species and specimen seed per call. Pass the returned `{ species, seed }` directly to `createTree`. |
+
+Use [crop filters](crops.md) to restrict a selection to `kind: 'crop'` or use `findSpecies('edible')` across plant types.
 
 All `tags` must match. At least one of `anyTags` must match when supplied. Any match in `excludeTags` removes a candidate. Tag matching ignores case and treats spaces and underscores like hyphens. Use `search` for partial common names, botanical names or tags. Searches ignore accents and apostrophes. Sort with `default`, `name`, `name-desc`, `height`, `height-desc`, `kind` or `type`. Height is the recipe value before growth and foliage. Region and habitat labels are curated for scene building.
 

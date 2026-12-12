@@ -1,3 +1,4 @@
+import { foodPlants } from './plants/crops.js'
 import { modelDates } from './model-dates.js'
 import { rockRecords, rockVariants } from './rocks/catalog.js'
 import { plantRows, plantVariants, plantKind as nonTreeKind, isCard } from './plants/catalog.js'
@@ -814,7 +815,7 @@ export const speciesCatalog = freeze(
     const { height, shape, barkType } = rules({ species: name })
     const regions = words(locations),
       habitats = words(biomes),
-      traits = words(features)
+      traits = words(foodPlants.has(name) ? features + ' edible' : features)
     const kind = nonTreeKind[name] ?? 'tree'
     const variants = freeze([...plantVariants[kind]])
     const tags = freeze([
@@ -858,7 +859,17 @@ export const plantKind = freeze(Object.fromEntries(speciesCatalog.map(({ name, k
 const collect = (field) => freeze([...new Set(speciesCatalog.flatMap((item) => item[field]))].sort())
 export const speciesTags = collect('tags')
 export const tagGroups = freeze({
-  Plants: freeze(['tree', 'shrub', 'bush', 'grass', 'flower', 'wildflower', 'groundcover', 'cutout']),
+  Plants: freeze([
+    'tree',
+    'shrub',
+    'bush',
+    'grass',
+    'flower',
+    'crop',
+    'wildflower',
+    'groundcover',
+    'cutout',
+  ]),
   Regions: collect('regions'),
   Habitats: collect('habitats'),
   Types: freeze(

@@ -1,3 +1,4 @@
+import { cropRows, cropCover } from './crops.js'
 import { shrub } from './profiles.js'
 import { floraTrees, floraRows, floraCover, floraShrubs } from './field.js'
 import { regionTrees, regionRows } from './regions.js'
@@ -79,11 +80,13 @@ export const plantRows = [
   ...landscapeRows,
   ...regionRows,
   ...floraRows,
+  ...cropRows,
 ]
 export const plantVariants = {
   tree: ['natural', 'sapling', 'old', 'windswept'],
   shrub: ['natural', 'compact', 'spreading', 'sparse', 'hedge'],
   grass: ['natural', 'short', 'lush', 'dry', 'seeded', 'windswept'],
+  crop: ['natural', 'young', 'ripe', 'dry', 'sparse'],
   flower: ['natural', 'buds', 'peak', 'sparse', 'faded', 'windswept'],
 }
 Object.values(plantVariants).forEach(Object.freeze)
@@ -94,9 +97,10 @@ const trees = { ...canopyPresets, ...woodlandPresets, ...landscapeTrees, ...regi
 export const plantKind = Object.fromEntries(
   plantRows.filter(([name]) => !trees[name]).map(([name, , type]) => [name, type.toLowerCase()]),
 )
-export const isFlowerMesh = (p) => p.detail === 'closeup' && plantKind[p.species] === 'flower'
+export const isPatchMesh = (p) =>
+  p.detail === 'closeup' && ['flower', 'crop'].includes(plantKind[p.species])
 export const isTreeMesh = (p) => p.asset !== 'rock' && p.detail === 'closeup' && !plantKind[p.species]
-export const meshAtlas = (p) => isFlowerMesh(p) || isTreeMesh(p)
+export const meshAtlas = (p) => isPatchMesh(p) || isTreeMesh(p)
 export const fruitShape = (s) => s === 'apple' || s === 'citrus'
 export const floweringShape = (s) =>
   [
@@ -112,7 +116,7 @@ export const floweringShape = (s) =>
     'firebush',
     'rhododendron',
   ].includes(s)
-export const isCard = (name) => ['grass', 'flower'].includes(plantKind[name])
+export const isCard = (name) => ['grass', 'flower', 'crop'].includes(plantKind[name])
 
 export const shrubs = {
   ...floraShrubs,
@@ -161,6 +165,7 @@ function card(height, spread, leaf, tips, form, count, size, core) {
   return { height, spread, leaf, tips, form, count, size, core }
 }
 export const cover = {
+  ...cropCover,
   ...floraCover,
   'California Oatgrass': card(0.67, 0.52, '#698247', '#c4a15e', 'rice', 76, 0.013),
   'Bottlebrush Grass': card(1.19, 0.45, '#538043', '#a8b369', 'brush', 54, 0.018),

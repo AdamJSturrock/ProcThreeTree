@@ -1,8 +1,14 @@
-# TreeGen Studio 1.5.1
+# TreeGen Studio 1.6.0
 
-[Open the editor](https://samg-coder.github.io/ProcThreeTree/) · [Editor guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v1.5.1/docs/studio.md) · [Three.js integration](https://github.com/SamG-Coder/ProcThreeTree/blob/v1.5.1/docs/rendering.md)
+[Open the editor](https://samg-coder.github.io/ProcThreeTree/) · [Editor guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v1.6.0/docs/studio.md) · [Three.js integration](https://github.com/SamG-Coder/ProcThreeTree/blob/v1.6.0/docs/rendering.md)
 
-Generate 360 plant species and 20 procedural rocks, grow trees under different site conditions and assemble forests from tagged species. Export meshes, PBR textures, up to six mesh levels and optional relightable impostors.
+Generate 392 plant species and 20 procedural rocks, grow trees under different site conditions and assemble forests from tagged species. Export meshes, PBR textures, up to six mesh levels and optional relightable impostors.
+
+## New in 1.6.0
+
+- [Browse 32 crops](https://samg-coder.github.io/ProcThreeTree/?collection=crops) across four collections. Inspect 3D plants up close and use procedural cards in the distance.
+- [Filter by Edible](https://samg-coder.github.io/ProcThreeTree/?tags=edible) across crops, trees and shrubs.
+- Choose **Compare** and pick a second asset. Inspect both models together with linked cameras, individual framing or true scale. Portrait layouts stack the views.
 
 ## New in 1.5.1
 

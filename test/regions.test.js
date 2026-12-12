@@ -9,9 +9,9 @@ import { defaults } from '../editor/trace/renderer.js'
 test('regional palettes retain original asset IDs and support mixed, seeded forests', () => {
   assert.equal(rockCatalog[0].id, 210)
   assert.equal(rockCatalog.at(-1).id, 229)
-  assert.equal(assetCatalog.length, 380)
+  assert.equal(assetCatalog.length, 412)
   const plants = findSpecies()
-  assert.equal(new Set(plants.map((p) => p.botanicalName)).size, 360)
+  assert.equal(new Set(plants.map((p) => p.botanicalName)).size, 392)
   assert.deepEqual(
     Object.keys(collections.regions),
     assetCatalog.slice(230, 280).map((item) => item.name),

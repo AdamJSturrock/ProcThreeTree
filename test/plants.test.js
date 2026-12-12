@@ -20,7 +20,13 @@ import { collections } from '../editor/catalog.js'
 import { partKey } from '../editor/parts.js'
 
 test('plant types combine with regions, traits and compatible variants', () => {
-  for (const [kind, count] of Object.entries({ tree: 186, shrub: 60, grass: 56, flower: 58 })) {
+  for (const [kind, count] of Object.entries({
+    tree: 186,
+    shrub: 60,
+    grass: 56,
+    flower: 58,
+    crop: 32,
+  })) {
     const matches = findSpecies({ kind })
     assert.equal(matches.length, count)
     for (const item of matches) {
@@ -127,7 +133,11 @@ test('habitat filters cover all growth forms and preserve thumbnail order', () =
   )
   for (const tag of ['boreal', 'wetland', 'alpine', 'tropical', 'rainforest', 'south-america']) {
     const kinds = new Set(findSpecies(tag).map((s) => s.kind))
-    assert.deepEqual(kinds, new Set(['tree', 'grass', 'shrub', 'flower']), tag)
+    assert.deepEqual(
+      kinds,
+      new Set(['tree', 'grass', 'shrub', 'flower', ...(tag === 'south-america' ? ['crop'] : [])]),
+      tag,
+    )
   }
 })
 

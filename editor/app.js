@@ -1,3 +1,4 @@
+import { comparison } from './compare.js'
 import { palettes } from '../src/plants/field.js'
 import { regions } from '../src/plants/regions.js'
 import { referenceFrame, relativePose, restorePose } from './framing.js'
@@ -8,7 +9,7 @@ import { specimenDetail as defaultDetail } from './detail.js'
 import { defaults, linkedProject, maxProjectSize, plantProject, readProject } from './projects.js'
 import { projectsPanel } from './recovery.js'
 import { growthPanel, growthFromURL } from './growth.js'
-import { isFlowerMesh, isTreeMesh, fruitShape, floweringShape } from '../src/plants/catalog.js'
+import { isPatchMesh, isTreeMesh, fruitShape, floweringShape } from '../src/plants/catalog.js'
 import { forestController } from './forest/controller.js'
 import { section, slider, choice, cardOptions } from './controls.js'
 import '@fontsource/ibm-plex-mono/latin-400.css'
@@ -139,6 +140,37 @@ const { grid, tile, supersample, ...lod } = defaults
 const settings = () => ({ ...lod, ...bake })
 const atlasSettings = () => ({ ...bake, system: lod.system })
 const generate = generator()
+let pairSpan = 0
+const pair = comparison(renderer, camera, controls, scene, ground, () => {
+  dirty = true
+})
+function exitComparison() {
+  pair.close()
+  resetView()
+  showMesh()
+}
+$('closeCompare').onclick = exitComparison
+async function pinAsset() {
+  if (!(await ready())) return
+  meshMode()
+  pairSpan = 0
+  pair.pin(tree)
+  resetView(0)
+  pair.scale(false)
+}
+$('compare').onclick = () => (pair.active ? exitComparison() : pinAsset())
+$('compareMeshes').onclick = () => $('compare').click()
+$('repin').onclick = pinAsset
+$('fitPair').onclick = () => {
+  pairSpan = 0
+  pair.scale(false)
+  resetView(0)
+}
+$('trueScale').onclick = () => {
+  pairSpan = 0
+  pair.scale(true)
+  resetView(0)
+}
 let timeline
 let current = Promise.resolve(),
   fitRequested = false
@@ -179,7 +211,7 @@ function stats() {
         : entry(
             'Leaf',
             shown.stats.leaves,
-            isFlowerMesh(recipe) && !preview && level === 0 && lod.profile === 'full'
+            isPatchMesh(recipe) && !preview && level === 0 && lod.profile === 'full'
               ? 'stems'
               : recipe.planes
                 ? 'planes'
@@ -194,7 +226,7 @@ function stats() {
         : entry(
             'Leaf',
             tree.stats.leaves,
-            isFlowerMesh(recipe) ? 'stems' : recipe.planes ? 'planes' : 'leaves',
+            isPatchMesh(recipe) ? 'stems' : recipe.planes ? 'planes' : 'leaves',
           ))
 
   $('status').textContent = isAtlas ? 'Impostor' : chain || preview ? 'LOD ' + level : 'Mesh'
@@ -215,6 +247,7 @@ function stopBake() {
   if ($('toast').textContent.startsWith('Baking')) $('toast').hidden = true
 }
 function showMesh(level) {
+  if (pair.active) return
   if (!tree || path.active || barkView) return
   if (!level && lod.profile === 'full') return
   level ??= planTreeLODs(tree, lod).levels[0]
@@ -228,6 +261,10 @@ function showMesh(level) {
   stats()
 }
 function meshMode(drop = false, keepTrace = false) {
+  if (!keepTrace && pair.active) {
+    pair.close()
+    resetView()
+  }
   if (woods.active) {
     woods.exit()
     resetView()
@@ -317,6 +354,7 @@ function barkButton() {
   if (button) button.innerHTML = svg('Focus') + (barkView && !forkView ? 'Frame tree' : 'Inspect bark')
 }
 function focusBark() {
+  pair.close()
   if (!tree) return
   if (quad || baking || preview || chain) meshMode()
   const { barkFocus, forkFocus } = tree.children[0].geometry.userData
@@ -408,6 +446,7 @@ function inspection(parent, keys) {
   plantButtons()
 }
 function focusPlant() {
+  pair.close()
   if (wind) $('wind').click()
   const focus = tree?.children[1].geometry.userData[plantFocus + 'Focus']
   if (!focus) {
@@ -439,6 +478,7 @@ const scaleMenu = $('viewScale')
 // each type. An explicit scale (including Fit) follows subsequent selections.
 let chosenSpan
 function modelSpan() {
+  if (pair.active) return pairSpan
   return chosenSpan ?? (tree.recipe.asset === 'rock' ? 4 : 0)
 }
 function overview(aspect, span = modelSpan()) {
@@ -453,6 +493,12 @@ scaleMenu.onchange = () => {
   scaleMenu.blur()
   if (woods.active) return woods.setScale(span)
   timeline?.pause()
+  if (pair.active) {
+    pairSpan = span
+    pair.scale(!!span)
+    resetView(span)
+    return
+  }
   chosenSpan = span
   resetView()
 }
@@ -460,6 +506,11 @@ function fitModel() {
   if (woods.active) return woods.frame()
   if (!tree) return
   timeline?.pause()
+  if (pair.active) {
+    pairSpan = 0
+    resetView(0)
+    return
+  }
   const fixed = modelSpan() > 0
   resetView(0)
   if (fixed) {
@@ -470,7 +521,7 @@ function fitModel() {
 }
 function rememberView(mode) {
   if (mode !== 'model' || timeline?.playing) scaleMenu.value = 'custom'
-  reference = referenceFrame(camera, controls, mode)
+  reference = referenceFrame(camera, controls, pair.active && mode === 'model' ? 'comparison' : mode)
   fitOnResize = true
 }
 function resetView(span) {
@@ -546,7 +597,7 @@ function rebuild(fit = false) {
           focus.some((v, i) => v !== previousFocus?.[i])
         )
           focusBark()
-      } else if (plantFocus && (isFlowerMesh(recipe) || isTreeMesh(recipe)) && lod.profile === 'full') {
+      } else if (plantFocus && (isPatchMesh(recipe) || isTreeMesh(recipe)) && lod.profile === 'full') {
         if (fitRequested || result.changed.includes('geometry')) focusPlant()
       } else if (plantFocus || fitRequested || previousHeight !== tree.parameters.height) resetView()
       if (reference !== before && restorePose(camera, controls, reference, pose)) {
@@ -752,7 +803,7 @@ function list() {
       currentSpecies.kind,
       currentSpecies.type.toLowerCase(),
       currentSpecies.regions[0],
-      currentSpecies.habitats[0],
+      currentSpecies.tags.includes('edible') ? 'edible' : currentSpecies.habitats[0],
     ]),
   ]
   const extraTags = currentSpecies.tags.filter((t) => !visibleTags.includes(t))
@@ -1280,7 +1331,7 @@ function inspector() {
       if (card)
         choice(
           habit,
-          isFlowerMesh(recipe) && lod.profile === 'full' ? 'LOD cards' : 'Card layout',
+          isPatchMesh(recipe) && lod.profile === 'full' ? 'LOD cards' : 'Card layout',
           recipe.planes,
           cardOptions,
           (v) => {
@@ -1312,8 +1363,8 @@ function inspector() {
       lod.profile === 'full' ? recipe.detail : lod.profile,
       [
         ...reducedProfiles,
-        ['balanced', kind === 'flower' ? 'Balanced · cards' : 'Balanced'],
-        ['closeup', kind === 'flower' || kind === 'tree' ? 'Close-up · 3D' : 'Close-up'],
+        ['balanced', ['flower', 'crop'].includes(kind) ? 'Balanced · cards' : 'Balanced'],
+        ['closeup', ['flower', 'crop', 'tree'].includes(kind) ? 'Close-up · 3D' : 'Close-up'],
       ],
       selectDetail,
     )
@@ -1347,7 +1398,11 @@ function inspector() {
         floweringShape(recipe.shape) || fruitShape(recipe.shape) ? ['leaf', 'organ'] : ['leaf'],
       )
     if (card) {
-      const patch = section(root, kind === 'grass' ? 'Grass clump' : 'Flower patch', 'Leaf')
+      const patch = section(
+        root,
+        kind === 'grass' ? 'Grass clump' : kind === 'crop' ? 'Crop' : 'Flower patch',
+        'Leaf',
+      )
       if (kind === 'flower') inspection(patch, ['bloom'])
       field(patch, 'Height', 'height', 0.01, 'm')
       field(patch, 'Spread', 'spread')
@@ -1409,12 +1464,20 @@ function inspector() {
     if (card) {
       const foliage = section(
         root,
-        isFlowerMesh(recipe) ? 'Petals and LOD cards' : 'Cutout atlas',
+        kind === 'crop' && isPatchMesh(recipe)
+          ? 'Crop and LOD cards'
+          : isPatchMesh(recipe)
+            ? 'Petals and LOD cards'
+            : 'Cutout atlas',
         'Leaf',
       )
       foliage.insertAdjacentHTML('beforeend', '<div class="tiles" data-kind="leaf"></div>')
       tint(foliage, kind === 'grass' ? 'Blade colour' : 'Leaf colour', 'leaf')
-      tint(foliage, kind === 'grass' ? 'Seed heads' : 'Flower colour', 'tips')
+      tint(
+        foliage,
+        kind === 'grass' ? 'Seed heads' : kind === 'crop' ? 'Produce colour' : 'Flower colour',
+        'tips',
+      )
       field(foliage, 'Roughness', 'roughness')
       field(foliage, 'Variation', 'variation')
       previews()
@@ -1775,6 +1838,7 @@ for (const action of ['glb', 'gltf', 'obj', 'bundle', 'atlas', 'maps', 'snap'])
       else {
         if (path.active) path.snapshot()
         else if (woods.active) woods.render()
+        else if (pair.active) pair.render(tree, light, reference, pairSpan)
         else renderSpecimen()
         download(await png(renderer.domElement), name + '.png')
       }
@@ -1791,6 +1855,7 @@ document.addEventListener('keydown', (e) => {
     $(e.key.toLowerCase() === 's' ? 'save' : 'open').click()
     return
   }
+  if (e.key === 'Escape' && pair.active) exitComparison()
   if (e.target.matches('input,select')) return
   if (e.key.toLowerCase() === 'f' && !e.ctrlKey && !e.metaKey) fitModel()
   if (!woods.active && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
@@ -1947,6 +2012,7 @@ function render(t) {
     }
     if (path.active) path.invalidate()
     if (woods.active) woods.render()
+    else if (pair.active) pair.render(tree, light, reference, pairSpan)
     else renderSpecimen()
     if (!lastAxisRotation.equals(camera.quaternion)) {
       lastAxisRotation.copy(camera.quaternion)

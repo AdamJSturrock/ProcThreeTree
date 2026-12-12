@@ -7,7 +7,7 @@ export function specimenDetail(name, profile = 'full') {
   if (profile !== 'full') return 'balanced'
   const shape = presets[name]?.shape
   if (
-    plantKind[name] === 'flower' ||
+    ['flower', 'crop'].includes(plantKind[name]) ||
     (plantKind[name] === 'tree' && (floweringShape(shape) || fruitShape(shape)))
   )
     return 'closeup'
