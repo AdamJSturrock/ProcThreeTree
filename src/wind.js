@@ -6,15 +6,23 @@ export function windUniforms() {
   const clock = { value: 0 },
     force = { value: 0 },
     breeze = { value: new T.Vector2(1, 0) },
-    flutter = { value: 1 }
+    flutter = { value: 1 },
+    flutterHz = { value: 0 }
   return {
     clock,
     force,
     breeze,
     flutter,
-    update(seconds, strength = 0.5, { direction = 0, speed = 1, flutter: amount = 1 } = {}) {
+    flutterHz,
+    update(
+      seconds,
+      strength = 0.5,
+      { direction = 0, speed = 1, flutter: amount = 1, flutterHz: hz = 0 } = {},
+    ) {
       if (
-        ![seconds, strength, direction, speed, amount].every(Number.isFinite) ||
+        ![seconds, strength, direction, speed, amount, hz].every(Number.isFinite) ||
+        hz < 0 ||
+        hz > 12 ||
         strength < 0 ||
         strength > 2 ||
         amount < 0 ||
@@ -28,6 +36,7 @@ export function windUniforms() {
       force.value = strength
       breeze.value.set(Math.cos(a), Math.sin(a))
       flutter.value = amount
+      flutterHz.value = hz
     },
   }
 }
@@ -42,12 +51,13 @@ export function windShader(material, state, height, attribute = '', sway = true)
       tgTime: state.clock,
       tgStrength: state.force,
       tgFlutter: state.flutter,
+      tgFlutterHz: state.flutterHz,
       tgBreeze: state.breeze,
       tgHeight: height,
     })
     shader.vertexShader =
       `
-      uniform float tgTime,tgStrength,tgFlutter,tgHeight;
+      uniform float tgTime,tgStrength,tgFlutter,tgHeight,tgFlutterHz;
       uniform vec2 tgBreeze;
       ${attribute ? 'attribute vec4 ' + attribute + ';' : ''}
     ` +
@@ -77,7 +87,8 @@ export function windShader(material, state, height, attribute = '', sway = true)
             ? `
           vec4 tgLeaf=${attribute};
           float tgPhase=6.283185*tgLeaf.y+tgOffset;
-          float tgT=tgTime*(8.+tgLeaf.z*7.)+tgPhase;
+          float tgRate=tgFlutterHz>0.?6.283185*tgFlutterHz:(8.+tgLeaf.z*7.);
+          float tgT=tgTime*tgRate+tgPhase;
           float tgTip=tgLeaf.x*tgLeaf.x*tgLeaf.w*tgStrength*tgFlutter*(.055+.13*tgLeaf.z);
           float tgWave=sin(tgT)+.34*sin(tgT*1.71+tgPhase);
           transformed+=tgTip*(.78+.27*tgGust)*(normal*tgWave+vec3(tgWind.x,.35,tgWind.y)*.48*cos(tgT));

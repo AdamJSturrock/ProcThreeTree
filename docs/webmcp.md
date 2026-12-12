@@ -10,18 +10,18 @@ Studio registers with [the browser's WebMCP API](https://developer.chrome.com/do
 
 | Tool | What it does |
 | --- | --- |
-| `treegen_search` | Find common names, botanical names and tags. Filter by kind and paginate with offset and limit. |
+| `treegen_search` | Find common names, botanical names and tags. Filter by kind and paginate with offset and limit. Each asset includes its reference status. |
 | `treegen_select` | Open a result by its stable numeric ID with an optional seed. |
-| `treegen_state` | Inspect the current model, view, wind, LOD, forest or grass settings and busy state. |
+| `treegen_state` | Inspect the current model, view, wind, LOD, forest or grass settings and busy state. Pass `study: true` for measurements and a proposed edit. |
 | `treegen_controls` | Read the available parameters and bounds for the active species. |
 | `treegen_edit` | Change a group of recipe fields as one undoable edit. Use metres and hex colours. |
 | `treegen_growth` | Simulate age, water, soil, sunlight, terrain, fertility and prevailing wind. |
-| `treegen_wind` | Preview sway and leaf flutter on a flexible mesh. |
+| `treegen_wind` | Preview sway and leaf flutter on a flexible mesh. Optional `flutterHz` sets a primary rate from 0 to 12 Hz. |
 | `treegen_lod` | Set the LOD profile, level count, collision type and bundle format. |
 | `treegen_impostor` | Choose a capture method, grid, tile size, sampling, parallax and lighting. Waits for the bake. |
 | `treegen_preview` | Show the mesh or impostor. Return to the mesh before starting a new design. |
 | `treegen_history` | Undo or redo one model change. |
-| `treegen_forest` | Start a seeded stand using a catalogue search or the current species. Check the busy state before exporting. |
+| `treegen_forest` | Start a seeded stand using a catalogue search or the current species. Set `study: true` for optional model adjustments. Check the busy state before exporting. |
 | `treegen_grass` | Design a grass tile, inspect dirt and grass settings or apply them to a loaded forest with `applyToForest`. |
 | `treegen_project` | Read an editable recipe and a shareable project URL. An open grass tile returns its ground settings. |
 | `treegen_export` | Focus the requested export in the editor for the user to confirm. |
@@ -46,6 +46,16 @@ await call('treegen_export', { format: 'glb' })
 ```
 
 Call operations sequentially. Unknown tools and invalid parameters reject the promise. Native tool executions return JSON text. Local calls return structured values. The local interface is independent of browser registration.
+
+### Inspect field references
+
+```js
+const { study } = await window.treeGenStudio.call('treegen_state', { study: true })
+console.table(study.metrics)
+console.log(study.reference.sources, study.changes, study.withheld)
+```
+
+The call measures the individual base model, including when another view is open. It leaves the editor untouched. The [field reference guide](studies.md) explains source matching, measurement limits and the separate forest option.
 
 ## Register a tool in your own Three.js application
 

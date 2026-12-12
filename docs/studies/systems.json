@@ -1,0 +1,143 @@
+{
+  "growthScenarios": 10000,
+  "forestLayouts": 975,
+  "groundTextures": 24,
+  "examples": [
+    {
+      "species": "English Oak",
+      "changes": [
+        "radius",
+        "spread",
+        "leafSize"
+      ],
+      "before": {
+        "triangles": 216196,
+        "game": 39006,
+        "mobile": 11488,
+        "capsules": 22,
+        "bones": 32,
+        "tracks": 31
+      },
+      "after": {
+        "triangles": 216196,
+        "game": 39006,
+        "mobile": 11488,
+        "capsules": 22,
+        "bones": 32,
+        "tracks": 31
+      }
+    },
+    {
+      "species": "Silver Birch",
+      "changes": [
+        "radius",
+        "spread"
+      ],
+      "before": {
+        "triangles": 84464,
+        "game": 15164,
+        "mobile": 3958,
+        "capsules": 22,
+        "bones": 32,
+        "tracks": 31
+      },
+      "after": {
+        "triangles": 84464,
+        "game": 15164,
+        "mobile": 3958,
+        "capsules": 22,
+        "bones": 32,
+        "tracks": 31
+      }
+    },
+    {
+      "species": "Eastern Redbud",
+      "changes": [
+        "spread"
+      ],
+      "before": {
+        "triangles": 513042,
+        "game": 32818,
+        "mobile": 10454,
+        "capsules": 22,
+        "bones": 32,
+        "tracks": 31
+      },
+      "after": {
+        "triangles": 513042,
+        "game": 32818,
+        "mobile": 10454,
+        "capsules": 22,
+        "bones": 32,
+        "tracks": 31
+      }
+    },
+    {
+      "species": "Sydney Red Gum",
+      "changes": [
+        "leafSize",
+        "arrangement"
+      ],
+      "before": {
+        "triangles": 83212,
+        "game": 14644,
+        "mobile": 4198,
+        "capsules": 22,
+        "bones": 32,
+        "tracks": 31
+      },
+      "after": {
+        "triangles": 83344,
+        "game": 14666,
+        "mobile": 4206,
+        "capsules": 22,
+        "bones": 32,
+        "tracks": 31
+      }
+    },
+    {
+      "species": "Maize",
+      "changes": [
+        "height"
+      ],
+      "before": {
+        "triangles": 6676,
+        "game": 6,
+        "mobile": 4,
+        "capsules": 0,
+        "bones": 6,
+        "tracks": 5
+      },
+      "after": {
+        "triangles": 6676,
+        "game": 6,
+        "mobile": 4,
+        "capsules": 0,
+        "bones": 6,
+        "tracks": 5
+      }
+    },
+    {
+      "species": "Western Sword Fern",
+      "changes": [
+        "height"
+      ],
+      "before": {
+        "triangles": 61136,
+        "game": 6,
+        "mobile": 4,
+        "capsules": 0,
+        "bones": 6,
+        "tracks": 5
+      },
+      "after": {
+        "triangles": 61136,
+        "game": 6,
+        "mobile": 4,
+        "capsules": 0,
+        "bones": 6,
+        "tracks": 5
+      }
+    }
+  ]
+}

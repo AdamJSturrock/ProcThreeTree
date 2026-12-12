@@ -1,3 +1,4 @@
+import { compareStudy, studyReference } from '../src/studies/index.js'
 import { svg } from './icons.js'
 import './tools.css'
 import { limits, options, plantLimits } from '../src/rules.js'
@@ -96,15 +97,27 @@ export function studioTools({
           offset,
           assets: matches
             .slice(offset, offset + limit)
-            .map(({ id, name, botanicalName, kind }) => ({ id, name, botanicalName, kind })),
+            .map(({ id, name, botanicalName, kind }) => ({
+              id,
+              name,
+              botanicalName,
+              kind,
+              reference: studyReference(name).match,
+            })),
         }
       },
     },
     {
       name: 'treegen_state',
-      description: 'Inspect the current view, model recipe, available variants and wind preview.',
+      description:
+        'Inspect the current view, recipe and wind. Set study to compare the base mesh with field references without editing it.',
+      properties: { study: { type: 'boolean' } },
       readOnly: true,
-      run: state,
+      run: ({ study } = {}) => {
+        const result = state()
+        if (study) result.study = compareStudy(result.model)
+        return result
+      },
     },
     {
       name: 'treegen_select',
@@ -169,6 +182,7 @@ export function studioTools({
         variation: number(0, 1),
         relief: number(0, 1),
         trail: { type: 'boolean' },
+        study: { type: 'boolean' },
       },
       run: forest,
     },
@@ -237,6 +251,7 @@ export function studioTools({
         enabled: { type: 'boolean' },
         strength: number(0, 2),
         flutter: number(0, 2),
+        flutterHz: number(0, 12),
         speed: number(0, 3),
         direction: number(0, 360),
       },

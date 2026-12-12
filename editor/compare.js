@@ -6,7 +6,7 @@ import './compare.css'
 
 // The worker reuses the editable instance and releases old GPU resources.
 // A snapshot owns its GPU handles but can share the immutable CPU buffers.
-function snapshot(tree) {
+export function snapshot(tree, recipe = tree.recipe, generated) {
   const geometry = (mesh) => {
     const source = mesh.geometry
     const result = new source.constructor()
@@ -17,8 +17,8 @@ function snapshot(tree) {
   }
   const maps = (kind) =>
     Object.fromEntries(Object.entries(tree.maps[kind]).map(([k, texture]) => [k, texture.clone()]))
-  return new ThreeJSTreeGen(tree.recipe, {
-    geometry: {
+  return new ThreeJSTreeGen(recipe, {
+    geometry: generated ?? {
       wood: geometry(tree.children[0]),
       foliage: geometry(tree.children[1]),
       leaves: tree.stats.leaves,

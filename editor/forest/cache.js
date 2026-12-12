@@ -10,7 +10,9 @@ import { hydrate, parts } from '../parts.js'
 function unpack(data) {
   const prepared = {}
   for (const part of parts) prepared[part] = hydrate(part, data.recipe, data[part])
-  return new ThreeJSTreeGen(data.recipe, prepared)
+  const tree = new ThreeJSTreeGen(data.recipe, prepared)
+  if (data.studyChanges) tree.userData.studyChanges = data.studyChanges
+  return tree
 }
 
 // Grow one model at a time to bound peak memory. A superseded build can

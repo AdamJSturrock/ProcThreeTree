@@ -1,0 +1,332 @@
+{
+  "baselineChecked": true,
+  "total": 975,
+  "references": 780,
+  "matchedTaxa": 741,
+  "changed": 261,
+  "withheld": 0,
+  "trials": 2925,
+  "bySource": {
+    "tallo": 324,
+    "aus": 311,
+    "wood": 521,
+    "habitat": 199,
+    "garden": 18,
+    "grasses": 45,
+    "stone": 20,
+    "fao": 38,
+    "logs": 4,
+    "moss": 1,
+    "eelgrass": 1,
+    "orchid": 1,
+    "liverwort": 1,
+    "lichen": 1,
+    "fungus": 1,
+    "shell": 1,
+    "coral": 1
+  },
+  "byMatch": {
+    "taxon": 741,
+    "none": 195,
+    "size": 20,
+    "managed": 8,
+    "context": 11
+  },
+  "changedTrials": 786,
+  "withheldTrials": 0,
+  "holdout": [
+    {
+      "metric": "diameter",
+      "species": 112,
+      "better": 112,
+      "worse": 0,
+      "before": 1.237228,
+      "after": 1.020213
+    },
+    {
+      "metric": "crown",
+      "species": 82,
+      "better": 78,
+      "worse": 1,
+      "before": 0.821599,
+      "after": 0.689735
+    }
+  ],
+  "byKind": {
+    "tree": {
+      "total": 500,
+      "references": 472,
+      "matchedTaxa": 472,
+      "changed": 220,
+      "withheld": 0
+    },
+    "shrub": {
+      "total": 100,
+      "references": 72,
+      "matchedTaxa": 72,
+      "changed": 6,
+      "withheld": 0
+    },
+    "grass": {
+      "total": 56,
+      "references": 47,
+      "matchedTaxa": 47,
+      "changed": 0,
+      "withheld": 0
+    },
+    "flower": {
+      "total": 58,
+      "references": 32,
+      "matchedTaxa": 32,
+      "changed": 1,
+      "withheld": 0
+    },
+    "rock": {
+      "total": 25,
+      "references": 20,
+      "matchedTaxa": 0,
+      "changed": 0,
+      "withheld": 0
+    },
+    "crop": {
+      "total": 32,
+      "references": 32,
+      "matchedTaxa": 25,
+      "changed": 24,
+      "withheld": 0
+    },
+    "fern": {
+      "total": 16,
+      "references": 14,
+      "matchedTaxa": 14,
+      "changed": 4,
+      "withheld": 0
+    },
+    "cactus": {
+      "total": 12,
+      "references": 5,
+      "matchedTaxa": 5,
+      "changed": 0,
+      "withheld": 0
+    },
+    "succulent": {
+      "total": 12,
+      "references": 4,
+      "matchedTaxa": 4,
+      "changed": 0,
+      "withheld": 0
+    },
+    "bamboo": {
+      "total": 8,
+      "references": 4,
+      "matchedTaxa": 4,
+      "changed": 1,
+      "withheld": 0
+    },
+    "tropical": {
+      "total": 16,
+      "references": 7,
+      "matchedTaxa": 7,
+      "changed": 2,
+      "withheld": 0
+    },
+    "fungus": {
+      "total": 16,
+      "references": 1,
+      "matchedTaxa": 0,
+      "changed": 0,
+      "withheld": 0
+    },
+    "debris": {
+      "total": 14,
+      "references": 4,
+      "matchedTaxa": 0,
+      "changed": 0,
+      "withheld": 0
+    },
+    "moss": {
+      "total": 5,
+      "references": 1,
+      "matchedTaxa": 0,
+      "changed": 0,
+      "withheld": 0
+    },
+    "scrub": {
+      "total": 4,
+      "references": 4,
+      "matchedTaxa": 4,
+      "changed": 0,
+      "withheld": 0
+    },
+    "herb": {
+      "total": 19,
+      "references": 16,
+      "matchedTaxa": 16,
+      "changed": 0,
+      "withheld": 0
+    },
+    "plantation": {
+      "total": 6,
+      "references": 6,
+      "matchedTaxa": 6,
+      "changed": 2,
+      "withheld": 0
+    },
+    "ornamental": {
+      "total": 6,
+      "references": 5,
+      "matchedTaxa": 5,
+      "changed": 0,
+      "withheld": 0
+    },
+    "landscaping": {
+      "total": 4,
+      "references": 1,
+      "matchedTaxa": 0,
+      "changed": 1,
+      "withheld": 0
+    },
+    "carnivorous": {
+      "total": 3,
+      "references": 2,
+      "matchedTaxa": 2,
+      "changed": 0,
+      "withheld": 0
+    },
+    "marine": {
+      "total": 4,
+      "references": 1,
+      "matchedTaxa": 1,
+      "changed": 0,
+      "withheld": 0
+    },
+    "aquatic": {
+      "total": 8,
+      "references": 8,
+      "matchedTaxa": 8,
+      "changed": 0,
+      "withheld": 0
+    },
+    "climber": {
+      "total": 6,
+      "references": 3,
+      "matchedTaxa": 3,
+      "changed": 0,
+      "withheld": 0
+    },
+    "berry": {
+      "total": 8,
+      "references": 5,
+      "matchedTaxa": 5,
+      "changed": 0,
+      "withheld": 0
+    },
+    "epiphyte": {
+      "total": 8,
+      "references": 2,
+      "matchedTaxa": 1,
+      "changed": 0,
+      "withheld": 0
+    },
+    "liverwort": {
+      "total": 1,
+      "references": 1,
+      "matchedTaxa": 0,
+      "changed": 0,
+      "withheld": 0
+    },
+    "lichen": {
+      "total": 4,
+      "references": 1,
+      "matchedTaxa": 0,
+      "changed": 0,
+      "withheld": 0
+    },
+    "marsh": {
+      "total": 8,
+      "references": 8,
+      "matchedTaxa": 8,
+      "changed": 0,
+      "withheld": 0
+    },
+    "shore": {
+      "total": 8,
+      "references": 1,
+      "matchedTaxa": 0,
+      "changed": 0,
+      "withheld": 0
+    },
+    "reef": {
+      "total": 8,
+      "references": 1,
+      "matchedTaxa": 0,
+      "changed": 0,
+      "withheld": 0
+    }
+  },
+  "ground": [
+    {
+      "preset": "meadow",
+      "blades": 10574,
+      "triangles": 52872,
+      "drawCalls": 2,
+      "hash": "f4d97d6539a827d7fd54189003232a189c821b35d7e191c154fee22f3aea2abb"
+    },
+    {
+      "preset": "lawn",
+      "blades": 17320,
+      "triangles": 86602,
+      "drawCalls": 2,
+      "hash": "95a480e01be91b1c55779c19f5d2487fe29d2c3e387d68737b1093e34f5074cd"
+    },
+    {
+      "preset": "pasture",
+      "blades": 6328,
+      "triangles": 31642,
+      "drawCalls": 2,
+      "hash": "3a3dee4b81314152d7108cc14d47f0c9281e9f016802dc5b6059105297f01992"
+    },
+    {
+      "preset": "tussock",
+      "blades": 2850,
+      "triangles": 14252,
+      "drawCalls": 2,
+      "hash": "fbd3af39409f3d6df7aca235a921de207c43c5b1831c3fcc993cba7148dc9b53"
+    },
+    {
+      "preset": "prairie",
+      "blades": 7943,
+      "triangles": 39717,
+      "drawCalls": 2,
+      "hash": "f4429157357dee905c6f79f03d09593fbf42e8a4af5e9c84570d3257c4c23bb1"
+    },
+    {
+      "preset": "sedge",
+      "blades": 5528,
+      "triangles": 27642,
+      "drawCalls": 2,
+      "hash": "6852bc196d8d6a76011f51cb4ceaf5216ad032ff9bf06abc79fb850d4bbdd70d"
+    },
+    {
+      "preset": "woodland",
+      "blades": 4044,
+      "triangles": 20222,
+      "drawCalls": 2,
+      "hash": "f606e2b9cb7179e8d4dd20b0ac57448261e950b3983bb4f520de072d96f87790"
+    },
+    {
+      "preset": "alpine",
+      "blades": 6424,
+      "triangles": 32122,
+      "drawCalls": 2,
+      "hash": "264f258de6475fb8fefdeda74c75374690b2594acef6ba287e32722586301f83"
+    },
+    {
+      "preset": "dirt",
+      "blades": 0,
+      "triangles": 2,
+      "drawCalls": 1,
+      "hash": "185047a27f020c5b0ca9907c149ed3084ad409fa6c677e317c78bd5d6d06d415"
+    }
+  ]
+}

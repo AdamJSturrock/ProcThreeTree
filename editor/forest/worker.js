@@ -17,6 +17,7 @@ self.onmessage = ({ data: { input, options } }) => {
     self.postMessage(
       {
         recipe: tree.recipe,
+        studyChanges: tree.userData.studyChanges,
         geometry,
         bark: packMaps(tree.maps.bark, transfer),
         leaf: packMaps(tree.maps.leaf, transfer),

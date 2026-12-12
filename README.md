@@ -22,6 +22,16 @@ Set **Shape → Mesh detail** to **Mobile · low poly**, **Game**, **Balanced** 
 
 Use [**Projects**](docs/studio.md#save-recover-and-share) to recover a recent design, copy a shareable link or save a recipe. For game physics, choose **LODs → Collision** to export [capsules fitted to the trunk and main limbs](docs/rendering.md#tree-collision).
 
+## Field references · research branch
+
+[Download this branch’s offline editor](https://github.com/SamG-Coder/ProcThreeTree/raw/refs/heads/research/study-comparisons/index.html) and open the saved HTML in a WebGL2 browser. The public editor and release links above still point to v2.6.1.
+
+Open **Shape → Field references** to compare the original mesh with a proposed edit at the same seed, scale and lighting. Start with English Oak or Maize. **Apply trial** creates one undoable edit. The original presets stay intact.
+
+[Results and limitations](docs/studies.md) · [Before and after gallery](docs/studies/gallery/README.md) · [Measurements for all 975 assets](docs/studies/catalogue.csv)
+
+[![Six pairs of exported models rendered with matched cameras](docs/studies/comparisons.webp)](docs/studies.md)
+
 ## New in 2.6
 
 [Explore the 17 WebMCP tools](docs/webmcp.md) · [Open Grass tiles](https://samg-coder.github.io/ProcThreeTree/?view=grass&v=2.6.1) · [Browse 40 new bushes](https://samg-coder.github.io/ProcThreeTree/?collection=bushes&v=2.6.1) · [Export shader wind](docs/skinning.md#shader-wind)
@@ -294,4 +304,4 @@ The [GitHub Actions workflow](.github/workflows/pages.yml) tests pull requests a
 
 ## Licence
 
-TreeGen Studio and ThreeJSTreeGen are available under the [MIT License](LICENSE). Bundled dependencies retain their own licences and notices.
+TreeGen Studio and ThreeJSTreeGen are available under the [MIT License](LICENSE). Bundled dependencies retain their own licences and notices. See the [data credits and licences](src/studies/NOTICE.md) for the field reference tables.

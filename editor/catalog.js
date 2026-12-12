@@ -3,6 +3,7 @@ import { natureGroups, newGroups } from '../src/nature/catalog.js'
 import { formations } from '../src/rocks/catalog.js'
 import { palettes } from '../src/plants/field.js'
 import { regions } from '../src/plants/regions.js'
+import { studyReference } from '../src/studies/index.js'
 import { assetCatalog } from '../src/catalog.js'
 
 // Keep existing gallery URLs usable after the new releases.
@@ -43,7 +44,13 @@ export const natureCollections = {
 export const newCollections = Object.fromEntries(
   Object.entries(newGroups).map(([key, group]) => [key, byName(group.names)]),
 )
+const matches = assetCatalog.map(({ name }) => [name, studyReference(name).match])
+const matched = (...types) =>
+  byName(matches.filter(([, type]) => types.includes(type)).map(([name]) => name))
 export const collections = {
+  studyTaxa: matched('taxon'),
+  studyContext: matched('managed', 'size', 'context'),
+  studyGaps: matched('none'),
   bushes: collection(935, 975),
   aussieScrub: collection(935, 943),
   hedgeGarden: collection(943, 951),

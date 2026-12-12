@@ -166,7 +166,7 @@ export function forestController({
         if (id !== revision) return
         const models = await cache.load(
           plan,
-          quality[preset],
+          { ...quality[preset], study: !!config.study },
           (i, n) => ($('busy').textContent = 'Growing model ' + i + ' / ' + n),
         )
         if (id !== revision) return
@@ -206,6 +206,16 @@ export function forestController({
         )
           frame()
         legend(plan)
+        const review = $('forestStudy')
+        if (review) {
+          const changed = models.filter((m) => m?.userData.studyChanges?.length).length
+          review.textContent = config.study
+            ? changed +
+              ' of ' +
+              models.filter(Boolean).length +
+              ' models adjusted. Layout and instance variation stay fixed.'
+            : 'Use reference trials on eligible models before reducing mesh detail. Growth stays independent.'
+        }
         showStats(performance.now() - start)
         $('forestBuffers').disabled = $('save').disabled = $('snap').disabled = false
         onBuilt()
@@ -300,6 +310,23 @@ export function forestController({
         schedule()
       },
     )
+    choice(
+      layout,
+      'Field references',
+      !!config.study,
+      [
+        [false, 'Original models'],
+        [true, 'Try adjustments'],
+      ],
+      (v) => {
+        if (v) config.study = true
+        else delete config.study
+        schedule(0)
+      },
+    )
+    const hint = document.createElement('p')
+    hint.id = 'forestStudy'
+    layout.append(hint)
     const surface = section(root, 'Grass and ground', 'Leaf')
     choice(
       surface,
@@ -389,6 +416,7 @@ export function forestController({
       if (file) {
         const { tags, species, preset: qualityName, config: settings } = file
         delete config.growth
+        delete config.study
         Object.assign(config, settings)
         preset = qualityName
         setTags(tags, settings.variant, file.plantKind)

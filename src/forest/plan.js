@@ -46,6 +46,9 @@ export function forestSettings(input) {
     }
     config[key] = value
   }
+  if (input.study !== undefined && typeof input.study !== 'boolean')
+    throw TypeError('Invalid forest study option')
+  if (input.study) config.study = true
   if (input.growth != null && input.growth !== false) config.growth = growthSettings(input.growth)
   return config
 }

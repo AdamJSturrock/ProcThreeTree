@@ -1,4 +1,6 @@
 import { growthDefaults, growthLimits, growthSettings, soils, terrain } from '../src/growth-settings.js'
+import { studyReference } from '../src/studies/index.js'
+import { waterCapacity, sources } from '../src/studies/sources.js'
 import { simulateGrowth } from '../src/growth.js'
 import { choice, slider } from './controls.js'
 import { svg } from './icons.js'
@@ -48,6 +50,17 @@ export function growthPanel(root, target, { change, begin, commit, forest = fals
     }
   }
   function update() {
+    const ref = waterCapacity[draft.soil]
+    storage.textContent = 'Model water store · ' + soils[draft.soil].capacity + ' mm at full rooting. '
+    if (ref) {
+      const a = document.createElement('a')
+      a.href = sources.soil[1]
+      a.target = '_blank'
+      a.rel = 'noopener noreferrer'
+      a.style.color = 'var(--accent)'
+      a.textContent = 'FAO · ' + ref.join('–') + ' mm per metre of ' + draft.soil
+      storage.append(a, '. Root depth is unspecified.')
+    } else storage.append('No matching soil texture in the FAO table.')
     if (!chart || !target.growth) return
     const data = simulateGrowth(target, { history: true })
     chart.title =
@@ -157,6 +170,28 @@ export function growthPanel(root, target, { change, begin, commit, forest = fals
     pause()
   }
   menu('Soil', 'soil', soils)
+  const storage = document.createElement('p')
+  site.append(storage)
+  const habitat = !forest && target.species && studyReference(target.species).habitat
+  if (habitat) {
+    const ranks = ['light', 'moisture', 'nutrients'].filter((key) => habitat[key] != null)
+    if (ranks.length) {
+      const p = document.createElement('p')
+      const a = document.createElement('a')
+      a.href = sources.habitat[1]
+      a.target = '_blank'
+      a.rel = 'noopener noreferrer'
+      a.style.color = 'var(--accent)'
+      a.textContent = 'European site indicators'
+      p.append(
+        a,
+        ' · ' +
+          ranks.map((k) => k + ' ' + habitat[k] + '/' + (k === 'moisture' ? 12 : 9)).join(' · ') +
+          '. These ranks describe habitat and do not convert directly to slider values.',
+      )
+      site.append(p)
+    }
+  }
   menu('Terrain', 'terrain', terrain)
   value('Water / week', 'water', 'mm')
   value('Sunlight', 'sunlight', '%')

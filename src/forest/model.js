@@ -1,11 +1,15 @@
 import { ThreeJSTreeGen } from '../tree.js'
+import { compareStudy } from '../studies/index.js'
 import { rules } from '../rules.js'
 import { createMeshLOD } from '../lod.js'
 import { buildMeshlets, expandMeshlets } from './meshlets.js'
 
 // Spend detail on the silhouette. Reducing fork count before growth avoids
 // allocating thousands of tiny shoots that will never cover a pixel.
-export function createForestModel(input, { detail = 0.12, resolution = 256, meshlets = true } = {}) {
+export function createForestModel(
+  input,
+  { detail = 0.12, resolution = 256, meshlets = true, study = false } = {},
+) {
   if (!Number.isFinite(detail) || detail <= 0 || detail > 1)
     throw RangeError('Expected forest detail in (0, 1]')
   const p = rules(input)
@@ -19,7 +23,11 @@ export function createForestModel(input, { detail = 0.12, resolution = 256, mesh
           leafSize: p.leafSize * 1.13,
           density: p.density * 1.09,
         }
-  const tree = new ThreeJSTreeGen({ ...recipe, resolution })
+  // Fit once per distinct model before simplification. Layout, placement and instance
+  // transforms use the same RNG stream as the unmodified forest.
+  const comparison = study && !p.growth ? compareStudy(recipe) : null
+  const tree = new ThreeJSTreeGen({ ...(comparison?.recipe ?? recipe), resolution })
+  if (comparison) tree.userData.studyChanges = comparison.changes
   try {
     if (detail < 1 && !p.planes) {
       const reduced = createMeshLOD(tree, detail)

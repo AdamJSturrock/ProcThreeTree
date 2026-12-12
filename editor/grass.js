@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
 import { strToU8, zipSync } from 'fflate'
 import { groundSettings, groundRanges, grassPresets, soils, generateGroundMaps } from '../src/ground.js'
+import { grassReferences, sources } from '../src/studies/sources.js'
 import { createGrassTile } from '../src/grass.js'
 import { slider, choice, section } from './controls.js'
 import { canvasFrom, download, png } from './export.js'
@@ -175,6 +176,37 @@ export function grassDesigner() {
       tile.dispose()
     }
     tile = next
+    const benchmark = get('.grassStudy')
+    if (benchmark) {
+      const range = grassReferences[p.preset]
+      benchmark.hidden = !range || !p.density
+      if (!benchmark.hidden) {
+        const [low, high, title] = range
+        const target = Math.max(low, Math.min(high, p.height))
+        const link = document.createElement('a')
+        link.href = sources.fao[1]
+        link.target = '_blank'
+        link.rel = 'noopener noreferrer'
+        link.textContent =
+          'FAO · ' + title + ' ' + (low === high ? 100 * low : [100 * low, 100 * high].join('–')) + ' cm'
+        benchmark.replaceChildren(
+          link,
+          document.createTextNode(
+            ' · Nominal height ' + Number((p.height * 100).toFixed(1)) + ' cm. Individual blades vary.',
+          ),
+        )
+        if (target !== p.height) {
+          const set = document.createElement('button')
+          set.textContent = 'Use ' + target * 100 + ' cm'
+          set.onclick = () => {
+            p.height = target
+            fields()
+            build()
+          }
+          benchmark.append(set)
+        }
+      }
+    }
     scene.add(tile)
     layout()
     if (fit) frameTile()
@@ -247,6 +279,9 @@ export function grassDesigner() {
       num.onchange()
     }
     layout.append(seed)
+    const benchmark = document.createElement('div')
+    benchmark.className = 'grassStudy'
+    layout.append(benchmark)
     const blades = section(panel, 'Blades and patches', 'Leaf')
     for (const [key, label, unit] of [
       ['size', 'Tile size', 'm'],

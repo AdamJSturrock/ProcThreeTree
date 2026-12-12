@@ -88,6 +88,8 @@ When removing a batch, call `scene.remove(trees)` and `trees.dispose()`. The bat
 
 Use **Scene → Shader wind** on a flexible model. Adjust strength, speed, direction and leaf flutter. A low-frequency sway moves the canopy. A second, faster component bends the tips of individual leaves, with stable phase and flexibility per leaf. Its weight is zero at the stem. This works without adding bones for each leaf.
 
+**Flutter rate** sets the primary leaf frequency before the speed multiplier. The default of 0 keeps per-leaf variation. A value of 6 with speed 1 produces a 6 Hz primary wave plus the secondary wave at 1.71 times that frequency. [Tadrist et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC6000177/) measured torsion on one young cherry tree in a wind tunnel. This is a comparison point for motion. A shader displacing vertices cannot reproduce the measured forces.
+
 **Export → Shader wind** downloads a ZIP with a GLB, the standalone `wind.js` module and an example. A regular GLB is static unless the receiving renderer runs a compatible shader or skeletal animation. TreeGen writes the custom `_WIND` semantic for compatible meshes. Importers and mesh optimisers must retain this attribute. GLTFLoader exposes the name as `_wind`.
 
 | Normalised byte channel | Meaning |
@@ -112,4 +114,4 @@ renderer.setAnimationLoop(ms => {
 // On teardown call wind.dispose()
 ```
 
-For a generated tree use `tree.updateWind(seconds, strength, options)` directly. Direction is measured in degrees from +X towards +Z. Strength and flutter each range from 0 to 2. Set strength to zero to return to rest. Existing two-argument calls still work.
+For a generated tree use `tree.updateWind(seconds, strength, options)` directly. Direction is measured in degrees from +X towards +Z. Strength and flutter each range from 0 to 2. Set strength to zero to return to rest. Existing two-argument calls still work. Set `options.flutterHz` between 0 and 12 to use the same control as the editor.
