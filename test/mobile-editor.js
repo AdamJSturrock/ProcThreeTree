@@ -18,6 +18,17 @@ window.addEventListener('load', async () => {
     [...scale.options].map((o) => o.value).join(',') === 'custom,0,0.15,0.75,2,4,10,25,60',
     'Missing scale options',
   )
+  el('effects').click()
+  document.querySelector('[data-effect="snow"]').click()
+  const tray = el('effectMenu').getBoundingClientRect()
+  check(tray.width > 0 && tray.left >= 0 && tray.right <= innerWidth, 'Mobile effects dropdown')
+  check(
+    el('showControls').getBoundingClientRect().right <= innerWidth,
+    'Effects pushed inspector off screen',
+  )
+  el('effectSplit').click()
+  check(!el('effectDivider').hidden && el('effectMenu').hidden, 'Mobile effects split')
+  el('effectClear').click()
   await el('compare').onclick()
   await new Promise(requestAnimationFrame)
   const rect = el('trueScale').getBoundingClientRect()

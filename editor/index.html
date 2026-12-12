@@ -198,7 +198,10 @@
         </div>
       </aside>
       <section id="stage">
-        <div id="viewport"></div>
+        <div id="viewport"><div id="effectSky" hidden></div></div>
+        <div id="effectDivider" role="slider" aria-label="Original on the left, effects on the right" aria-valuemin="5" aria-valuemax="95" tabindex="0" hidden>
+          <span>@MoveHorizontal</span>
+        </div>
         <div id="comparison" hidden>
           <div class="caption" id="pinLabel">A · Pinned<strong></strong><small></small></div>
           <div class="caption" id="liveLabel">B · Editing<strong></strong><small></small><div id="pickAsset">Select a second asset or edit B</div></div>
@@ -224,6 +227,10 @@
             <option value="60">60 m</option>
           </select>
           <button id="compare" title="Compare assets side by side" aria-label="Compare assets" aria-pressed="false">@ArrowLeftRight <span>Compare</span></button>
+          <div id="effectDock" hidden>
+            <button id="effects" aria-expanded="false" aria-controls="effectMenu" aria-label="Model effects" title="Model effects · preview only">@Sparkles <span>Effects</span><b hidden></b> @ChevronDown</button>
+            <button id="effectPeek" aria-label="Show original" title="Show original" hidden>@Eye</button>
+          </div>
           <div id="forestCamera" role="group" aria-label="Forest camera">
             <button id="flyMode" aria-pressed="false" title="Free flight">Fly</button>
             <button id="orbitMode" aria-pressed="true" title="Rotate around a target">Orbit</button>
@@ -238,6 +245,18 @@
           </div>
           <button class="mobile" id="showControls" title="Inspector">@SlidersHorizontal</button>
         </div>
+        <section id="effectMenu" class="popover" aria-label="Model effects" hidden>
+          <div class="effectRow">
+            <strong>Model effects</strong>
+            <button id="effectClear" title="Clear all effects">@RotateCcw Clear</button>
+          </div>
+          <p>Preview only. Saves and exports stay unchanged.</p>
+          <div id="effectGroups"></div>
+          <div class="effectRow effectActions">
+            <button id="effectMotion">@Pause Pause</button>
+            <button id="effectSplit">@Columns2 Split view</button>
+          </div>
+        </section>
         <div id="viewMenu" class="popover" hidden></div>
         <div id="gizmo"></div>
         <button id="samples" hidden title="Pause or resume path tracing"></button>

@@ -1,8 +1,14 @@
-# TreeGen Studio 2.0.1
+# TreeGen Studio 2.1.0
 
-[Open the editor](https://samg-coder.github.io/ProcThreeTree/) · [Editor guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.0.1/docs/studio.md) · [Three.js integration](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.0.1/docs/rendering.md)
+[Open Model effects](https://samg-coder.github.io/ProcThreeTree/?view=effects) · [Editor guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.1.0/docs/studio.md) · [Three.js integration](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.1.0/docs/rendering.md)
 
-Explore 568 procedural models, switch between ten new tree conditions and bake impostors with seven camera layouts. For offline use, extract `TreeGen.zip` and open `TreeGen.html` in a WebGL2 browser.
+Test changes in season, weather and damage on the same model before editing your design. For offline use, extract `TreeGen.zip` and open `TreeGen.html` in a WebGL2 browser.
+
+## New in 2.1.0
+
+- Open [**Effects**](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.1.0/docs/studio.md#model-effects) beside **Compare**. Layer one season, one environment and one damage effect. Each has its own strength control.
+- Pause the motion, toggle the original or drag the split to compare both sides from the same camera. Adjust the view while the test runs.
+- All 12 effects are temporary. They start off and stay out of projects, shared links, undo history, model and image exports, and impostor bakes.
 
 ## New in 2.0.1
 

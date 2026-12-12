@@ -47,17 +47,19 @@ const server = createServer(async (req, res) => {
         () =>
           '<head><script>' +
           readFileSync(
-            process.argv.includes('--impostors')
-              ? 'test/impostor-editor.js'
-              : process.argv.includes('--mobile')
-                ? 'test/mobile-editor.js'
-                : process.argv.includes('--forest')
-                  ? 'test/forest-editor.js'
-                  : process.argv.includes('--growth')
-                    ? 'test/growth-editor.js'
-                    : process.argv.includes('--preview')
-                      ? 'test/path-editor.js'
-                      : 'test/editor.js',
+            process.argv.includes('--effects')
+              ? 'test/effects-editor.js'
+              : process.argv.includes('--impostors')
+                ? 'test/impostor-editor.js'
+                : process.argv.includes('--mobile')
+                  ? 'test/mobile-editor.js'
+                  : process.argv.includes('--forest')
+                    ? 'test/forest-editor.js'
+                    : process.argv.includes('--growth')
+                      ? 'test/growth-editor.js'
+                      : process.argv.includes('--preview')
+                        ? 'test/path-editor.js'
+                        : 'test/editor.js',
             'utf8',
           ) +
           '</script>',
@@ -90,10 +92,10 @@ const proc = spawn(process.env.CHROME || 'chromium', args, { stdio: ['ignore', '
 let stderr = '',
   finished = false
 proc.stderr.on('data', (s) => (stderr = (stderr + s).slice(-1600)))
-// SwiftShader renders the 10,000-instance forest entirely on the CPU.
+// Allow time for the CPU-rendered forest and the full set of effect and export comparisons.
 const timeoutMs = process.argv.includes('--whole-plants')
   ? 480000
-  : process.argv.includes('--forest')
+  : process.argv.includes('--forest') || process.argv.includes('--effects')
     ? 300000
     : 150000
 const timer = setTimeout(() => {

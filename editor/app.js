@@ -9,6 +9,7 @@ import { palettes } from '../src/plants/field.js'
 import { regions } from '../src/plants/regions.js'
 import { referenceFrame, relativePose, restorePose } from './framing.js'
 import './theme.css'
+import { modelEffects } from './effects.js'
 import { setupLibrary } from './library.js'
 import { setupWorkspace } from './workspace.js'
 import { specimenDetail as defaultDetail } from './detail.js'
@@ -137,6 +138,9 @@ let tree,
   plantFocus = false,
   isolate = true,
   pending
+const effects = modelEffects(renderer, scene, studio.sun, () => {
+  dirty = true
+})
 const bake = impostorSettings(defaults),
   undo = [],
   redo = []
@@ -1968,7 +1972,13 @@ for (const action of ['glb', 'gltf', 'obj', 'bundle', 'atlas', 'maps', 'snap'])
         if (path.active) path.snapshot()
         else if (woods.active) woods.render()
         else if (pair.active) pair.render(tree, light, reference, pairSpan)
-        else renderSpecimen()
+        else {
+          if (effects.active) {
+            renderer.shadowMap.needsUpdate = true
+            dirty = true
+          }
+          renderSpecimen()
+        }
         download(await png(renderer.domElement), name + '.png')
       }
     } catch (error) {
@@ -2143,6 +2153,14 @@ function render(t) {
     target.updateWind(t * 0.001, 0.78)
     dirty = true
   }
+  effects.tick(
+    t,
+    !!tree &&
+      !path.active &&
+      !woods.active &&
+      !pair.active &&
+      (!(quad || chain) || diagnostic === 'lit'),
+  )
   if (dirty && tree) {
     if (chain && chain.currentLevel !== chain.update(camera)) {
       renderer.shadowMap.needsUpdate = true
@@ -2151,7 +2169,14 @@ function render(t) {
     if (path.active) path.invalidate()
     if (woods.active) woods.render()
     else if (pair.active) pair.render(tree, light, reference, pairSpan)
-    else renderSpecimen()
+    else if (path.active) renderSpecimen()
+    else
+      effects.draw(
+        tree,
+        quad ?? chain?.children[chain.currentLevel] ?? preview ?? tree,
+        renderSpecimen,
+        plantFocus || barkView,
+      )
     if (!lastAxisRotation.equals(camera.quaternion)) {
       lastAxisRotation.copy(camera.quaternion)
       $('gizmo').innerHTML = axes(camera)
@@ -2162,6 +2187,7 @@ function render(t) {
   requestAnimationFrame(render)
 }
 render(0)
+if (params.get('view') === 'effects' && !location.hash) $('effects').click()
 async function openLinkedProject() {
   try {
     const project = linkedProject(location.hash)
