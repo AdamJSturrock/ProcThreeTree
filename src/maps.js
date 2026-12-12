@@ -11,7 +11,7 @@ import { paintCover } from './plants/paint.js'
 import * as T from 'three'
 import { noiseSource } from './noise.js'
 import { foliageProfile, leaflet, needles } from './foliage.js'
-import { paintSpruce } from './spruce.js'
+import { paintConifer } from './conifer.js'
 import { paintBark } from './bark.js'
 import { random, rules } from './rules.js'
 const { abs, sin, cos, pow, floor, PI, exp } = Math
@@ -136,14 +136,15 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
   const organTint = extra ? new T.Color(p.organColour).convertLinearToSRGB().toArray() : null
   const rng = random(p.seed)
   const tip = new T.Color(p.tips).convertLinearToSRGB().toArray()
-  if (profile.spruce) {
-    paintSpruce(p, profile, tint, tip, { albedo, orm, height, n }, mixed ? 2 : isTreeMesh(p) ? 3 : 4)
+  const conifer = profile.spruce || profile.pine
+  if (conifer) {
+    paintConifer(p, profile, tint, tip, { albedo, orm, height, n }, mixed ? 2 : isTreeMesh(p) ? 3 : 4)
     if (!mixed) return
   }
   for (let j = 0, i = 0; j < n; j++)
     for (let k = 0; k < n; k++, i++) {
       const grain = rng() - 0.5
-      if (profile.spruce && j < n / 2) continue
+      if (conifer && j < n / 2) continue
       let u = (k + 0.5) / n,
         v = (j + 0.5) / n
       let value,

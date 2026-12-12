@@ -5,8 +5,8 @@ import { cardGeometry } from './grow.js'
 import { createImpostor, impostorSystems } from './impostor.js'
 
 // A reduced twig can lose its arch, or disappear altogether on Mobile.
-// Place the root of a spruce spray on the surviving wood at the same fork.
-function spruceAnchors(wood, crown) {
+// Place the root of a conifer spray on the surviving wood at the same fork.
+function coniferAnchors(wood, crown) {
   const paths = []
   const p = wood.attributes.position
   const a = new T.Vector3(),
@@ -48,8 +48,8 @@ function grids(tree, factor, emit) {
   const wood = tree.children[0].geometry.lodGrids
   const crown = tree.children[1].geometry
   const anchors =
-    emit && crown.userData?.spruceShoots && crown.rigLinks
-      ? spruceAnchors(tree.children[0].geometry, crown)
+    emit && crown.userData?.coniferShoots && crown.rigLinks
+      ? coniferAnchors(tree.children[0].geometry, crown)
       : null
   const step = Math.sqrt(factor)
   let start = 0

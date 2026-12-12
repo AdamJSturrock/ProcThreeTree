@@ -18,7 +18,7 @@ import { fitJunction, junction } from './junction.js'
 import { noiseSource } from './noise.js'
 import { barkField } from './bark.js'
 import { foliageProfile } from './foliage.js'
-import { spruceLength } from './spruce.js'
+import { branchTiers, shootLayout, shootLength } from './shoot-layout.js'
 import { random, rules } from './rules.js'
 const V = T.Vector3,
   up = new V(0, 1, 0),
@@ -657,7 +657,11 @@ export function grow(input = {}) {
     axis = new V(),
     across = new V()
   const profile = foliageProfile(p)
-  const spruceShoots = profile.spruce
+  const conifer = profile.spruce ?? profile.pine
+  const pineShoots = !!profile.pine
+  const nativeBoughs = conifer && (p.leafSource === 'native' || p.leafSource === p.species)
+  const sprig = conifer && p.arrangement === 'native' && shootLayout(p, profile, axis, across, j)
+  const tiers = nativeBoughs && (profile.spruce || spruce) && !crownForm?.tiers && branchTiers(p)
   const shootNormal = new V(),
     shootU = new V(),
     shootV = new V()
@@ -795,14 +799,24 @@ export function grow(input = {}) {
     attachBlade(base)
     end.copy(base).addScaledVector(dir, size * 0.58)
     const n = smoothNormal
-      .copy(end)
-      .sub(cluster)
-      .normalize()
-      .addScaledVector(up, 0.65)
-      .addScaledVector(dir, 0.32)
-      .normalize()
-    const shade = (0.945 + j() * 0.22) * tint,
-      ratio = (leafRand() * 0.63 + 0.06) * p.variation
+    const twig = conifer && !blossom
+    if (twig) {
+      shootNormal.crossVectors(side, dir).normalize()
+      n.copy(shootNormal)
+        .multiplyScalar(0.43)
+        .addScaledVector(up, 0.77)
+        .addScaledVector(dir, 0.29)
+        .normalize()
+    } else {
+      n.copy(end)
+        .sub(cluster)
+        .normalize()
+        .addScaledVector(up, 0.65)
+        .addScaledVector(dir, 0.32)
+        .normalize()
+    }
+    const shade = (0.945 + j() * (twig ? 0.074 : 0.22)) * tint,
+      ratio = (twig ? 0.25 + leafRand() * 0.23 : leafRand() * 0.63 + 0.06) * p.variation
     color.copy(leafColor).lerp(tipColor, ratio)
     for (const c of ['r', 'g', 'b'])
       color[c] =
@@ -815,7 +829,8 @@ export function grow(input = {}) {
           ? shade * (1 + (ratio - 0.3) * 0.45)
           : min(4.2, color[c] / max(0.012, leafColor[c] * 0.7 + tipColor[c] * 0.3)) * shade
     const b = foliage.count
-    const curl = j() * 0.12 + 0.085
+    const roll = leafRand()
+    const curl = (roll * 2 - 1) * 0.12 + 0.085
     let variant = mixedFlowers || plumes ? (blossom ? 2 + flowerTile : leaves % 2) : leaves % 4
     if (bloom && !bush) {
       const flower = leafRand() < (profile.bloom ?? 0.7)
@@ -831,9 +846,9 @@ export function grow(input = {}) {
     }
     if (!reproductive && (bloom || ['flame', 'magnolia', 'floss'].includes(p.shape))) variant %= 2
     if (p.organ === 'none') variant %= 2
+    if (twig) variant = Math.floor(roll * (extra || p.organ === 'none' ? 2 : detail ? 3 : 4))
     if (detail && variant === 3) variant = 2
-    const twig = spruceShoots && !blossom
-    if (twig) shootNormal.crossVectors(side, dir).normalize()
+
     // The crease, rachis and leaf tip remain connected to the supporting twig.
     for (let row = 0; row < rows; row++)
       for (let x = -1; x <= 1; x++) {
@@ -857,7 +872,10 @@ export function grow(input = {}) {
             size * (Math.abs(x) * w * (0.21 + 0.1 * y) - y * curl + sin(PI * y) * (0.087 + curl * 0.22))
         fold
           .copy(n)
-          .addScaledVector(side, x * (0.41 + p.leafFold + p.leafCup * y) + p.leafTwist * y)
+          .addScaledVector(
+            side,
+            x * ((twig ? 0.29 : 0.41) + p.leafFold + p.leafCup * y) + p.leafTwist * y,
+          )
           .addScaledVector(dir, (y - 0.5) * 0.38)
           .normalize()
         foliage.vertex(
@@ -886,20 +904,35 @@ export function grow(input = {}) {
     const link = { id: paths.get(line), t: 0 }
     origins.set(sprayBase, link)
     tangent.copy(line.at(-1)).sub(line[0]).normalize()
-    if (spruceShoots) {
+    if (sprig) sprig.start(line, tangent, phase)
+    else if (conifer) {
       shootU.crossVectors(tangent, Math.abs(tangent.y) > 0.95 ? forward : up).normalize()
       shootV.crossVectors(tangent, shootU)
     }
-    const localTint = tint * (1 + j() * 0.21)
+    const localTint = tint * (1 + j() * (conifer ? 0.09 : 0.21))
+    const first = tipSpray ? 0.68 : sprig && pineShoots ? 0.24 : 0.045
     for (let i = 0; i < count; i++) {
       // Longleaf needles concentrate in terminal tufts, leaving the lower shoot bare.
       const along =
         group === 1 ? i + leafRand() : ((Math.floor(i / group) + 0.5) * count) / Math.ceil(count / group)
-      const t = tipSpray ? 0.68 + (0.32 * along) / count : 0.045 + (0.955 * along) / count
+      const t = sprig && i === count - 1 ? 1 : first + ((1 - first) * along) / count
       const s = t * (line.length - 1),
-        k = Math.floor(s)
+        k = min(line.length - 2, Math.floor(s))
       link.t = t
       sprayBase.copy(line[k]).lerp(line[k + 1], s - k)
+      if (sprig) {
+        const size = sprig.place(k, i, t)
+        blade(
+          sprayBase,
+          axis,
+          across,
+          size,
+          cluster,
+          localTint * (0.91 + 0.16 * t),
+          width * conifer.aspect,
+        )
+        continue
+      }
       const a =
         group > 1
           ? phase + Math.floor(i / group) * PI * 0.5 + ((i % group) * 2 * PI) / group
@@ -908,9 +941,8 @@ export function grow(input = {}) {
               : i * 2.39996) +
             phase +
             j() * (p.arrangement === 'native' ? 0.45 : 0.072)
-      if (spruceShoots) {
-        // Orient each spray around the parent twig, with the leader tending
-        // towards the tip. Shoot size is independent of mature tree height.
+      if (conifer) {
+        // Honour explicit spiral, opposite and whorled arrangements.
         axis
           .copy(tangent)
           .multiplyScalar(0.6 + 0.23 * j() + 0.45 * t)
@@ -923,8 +955,8 @@ export function grow(input = {}) {
           .addScaledVector(axis, -across.dot(axis))
           .normalize()
           .applyAxisAngle(axis, j() * 0.79)
-        const size = spruceLength(p, spruceShoots) * (1 + j() * 0.14)
-        blade(sprayBase, axis, across, size, cluster, localTint)
+        const size = shootLength(p, conifer) * (1 + j() * 0.14)
+        blade(sprayBase, axis, across, size, cluster, localTint, width * conifer.aspect)
         continue
       }
       axis
@@ -1214,7 +1246,7 @@ export function grow(input = {}) {
       leafRand = random(p.seed + 104729 * (i + 1) + 893)
     }
     const u = (i + 0.5 + r() * 0.32) / p.branches,
-      a = i * 2.39996 + offset + r() * 0.44
+      a = tiers ? tiers[i].angle + offset + r() * 0.22 : i * 2.39996 + offset + r() * 0.44
     if (!bush && !palm && p.habit === 'pollarded') {
       const start = at(trunk, 0.75 + 0.239 * u)
       const tip = limb(
@@ -1385,16 +1417,21 @@ export function grow(input = {}) {
         }
       continue
     }
-    const tier = crownForm?.tiers
-      ? (Math.floor(u * crownForm.tiers) + 0.45 + 0.17 * r()) / crownForm.tiers
-      : kapok
-        ? (Math.floor(u * 4) + 0.4 + 0.15 * r()) / 4
-        : layered
-          ? (Math.floor(u * 6) + 0.46 + r() * 0.14) / 6
-          : u
+    const tier = tiers
+      ? tiers[i].t
+      : crownForm?.tiers
+        ? (Math.floor(u * crownForm.tiers) + 0.45 + 0.17 * r()) / crownForm.tiers
+        : kapok
+          ? (Math.floor(u * 4) + 0.4 + 0.15 * r()) / 4
+          : layered
+            ? (Math.floor(u * 6) + 0.46 + r() * 0.14) / 6
+            : u
+    // Keep lateral branches between whorls instead of stacking all
+    // attachments at the same height and leaving bare rings of trunk.
+    const level = nativeBoughs ? u + (tier - u) * (tiers ? 0.2 : 0.26) : tier
     const t = grandidier
         ? 0.74 + 0.21 * p.start + u * (0.25 - 0.21 * p.start)
-        : p.start + (0.986 - p.start) * tier,
+        : p.start + (0.986 - p.start) * level,
       base = at(leaders[i % leaders.length], t)
     let profile = spruce ? pow(1 - u, 0.82) : pow(1 - u, oak ? 0.3 : 0.47) * (0.84 + 0.27 * sin(u * PI))
     if (grandidier) profile = 1 - 0.57 * u
@@ -1558,7 +1595,15 @@ export function grow(input = {}) {
               ? 0.35
               : 0.17
       const anchor = at(main, begin + (1 - begin) * v)
-      const phi = a + (f % 2 === 0 ? -1 : 1) * (0.32 + (1 - v) * 1.19 + r() * 0.35)
+      // The last fork continues the parent axis. The others grow out to either side.
+      const phi =
+        a +
+        (f % 2 === 0 ? -1 : 1) *
+          (nativeBoughs
+            ? f === p.forks - 1
+              ? r() * 0.12
+              : 0.48 + (1 - v) * 0.82 + r() * 0.21
+            : 0.32 + (1 - v) * 1.19 + r() * 0.35)
       const extension =
         (spruce
           ? h * (0.012 + 0.096 * (1 - u))
@@ -1569,6 +1614,8 @@ export function grow(input = {}) {
       const forkDir = radial(phi).multiplyScalar(extension * (spruce ? 1 : p.spread < 0.2 ? 0.42 : 0.87))
       forkDir.y = extension * (spruce ? 0.1 + r() * 0.18 : 0.47 + p.lift * 0.55 + r() * 0.52)
       if (crownForm) forkDir.y *= crownForm.forkLift
+      if (nativeBoughs && spruce)
+        forkDir.y += extension * (0.26 * v - 0.26 + 0.24 * sin(8 * f + a * 1.43))
       if (oak) forkDir.y = extension * (0.15 + 0.68 * u + 0.54 * r() * 0.95 + 0.17 * sin(v * PI))
       if (layered || redwood || bald || larch || swiss || patula) forkDir.y *= 0.29
       if (silk) forkDir.y = h * (0.72 + u * 0.18 + 0.031 * r()) - anchor.y
@@ -1606,9 +1653,24 @@ export function grow(input = {}) {
           rng = random(bud)
           leafRand = random(bud + 893)
         }
-        const q = (m + 0.88 + r() * 0.115) / shoots,
-          origin = at(branch, q)
-        const heading = phi + (m % 2 ? -1 : 1) * (1.2 + r() * 0.95)
+        // Pine candles emerge together from buds near a year's end.
+        // Keep a distinct tip and offset each lateral along the same node.
+        const along = (m + 0.88 + r() * 0.115) / shoots
+        const q =
+          nativeBoughs && pineShoots
+            ? m === shoots - 1
+              ? 1
+              : 0.38 * along + (0.62 * (Math.floor(m / 2) + 0.76)) / Math.ceil(shoots / 2)
+            : along
+        const origin = at(branch, q)
+        const heading =
+          phi +
+          (m % 2 ? -1 : 1) *
+            (nativeBoughs
+              ? m === shoots - 1
+                ? r() * 0.12
+                : 0.62 + 0.46 * (1 - q) + r() * 0.25
+              : 1.2 + r() * 0.95)
         const len =
           (0.029 * h + 0.28 * extension) *
           (1 + 0.42 * r()) *
@@ -1621,6 +1683,10 @@ export function grow(input = {}) {
                 : 1)
         const step = radial(heading).multiplyScalar(len * (p.spread < 0.2 ? 0.56 : 1))
         step.y = len * (0.48 + 0.8 * r() - p.droop * 1.8) * (layered || umbrella ? 0.38 : 1)
+        if (nativeBoughs) {
+          step.y *= 0.73
+          step.y += len * (0.21 * q - (pineShoots ? 0 : 0.19))
+        }
         if (patula) step.y = -h * p.droop * (0.026 + 0.134 * rng()) * (1 - 0.77 * u)
         if (p.species === 'Norway Spruce') step.y -= len * (0.77 - 0.61 * v)
         if (deodar) step.y -= len * (0.36 + v * 0.47)
@@ -1638,17 +1704,17 @@ export function grow(input = {}) {
           step.x *= 0.48
           step.z *= 0.48
         }
-        // A spruce shoot carries multiple branchlets right to its end.
+        // A branching shoot carries foliage right to its end.
         // Leave a woody tip instead of tapering this support to a point.
         const shoot = limb(
           origin,
           step,
-          max(spruceShoots ? 0.009 * min(1, h / 13) : 0.0011 * scale, radius * 0.061),
+          max(conifer ? 0.009 * min(1, h / 13) : 0.0011 * scale, radius * 0.061),
           willow ? 8 : 3,
           3,
           3,
-          willow ? 0.024 : 0.16,
-          spruceShoots ? 0.49 : 0,
+          willow ? 0.024 : nativeBoughs ? -0.055 : 0.16,
+          conifer ? 0.49 : 0,
         )
         spray(shoot, cluster, light, tipSpray ? 0.59 : willow ? 1.86 : p.shape === 'redbud' ? 0.32 : 1)
         if (fruit && leafRand() < p.density * (p.shape === 'citrus' ? 0.26 : 0.19)) {
@@ -1707,7 +1773,7 @@ export function grow(input = {}) {
   crown.rigLinks = Float32Array.from(blades)
   if (regions.length) crown.rigDetails = Uint32Array.from(regions)
   if (detailData) crown.userData = detailData
-  if (spruceShoots) crown.userData.spruceShoots = true
+  if (conifer) crown.userData.coniferShoots = true
   deposit(p, trunkMesh, false)
   deposit(p, crown, true)
   if (p.habit === 'uprooted') topple(p, trunkMesh, crown)

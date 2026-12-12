@@ -126,7 +126,7 @@ bush('Eastern Wintergreen','Gaultheria procumbens',us+' canada','forest shade gr
 // prettier-ignore
 bush('Bilberry','Vaccinium myrtillus','europe asia','heathland forest','deciduous edible low blue berries','cushion',.49,.74,.62,18,6,.259,simple(.32,'ovate',6,16),'46732f','394767','617543','smooth','berries',1,2)
 // prettier-ignore
-bush('Dwarf Stone Pine','Pinus pumila','asia japan russia','alpine montane','evergreen conifer low','layered',1.4,.77,.44,14,6,.395,spray(.39,11,1.21,3),'37684c','90a167','624839','plate')
+bush('Dwarf Stone Pine','Pinus pumila','asia japan russia','alpine montane','evergreen conifer low','layered',1.4,.77,.44,14,6,.395,spray(.39,11,.53,5),'37684c','90a167','624839','plate')
 // prettier-ignore
 bush('Creeping Juniper','Juniperus horizontalis',us+' canada','coastal rocky groundcover','evergreen conifer blue','prostrate',.39,.8,.19,19,6,.363,spray(.247,9,.49,2),'426159','88a89a','855d44','fibrous')
 // prettier-ignore

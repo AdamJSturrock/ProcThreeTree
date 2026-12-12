@@ -114,12 +114,18 @@ test('close-up spruce meshes keep the physical needle lengths and stay within th
 })
 
 test('Game and Mobile sprays remain rooted on a surviving branch at the original fork', () => {
-  const tree = createTree(norway)
+  checkRoots(norway, 154376, 27842)
+  checkRoots({ species: 'Blue Spruce', resolution: 128 }, 182888, 33110)
+  checkRoots({ species: 'Scots Pine', resolution: 128 }, 143696, 26048)
+})
+
+function checkRoots(recipe, full, game) {
+  const tree = createTree(recipe)
   const [wood, crown] = tree.children.map((m) => m.geometry)
-  assert.equal(tree.stats.triangles, 154376)
+  assert.equal(tree.stats.triangles, full)
   for (const factor of [0.12, 0.028]) {
     const lod = createMeshLOD(tree, factor)
-    if (factor === 0.12) assert.equal(lod.stats.triangles, 27842)
+    if (factor === 0.12) assert.equal(lod.stats.triangles, game)
     const g = lod.children[1].geometry
     assert.ok(g.attributes.position.array.every(Number.isFinite))
     const keep = 1.3 * factor ** 0.65
@@ -152,4 +158,4 @@ test('Game and Mobile sprays remain rooted on a surviving branch at the original
     lod.dispose()
   }
   tree.dispose()
-})
+}

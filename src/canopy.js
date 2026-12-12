@@ -2,7 +2,7 @@ import { organShape, customOrgan } from './designer.js'
 import { Vector3 as V, Color } from 'three'
 import { bladeContours } from './maps.js'
 import { foliageProfile } from './foliage.js'
-import { meshSpruce, spruceShoot } from './spruce.js'
+import { meshConifer, coniferShoot } from './conifer.js'
 import { surfaces } from './plants/surfaces.js'
 import { appendBlossoms } from './crown-blooms.js'
 import { treeBloom } from './tree-blooms.js'
@@ -119,7 +119,8 @@ export function detailCanopy(p, crown, count, stride, Batch, regions = []) {
   const selected = new Set()
   const costsByType = []
   const shoots = []
-  const spruce = (tile) => (shoots[tile] ??= spruceShoot(p, profile, tile))
+  const conifer = profile.spruce || profile.pine
+  const plan = (tile) => (shoots[tile] ??= coniferShoot(p, profile, tile))
   const rows = 16
   let contours
   function add(i, inspect = false) {
@@ -129,7 +130,7 @@ export function detailCanopy(p, crown, count, stride, Batch, regions = []) {
       start = detail.triangles * 3
     const { base, dir, len, green } = item
     if (item.organ) treeBloom(brush, organRecipe, item)
-    else if (profile.spruce) meshSpruce(detail, brush, spruce(item.tile), item)
+    else if (conifer) meshConifer(detail, brush, plan(item.tile), item)
     else if (profile.pairs || profile.scales) spray(brush, p, profile, item)
     else if (profile.fingers || p.shape === 'raceme') fingers(brush, profile, item)
     else {
@@ -165,9 +166,9 @@ export function detailCanopy(p, crown, count, stride, Batch, regions = []) {
     // Branch and needle counts vary by tile. A smaller variant may still fit.
     const tile = tileAt(i * stride)
     const type = Number(mixed && tile === 2)
-    const cost = !type && profile.spruce ? spruce(tile).triangles : costsByType[type]
+    const cost = !type && conifer ? plan(tile).triangles : costsByType[type]
     if (detail.triangles + cost > 64000) {
-      if (profile.spruce) continue
+      if (conifer) continue
       break
     }
     add(i)
