@@ -28,6 +28,7 @@ export function terrainMaterial(p) {
   // locked to world metres as the forest grows from a few trees to thousands.
   const dirt = generateGroundMaps({ ...p, density: 0 }, 256)
   for (const t of [maps.albedo, maps.normal, dirt.albedo, dirt.orm]) t.anisotropy = 4
+  ground.userData.trailMap = dirt.albedo
   ground.onBeforeCompile = (shader) => {
     shader.uniforms.trailMap = { value: dirt.albedo }
     shader.uniforms.grainMap = { value: dirt.orm }
@@ -58,6 +59,7 @@ export function terrainMaterial(p) {
 // blades collapse into the matching soil texture at the edge of the grid.
 export function grassField({ site }, p) {
   const field = new T.Group()
+  field.userData.settings = p
   const mobile = p.quality === 'mobile' || matchMedia('(pointer:coarse)').matches
   const matrix = new T.Matrix4(),
     color = new T.Color(),
@@ -78,6 +80,7 @@ export function grassField({ site }, p) {
     const geometry = grassGeometry({ ...p, quality, seed: (p.seed + d) % 1000000 }, true)
     const mat = grassMaterial(p, true)
     const batch = new T.InstancedMesh(geometry, mat, (2 * d + 1) ** 2)
+    batch.userData.band = [inner, outer, frequency]
     batch.frustumCulled = false
     batch.receiveShadow = true
     batch.instanceMatrix.setUsage(T.DynamicDrawUsage)

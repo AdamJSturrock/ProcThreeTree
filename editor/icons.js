@@ -1,5 +1,6 @@
 import {
   createElement,
+  Brush, Eraser, MousePointer2, Move, Scaling, Lock, LockOpen, Pencil, Plus, Copy, Trash2,
   Sparkles,
   Eye,
   EyeOff,
@@ -78,6 +79,7 @@ import {
   Boxes,
 } from 'lucide'
 const icons = {
+  Brush, Eraser, MousePointer2, Move, Scaling, Lock, LockOpen, Pencil, Plus, Copy, Trash2,
   Sparkles,
   Eye,
   EyeOff,

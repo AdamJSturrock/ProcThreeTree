@@ -1,3 +1,4 @@
+import { readScene } from './forest/document.js'
 import { groundSettings } from '../src/ground.js'
 import { impostorDefaults, impostorSettings } from '../src/impostor-settings.js'
 import { findAssets, assetKind, assetTags, assetCatalog } from '../src/catalog.js'
@@ -81,6 +82,7 @@ export function readProject(input) {
       species,
       config,
       preset,
+      ...(input.scene !== undefined && { scene: readScene(input.scene) }),
       ...(input.ground !== undefined && { ground: groundSettings(input.ground) }),
     }
   }

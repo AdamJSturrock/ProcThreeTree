@@ -126,6 +126,7 @@ const path = pathPreview(
 )
 $('samples').onclick = () => path.pause()
 $('trace').onclick = async () => {
+  if (woods.active) return woods.toggleTrace()
   if (await ready()) traceMode()
 }
 const windSettings = { strength: 0.78, flutter: 1, flutterHz: 0, speed: 1, direction: 0 }
@@ -328,6 +329,7 @@ function meshMode(drop = false, keepTrace = false) {
   }
   if (woods.active) {
     woods.exit()
+    history()
     resetView()
   }
   if (!keepTrace && path.active) {
@@ -803,8 +805,8 @@ function step(from, to) {
   loadSettings(edit.settings)
   apply(edit.recipe, false)
 }
-$('undo').onclick = () => step(undo, redo)
-$('redo').onclick = () => step(redo, undo)
+$('undo').onclick = () => woods.active ? woods.history(false) : step(undo, redo)
+$('redo').onclick = () => woods.active ? woods.history(true) : step(redo, undo)
 $('reset').onclick = () => apply({ species: recipe.species, detail: specimenDetail(recipe.species) })
 $('mesh').onclick = () => {
   meshMode()
@@ -993,7 +995,9 @@ function list() {
     btn.innerHTML = `<img draggable="false" alt="" src="${url}"><span>${name}<em>${latin}</em></span>${svg('Check')}`
     btn.setAttribute('aria-pressed', String(!!selected))
     library.decorate(btn, item)
-    btn.onclick = () => {
+    if (woods.active) woods.libraryButton(btn, item)
+    btn.onclick = (e) => {
+      if (woods.active && woods.libraryClick(e, btn)) return
       apply({
         species: name,
         ...(item.isTree && recipe.growth && { growth: recipe.growth }),
@@ -1971,6 +1975,7 @@ $('projectGrass').onclick = $('grassTiles').onclick = () => {
   openGrass()
 }
 const woods = forestController({
+  getSpecimen: () => ({ ...recipe }),
   openGrass,
   camera,
   controls,
@@ -2029,7 +2034,7 @@ $('file').onchange = async (e) => {
   try {
     const file = e.target.files[0]
     if (!file) return
-    if (file.size > maxProjectSize) throw Error('Choose a recipe smaller than 64 KiB.')
+    if (file.size > maxProjectSize * 1024) throw Error('Choose a recipe smaller than 64 MiB.')
     await openProject(readProject(JSON.parse(await file.text())))
   } catch (error) {
     notify(error instanceof SyntaxError ? 'Choose a valid TreeGen JSON file.' : error.message)
@@ -2090,6 +2095,7 @@ for (const action of ['glb', 'shaderWind', 'gltf', 'obj', 'bundle', 'atlas', 'ma
       else {
         if (atlasView && lod.system !== 'none' && !(await ensureAtlas())) return
         if (path.active) path.snapshot()
+        else if (woods.tracing) woods.traceSnapshot()
         else if (woods.active) woods.render(t * 0.001, wind ? windSettings.strength : 0)
         else if (pair.active) pair.render(tree, light, reference, pairSpan)
         else {
@@ -2117,7 +2123,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && pair.active) exitComparison()
   if (e.target.matches('input,select')) return
   if (e.key.toLowerCase() === 'f' && !e.ctrlKey && !e.metaKey) fitModel()
-  if (!woods.active && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
     e.preventDefault()
     $(e.shiftKey ? 'redo' : 'undo').click()
   }
@@ -2310,6 +2316,7 @@ function render(t) {
     dirty = false
   }
   if (path.active && $('busy').hidden) path.frame()
+  if (woods.active && $('busy').hidden) woods.traceFrame()
   requestAnimationFrame(render)
 }
 render(0)
@@ -2442,8 +2449,8 @@ connectStudio({
       throw Error('Wait until the editor is ready')
     const target = $(format)
     if (
-      (woods.active && !['forestBuffers', 'snap'].includes(format)) ||
-      (!woods.active && format === 'forestBuffers') ||
+      (woods.active && !['forestBuffers', 'forestGodot', 'snap'].includes(format)) ||
+      (!woods.active && ['forestBuffers','forestGodot'].includes(format)) ||
       target.disabled
     )
       throw Error('Export unavailable in this view')

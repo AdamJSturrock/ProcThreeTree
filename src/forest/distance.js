@@ -3,9 +3,10 @@ import { createImpostor } from '../impostor.js'
 
 // Only the near draws change with the camera. All original transforms stay
 // available to meshlet consumers and the shadow pass uses the full stand.
-const nearBudget = 80
+const meshBudget = (lod) => lod.mode === 'impostor' ? 0 : lod.budget ?? 80
 
-export function distanceBatch(tree, atlas, matrices, colours) {
+export function distanceBatch(tree, atlas, matrices, colours, lod = {}) {
+  const nearBudget = meshBudget(lod)
   const far = createImpostor(atlas, { matrices, castShadow: true, adaptive: true })
   const tint = new T.Color()
   for (let i = 0; i < far.count; i++) far.setColorAt(i, tint.fromArray(colours, 4 * i))
@@ -35,7 +36,7 @@ export function distanceBatch(tree, atlas, matrices, colours) {
     customDepthMaterial,
     customDistanceMaterial,
   } of tree.children) {
-    if (!geometry.index.count) continue
+    if (!nearBudget || !geometry.index.count) continue
     const mesh = new T.InstancedMesh(geometry, material, Math.min(far.count, nearBudget))
     mesh.customDepthMaterial = customDepthMaterial
     mesh.customDistanceMaterial = customDistanceMaterial
@@ -77,7 +78,13 @@ function setNear(batch, indices) {
   return true
 }
 
-export function distanceUpdates(forest) {
+export function distanceUpdates(forest, lod = {}) {
+  const nearBudget = meshBudget(lod)
+  const distance = lod.distance || 0
+  if (!nearBudget) {
+    forest.stats.nearTrees = 0
+    return () => false
+  }
   // Crossed ground cards already have their final geometry. Only woody
   // models participate in the depth atlas switch and near-mesh budget.
   const adaptive = forest.batches.filter((batch) => batch.far)
@@ -107,14 +114,14 @@ export function distanceUpdates(forest) {
     for (const [batchIndex, batch] of adaptive.entries()) {
       const { spheres, maxRadius, far } = batch
       if (!frustum.intersectsBox(far.boundingBox)) continue
-      if (!ortho && far.boundingBox.distanceToPoint(eye) > range * maxRadius * 1.15) continue
+      if (!ortho && far.boundingBox.distanceToPoint(eye) > (distance || range * maxRadius) * 1.15) continue
       for (let i = 0; i < spheres.length; i += 4) {
         sphere.center.fromArray(spheres, i)
         const r = (sphere.radius = spheres[i + 3])
         const d2 = sphere.center.distanceToSquared(eye)
         const id = i / 4
         const keep = far.instanceColor.getY(id) === 0 ? 1.15 : 1
-        if (ortho ? r * orthoScale * keep < 0.38 : d2 > (r * range * keep) ** 2) continue
+        if (ortho ? r * orthoScale * keep < 0.38 : d2 > ((distance || r * range) * keep) ** 2) continue
         if (!frustum.intersectsSphere(sphere)) continue
         candidates.push({ batchIndex, id, distance: d2 / (r * keep) ** 2 })
       }

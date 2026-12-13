@@ -1,0 +1,44 @@
+body:not(.forest) :is(.terrainTools,#terrainOverlay),body.terrainEditing #flyHelp {display:none}
+#terrainOverlay{pointer-events:none}
+.terrainEditing #viewport canvas{cursor:crosshair}
+.terrainTabs,.terrainTools,.terrainRow,.terrainLayer{display:flex;align-items:center;gap:4px}
+.terrainTabs{position:sticky;top:0;z-index:3;background:var(--base);border-bottom:1px solid var(--line);padding:8px 9px 0;gap:2px}
+.terrainTabs button{flex:1;font-size:12px;border-radius:0;min-height:37px;padding:0 5px;border-bottom:2px solid transparent;color:var(--muted)}
+.terrainTabs button[aria-pressed=true]{color:var(--accent);border-color:currentColor}
+.terrainPanel{padding-bottom:15px}
+.terrainPanel details,.terrainPanel .terrainSource{min-width:0}
+.terrainPanel .terrainSource{padding:0 9px 8px;background:var(--well);border:1px solid var(--line);border-radius:9px;margin-block:7px}
+.terrainSource summary{font-size:12px;min-height:34px;overflow-wrap:anywhere}
+.terrainRow{margin:8px 0;gap:5px}
+.terrainRow button,.terrainRow span,.terrainTools button,.terrainMenu button{font-size:12px}
+.terrainRow button{flex:1;min-width:0;border:1px solid var(--line);padding:4px 6px;min-height:30px;gap:4px;overflow-wrap:anywhere}
+.terrainRow button:not(.primary),.terrainMenu button,.terrainTools button{color:var(--ink)}
+.terrainRow button:hover:not(.primary),.terrainMenu button:hover,.terrainList button:hover{background:var(--soft)}
+.terrainRow button svg,.terrainTools svg,.terrainList svg,.terrainMenu svg{width:15px;height:15px;flex-shrink:0}
+.terrainField{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) minmax(75px,40%);gap:10px;margin-top:6px;min-height:30px;color:var(--label);font-size:12px}
+.terrainPanel .terrainField input,.terrainSearch,.terrainDialog input{width:100%;min-width:0;background:var(--control);border-radius:6px;border:1px solid var(--line);font-size:12px;padding:6px 8px;color:var(--ink)}
+.terrainPanel input[type=number]{font-variant-numeric:tabular-nums;text-align:right}
+.terrainField input[type=color]{cursor:pointer;height:29px;padding:2px}
+.terrainList{max-height:176px;overflow:auto;margin-top:6px}
+.terrainList button,.terrainLayer button:first-child,.terrainMenu button{display:flex;justify-content:flex-start;align-items:center;gap:6px;text-align:left;padding:6px 9px;min-height:27px;width:100%;height:auto;color:var(--ink);font-size:12px;overflow-wrap:anywhere}
+.terrainLayer button:not(:first-child){flex:0 0 30px;border-color:transparent}
+.terrainLayer{margin-block:4px}
+.terrainPanel button[aria-pressed=true],.terrainTools button[aria-pressed=true],body.terrainPicking #trees button.picked{background:var(--soft);color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.terrainTools,.terrainMenu,.terrainDialog{border:1px solid var(--line);background:var(--float);color:var(--ink);box-shadow:0 4px 16px #0002;backdrop-filter:blur(16px);border-radius:11px;padding:5px}
+.terrainTools{position:absolute;left:15px;top:72px;flex-direction:column;gap:3px}
+.terrainTools button{display:flex;flex-direction:column;justify-content:center;align-items:center;width:49px;padding:5px 1px;gap:4px;font-size:10px;min-height:44px}
+.terrainMenu{position:fixed;z-index:1000;max-width:min(295px,96vw);background:var(--base)}
+.terrainMenu button{padding:10px 12px}
+.terrainDialog{width:min(330px,90vw);margin:auto;padding:18px;background:var(--base)}
+.terrainDialog h3{font-size:16px;margin:0 0 14px}
+.terrainDialog input{font-size:14px;margin-bottom:10px;height:37px}
+.terrainDialog::backdrop{background:#080e185c}
+body.terrainPicking #trees .tree:not(.picked){box-shadow:none}
+body.terrainPicking #trees .tree:not(.picked)>svg{visibility:hidden}
+body.terrainPicking #trees .tree.picked>svg{visibility:visible;opacity:1}
+body.forest #forestPanel .terrainPanel p{font-size:11.5px;margin:7px 0 10px}
+@media(max-width:740px){
+  .terrainTools{left:7px;top:62px;padding:3px;gap:2px}
+  .terrainTools button{min-height:36px;width:41px;gap:2px;padding:2px}
+}
+@media(max-height:490px){.terrainTools{flex-direction:row}}

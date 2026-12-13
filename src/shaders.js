@@ -120,6 +120,10 @@ uniform float yaw,pitch,parallaxScale,cutoff,softness,brightness,saturation,back
 uniform int diagnostic;
 uniform mat4 projectionMatrix;
 uniform vec3 ambientLightColor;
+#if NUM_POINT_LIGHTS > 0
+struct PointLight {vec3 position; vec3 color; float distance; float decay;};
+uniform PointLight pointLights[NUM_POINT_LIGHTS];
+#endif
 #if NUM_DIR_LIGHTS > 0
 struct DirectionalLight {vec3 direction; vec3 color;};
 uniform DirectionalLight directionalLights[NUM_DIR_LIGHTS];
@@ -300,6 +304,15 @@ void main(){
  for(int i=0;i<NUM_HEMI_LIGHTS;i++){
   HemisphereLight l=hemisphereLights[i];
   light+=mix(l.groundColor,l.skyColor,.5+.5*dot(n,l.direction));
+ }
+ #endif
+ #if NUM_POINT_LIGHTS > 0
+ for(int i=0;i<NUM_POINT_LIGHTS;i++){
+  PointLight l=pointLights[i];
+  vec3 delta=l.position-(eyeCenter+extent*rotation*(point+ray*(depthSum/coverage)));
+  float dist=max(.0001,length(delta));
+  float falloff=l.distance>0.?max(0.,1.-pow(dist/l.distance,4.)):1.;
+  light+=l.color*max(0.,dot(n,delta/dist))*falloff*falloff/max(.01,pow(dist,l.decay));
  }
  #endif
  #if NUM_DIR_LIGHTS > 0

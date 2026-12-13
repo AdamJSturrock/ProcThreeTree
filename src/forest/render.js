@@ -5,7 +5,7 @@ import { bakeImpostor } from '../impostor.js'
 import { planForest } from './plan.js'
 import { createForestModel } from './model.js'
 
-export const groundCoverOnly = (plan) => plan.models.every((m) => isCard(m.species))
+export const groundCoverOnly = (plan) => plan.models.length > 0 && plan.models.every((m) => isCard(m.species))
 function partition(plan, adaptive) {
   // Keep a bounded number of draws for small stands. A larger forest is
   // split into spatial cells so Three.js can cull distant groups together.
@@ -25,7 +25,7 @@ function partition(plan, adaptive) {
   return batches.values()
 }
 
-function batchFor(tree, instances, atlas) {
+function batchFor(tree, instances, atlas, lod) {
   const matrices = new Float32Array(instances.length * 16)
   const colours = new Float32Array(instances.length * 4)
   const matrix = new T.Matrix4(),
@@ -40,7 +40,7 @@ function batchFor(tree, instances, atlas) {
     colours[4 * i + 3] = 1
   }
   const data = { model: instances[0].model, matrices, colours }
-  if (atlas) return { ...data, ...distanceBatch(tree, atlas, matrices, colours) }
+  if (atlas) return { ...data, ...distanceBatch(tree, atlas, matrices, colours, lod) }
   const draws = []
   for (const {
     geometry,
@@ -68,7 +68,7 @@ function batchFor(tree, instances, atlas) {
 
 // Assemble borrowed models, allowing an application to cache geometry across
 // many different layouts. Only the per-cell instances belong to the group.
-export function assembleForest(plan, models, atlases) {
+export function assembleForest(plan, models, atlases, lod = {}) {
   const forest = new T.Group()
   forest.name = 'Forest'
   forest.plan = plan
@@ -83,7 +83,7 @@ export function assembleForest(plan, models, atlases) {
   })
   for (const instances of partition(plan, atlases)) {
     const tree = models[instances[0].model]
-    const batch = batchFor(tree, instances, atlases?.[instances[0].model])
+    const batch = batchFor(tree, instances, atlases?.[instances[0].model], lod)
     if (atlases && !tree.recipe.planes && !batch.far) throw Error('Missing forest atlas')
     forest.batches.push(batch)
     for (const mesh of batch.draws) {
@@ -96,7 +96,11 @@ export function assembleForest(plan, models, atlases) {
     for (const part of tree.children)
       stats.meshlets += ((part.geometry.meshlets?.descriptors.length ?? 0) * instances.length) / 4
   }
-  if (atlases) forest.updateLOD = distanceUpdates(forest)
+  if (forest.bounds.isEmpty()) {
+    const r = plan.site.radius
+    forest.bounds.set(new T.Vector3(-r,0,-r), new T.Vector3(r,0,r))
+  }
+  if (atlases) forest.updateLOD = distanceUpdates(forest, lod)
   forest.updateWind = (time, strength, options) =>
     models.forEach((tree) => tree?.updateWind(time, strength, options))
   forest.dispose = () => {
@@ -108,7 +112,8 @@ export function assembleForest(plan, models, atlases) {
 
 export const forestAtlasOptions = Object.freeze({ system: 'depth', grid: 5, tile: 128, supersample: 1 })
 export const forestMeshLimit = 240
-export const needsForestAtlas = (plan) => plan.config.count > forestMeshLimit && !groundCoverOnly(plan)
+export const needsForestAtlas = (plan, { mode = 'auto' } = {}) =>
+  mode !== 'mesh' && (mode !== 'auto' || plan.config.count > forestMeshLimit) && !groundCoverOnly(plan)
 export function createForest(query = {}, options = {}) {
   const plan = planForest(query, options)
   const models = []

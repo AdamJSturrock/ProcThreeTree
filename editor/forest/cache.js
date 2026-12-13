@@ -60,18 +60,24 @@ export function modelCache() {
       }
     })
   }
-  async function bake(renderer, models, progress) {
+  async function bake(renderer, models, progress, {grid=5,tile=128,parallax='single'} = {}) {
+    const key = [grid, tile, parallax].join('/')
+    const count = models.filter(t=>t && !t.recipe.planes).length
+    if (count * (grid*tile)**2 > 32000000)
+      throw Error('Atlas memory limit. Use fewer views or smaller tiles.')
     const id = revision,
       result = []
     for (const [index, tree] of models.entries()) {
       if (!tree || tree.recipe.planes) continue
-      if (!atlases.has(tree)) {
+      if (atlases.get(tree)?.key !== key) {
         progress(index + 1, models.length)
         await new Promise(requestAnimationFrame)
         if (id !== revision) return
-        atlases.set(tree, bakeImpostor(renderer, tree, forestAtlasOptions))
+        const atlas = bakeImpostor(renderer, tree, {...forestAtlasOptions, grid, tile, parallax})
+        atlases.get(tree)?.atlas.dispose()
+        atlases.set(tree, {atlas, key})
       }
-      result[index] = atlases.get(tree)
+      result[index] = atlases.get(tree).atlas
     }
     return result
   }
@@ -112,7 +118,7 @@ export function modelCache() {
   function trim(keep) {
     for (const [key, tree] of cache)
       if (!keep.has(tree)) {
-        atlases.get(tree)?.dispose()
+        atlases.get(tree)?.atlas.dispose()
         atlases.delete(tree)
         tree.dispose()
         cache.delete(key)
