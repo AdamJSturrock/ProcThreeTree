@@ -10,7 +10,14 @@ const result = read('dist/index.html')
     (_, path) =>
       '<script type="module">' + read('dist/' + path).replace(/<\/script/gi, '<\\/script') + '</script>',
   )
-const licenses = ['three', 'lucide', 'fflate', '@fontsource-variable/inter', '@fontsource/ibm-plex-mono']
+const licenses = [
+  'three',
+  'lucide',
+  'fflate',
+  '@comfyorg/fbx-exporter-three',
+  '@fontsource-variable/inter',
+  '@fontsource/ibm-plex-mono',
+]
   .map((name) => name + '\n' + read('node_modules/' + name + '/LICENSE'))
   .join('\n')
 const notices =

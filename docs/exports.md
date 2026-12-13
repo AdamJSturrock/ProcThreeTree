@@ -1,5 +1,7 @@
 # Comparing the editor mesh with an exported plant
 
+See [model formats and engine plugins](engines.md) for standalone OBJ, OBJ ZIP, FBX, USDZ, PLY, STL, BlenderCLI, engine LODs, wind and Unreal Nanite.
+
 [Apple Tree](https://samg-coder.github.io/ProcThreeTree/?species=Apple%20Tree) · [Yellow Flag Iris](https://samg-coder.github.io/ProcThreeTree/?kind=flower&species=Yellow%20Flag%20Iris) · [Cherry Bloom](https://samg-coder.github.io/ProcThreeTree/?species=Cherry%20Bloom) · [Wood Millet](https://samg-coder.github.io/ProcThreeTree/?species=Wood%20Millet)
 
 Choose **Shape → Mesh detail → Close-up · 3D** for full geometry. The editor selects this by default for flowering trees, fruit trees and wildflowers in the full profile. **Inspect** moves the camera. **Isolate selection** hides surrounding geometry in the viewport and PNG capture. Model exports keep the complete plant at the selected profile’s LOD 0.

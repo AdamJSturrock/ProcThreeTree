@@ -239,7 +239,10 @@ Try **River Red Gum** with the **Windswept** growth form, or switch an **English
 | What you need | Editor action | Output |
 | --- | --- | --- |
 | An editable tree | **Save** | JSON recipe with seed and parameters |
-| A static model | **Export → 3D model** or **Model + materials** | GLB, embedded glTF or zipped OBJ with MTL and maps |
+| A static model | **Export → Wavefront mesh**, **Model + materials** or another model format | OBJ, OBJ + MTL ZIP, GLB, glTF, FBX, USDZ, PLY or STL |
+| [Unity, Unreal or Godot](docs/engines.md) | **Export → Engine plugins** | Mesh LODs, PBR maps, wind and optional collision in a `.treegen` file |
+| [Unreal Nanite](docs/engines.md#unreal) | **Export → Unreal Nanite** | Full source for the Unreal plugin to build a Nanite Static Mesh |
+| [Blender and BlenderCLI](docs/engines.md#blender) | **Engine plugins** or **BlenderCLI** | Editable meshes and packed materials via `.treegen` or `.ptt` |
 | [A skinned model](docs/skinning.md) | **Export → Skeletal mesh** | GLB or embedded glTF with bones, weights and an optional wind loop |
 | [A Roblox model](docs/exports.md#roblox-studio) | [**Export → Roblox Studio**](https://samg-coder.github.io/ProcThreeTree/?view=roblox&species=English+Oak) | Textured GLB in studs or editable RBXMX blocks |
 | A complete LOD set | **Export → LOD bundle** | Mesh files, thresholds, recipe and optional impostor atlas |

@@ -68,7 +68,21 @@ import { catalog, collections } from './catalog.js'
 import { studioLights, frame, floor, axes } from './studio.js'
 import { foliagePass } from './foliage-pass.js'
 import { svg } from './icons.js'
-import { glb, obj, lodBundle, textures, atlasFiles, canvasFrom, download, png } from './export.js'
+import {
+  glb,
+  obj,
+  objMesh,
+  meshFile,
+  meshFormats,
+  lodBundle,
+  textures,
+  atlasFiles,
+  canvasFrom,
+  download,
+  png,
+} from './export.js'
+import { enginePack, ptt } from './engine-pack.js'
+import { connectEngine } from './bridge.js'
 import { rigPanel } from './rig-panel.js'
 import { robloxPanel } from './roblox-panel.js'
 
@@ -2050,7 +2064,8 @@ $('roblox').onclick = async () => {
   if (!(await ready()) || document.body.inert || woods.active) return
   exportRoblox(tree, lod.profile, filename())
 }
-for (const action of ['glb', 'shaderWind', 'gltf', 'obj', 'bundle', 'atlas', 'maps', 'snap'])
+const modelFormats = ['glb', 'shaderWind', 'gltf', 'obj', 'objFile', 'ptt', ...meshFormats]
+for (const action of [...modelFormats, 'engine', 'nanite', 'bundle', 'atlas', 'maps', 'snap'])
   $(action).onclick = async () => {
     $('exportMenu').hidden = true
     if (!(await ready()) || document.body.inert || (woods.active && (action !== 'snap' || !woods.scene)))
@@ -2062,12 +2077,27 @@ for (const action of ['glb', 'shaderWind', 'gltf', 'obj', 'bundle', 'atlas', 'ma
     document.body.inert = true
     try {
       const name = filename()
-      if (['glb', 'shaderWind', 'gltf', 'obj'].includes(action)) {
+      if (action === 'engine') download(enginePack(tree, settings(), windSettings), name + '.treegen')
+      else if (action === 'nanite') {
+        download(
+          enginePack(tree, { ...settings(), nanite: true }, windSettings),
+          name + '-nanite.treegen',
+        )
+        notify('Import with the TreeGen plugin in Unreal to build the Nanite asset.')
+      } else if (modelFormats.includes(action)) {
         const collision = createTreeColliders(tree, lod.collision)
         const base = planTreeLODs(tree, lod).levels[0]
         const model = base.factor === 1 ? tree : createMeshLOD(tree, base.factor)
         try {
           if (action === 'obj') download(await obj(model, collision), name + '-obj.zip')
+          else if (action === 'objFile') download(objMesh(model), name + '.obj')
+          else if (action === 'ptt')
+            download(
+              ptt(model, lod.profile === 'full' ? (tree.recipe.detail ?? 'balanced') : lod.profile),
+              name + '.ptt',
+            )
+          else if (meshFormats.includes(action))
+            download(await meshFile(model, action), name + '.' + action)
           else if (action === 'shaderWind')
             download(await shaderBundle(model, windSettings), name + '-shader-wind.zip')
           else download(await glb(model, action === 'glb', collision), name + '.' + action)
@@ -2511,4 +2541,9 @@ connectStudio({
   },
 })
 
+connectEngine(async (nanite) => {
+  if (!(await ready()) || woods.active || grassEditor.state() || document.body.inert)
+    throw Error('Open a single model and wait for generation to finish')
+  return enginePack(tree, { ...settings(), nanite }, windSettings)
+})
 if (params.get('view') === 'webmcp' && !location.hash) $('openTools').click()

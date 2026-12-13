@@ -10,6 +10,10 @@
   "description": "Procedural Three.js trees and relightable depth impostors",
   "scripts": {
     "dev": "vite",
+    "bridge": "node scripts/bridge.js",
+    "build:blender": "node scripts/blender-bridge.js",
+    "fixture": "node scripts/engine-fixture.js",
+    "test:bridge": "node test/bridge.js",
     "build": "vite build && node editor/standalone.js",
     "build:pages": "npm run build && node --input-type=module -e \"import { copyFileSync } from 'node:fs'; copyFileSync('dist/TreeGen.html', 'index.html')\"",
     "test": "node --test test/*.test.js",
@@ -31,11 +35,13 @@
     "three": "^0.187.0"
   },
   "devDependencies": {
+    "@comfyorg/fbx-exporter-three": "1.0.2",
     "@fontsource-variable/inter": "^5.3.1",
     "@fontsource/ibm-plex-mono": "^5.3.2",
     "esbuild": "^0.28.2",
     "fflate": "^0.8.4",
     "lucide": "^1.90.0",
+    "playwright-core": "1.66.0",
     "prettier": "^3.10.2",
     "three": "0.187.0",
     "vite": "^8.4.2"

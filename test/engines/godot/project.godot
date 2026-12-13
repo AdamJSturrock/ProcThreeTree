@@ -1,0 +1,10 @@
+config_version=5
+[application]
+config/name="TreeGen checks"
+[editor_plugins]
+enabled=PackedStringArray("res://addons/treegen/plugin.cfg")
+[display]
+window/size/viewport_width=768
+window/size/viewport_height=768
+[rendering]
+renderer/rendering_method="gl_compatibility"

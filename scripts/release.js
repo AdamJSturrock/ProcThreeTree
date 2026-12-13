@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { zipSync, unzipSync } from 'fflate'
 
@@ -23,10 +23,52 @@ const archive = zipSync({
 if (!html.equals(unzipSync(archive)['TreeGen.html'])) throw Error('Offline ZIP failed verification')
 writeFileSync(join(output, 'TreeGen.zip'), archive)
 
+// This kit runs with just Node. Include the four source plugins, never a
+// developer's local build products, editor project or Python caches.
+await import('./blender-bridge.js')
+const kit = {
+  'dist/TreeGen.html': html,
+  'scripts/bridge.js': readFileSync('scripts/bridge.js'),
+  'package.json': Buffer.from(
+    JSON.stringify({ private: true, type: 'module', scripts: { bridge: 'node scripts/bridge.js' } }),
+  ),
+  'README.md': readFileSync('docs/engines.md'),
+  LICENSE: readFileSync('LICENSE'),
+}
+function include(dir) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const path = dir + '/' + entry.name
+    if (
+      entry.isDirectory() &&
+      !['__pycache__', 'Binaries', 'Intermediate', 'Saved', '.godot'].includes(entry.name) &&
+      !entry.name.startsWith('.')
+    )
+      include(path)
+    else if (
+      entry.isFile() &&
+      /\.(?:cs|cpp|h|shader|hlsl|asmdef|meta|uplugin|json|gd|gdshader|uid|cfg|py)$/.test(path)
+    )
+      kit[path] = readFileSync(path)
+  }
+}
+include('plugins')
+for (const file of ['generator.cjs', 'species.json', 'NOTICE.txt'])
+  kit['dist/blender/' + file] = readFileSync('dist/blender/' + file)
+const engines = zipSync(kit)
+const extracted = unzipSync(engines)
+for (const [path, bytes] of Object.entries(kit))
+  if (!bytes.equals(extracted[path])) throw Error('Engine kit failed verification at ' + path)
+writeFileSync(join(output, 'TreeGen-Engines.zip'), engines)
+
+const npm = process.env.npm_execpath ? [process.execPath, process.env.npm_execpath] : ['npm']
 const [info] = JSON.parse(
-  execFileSync('npm', ['pack', '--json', '--ignore-scripts', '--pack-destination', output], {
-    encoding: 'utf8',
-  }),
+  execFileSync(
+    npm[0],
+    [...npm.slice(1), 'pack', '--json', '--ignore-scripts', '--pack-destination', output],
+    {
+      encoding: 'utf8',
+    },
+  ),
 )
 if (info.filename !== name + '-' + version + '.tgz') throw Error('Unexpected package name')
 // Run outside the source package scope so that a bare import cannot resolve
@@ -63,7 +105,7 @@ try {
 } finally {
   rmSync(temp, { recursive: true, force: true })
 }
-const sums = ['index.html', 'TreeGen.zip', info.filename]
+const sums = ['index.html', 'TreeGen.zip', 'TreeGen-Engines.zip', info.filename]
   .map(
     (file) =>
       createHash('sha256')

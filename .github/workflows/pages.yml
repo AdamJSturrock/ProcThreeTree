@@ -46,7 +46,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [editor, forest, gpu, trace, formats, models-1, models-2, models-3]
+        suite: [editor, forest, gpu, trace, formats, bridge, models-1, models-2, models-3]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -129,4 +129,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "v$VERSION" --target "$GITHUB_SHA" --title "TreeGen Studio v$VERSION" \
-            --notes-file CHANGELOG.md artifacts/TreeGen.zip "artifacts/threejs-tree-gen-$VERSION.tgz" artifacts/SHA256SUMS
+            --notes-file CHANGELOG.md artifacts/TreeGen.zip artifacts/TreeGen-Engines.zip "artifacts/threejs-tree-gen-$VERSION.tgz" artifacts/SHA256SUMS
