@@ -1,3 +1,5 @@
+import { paintWildflowers } from './flowers.js'
+import { wildflowerProfile } from './wildflowers.js'
 import { paintTussock } from './tussock.js'
 import { paintFern } from './fern-geometry.js'
 import { cropFinish } from './crop-surfaces.js'
@@ -827,7 +829,9 @@ export function paintCover(p, field, tint, out) {
   const base = mix(rgb(p.leaf), [192, 139, 66], fade)
   const tip = mix(rgb(p.tips), [224, 191, 136], fade)
   const mesh = isPatchMesh(p)
-  if (preset.form === 'paramo') paintTussock(out, p, preset, random(p.seed), mesh ? 3 : 4)
+  if (preset.form === 'paramo' || preset.panicle)
+    paintTussock(out, p, preset, random(p.seed), mesh ? 3 : 4)
+  else if (wildflowerProfile(p.species)) paintWildflowers(out, p, preset, random(p.seed), mesh ? 3 : 4)
   else if (plantKind[p.species] === 'crop') paintCrop(out, p, preset, random(p.seed), mesh ? 3 : 4)
   else
     for (let id = 0; id < (mesh ? 3 : 4); id++) {

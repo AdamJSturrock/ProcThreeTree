@@ -1,5 +1,127 @@
 // The editor works offline. Links are opened only when the reader requests a source.
 export const sources = {
+  blueFescuePhoto: [
+    'NC State Extension · Blue Fescue photo',
+    'https://plants.ces.ncsu.edu/plants/festuca-glauca/',
+  ],
+  mexicanFeatherGrassPhoto: [
+    'NC State Extension · Mexican Feather Grass photo',
+    'https://plants.ces.ncsu.edu/plants/nassella-tenuissima/',
+  ],
+  kangarooGrassPhoto: [
+    'SA Plants · Kangaroo Grass photo',
+    'https://syzygium.xyz/saplants/Poaceae/Themeda/Themeda_triandra.html',
+  ],
+  fountainGrassPhoto: [
+    'NC State Extension · Fountain Grass photo',
+    'https://plants.ces.ncsu.edu/plants/cenchrus-alopecuroides/',
+  ],
+  chineseSilverGrassPhoto: [
+    'NC State Extension · Chinese Silver Grass photo',
+    'https://plants.ces.ncsu.edu/plants/miscanthus-sinensis/',
+  ],
+  pinkMuhlyPhoto: [
+    'NC State Extension · Pink Muhly photo',
+    'https://plants.ces.ncsu.edu/plants/muhlenbergia-capillaris/',
+  ],
+  marramGrassPhoto: ['Flora-On · Marram Grass photo', 'https://flora-on.pt/?q=Ammophila'],
+  cheatgrassPhoto: ['Atlas roślin · Cheatgrass photo', 'https://atlas.roslin.pl/plant/8528'],
+  oxeyeDaisyPhoto: [
+    'NC State Extension · Oxeye Daisy photo',
+    'https://plants.ces.ncsu.edu/plants/leucanthemum-vulgare/',
+  ],
+  commonPoppyPhoto: [
+    'NC State Extension · Common Poppy photo',
+    'https://plants.ces.ncsu.edu/plants/papaver-rhoeas/',
+  ],
+  blackeyedSusanPhoto: [
+    'NC State Extension · Black-eyed Susan photo',
+    'https://plants.ces.ncsu.edu/plants/rudbeckia-hirta/',
+  ],
+  cornflowerPhoto: [
+    'NC State Extension · Cornflower photo',
+    'https://plants.ces.ncsu.edu/plants/centaurea-cyanus/',
+  ],
+  largeleavedLupinePhoto: [
+    'Plantarium · Large-leaved Lupine photo',
+    'https://www.plantarium.ru/page/image/id/772799.html',
+  ],
+  californiaPoppyPhoto: [
+    'NC State Extension · California Poppy photo',
+    'https://plants.ces.ncsu.edu/plants/eschscholzia-californica/',
+  ],
+  royalBluebellPhoto: [
+    'Tobias Hayashi · Royal Bluebell photo',
+    'https://www.tobiashayashi.com/blog/2017/2/21/the-royal-bluebell',
+  ],
+  gardenCosmosPhoto: [
+    'NC State Extension · Garden Cosmos photo',
+    'https://plants.ces.ncsu.edu/plants/cosmos-bipinnatus/',
+  ],
+  purpleConeflowerPhoto: [
+    'NC State Extension · Purple Coneflower photo',
+    'https://plants.ces.ncsu.edu/plants/echinacea-purpurea/',
+  ],
+  commonYarrowPhoto: [
+    'NC State Extension · Common Yarrow photo',
+    'https://plants.ces.ncsu.edu/plants/achillea-millefolium/',
+  ],
+  silverBirchPhoto: [
+    'NC State Extension · Silver Birch photo',
+    'https://plants.ces.ncsu.edu/plants/betula-pendula/',
+  ],
+  paperBirchPhoto: [
+    'NC State Extension · Paper Birch photo',
+    'https://plants.ces.ncsu.edu/plants/betula-papyrifera/',
+  ],
+  riverBirchPhoto: [
+    'NC State Extension · River Birch photo',
+    'https://plants.ces.ncsu.edu/plants/betula-nigra/',
+  ],
+  himalayanBirchPhoto: [
+    'NC State Extension · Himalayan Birch photo',
+    'https://plants.ces.ncsu.edu/plants/betula-jacquemontii/',
+  ],
+  quakingAspenPhoto: [
+    'NC State Extension · Quaking Aspen photo',
+    'https://plants.ces.ncsu.edu/plants/populus-tremuloides/',
+  ],
+  mountainBirchPhoto: [
+    'Plantarium · Mountain Birch photo',
+    'https://www.plantarium.ru/page/image/id/59676.html',
+  ],
+  ginkgoPhoto: [
+    'NC State Extension · Ginkgo photo',
+    'https://plants.ces.ncsu.edu/plants/ginkgo-biloba/',
+  ],
+  europeanLarchPhoto: [
+    'NC State Extension · European Larch photo',
+    'https://plants.ces.ncsu.edu/plants/larix-decidua/',
+  ],
+  tamarackPhoto: [
+    'Minnesota Wildflowers · Tamarack photo',
+    'https://www.minnesotawildflowers.info/tree/tamarack',
+  ],
+  japaneseLarchPhoto: [
+    'NC State Extension · Japanese Larch photo',
+    'https://plants.ces.ncsu.edu/plants/larix-kaempferi/',
+  ],
+  baldCypressPhoto: [
+    'NC State Extension · Bald Cypress photo',
+    'https://plants.ces.ncsu.edu/plants/taxodium-distichum/',
+  ],
+  dawnRedwoodPhoto: [
+    'NC State Extension · Dawn Redwood photo',
+    'https://plants.ces.ncsu.edu/plants/metasequoia-glyptostroboides/',
+  ],
+  coastRedwoodPhoto: [
+    'NC State Extension · Coast Redwood photo',
+    'https://plants.ces.ncsu.edu/plants/sequoia-sempervirens/',
+  ],
+  giantSequoiaPhoto: [
+    'NC State Extension · Giant Sequoia photo',
+    'https://plants.ces.ncsu.edu/plants/sequoiadendron-giganteum/',
+  ],
   waxPalm: [
     'Kew · Ceroxylon quindiuense photos',
     'https://powo.science.kew.org/taxon/urn%3Alsid%3Aipni.org%3Anames%3A665697-1/general-information',
@@ -145,6 +267,134 @@ export function gardenReference(taxon) {
 // The measurements here describe particular structures, sites or ecological analogues.
 // A shell is not a bed. None of these entries may drive automatic changes to patch height.
 export const context = {
+  'Blue Fescue': [
+    'blueFescuePhoto',
+    'Compare the low blue-grey dome of narrow blades with the open seed heads above it.',
+  ],
+  'Mexican Feather Grass': [
+    'mexicanFeatherGrassPhoto',
+    'Trace the fine, arching blades below the long, pale awns. The flowering stems lean in the same direction.',
+  ],
+  'Kangaroo Grass': [
+    'kangarooGrassPhoto',
+    'Inspect the forked reddish seed heads and the dark awns at their tips.',
+  ],
+  'Fountain Grass': [
+    'fountainGrassPhoto',
+    'Compare the upright flower stems with the arching outer blades and tapered brushes.',
+  ],
+  'Chinese Silver Grass': [
+    'chineseSilverGrassPhoto',
+    'Look for the broad arching blades and the fan of fine side branches in each pale plume.',
+  ],
+  'Pink Muhly': [
+    'pinkMuhlyPhoto',
+    'Look through the fine pink branches above the lower clump of green blades.',
+  ],
+  'Marram Grass': [
+    'marramGrassPhoto',
+    'Compare the folded, stiff blades with the narrow spikes that extend above them.',
+  ],
+  Cheatgrass: [
+    'cheatgrassPhoto',
+    'Follow the bend in each seed head to the hanging spikelets and their long awns.',
+  ],
+  'Oxeye Daisy': [
+    'oxeyeDaisyPhoto',
+    'Compare the broad, toothed lower leaves with the narrower leaves higher on the stem.',
+  ],
+  'Common Poppy': [
+    'commonPoppyPhoto',
+    'Look for divided foliage, nodding buds and dark marks at the bases of the red petals.',
+  ],
+  'Black-eyed Susan': [
+    'blackeyedSusanPhoto',
+    'Inspect the raised dark centres and the yellow rays curving down from them.',
+  ],
+  Cornflower: [
+    'cornflowerPhoto',
+    'Compare the thin leaves and the deeper blue outer florets around each flower head.',
+  ],
+  'Large-leaved Lupine': [
+    'largeleavedLupinePhoto',
+    'Trace the leaflets to their common point on the stalk and compare the taper of the flower spikes.',
+  ],
+  'California Poppy': [
+    'californiaPoppyPhoto',
+    'Compare the upright buds and orange cups with the finely divided leaves below them.',
+  ],
+  'Royal Bluebell': [
+    'royalBluebellPhoto',
+    'Look for five pointed lobes, a pale centre and leaves concentrated near the base.',
+  ],
+  'Garden Cosmos': [
+    'gardenCosmosPhoto',
+    'Compare the threadlike leaf segments with the open flower heads on slender stems.',
+  ],
+  'Purple Coneflower': [
+    'purpleConeflowerPhoto',
+    'Inspect the raised orange cone and the pink rays drooping below it.',
+  ],
+  'Common Yarrow': [
+    'commonYarrowPhoto',
+    'Follow the unequal branches that bring smaller clusters of white heads to a similar height.',
+  ],
+  'Silver Birch': [
+    'silverBirchPhoto',
+    'Compare the hanging outer twigs, triangular leaves and dark marks on pale bark.',
+  ],
+  'Paper Birch': [
+    'paperBirchPhoto',
+    'Inspect the lifted edges of the pale sheets and the short horizontal marks across them.',
+  ],
+  'River Birch': [
+    'riverBirchPhoto',
+    'Compare the low forks and rhombic leaves. The model shows the peeling stage of the bark.',
+  ],
+  'Himalayan Birch': [
+    'himalayanBirchPhoto',
+    'Inspect the white bark, horizontal lines and fine teeth on the long, pointed leaves.',
+  ],
+  'Quaking Aspen': [
+    'quakingAspenPhoto',
+    'Compare the length of the petiole with the rounded blade. Look for eye-shaped scars on the trunk.',
+  ],
+  'Mountain Birch': [
+    'mountainBirchPhoto',
+    'Compare the irregular low stems with the leaning forks and rounded, toothed foliage.',
+  ],
+  Ginkgo: [
+    'ginkgoPhoto',
+    'Trace the branching veins from the stalk to the notch in the fan. Compare several leaves on a short shoot.',
+  ],
+  'European Larch': [
+    'europeanLarchPhoto',
+    'Inspect the tufts of needles on short spurs along the longer, drooping branchlets.',
+  ],
+  Tamarack: [
+    'tamarackPhoto',
+    'Look for clustered needles on short shoots, single needles on new growth and small bark scales.',
+  ],
+  'Japanese Larch': [
+    'japaneseLarchPhoto',
+    'Compare the spread of the branches with the blue-green tufts of needles at their tips.',
+  ],
+  'Bald Cypress': [
+    'baldCypressPhoto',
+    'Check the flared base and the alternating leaves on the flattened shoots.',
+  ],
+  'Dawn Redwood': [
+    'dawnRedwoodPhoto',
+    'Follow the opposite side branches along a shoot. Compare paired leaves with the alternate arrangement on Bald Cypress.',
+  ],
+  'Coast Redwood': [
+    'coastRedwoodPhoto',
+    'Compare the upright trunk and deep vertical furrows with the flattened side sprays.',
+  ],
+  'Giant Sequoia': [
+    'giantSequoiaPhoto',
+    'Inspect the thick trunk, wide bark ridges and short pointed leaves that overlap along the twigs.',
+  ],
   'Quindío Wax Palm': [
     'waxPalm',
     'Compare the size of the crown with the long ringed trunk. Young fronds point up and the outer fronds hang down.',

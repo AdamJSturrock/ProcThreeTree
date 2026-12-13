@@ -11,8 +11,10 @@ Use the category menu to filter the catalogue. The field data is bundled with th
 | Filter | Assets in this edition | Interpretation |
 | --- | ---: | --- |
 | Exact taxon | 741 | A scientific name matches a dataset or a horticultural entry. This can provide habitat or wood data alone. |
-| Other references | 45 | Crop management, a geological size class, a specific structure or a [field photo](colombia.md) provides context. |
-| No reference yet | 207 | The panel shows mesh measurements only. |
+| Other references | 46 | Crop management, a geological size class, a specific structure or a [field photo](colombia.md) provides context. |
+| No reference yet | 206 | The panel shows mesh measurements only. |
+
+[Compare 32 plant presets with their previous versions](plant-comparisons.md). Open the species in Studio and expand **Shape → Field references** for a photo link and a feature to inspect.
 
 A name match can cover different cultivars, ages, climates and stand densities. The reference interval helps assess the scale of a design. The editor never fits geometry to these data.
 

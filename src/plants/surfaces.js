@@ -78,6 +78,7 @@ export function surfaces(batch, p) {
     {
       panel = 0,
       notch = 0,
+      teeth = 0,
       shape = 0.72,
       fold = 0.18,
       flare = 0,
@@ -91,7 +92,9 @@ export function surfaces(batch, p) {
     const across = dir.clone().cross(axis).normalize()
     for (let j = 0; j <= rows; j++) {
       const t = j / rows
-      const half = width * (0.022 + pow(Math.max(0, sin(PI * t)), shape) * (1 + flare * (t - 0.5)))
+      const edge = teeth ? 1 - 0.16 * (1 - ((teeth * t) % 1)) : 1
+      const half =
+        width * (0.022 + pow(Math.max(0, sin(PI * t)), shape) * (1 + flare * (t - 0.5))) * edge
       const mid = shifted(base, dir, length * t).addScaledVector(axis, rise * t + arch * 4 * t * (1 - t))
       for (let i = 0; i <= cols; i++) {
         const x = (i / cols) * 2 - 1

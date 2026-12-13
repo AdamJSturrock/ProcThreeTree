@@ -6,6 +6,8 @@
 
 [See the next 25 additions, including wetland, alpine and rainforest plants](habitats.md)
 
+[Compare eight grasses and ten wildflowers with their earlier models](plant-comparisons.md). These grasses open with individual blades and seed heads in the Full profile. Game and Mobile use projections of the same geometry.
+
 [Explore five regional sets of shrubs, grasses and wildflowers](understorey.md)
 
 [Browse six new habitats with all four plant types](landscapes.md)

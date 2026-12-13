@@ -101,7 +101,13 @@ export function paintConifer(p, profile, tint, tip, { n, albedo, orm, height }, 
   const roughness = Math.sqrt(p.leafRoughness)
   // Scale leaves lie against the twig. Keep the fan's edge thick enough to
   // survive mip filtering at the same cutout threshold as individual needles.
-  const strokeWidth = profile.branchlet?.layout === 'fan' ? 0.0048 : 0.0025
+  const layout = profile.branchlet?.layout
+  const strokeWidth =
+    layout === 'fan' || layout === 'sequoia'
+      ? 0.0048
+      : layout === 'alternate' || layout === 'opposite'
+        ? 0.00148
+        : 0.0025
   const side = n / 2
   const z = new Float32Array(side * side)
   const wood = [0.46, 0.3, 0.18]

@@ -1,4 +1,5 @@
 import { bushRows, bushes } from './bushes.js'
+import { meadowGrasses } from './meadow.js'
 import { colombiaTrees, colombiaGrass, colombiaRows } from './colombia.js'
 import { kutchRows, kutchTrees, kutchShrubs, kutchGrasses } from './kutch.js'
 import { natureVariants, isScenery } from '../nature/catalog.js'
@@ -142,7 +143,9 @@ export const plantKind = Object.fromEntries(
   allPlants.filter(([name]) => !trees[name]).map(([name, , type]) => [name, type.toLowerCase()]),
 )
 export const hasPatchMesh = (name) =>
-  ['flower', 'crop', 'fern'].includes(plantKind[name]) || Object.hasOwn(colombiaGrass, name)
+  ['flower', 'crop', 'fern'].includes(plantKind[name]) ||
+  Object.hasOwn(colombiaGrass, name) ||
+  Object.hasOwn(meadowGrasses, name)
 export const isPatchMesh = (p) => p.detail === 'closeup' && hasPatchMesh(p.species)
 export const isTreeMesh = (p) => !p.asset && p.detail === 'closeup' && !plantKind[p.species]
 export const meshAtlas = (p) => isPatchMesh(p) || isTreeMesh(p)
@@ -252,14 +255,7 @@ export const cover = {
   'Barberton Daisy': card(0.48, 0.6, '#436d32', '#ed4321', 'gerbera', 42, 0.103, '#542409'),
   'Japanese Wood Poppy': card(0.33, 0.69, '#48753d', '#ffcc11', 'woodPoppy', 4, 0.102, '#f19314'),
   'Floating Water Primrose': card(0.22, 0.8, '#3b7433', '#ffe22b', 'primrose', 5, 0.089, '#e59d10'),
-  'Blue Fescue': card(0.36, 0.74, '#76989d', '#d4cd97', 'fine', 116, 0.009),
-  'Mexican Feather Grass': card(0.78, 0.62, '#94a048', '#f3dda3', 'silk', 112, 0.007),
-  'Kangaroo Grass': card(1.14, 0.56, '#869143', '#af5a2e', 'forked', 66, 0.016),
-  'Fountain Grass': card(0.95, 0.7, '#618533', '#e1be95', 'brush', 95, 0.014),
-  'Chinese Silver Grass': card(1.85, 0.51, '#467532', '#f4e2c9', 'fan', 63, 0.021),
-  'Pink Muhly': card(0.92, 0.67, '#507438', '#e780ac', 'cloud', 90, 0.009),
-  'Marram Grass': card(0.84, 0.57, '#929653', '#eee4ae', 'spike', 92, 0.012),
-  Cheatgrass: card(0.52, 0.51, '#a19247', '#cc8d46', 'drooping', 67, 0.011),
+  ...meadowGrasses,
   'Oxeye Daisy': card(0.58, 0.51, '#588131', '#fffdf5', 'daisy', 19, 0.066, '#efae19'),
   'Common Poppy': card(0.62, 0.54, '#607236', '#fe331e', 'cup', 4, 0.081, '#26172b'),
   'Black-eyed Susan': card(0.72, 0.56, '#496932', '#ffba09', 'daisy', 13, 0.081, '#40201a'),

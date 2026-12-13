@@ -15,6 +15,13 @@ const designs = {
   'Deodar Cedar': ['spur', 0.75, 41, 0.94, 0.9, 8],
   'Cedar of Lebanon': ['spur', 0.73, 32, 0.95, 0.89, 10],
   'Douglas Fir': ['fir', 0.57, 28, 0.98, 0.92, 8],
+  'European Larch': ['larch', 0.59, 31, 0.68, 0.92, 7],
+  Tamarack: ['larch', 0.47, 24, 0.63, 0.87, 6],
+  'Japanese Larch': ['larch', 0.64, 34, 0.75, 0.98, 8],
+  'Coast Redwood': ['coastal', 0.58, 23, 1.42, 1.02, 10],
+  'Dawn Redwood': ['opposite', 0.62, 21, 1.15, 1.09, 16],
+  'Bald Cypress': ['alternate', 0.51, 17, 0.94, 0.98, 13],
+  'Giant Sequoia': ['sequoia', 0.84, 12, 1.96, 1.38, 16],
   'Western Larch': ['larch', 0.63, 35, 0.72, 0.96, 7],
   'Western Redcedar': ['fan', 0.39, 6, 1.25, 1.08, 10],
 }
@@ -51,7 +58,10 @@ export function branchletShoot(p, profile, tile) {
   const spur = layout === 'spur' || larch,
     whorl = layout === 'whorl',
     ranks = layout === 'ranks'
-  const awl = layout === 'awl'
+  const sequoia = layout === 'sequoia'
+  const awl = layout === 'awl' || sequoia
+  const opposite = layout === 'opposite'
+  const feather = opposite || layout === 'alternate' || layout === 'coastal'
   const density = (profile.pairs ?? 10) / (whorl || spur ? 6 : 14)
   const rise = profile.rise ?? 0.34
   const bend = (profile.bend ?? 0) + jitter() * (ranks ? 0.085 : 0.16)
@@ -70,7 +80,7 @@ export function branchletShoot(p, profile, tile) {
     const side = axis.clone().cross(forward).normalize()
     const face = side.clone().cross(axis)
     const radius = (main ? 0.0037 : 0.0024) * (1 - 0.46 * end) * (fan ? 0.48 : 1)
-    stems.push({ a, b, radius, green: fan && (!main || end > 0.46) })
+    stems.push({ a, b, radius, green: (fan || sequoia) && (!main || end > 0.46) })
     if (end === 1 && (whorl || spur || fir)) buds.push({ b, dir: axis, radius: radius * 1.6 })
     const angle = phase + start * 19
     function blade(root, azimuth, tilt, reach, age) {
@@ -85,6 +95,25 @@ export function branchletShoot(p, profile, tile) {
             .addScaledVector(axis, reach * (awl ? -0.13 : whorl ? 0.08 : 0.035))
       const light = 0.23 + 0.49 * age + 0.18 * dir.z + jitter() * 0.18
       needles.push({ a: root, b: tip, mid, light, radius: width * (0.92 + 0.13 * rand()), flat: !spur })
+    }
+    if (feather) {
+      // Flat sprays. Dawn Redwood has opposite short shoots and opposite
+      // leaves. The blades of Bald Cypress and Coast Redwood alternate.
+      const spacing = width * (opposite ? 3.26 : layout === 'coastal' ? 1.68 : 2.5)
+      const n = max(1, round((run * min(1.4, density)) / spacing))
+      for (let i = 0; i < n; i++) {
+        const t = (i + 0.46 + jitter() * 0.1) / n
+        const age = start + (end - start) * t
+        if (age < 0.054) continue
+        const root = a.clone().lerp(b, t)
+        const reach = size * (0.59 + 0.42 * sin(PI * age) ** 0.72) * (1 + 0.09 * jitter())
+        const pitch = rise + 0.51 * age ** 6 + 0.07 * jitter()
+        const roll = (layout === 'coastal' ? 0.29 : 0.13) * jitter()
+        const sign = i % 2 ? PI : 0
+        blade(root, sign + roll, pitch, reach, age)
+        if (opposite) blade(root, PI - sign - roll, pitch, reach * (0.98 + 0.055 * jitter()), age)
+      }
+      return
     }
     if (fan) {
       // Opposite pairs of overlapping scales clasp the twig. The broad
@@ -185,7 +214,7 @@ export function branchletShoot(p, profile, tile) {
             age,
           )
       } else {
-        const sweep = awl ? 0.48 : spur ? 0.04 : 0.075
+        const sweep = sequoia ? 0.17 : awl ? 0.48 : spur ? 0.04 : 0.075
         blade(
           socket,
           angle + i * swivel + 0.12 * jitter(),
@@ -217,7 +246,7 @@ export function branchletShoot(p, profile, tile) {
       }
     }
   }
-  const count = ranks ? -1 : forks ? forks + Math.floor(rand() * 2) : 0
+  const count = ranks ? -1 : opposite ? forks / 2 : forks ? forks + Math.floor(rand() * 2) : 0
   for (let i = 0; i <= count; i++) {
     const t = i === count ? 1 : 0.1 + (0.72 * (i + 0.42 + 0.17 * jitter())) / count
     const node = leader(t)
@@ -232,7 +261,31 @@ export function branchletShoot(p, profile, tile) {
       )
       // Short secondaries grow from actual points on the lateral. Split
       // the parent there so their origins remain attached at every scale.
-      const twigs = whorl ? 0 : fan ? 6 : awl ? 4 : fir ? 2 : spur ? (size < 0.03 ? 3 : 2) : 3
+      if (opposite) {
+        const twin = tip.clone()
+        twin.x = 2 * node.x - tip.x
+        twin.y += (tip.y - node.y) * 0.11 * jitter()
+        twin.z = 2 * node.z - tip.z
+        twig(node, twin, false, 0, 1)
+      }
+      const twigs =
+        whorl || opposite
+          ? 0
+          : feather
+            ? layout === 'coastal'
+              ? 2
+              : 1
+            : fan
+              ? 6
+              : awl
+                ? 4
+                : fir
+                  ? 2
+                  : spur
+                    ? size < 0.03
+                      ? 3
+                      : 2
+                    : 3
       let last = node,
         from = 0
       for (let k = 0; k <= twigs; k++) {
@@ -246,7 +299,22 @@ export function branchletShoot(p, profile, tile) {
           end.x += flank * (tip.y - node.y) * (0.135 + 0.08 * rand())
           end.y -= flank * (tip.x - node.x) * 0.16
           end.z += (fan ? 0.048 : 0.31) * span * jitter()
-          if (fan) {
+          if (sequoia) {
+            // Short, thick sprays carry the overlapping awl leaves. Split
+            // their support at each socket to avoid a detached outer tip.
+            let base = fork
+            for (let m = 0; m < 3; m++) {
+              const socket = fork.clone().lerp(end, 0.21 + 0.24 * m)
+              const tuft = socket.clone().lerp(end, 0.62)
+              tuft.x += (m % 2 ? 1 : -1) * (0.024 + rand() * 0.035)
+              tuft.y += 0.016 + rand() * 0.037
+              tuft.z += 0.031 * jitter()
+              twig(base, socket, false, 0, 0.5)
+              twig(socket, tuft, false, 0, 1)
+              base = socket
+            }
+            twig(base, end, false, 0.5, 1)
+          } else if (fan) {
             // Divide again in the spray plane. The tips fork into short
             // fingers that keep the scale-covered fan legible at a distance.
             let base = fork
@@ -297,7 +365,7 @@ export function branchletShoot(p, profile, tile) {
   if (needles.length > limit) {
     const n = needles.length
     // Keep both members of each opposite scale pair when thinning dense fans.
-    const step = fan ? 2 : 1
+    const step = fan || opposite ? 2 : 1
     for (let i = 0; i < limit; i += step) {
       const j = step * Math.floor((i * n) / (limit * step))
       for (let k = 0; k < step; k++) needles[i + k] = needles[j + k]

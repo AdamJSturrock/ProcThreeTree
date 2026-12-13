@@ -35,6 +35,7 @@ export function barkField(type, { noise, cells }, scars, settings = {}) {
   const period = (n) => max(2, Math.round(n / scale))
   const sculpt = structure(type, { noise, cells }, settings)
   const sample = {}
+  const aspen = type === 'lenticel' && settings.species === 'Quaking Aspen'
   const sites = scars && type !== 'ringed' ? sockets(noise, scars) : null
   const plate = type === 'plate'
   const fissured = type === 'furrowed' || plate
@@ -51,13 +52,16 @@ export function barkField(type, { noise, cells }, scars, settings = {}) {
       rings = 0,
       core = 0
     if (sites) {
-      const sx = (u - floor(u)) * 4,
+      const sx = (u - floor(u)) * (aspen ? 2 : 4),
         sy = (v - floor(v)) * 3
       const site = sites[floor(sy) * 4 + floor(sx)]
       if (site.size > 0) {
         const dy = (sy - floor(sy) - site.y) / site.size
         const dx = (sx - floor(sx) - site.x) / site.size + dy * site.slant
-        const d2 = 1.44 * dx * dx + site.stretch * dy * dy
+        // Healed aspen branch bases leave a horizontal eye with tapered ends.
+        const d2 = aspen
+          ? (0.94 * abs(dx) + 1.24 * abs(dy + 0.57 * dx * dx)) ** 2
+          : 1.44 * dx * dx + site.stretch * dy * dy
         if (d2 < 0.105) {
           const bend = 1 - smooth(d2 / 0.105)
           x -= dx * bend * site.size * 0.188
@@ -89,7 +93,7 @@ export function barkField(type, { noise, cells }, scars, settings = {}) {
     sample.scar = 0.41 * rim - 0.39 * wound - 0.32 * core
     sample.relief =
       depth * (fissured ? 0.52 * (face - 0.5) + 0.26 * chip - 0.62 * groove : 0) + sample.scar
-    if (!fissured) sculpt(sample)
+    if (!fissured) sculpt(sample, u, v)
     return sample
   }
 }
@@ -99,6 +103,11 @@ export function paintBark(p, field, tint, { albedo, orm, height, n }) {
   const type = p.barkType
   const plate = type === 'plate'
   const sample = barkField(type, field, p.scars, p)
+  const fineSkin =
+    ['smooth', 'satin', 'lenticel', 'lace', 'spotted', 'scribbly'].includes(type) ||
+    (type === 'paper' &&
+      ['Silver Birch', 'Paper Birch', 'Mountain Birch', 'River Birch'].includes(p.species)) ||
+    (type === 'scroll' && p.species === 'Himalayan Birch')
   const randomGrain = random(p.seed)
   const weather = p.weathering
   const juvenile = 1 - smooth(p.barkDevelopment ?? 1)
@@ -176,7 +185,6 @@ export function paintBark(p, field, tint, { albedo, orm, height, n }) {
         value =
           1.02 + 0.38 * (face - 0.5) + 0.2 * grain + 0.2 * chip + striation + 0.13 * flake + 0.33 * chips
       } else if (stain !== undefined) {
-        const fineSkin = ['smooth', 'satin', 'lenticel', 'lace', 'spotted', 'scribbly'].includes(type)
         const roughness = fineSkin ? 0.24 : 1
         const fissure = smooth((groove - 0.36) * 2.4)
         const fibres = (0.21 * fibre + 0.16 * thread + 0.1 * streak) * roughness
@@ -194,6 +202,8 @@ export function paintBark(p, field, tint, { albedo, orm, height, n }) {
           0.11 * flake +
           0.12 * chip +
           0.32 * relief
+        if (type === 'paper' && p.species === 'River Birch')
+          layerTint = [0.95 - 0.09 * underLayer, 1.18 - 0.38 * underLayer, 1.43 - 0.61 * underLayer]
         if (type === 'lace' || type === 'spotted')
           layerTint = [0.98 + 0.13 * underLayer, 1, 0.98 - 0.22 * underLayer]
       } else if (type === 'paper') {

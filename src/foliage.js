@@ -262,6 +262,17 @@ const familySources = {
   apple: 'Apple Tree',
   citrus: 'Sweet Orange',
 }
+// Fractions of atlas length reserved for the petiole. Keep native outlines
+// on explicit donor leaves, without changing the generic shape fallback.
+const petioles = {
+  'Silver Birch': 0.136,
+  'River Birch': 0.121,
+  'Paper Birch': 0.104,
+  'Mountain Birch': 0.094,
+  'Himalayan Birch': 0.117,
+  'Quaking Aspen': 0.234,
+  Ginkgo: 0.116,
+}
 export function foliageProfile(p) {
   const { species, shape } = p
   const donor =
@@ -272,6 +283,10 @@ export function foliageProfile(p) {
         : familySources[shape]
   const profile = { ...foliageProfiles[donor] }
   const native = donor === species || p.leafSource === donor
+  if (native && petioles[donor] && (!p.leafForm || p.leafForm === 'native')) {
+    profile.blade = donor
+    profile.petiole = petioles[donor]
+  }
   if (native && ['needle', 'pine', 'scale'].includes(shape)) {
     const shoot = branchletProfile(donor, presets[donor])
     if (shoot) profile.branchlet = shoot

@@ -1,5 +1,7 @@
 # Leaf shapes and botanical references
 
+The [plant comparison gallery](plant-comparisons.md) shows the revised bark, leaf and shoot maps for five birches, Quaking Aspen, Ginkgo and seven conifers.
+
 The [spruce gallery](spruce.md) shows the current branching shoots for all ten spruces and supersedes their samples in the original chart below.
 
 [Editor](https://samg-coder.github.io/ProcThreeTree/) · [Species library](studio.md#species-library) · [Foliage profiles](../src/foliage.js)

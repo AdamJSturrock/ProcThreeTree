@@ -138,7 +138,14 @@ export function detailCanopy(p, crown, count, stride, Batch, regions = []) {
       lamina(detail, item, contours[item.tile], profile, p)
       const redStem = ['Silver Birch', 'Red Maple', 'Snow Gum', 'Red Mangrove'].includes(p.species)
       const petiole = redStem ? green.clone().lerp(new Color('#a74a31'), 0.7) : green
-      brush.tube(base, offset(base, dir, len * 0.115), len * 0.008, len * 0.005, petiole, 5)
+      brush.tube(
+        base,
+        offset(base, dir, len * (profile.petiole ? profile.petiole + 0.035 : 0.115)),
+        len * 0.008,
+        len * 0.005,
+        petiole,
+        5,
+      )
     }
     costsByType[Number(item.organ)] = detail.triangles - start / 3
     selected.add(i)

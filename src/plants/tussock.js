@@ -1,7 +1,8 @@
 import { Color, Vector3 } from 'three'
 import { surfaces } from './surfaces.js'
 import { projectedAtlas } from './crop-atlas.js'
-import { colombiaGrass } from './colombia.js'
+import { drawMeadow, meadowGrasses } from './meadow.js'
+import { cover } from './catalog.js'
 
 const up = new Vector3(0, 1, 0)
 const radial = (a, r = 1) => new Vector3(Math.cos(a) * r, 0, Math.sin(a) * r)
@@ -11,8 +12,9 @@ const turn = Math.PI * (3 - Math.sqrt(5))
 // The old blades at the outside bend back over the foot of the clump.
 function draw(batch, p, rng) {
   if (!p.density) return 0
+  const s = cover[p.species]
+  if (Object.hasOwn(meadowGrasses, p.species)) return drawMeadow(batch, p, s, rng)
   const { blade, tube } = surfaces(batch, { ...p, height: 1 })
-  const s = colombiaGrass[p.species]
   const dry = p.variant === 'dry'
   const lush = p.variant === 'lush'
   const leaf = new Color(p.leaf)
@@ -70,7 +72,7 @@ export function growTussock(p, batch, rng) {
   const foliage = batch.geometry()
   const pos = foliage.attributes.position
   const h = p.height * (p.variant === 'short' ? 0.58 : 1)
-  const scale = (h * p.spread) / colombiaGrass[p.species].spread
+  const scale = (h * p.spread) / cover[p.species].spread
   const lean = p.lean + (p.variant === 'windswept' ? 0.3 : 0)
   for (let i = 0; i < pos.count; i++) {
     const y = pos.getY(i) * h

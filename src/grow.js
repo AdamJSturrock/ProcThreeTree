@@ -461,7 +461,11 @@ export function grow(input = {}) {
     parana = p.species === 'Paraná Pine',
     grandidier = p.species === 'Grandidier’s Baobab',
     pohutukawa = p.species === 'Pōhutukawa',
-    birch = p.species === 'Himalayan Birch' || p.species === 'Paper Birch',
+    silverBirch = p.species === 'Silver Birch',
+    paperBirch = p.species === 'Paper Birch',
+    riverBirch = p.species === 'River Birch',
+    himalayan = p.species === 'Himalayan Birch',
+    birch = himalayan || paperBirch || riverBirch,
     palo = p.species === 'Blue Palo Verde',
     silk = p.species === 'Persian Silk Tree',
     windmill = p.species === 'Windmill Palm',
@@ -481,7 +485,9 @@ export function grow(input = {}) {
     mangrove = loopRoot || p.species === 'Red Mangrove',
     kapok = p.species === 'Kapok',
     aspen = p.species === 'Quaking Aspen',
-    larch = p.species === 'Tamarack' || p.species === 'European Larch',
+    larch = p.species === 'Tamarack' || p.species === 'European Larch' || p.species === 'Japanese Larch',
+    dawn = p.species === 'Dawn Redwood',
+    giant = p.species === 'Giant Sequoia',
     rainbow = p.species === 'Rainbow Eucalyptus',
     redbud = p.species === 'Eastern Redbud',
     chain = p.species === 'Golden Chain Tree',
@@ -654,6 +660,17 @@ export function grow(input = {}) {
   }
   if (birch || snow || alder || acai || andean || mountainBirch) {
     for (const a of [0.27, 3.26]) {
+      if (riverBirch || himalayan) {
+        const side = radial(a + (riverBirch ? 0.56 : 0.29) * r())
+        const branchHeight = riverBirch ? 0.04 : 0.021
+        side.multiplyScalar(p.spread * h * (riverBirch ? 0.68 : 0.51))
+        side.y = h * (0.62 + 0.19 * r())
+        side.x += p.lean * h
+        leaders.push(
+          limb(at(trunk, branchHeight), side, p.radius * (riverBirch ? 0.69 : 0.79), 21, 14, 1, 0.082),
+        )
+        continue
+      }
       const delta = radial(a + 0.34 * r()).multiplyScalar(h * p.spread * (0.42 + 0.08 * r()))
       delta.y =
         h *
@@ -718,7 +735,11 @@ export function grow(input = {}) {
   const pineShoots = !!profile.pine
   const nativeBoughs = conifer && (p.leafSource === 'native' || p.leafSource === p.species)
   const sprig = conifer && p.arrangement === 'native' && shootLayout(p, profile, axis, across, j)
-  const tiers = nativeBoughs && (profile.spruce || spruce) && !crownForm?.tiers && branchTiers(p)
+  const tiers =
+    nativeBoughs &&
+    (profile.spruce || spruce || larch || redwood || bald) &&
+    !crownForm?.tiers &&
+    branchTiers(p)
   const shootNormal = new V(),
     shootU = new V(),
     shootV = new V()
@@ -961,10 +982,26 @@ export function grow(input = {}) {
     tangent = new V()
   function spray(line, cluster, tint, multiplier = 1) {
     const count = Math.round(
-      (p.density / p.leafSpacing) * (spruce ? 9 : oak ? 19 : 17) * multiplier * (1 + j() * 0.25),
+      (p.density / p.leafSpacing) *
+        (nativeBoughs && (giant || dawn)
+          ? 13
+          : (nativeBoughs && (larch || redwood || bald)) || spruce
+            ? 9
+            : oak
+              ? 19
+              : 17) *
+        multiplier *
+        (1 + j() * 0.25),
     )
     const phase = leafRand() * 6.28
-    const group = p.arrangement === 'opposite' ? 2 : p.arrangement === 'whorled' ? p.whorlSize : 1
+    const group =
+      p.arrangement === 'opposite'
+        ? 2
+        : p.arrangement === 'whorled'
+          ? p.whorlSize
+          : p.arrangement === 'native' && ginkgo && p.shape === 'fan'
+            ? 4
+            : 1
     const link = { id: paths.get(line), t: 0 }
     origins.set(sprayBase, link)
     tangent.copy(line.at(-1)).sub(line[0]).normalize()
@@ -1550,7 +1587,8 @@ export function grow(input = {}) {
     if (seaGrape || ghaf) profile = 1.16 - 0.76 * u
     if (snow || alder) profile = (snow ? 0.83 : 0.68) * pow(1 - u, 0.48)
     if (jack) profile = pow(1 - u, 0.42)
-    if (birch) profile = pow(1 - u, 0.48) * 0.73
+    if (birch) profile = pow(1 - u, 0.52) * (0.57 + 0.28 * sin(PI * u))
+    if (silverBirch) profile = pow(1 - u, 0.47) * (0.68 + 0.45 * sin(PI * u))
     if (tulip) profile = pow(1 - u, 0.43) * (0.64 + 0.43 * sin(PI * u))
     if (oak) profile = pow(1 - u, 0.43) * (0.99 + 0.195 * sin(PI * u))
     if (cypress) profile = 0.76 * pow(1 - u, 0.45)
@@ -1561,7 +1599,8 @@ export function grow(input = {}) {
     if (baobab) profile = 0.86 - 0.54 * u
     if (olive) profile = 0.9 - 0.55 * u
     if (poinciana || banyan) profile = 1 - 0.74 * u
-    if (redwood) profile = pow(1 - u, 0.75)
+    if (redwood) profile = pow(1 - u, 0.59) * (0.81 + 0.29 * sin(PI * u))
+    if (bald) profile = pow(1 - u, 0.58) * (0.79 + 0.33 * sin(PI * u))
     if (ginkgo) profile = (0.65 + 0.41 * sin(PI * u)) * pow(1 - u, 0.52)
     if (bald) profile = pow(1 - u, 0.7)
     if (p.species === 'Sweetgum') profile = pow(1 - u, 0.75)
@@ -1572,15 +1611,16 @@ export function grow(input = {}) {
     if (deodar) profile = pow(1 - u, 0.74)
     if (stone) profile = 1.04 - 0.71 * u
     if (rainbow) profile = pow(1 - u, 0.39) * (0.89 + 0.28 * sin(PI * u))
-    if (aspen) profile = (0.63 + 0.57 * sin(PI * u)) * pow(1 - u, 0.32)
+    if (aspen) profile = (0.88 + 0.55 * sin(PI * u)) * pow(1 - u, 0.43)
     if (kapok) profile = 1.17 - 0.91 * tier
     if (mangrove || redbud || chain) profile = 0.98 - 0.64 * u
-    if (larch) profile = pow(1 - u, 0.74)
+    if (larch) profile = pow(1 - u, p.species === 'Tamarack' ? 0.79 : 0.67)
     if (beech) profile = 0.58 + 0.49 * sin(PI * (u + 0.05)) - 0.39 * u
     if (p.species === 'Mango') profile = (0.98 + 0.22 * sin(PI * u)) * (1 - 0.57 * u)
     if (p.species === 'Black Tupelo') profile = pow(1 - u, 0.61) * (0.79 + 0.41 * sin(PI * u))
     if (p.species === 'Tawa') profile = 0.37 + 0.67 * pow(sin(PI * (0.1 + 0.89 * u)), 0.68)
     if (crownForm) profile = branchReach(crownForm, u)
+    if (riverBirch) profile *= 0.76
     const reach = h * p.spread * profile * (0.87 + (0.11 + 0.28 * p.irregularity) * r())
     let rise =
       spruce || cedar
@@ -1611,7 +1651,9 @@ export function grow(input = {}) {
       rise = h * (0.026 + 0.18 * (p.lift - 0.31) + 0.043 * r())
     if (stone) rise = (h * (0.77 + u * 0.15) - base.y) * (p.lift + 0.46)
     if (kapok) rise = h * (0.05 + 0.08 * tier + 0.21 * (p.lift - 0.53) + 0.04 * r())
-    if (larch) rise = h * (0.024 + 0.17 * (p.lift - 0.25) + 0.026 * r())
+    if (larch) rise = h * (0.021 + 0.17 * (p.lift - 0.25) + 0.024 * r() + 0.026 * u)
+    if (dawn) rise = h * (0.034 + 0.16 * (p.lift - 0.4) + 0.041 * u + 0.012 * r())
+    if (giant) rise = h * (0.007 + 0.17 * (p.lift - 0.34) + 0.097 * u + 0.014 * r())
     if (mangrove || redbud || chain) rise = (h - base.y) * (p.lift * (0.66 + 0.51 * u) + 0.13 * r())
     if (babul) {
       // Form a rising dome. The outermost boughs finish below the central leader.
@@ -1620,6 +1662,10 @@ export function grow(input = {}) {
     if (jujube || hingot) rise = (h * (0.34 + 0.6 * u + r() * 0.087) - base.y) * (0.57 + p.lift)
     if (p.species === 'Andean Oak')
       rise = (h * (0.186 + 0.72 * u + 0.058 * r()) - base.y) * (0.43 + p.lift)
+    if (silverBirch) rise = (h - base.y) * (p.lift * (0.54 + 0.36 * u) + 0.145 * r())
+    if (birch) rise = (h - base.y) * (p.lift * (0.39 + 0.35 * u) + 0.077 * r())
+    if (aspen) rise = (h - base.y) * (0.38 * p.lift + 0.22 * u + 0.086 * r())
+    if (ginkgo) rise = (h - base.y) * (0.41 * p.lift + 0.047 * r() + 0.29 * u)
     if (quadrijuga) rise = (h * (0.64 + 0.29 * u + 0.105 * r()) - base.y) * (0.47 + p.lift)
     // Preserve branch indices and random draws as the crown fills out. Stagger
     // expansion of the laterals instead of rerolling every fork each birthday.
@@ -1645,7 +1691,9 @@ export function grow(input = {}) {
       (grandidier ? 0.46 - 0.2 * u : 0.48 - 0.405 * u) *
       (spruce || redwood ? 0.44 : gum || oak ? 1.04 : 1)
     let arch
-    if (crownForm) arch = crownForm.arch * (1 - 0.55 * u) + 0.027 * r()
+    if (silverBirch) arch = 0.13 + 0.16 * (1 - u) * p.droop
+    else if (ginkgo) arch = -0.093 * (1 - u)
+    else if (crownForm) arch = crownForm.arch * (1 - 0.55 * u) + 0.027 * r()
     else if (stone || kapok || larch || patula) arch = -0.12
     else if (chain) arch = 0.18
     else if (spruce || redwood) arch = -0.09
@@ -1726,10 +1774,19 @@ export function grow(input = {}) {
       const forkDir = radial(phi).multiplyScalar(extension * (spruce ? 1 : p.spread < 0.2 ? 0.42 : 0.87))
       forkDir.y = extension * (spruce ? 0.1 + r() * 0.18 : 0.47 + p.lift * 0.55 + r() * 0.52)
       if (crownForm) forkDir.y *= crownForm.forkLift
+      if (silverBirch) forkDir.y *= 0.89 - 0.81 * v * p.droop
+      if (aspen || birch) forkDir.y *= 0.69
+      if (mountainBirch) {
+        forkDir.x += extension * 0.32
+        forkDir.y *= 0.57 + 0.36 * v
+      }
+      if (ginkgo) forkDir.y *= 0.37 + 0.71 * v
       if (nativeBoughs && spruce)
         forkDir.y += extension * (0.26 * v - 0.26 + 0.24 * sin(8 * f + a * 1.43))
       if (oak) forkDir.y = extension * (0.15 + 0.68 * u + 0.54 * r() * 0.95 + 0.17 * sin(v * PI))
       if (layered || redwood || bald || larch || swiss || patula) forkDir.y *= 0.29
+      if (larch) forkDir.y += extension * (0.15 * u - 0.24 * p.droop * (1 - v))
+      if (giant) forkDir.y += extension * (0.32 * v - 0.19 * (1 - u))
       if (silk) forkDir.y = h * (0.72 + u * 0.18 + 0.031 * r()) - anchor.y
       if (grandidier) forkDir.y = h * (0.916 + 0.046 * u + 0.031 * r()) - anchor.y
       if (kauri || brazil || tualang || guanacaste)
@@ -1770,7 +1827,7 @@ export function grow(input = {}) {
       // Fruit uses the same atlas layout but grows once per fruiting shoot.
       // A flower whorl here would scatter extra fruit images around each node.
       if (mixedFlowers && !fruit) flowers(branch, cluster, light + 0.18)
-      const shoots = spruce || larch ? 4 : willow ? 5 : oak ? 9 : 6
+      const shoots = giant || dawn ? 6 : spruce || larch ? 4 : willow ? 5 : oak ? 9 : 6
       for (let m = 0; m < shoots; m++) {
         if (p.growth) {
           if (1 - (m + 1) / shoots > 0.2 + p.development * 1.6) continue
@@ -1818,8 +1875,20 @@ export function grow(input = {}) {
         if (blackPine) step.x += len * 0.51
         if (tualang || guanacaste || grandidier || silk || stone || kapok) step.y *= 0.47
         if (larch) step.y = len * (0.31 - p.droop * (1.85 - 1.73 * v) + r() * 0.41)
+        if (silverBirch) {
+          step.multiplyScalar(0.68)
+          step.y = len * (0.39 * u + 0.47 * r() - p.droop * (0.46 + 2.48 * v * q))
+        }
+        if (paperBirch || himalayan) step.y -= len * p.droop * 0.31 * v
+        if (aspen) step.y -= len * 0.16
+        if (mountainBirch) {
+          step.x += len * 0.38
+          step.y += len * 0.47 * q
+        }
         if (chain) step.y -= 0.3 * len
-        if (bald || redwood) step.y -= len * 0.22
+        if (bald || redwood) step.y -= len * (0.31 - 0.21 * q)
+        if (dawn) step.y = len * (0.56 * q - 0.9 * p.droop + 0.17 * u + 0.68 * r())
+        if (giant) step.y += len * (0.48 * q - 0.55 * (1 - u))
         if (oak) step.y += len * (u * 0.39 - 0.175)
         if (jujube || hingot)
           step.y -= Math.min(origin.y * 0.6, h * p.droop * (0.035 + rng() * 0.15) * (1 - u))
@@ -1837,10 +1906,10 @@ export function grow(input = {}) {
           origin,
           step,
           max(conifer ? 0.009 * min(1, h / 13) : 0.0011 * scale, radius * 0.061),
-          willow ? 8 : 3,
+          willow || silverBirch ? 8 : 3,
           3,
           3,
-          willow ? 0.024 : nativeBoughs ? -0.055 : 0.16,
+          willow ? 0.024 : silverBirch ? 0.21 : nativeBoughs ? -0.055 : 0.16,
           conifer ? 0.49 : 0,
         )
         spray(shoot, cluster, light, tipSpray ? 0.59 : willow ? 1.86 : p.shape === 'redbud' ? 0.32 : 1)

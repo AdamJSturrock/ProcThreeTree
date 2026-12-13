@@ -83,6 +83,8 @@ node scripts/bridge.js
 
 Use **Shape → Field references** to inspect measurements and sources for a model. Edit a model to see it beside the original preset with the same seed, lighting and scale. Filter the catalogue by available evidence, review wood density and habitat indicators, or download the measurements as JSON. [How to read the comparisons](docs/studies.md) · [Optional shader flutter rate](docs/skinning.md#shader-wind)
 
+[Compare the 32 revised grasses, wildflowers and trees](docs/plant-comparisons.md). The gallery pairs the previous models with current renders, bark and foliage maps, and links to field photographs.
+
 ## Browser tools and grass tiles
 
 [Explore the 17 WebMCP tools](docs/webmcp.md) · [Open Grass tiles](https://samg-coder.github.io/ProcThreeTree/?view=grass&v=2.7.0) · [Browse 40 new bushes](https://samg-coder.github.io/ProcThreeTree/?collection=bushes&v=2.7.0) · [Export shader wind](docs/skinning.md#shader-wind)

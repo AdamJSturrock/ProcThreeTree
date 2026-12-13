@@ -56,6 +56,28 @@ export function outlineWidth(form, f, x, side, variant, profile, p, outline) {
       break
     }
   }
+  // Triangular and rhombic blades differ mainly in where their widest
+  // point falls. Keep margin, taper and tip controls downstream.
+  switch (profile.blade) {
+    case 'Silver Birch':
+      outline = 0.91 * pow(min(f / 0.27, (1 - f) / 0.73), 0.84)
+      break
+    case 'River Birch':
+      outline = 0.92 * pow(min(f / 0.53, (1 - f) / 0.47), 0.75)
+      break
+    case 'Paper Birch':
+      outline = 0.89 * pow(arch, 0.5) * (1.23 - 0.46 * f) * (1 - 0.32 * pow(f, 6))
+      break
+    case 'Himalayan Birch':
+      outline = 0.86 * pow(arch, 0.62) * (1.13 - 0.27 * f) * (1 - 0.54 * pow(f, 8))
+      break
+    case 'Mountain Birch':
+      outline = 0.92 * pow(arch, 0.48) * (1.07 - 0.17 * f)
+      break
+    case 'Quaking Aspen':
+      outline = 0.91 * pow(arch, 0.45) * (1.16 - 0.38 * f) * (1 - 0.49 * pow(f, 6))
+      break
+  }
   const teeth = profile.teeth || 12
   if (p.margin !== 'native') outline += edgeOffset(p.margin, f * teeth + 0.19 * side, p.toothDepth)
   outline *= 1 + p.taper * (f - 0.5) + side * p.asymmetry * arch

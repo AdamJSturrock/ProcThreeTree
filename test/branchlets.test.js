@@ -16,6 +16,13 @@ const expected = {
   'Douglas Fir': 'fir',
   'Western Redcedar': 'fan',
   'Western Larch': 'larch',
+  'European Larch': 'larch',
+  Tamarack: 'larch',
+  'Japanese Larch': 'larch',
+  'Bald Cypress': 'alternate',
+  'Dawn Redwood': 'opposite',
+  'Coast Redwood': 'coastal',
+  'Giant Sequoia': 'sequoia',
 }
 
 test('every pine tree and every pine-shaped profile uses the shoot generator', () => {
@@ -53,7 +60,7 @@ test('specialised shoots use connected stems, share the solid and texture layout
       const nodes = new Set([plan.stems[0].a])
       const branches = []
       for (const { a, b } of plan.stems) {
-        // Short shoots emerge along the parent internode in Western Larch.
+        // Short shoots emerge along the parent internode in larches.
         if (layout === 'larch' && !nodes.has(a))
           assert.ok(
             branches.some((s) => s.closestPointToPoint(a, true, new Vector3()).distanceTo(a) < 1e-6),
@@ -71,11 +78,14 @@ test('specialised shoots use connected stems, share the solid and texture layout
       }
       const max = Math.max(...sockets.values())
       if (layout === 'whorl') assert.ok(max >= 10 && max <= 30)
-      if (layout === 'ranks') assert.equal(max, 2)
+      if (layout === 'ranks' || layout === 'opposite') assert.equal(max, 2)
+      if (layout === 'alternate' || layout === 'coastal') assert.equal(max, 1)
+      if (layout === 'opposite') assert.ok([...sockets.values()].every((n) => n === 2))
       if (layout === 'spur') assert.ok(max >= 12)
       if (layout === 'larch') {
-        assert.equal(max, 18)
-        assert.ok([...sockets].some(([a, count]) => count === 18 && nodes.has(a)))
+        const tuft = species === 'Tamarack' || species === 'Japanese Larch' ? 15 : 18
+        assert.equal(max, tuft)
+        assert.ok([...sockets].some(([a, count]) => count === tuft && nodes.has(a)))
         assert.ok([...sockets.values()].includes(1))
       }
       if (layout === 'fir') {

@@ -166,7 +166,9 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         side = Math.sign(signed)
       const serration =
         0.016 * sin(163 * v + variant) + 0.009 * sin(274 * v + side) + 0.014 * (speck - 0.5)
-      const f = sat((v - 0.069) / 0.93)
+      const f = profile.petiole
+        ? sat((v - profile.petiole) / (0.999 - profile.petiole))
+        : sat((v - 0.069) / 0.93)
       const lobes = sin(PI * f)
       let outline = 0.87 * pow(lobes, 0.74) * (1.28 - 0.56 * f) + serration
       let lateral =
@@ -261,7 +263,7 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
             0.89 * pow(lobes, 0.4) * (0.64 + 0.71 * f) + 0.022 * sin(f * teeth * PI * 2 + variant)
       }
       outline = outlineWidth(form, f, x, side, variant, profile, p, outline)
-      const stem = x < 0.029 && v >= 0 && v < 0.49
+      const stem = x < (profile.petiole ? 0.022 : 0.029) && v >= 0 && v < 0.49
       alpha = (f > 0 && f < 1 && x < outline) || stem ? 1 : 0
       if (form === 'notched' && f > 0.965 - 0.093 * exp(-x * 11)) alpha = 0
       const rib = exp(-x * 66)
@@ -329,10 +331,22 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         // Veins radiate from the petiole to the notched outer margin.
         const angle = Math.atan2(x * 0.88, f - 0.16)
         const radius = Math.hypot(x * 0.88, f - 0.16)
-        const notch = (0.11 + 0.042 * variant) * exp(-x * 12)
+        const fan = profile.blade === 'Ginkgo'
+        const notch = fan
+          ? (0.114 + 0.09 * variant) * exp(-x * 12) + 0.014 * sin(angle * 13 + side * variant)
+          : (0.11 + 0.042 * variant) * exp(-x * 12)
         const rim = 0.805 + 0.013 * sin(angle * 39 + variant) - notch + serration * 0.32
-        alpha = stem || (angle < 1.19 + 0.06 * side && radius < rim) ? 1 : 0
-        vein = 0.56 * exp(-abs(sin(angle * 29)) * 7) + 0.32 * exp(-abs(sin(angle * 58)) * 6)
+        alpha =
+          stem || (angle < (fan ? 1.36 - 0.054 * variant : 1.19) + 0.06 * side && radius < rim) ? 1 : 0
+        if (fan) {
+          // Each vein forks toward the margin. Curve daughter veins away
+          // from the parent gradually, keeping the two sides symmetric.
+          const branch = abs(sin(angle * 17))
+          const split = sat((radius - 0.16) * 3.6)
+          vein =
+            0.75 * exp(-abs(branch - 0.69 * split) * 9) +
+            0.41 * exp(-abs(abs(cos(angle * 34)) - 0.7 * sat((radius - 0.45) * 3.7)) * 9) * split
+        } else vein = 0.56 * exp(-abs(sin(angle * 29)) * 7) + 0.32 * exp(-abs(sin(angle * 58)) * 6)
         t = 0.19 * radius
       }
       if (

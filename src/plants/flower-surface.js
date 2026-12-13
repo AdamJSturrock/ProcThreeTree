@@ -1,9 +1,12 @@
+import { meadowGrasses } from './meadow.js'
 // Close flowers keep three whole-plant cutouts for distant LODs. The fourth
 // quadrant is subdivided into opaque leaf, petal, marked petal and pollen
 // surfaces. A single material can therefore serve both meshes and cards.
 const { abs, sin, cos, exp, PI } = Math
 export function flowerSurface(p, form, { n, height, albedo, orm }) {
   const size = n / 4
+  const straight =
+    ['iris', 'bract', 'torch', 'bells'].includes(form) || Object.hasOwn(meadowGrasses, p.species)
   for (let panel = 0; panel < 4; panel++)
     for (let j = 0; j < size; j++)
       for (let i = 0; i < size; i++) {
@@ -19,12 +22,12 @@ export function flowerSurface(p, form, { n, height, albedo, orm }) {
         let depth = 0.01 * veins + 0.01 * grain
         let mark = 0
         if (panel === 0) {
-          const straight = ['iris', 'bract', 'torch', 'bells'].includes(form)
           const side = sin((straight ? u * 8 : v * 11 - abs(u) * 3) * PI) ** 10
           shade = 0.83 + 0.14 * rib + 0.11 * side + 0.05 * grain + 0.04 * veins
           depth = 0.13 * rib + 0.038 * side + 0.008 * grain
           if (form === 'trout' && sin(u * 9 + v * 7) * cos(v * 23 + sin(u * 13)) > 0.38) shade *= 0.65
         } else if (panel === 2) {
+          if (p.species === 'Common Poppy') mark = 0.94 * exp(-((v - 0.21) ** 2 * 81 + u * u * 3.7))
           if (form === 'iris') {
             const line = abs(v - 0.32 - 0.18 * u * u - 0.015 * cos(u * 34))
             mark = Math.min(
