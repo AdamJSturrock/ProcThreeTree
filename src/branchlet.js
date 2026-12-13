@@ -26,6 +26,7 @@ const designs = {
   'Western Redcedar': ['fan', 0.39, 6, 1.25, 1.08, 10],
   'Italian Cypress': ['cypress', 0.342, 4.7, 1.06, 0.97, 10],
   'Monterey Cypress': ['cypress', 0.486, 5.5, 1.22, 1.22, 12],
+  'Sacred Fir': ['fir', 0.538, 28, 0.991, 0.954, 8],
   'Pacific Silver Fir': ['fir', 0.468, 24, 1.056, 0.92, 9],
   'Eastern Redcedar': ['cypress', 0.361, 4.4, 1.2, 1.12, 11],
   'Atlantic White Cedar': ['fan', 0.347, 4.3, 1.14, 0.953, 9],

@@ -13,6 +13,7 @@ const reach = {
   'Jack Pine': 34,
   'Great Basin Bristlecone Pine': 24,
   'Swiss Stone Pine': 72,
+  'Mexican Blue Pine': 83,
   'Mexican Weeping Pine': 190,
   'Maritime Pine': 165,
   'Aleppo Pine': 87,

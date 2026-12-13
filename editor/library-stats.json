@@ -1017,5 +1017,21 @@
   "Alaska Yellow Cedar": {"triangles":155334,"leaves":17252,"game":27912,"mobile":7536},
   "Coastal Sandalwood": {"triangles":126468,"leaves":19593,"game":22418,"mobile":6548},
   "Hawaiian Hibiscus": {"triangles":44308,"leaves":8023,"game":8532,"mobile":2790},
-  "Hawaiian Lovegrass": {"triangles":19840,"leaves":563,"game":6,"mobile":4}
+  "Hawaiian Lovegrass": {"triangles":19840,"leaves":563,"game":6,"mobile":4},
+  "Boreal Bunchberry": {"triangles":39384,"leaves":9,"game":6,"mobile":4},
+  "Canada Mayflower": {"triangles":25716,"leaves":6,"game":6,"mobile":4},
+  "American Mountain Ash": {"triangles":111196,"leaves":16207,"game":19722,"mobile":5632},
+  "Saskatoon Serviceberry": {"triangles":68852,"leaves":13184,"game":13006,"mobile":4260},
+  "Northern Sweetgrass": {"triangles":11872,"leaves":284,"game":6,"mobile":4},
+  "Prairie Crocus": {"triangles":16660,"leaves":5,"game":6,"mobile":4},
+  "Dwarf Labrador Tea": {"triangles":62078,"leaves":10553,"game":12294,"mobile":3810},
+  "White Arctic Heather": {"triangles":70688,"leaves":13418,"game":13376,"mobile":4426},
+  "Sacred Fir": {"triangles":167764,"leaves":18458,"game":29968,"mobile":8126},
+  "Mexican Blue Pine": {"triangles":81156,"leaves":7400,"game":14320,"mobile":3756},
+  "Mexican White Oak": {"triangles":184028,"leaves":29863,"game":32774,"mobile":9682},
+  "Mexican Bush Sage": {"triangles":72400,"leaves":14031,"game":13578,"mobile":4546},
+  "Tree Dahlia": {"triangles":49680,"leaves":6,"game":6,"mobile":4},
+  "Mexican Sunflower": {"triangles":61680,"leaves":10,"game":6,"mobile":4},
+  "Pine Muhly": {"triangles":42984,"leaves":710,"game":6,"mobile":4},
+  "Poinsettia": {"triangles":29344,"leaves":4282,"game":6080,"mobile":1838}
 }

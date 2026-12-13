@@ -8,6 +8,7 @@ const turn = PI * (3 - Math.sqrt(5))
 const petals = { panel: 1, ripple: 0.055, flare: 0.44, rows: 7, cols: 4 }
 const basal = new Set([
   'smoke',
+  'pasque',
   'snowdrop',
   'corona',
   'goblet',
@@ -24,9 +25,48 @@ export const basalLeaves = (form) => basal.has(form)
 export function fieldLeaves({ blade, tube }, stem, { s, leaf, rng, form }, index) {
   if (form === 'twin') return runner({ blade, tube }, stem, { leaf, rng }, index)
   const basal = basalLeaves(form)
+  if (form === 'bunchberry' || form === 'mayflower' || form === 'dahlia') {
+    // Six near-horizontal leaves just below the bunchberry bracts. On
+    // mayflower only two broad leaves flank a much taller raceme.
+    const berry = form === 'bunchberry',
+      dahlia = form === 'dahlia'
+    const count = berry ? 6 : dahlia ? 8 : 2
+    for (let j = 0; j < count; j++) {
+      const t = berry ? 0.83 : dahlia ? 0.09 + 0.185 * Math.floor(j / 2) : 0.37 + j * 0.37
+      const a = index * turn + (berry ? (j * PI) / 3 : PI * j + 0.5 * PI * Math.floor(j / 2))
+      const ray = new Vector3(cos(a), 0, sin(a))
+      const reach = s.bladeLength * (0.91 + 0.18 * rng()) * (dahlia ? 1.32 - 0.74 * t : 1)
+      const root = stem(t)
+      const colour = leaf.clone().multiplyScalar(0.78 + 0.3 * rng())
+      if (dahlia) {
+        const end = offset(root, ray, reach).addScaledVector(up, reach * 0.31)
+        tube(root, end, 0.003, 0.001, colour, 4)
+        for (let i = 0; i < 3; i++)
+          for (const side of [-1, 1]) {
+            const base = root.clone().lerp(end, 0.23 + 0.29 * i)
+            blade(
+              base,
+              up,
+              ray.clone().applyAxisAngle(up, side * (1.14 - 0.29 * i)),
+              reach * 0.49,
+              s.bladeWidth * 0.64,
+              0.012,
+              0.014,
+              colour,
+              { teeth: 7, rows: 9 },
+            )
+          }
+      } else
+        blade(root, up, ray, reach, s.bladeWidth, reach * (berry ? 0.031 : 0.35), reach * 0.18, colour, {
+          flare: berry ? 0.44 : -0.39,
+          fold: 0.14,
+        })
+    }
+    return
+  }
   const whorl = form === 'whorl'
   const pairs = form === 'whorlTube' || form === 'lip'
-  const dissected = ['star', 'flannel', 'hat', 'spur', 'smoke', 'anemone'].includes(form)
+  const dissected = ['star', 'flannel', 'hat', 'spur', 'pasque', 'smoke', 'anemone'].includes(form)
   const count = whorl ? 3 : form === 'snowdrop' ? 2 : basal ? 5 : pairs ? 10 : 7
   for (let i = 0; i < count; i++) {
     const a =
@@ -204,7 +244,7 @@ function pendant({ blade, tube, bead }, base, out, r, colour, { form, leaf, core
 function raceme({ blade, bead, tube }, base, out, r, colour, { form, leaf, core, s }) {
   const orchid = form === 'orchid',
     lip = form === 'lip'
-  const n = orchid ? 5 : lip ? s.count : 7
+  const n = orchid ? 5 : lip || form === 'mayflower' ? s.count : 7
   let last = base
   for (let i = 0; i < n; i++) {
     const t = (i + 1) / n
@@ -226,7 +266,7 @@ function raceme({ blade, bead, tube }, base, out, r, colour, { form, leaf, core,
     }
     const side = dir.clone().cross(up)
     const top = side.clone().cross(axis)
-    const count = lip || orchid ? 5 : 6
+    const count = form === 'mayflower' ? 4 : lip || orchid ? 5 : 6
     for (let k = 0; k < count; k++) {
       const a = lip ? [-0.94, 0, 0.94, 2.68, -2.68][k] : (k * PI * 2) / count + (orchid ? PI : 0)
       const ray = top.clone().multiplyScalar(-cos(a)).addScaledVector(side, sin(a))
@@ -343,6 +383,7 @@ function runner({ blade, tube }, stem, { leaf, rng }, index) {
   }
 }
 export const fieldHeads = {
+  mayflower: raceme,
   twin: nodding,
   smoke: nodding,
   lip: raceme,

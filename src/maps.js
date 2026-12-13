@@ -127,6 +127,7 @@ export function bladeContours(p, rows) {
 function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
   const organ = organShape(p),
     extra = customOrgan(p)
+  const shrubBloom = shrubs[p.species]?.bloom
   const berry = !extra && organ === 'bloom' && !!shrubs[p.species]?.berries
   const fruit = fruitShape(organ),
     mixed = fruit || floweringShape(organ) || organ === 'cone'
@@ -520,24 +521,19 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         flower &&
         organ === 'bloom' &&
         variant === 3 &&
-        (p.species === 'Japanese Pieris' || p.species === 'Brittlebush')
+        (shrubBloom === 'bells' || p.species === 'Brittlebush')
       ) {
         alpha = v > 0 && v < 1 && x < 0.47 - 0.21 * f ? 1 : 0
         vein = rib
-      } else if (
-        flower &&
-        organ === 'bloom' &&
-        (p.species === 'Japanese Pieris' || p.species === 'Cape Honeysuckle')
-      ) {
-        const neck =
-          p.species === 'Japanese Pieris' ? 0.38 + 0.51 * pow(lobes, 0.67) : 0.26 + 0.62 * f ** 2
+      } else if (flower && organ === 'bloom' && (shrubBloom === 'bells' || shrubBloom === 'trumpets')) {
+        const neck = shrubBloom === 'bells' ? 0.38 + 0.51 * pow(lobes, 0.67) : 0.26 + 0.62 * f ** 2
         const lip = 0.048 * cos(signed * PI * 2.6 + variant)
         alpha = v > 0 && v < 0.955 + lip && x < neck ? 1 : 0
         vein = 0.39 * rib + 0.17 * cos(signed * 11)
       } else if (flower && organ === 'bloom' && p.species === 'Sickle Bush') {
         alpha = v > 0 && v < 1 && x < 0.68 * pow(lobes, 0.54) + 0.12 * speck ? 1 : 0
         vein = 0.43 * rib
-      } else if (flower && organ === 'bloom' && p.species === 'Magellan Fuchsia') {
+      } else if (flower && organ === 'bloom' && shrubBloom === 'pendant') {
         const rim = variant === 2 ? 0.9 * pow(sin(PI * f), 0.78) : 0.92 * pow(sin(PI * f), 0.46)
         alpha = v > 0 && v < 1 && x < rim ? 1 : 0
         vein = 0.33 * rib
@@ -549,6 +545,10 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
             ? 1
             : 0
         vein = 0.6 * rib
+      } else if (!extra && flower && p.species === 'Poinsettia' && organ === 'bloom') {
+        const breadth = pow(lobes, 0.761) * (1.15 - 0.41 * f) * (1 + 0.094 * sin(f * PI * 6))
+        alpha = stem || (v > 0 && v < 1 && x < breadth) ? 1 : 0
+        vein = exp(-x * 41) + 0.41 * exp(-abs(sin(f * 18 - x * 4)) * 8)
       } else if (flower && p.species === 'King Protea' && organ === 'bloom') {
         const core = variant === 3
         const rim = core ? 0.91 - 0.16 * f : 0.94 * pow(sin(PI * f), 0.7) * (1.3 - 0.72 * f)
@@ -699,6 +699,7 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
           if (berry) colour = tip[c] * (variant === 2 ? 0.85 : 1.12)
           if (profile.bracts && Math.hypot(signed, (f - 0.5) * 1.74) < 0.166)
             colour = [0.76, 0.72, 0.18][c]
+          if (shrubBloom === 'bracts') colour = tip[c] * (0.85 + 0.28 * f)
           if (p.species === 'Sickle Bush') colour = variant === 3 ? [1, 0.73, 0.096][c] : tip[c]
           if (p.species === 'Kerda') colour = tip[c] * (0.88 + 0.42 * f)
           if (p.species === 'Aak') {
@@ -709,7 +710,7 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
               sat((radius - 0.38) * 3.4 + 0.87 * exp(-radius * 10)),
             )
           }
-          if (p.species === 'Japanese Pieris' && variant === 3) colour = tint[c]
+          if (shrubBloom === 'bells' && variant === 3) colour = tint[c]
           if (p.species === 'Brittlebush') {
             if (variant === 3) colour = tint[c]
             else if (Math.hypot(signed, (f - 0.5) * 1.74) < 0.235) colour = [0.66, 0.32, 0.042][c]
@@ -717,8 +718,8 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
           }
           if (p.species === 'Sage-leaved Rockrose' && Math.hypot(signed, (f - 0.5) * 1.74) < 0.22)
             colour = [0.98, 0.68, 0.075][c]
-          if (p.species === 'Cape Honeysuckle') colour = tip[c] * (0.75 + 0.39 * f)
-          if (p.species === 'Magellan Fuchsia' && variant === 3)
+          if (shrubBloom === 'trumpets') colour = tip[c] * (0.75 + 0.39 * f)
+          if (shrubBloom === 'pendant' && variant === 3)
             colour = mix(colour, [0.38, 0.045, 0.69][c], 0.91)
           if (p.species === 'King Protea' && variant === 3)
             colour = mix(colour, c === 0 ? 0.91 : c === 1 ? 0.89 : 1, 0.86)

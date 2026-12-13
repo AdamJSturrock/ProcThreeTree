@@ -16,6 +16,9 @@ const turn = Math.PI * (3 - Math.sqrt(5))
 // Iris falls and pea-shaped lupine florets vary within a single whorl.
 const petalProfiles = {
   whorl: [0.44, 0.26, -0.13],
+  bunchberry: [0.47, 0.184, -0.11],
+  pasque: [0.421, 0.726, -0.22],
+  dahlia: [0.339, 0.017, 0.091],
   rayBand: [0.173, -0.092, 0.122],
   hat: [0.239, -0.91, 0.043],
   flannel: [0.143, 0.01, 0.067],
@@ -204,7 +207,7 @@ function blossom(brush, base, axis, r, colour, plant, mini = false) {
     }
     return
   }
-  const filaments = lily || poppy || cup || ['marsh', 'anemone', 'fiveSpot'].includes(form)
+  const filaments = lily || poppy || cup || ['marsh', 'pasque', 'anemone', 'fiveSpot'].includes(form)
   const count = lily ? 6 : filaments ? 27 : cone || susan ? 117 : 94
   for (let k = 0; k < count; k++) {
     const dir = direction(k * turn + 0.075 * sin(k * 7.3))

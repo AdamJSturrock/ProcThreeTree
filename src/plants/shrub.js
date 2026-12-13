@@ -216,6 +216,8 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
       twig.y = h * (0.066 + 0.082 * p.lift + 0.076 * r() - 0.063 * u)
       if (pendant) twig.y *= 1 - (1.75 * m) / 4
       if (profile.berries && m >= 3) twig.multiplyScalar(1.33)
+      if (kind === 'bracts' && m === 4) twig.multiplyScalar(1.62)
+      if (profile.bellScale && m >= 3) twig.multiplyScalar(1.28)
       if (box) twig.multiplyScalar(0.58)
       if (low) twig.y += 0.052 * h
       if (arch) twig.y -= 0.055 * h * v
@@ -275,7 +277,13 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
         if (leafRand() < (sparse ? 0.26 : 0.64)) spray(shoot, base, light, 0.28)
         continue
       }
-      spray(shoot, base, light, (sparse ? 0.43 : 1) * (kind === 'globe' ? 0.6 : 1.26))
+      spray(
+        shoot,
+        base,
+        light,
+        (sparse ? 0.43 : 1) *
+          (kind === 'globe' ? 0.6 : kind === 'bracts' ? (m === 4 ? 0.19 : 0.64) : 1.26),
+      )
       if (m === 0) spray(fork, start, light, 0.97)
       const tip = shoot.at(-1)
       const unit = h * p.leafSize * 0.1
@@ -316,6 +324,27 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
         continue
       }
       if (!kind || p.shape !== 'bloom' || !p.density) continue
+      if (kind === 'bracts') {
+        // Poinsettia colour comes from large leaves around a terminal bud.
+        if (m < 4 || leafRand() > 0.89 * p.density) continue
+        for (let n = 0; n < 10; n++) {
+          const bearing = angle + 2.4 * n,
+            dir = radial(bearing)
+          dir.y = 0.04 + 0.083 * n
+          blade(
+            tip,
+            dir.normalize(),
+            radial(bearing + Math.PI / 2),
+            unit * (2.24 - 0.138 * n),
+            tip,
+            light,
+            0.314,
+            true,
+            n % 2,
+          )
+        }
+        continue
+      }
       if (profile.berries) {
         // Axillary whorls for beautyberries, or a single terminal corymb.
         if (m < 3 || leafRand() > 0.81 * p.density * (sparse ? 0.45 : 1)) continue
@@ -346,7 +375,7 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
       }
       if (kind === 'bells' || kind === 'trumpets') {
         if (m >= 3 && leafRand() < 0.48 * p.density * (sparse ? 0.48 : 1))
-          floweringSpray(kind, tip, angle, unit, light, blade, j)
+          floweringSpray(kind, tip, angle, unit * (profile.bellScale ?? 1), light, blade, j)
         continue
       }
       if (kind === 'lantern') {
