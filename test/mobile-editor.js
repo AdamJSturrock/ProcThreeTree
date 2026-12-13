@@ -8,6 +8,13 @@ window.addEventListener('load', async () => {
   }
   while (!el('busy').hidden) await new Promise(requestAnimationFrame)
   check(innerWidth <= 880 && el('showTrees').offsetWidth, 'Missing mobile controls')
+  el('export').click()
+  el('exportSettings').click()
+  check(
+    el('preferences').open && el('preferences').scrollWidth <= el('preferences').clientWidth,
+    'Foliage settings overflow',
+  )
+  el('cancelPreferences').click()
   el('theme').click()
   const themes = el('themePicker').getBoundingClientRect()
   check(

@@ -1,6 +1,8 @@
 import { mapNames, unpackAtlasMap } from './atlas-maps.js'
 import { gltfGeometry, objSnapshot, skinGeometry, visibleGeometry } from './model-export.js'
 import { plantProject } from './projects.js'
+import { exportCutout } from './preferences.js'
+import { setLeafOpacity } from '../src/leaf-opacity.js'
 import { createTreeColliders, createMeshLOD, planTreeLODs } from '../src/index.js'
 import { OBJExporter } from 'three/addons/exporters/OBJExporter.js'
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
@@ -43,7 +45,7 @@ export function download(data, file) {
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 30000)
 }
-function exportGroup(tree, collision, canvasTextures = true) {
+function exportGroup(tree, collision, canvasTextures = true, cutout = false) {
   // Use ordinary canvas textures for the exporter's channel repacking.
   // A scene keeps skinned meshes and their root bone as siblings.
   const group = tree.skeleton ? new T.Scene() : new T.Group()
@@ -59,6 +61,7 @@ function exportGroup(tree, collision, canvasTextures = true) {
     if (!canvasTextures) return material
     if (converted.has(material)) return converted.get(material)
     const mat = material.clone()
+    if (cutout && mat.name === 'leaf') setLeafOpacity(mat, 1)
     for (const k of ['map', 'normalMap', 'roughnessMap', 'aoMap']) {
       const src = mat[k],
         map = new T.CanvasTexture(
@@ -87,7 +90,8 @@ function exportGroup(tree, collision, canvasTextures = true) {
   return group
 }
 export async function glb(tree, binary = true, collision = null, animations = []) {
-  const data = await new GLTFExporter().parseAsync(exportGroup(tree, collision), { binary, animations })
+  const group = exportGroup(tree, collision, true, exportCutout())
+  const data = await new GLTFExporter().parseAsync(group, { binary, animations })
   return binary ? data : JSON.stringify(data)
 }
 

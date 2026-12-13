@@ -2,6 +2,7 @@ import { strToU8, zlibSync } from 'fflate'
 import { createMeshLOD, createTreeColliders, planTreeLODs } from '../src/index.js'
 import { isRigid } from '../src/nature/catalog.js'
 import { visibleGeometry } from './model-export.js'
+import { exportCutout } from './preferences.js'
 
 function join(chunks) {
   const out = new Uint8Array(chunks.reduce((size, chunk) => size + chunk.byteLength, 0))
@@ -68,6 +69,7 @@ export function ptt(model, profile = 'balanced') {
 export function enginePack(tree, options = {}, wind = {}) {
   // Nanite builds its own cluster hierarchy from the unsimplified source.
   const nanite = options.nanite === true
+  const cutout = tree.recipe.leafOpacity != null && exportCutout()
   const plan = planTreeLODs(tree, nanite ? { profile: 'full', count: 1, system: 'none' } : options)
   const chunks = [],
     materials = [],
@@ -77,7 +79,7 @@ export function enginePack(tree, options = {}, wind = {}) {
     materials.push({
       name: mesh.name,
       maps: maps(mesh.material, chunks),
-      opacity: mesh.material.opacity,
+      opacity: cutout && mesh.name === 'leaf' ? 1 : mesh.material.opacity,
     })
   }
   for (const level of plan.levels) {
@@ -94,7 +96,7 @@ export function enginePack(tree, options = {}, wind = {}) {
   }
   const rigid = isRigid(tree.recipe)
   const header = {
-    recipe: tree.recipe,
+    recipe: cutout ? { ...tree.recipe, leafOpacity: 1 } : tree.recipe,
     nanite,
     profile: plan.profile,
     height: Math.max(0.001, tree.bounds.max.y - tree.bounds.min.y),

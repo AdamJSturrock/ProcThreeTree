@@ -1,0 +1,76 @@
+#preferences {
+  width: 440px;
+  max-height: calc(100dvh - 28px);
+  overflow-y: auto;
+  padding: 16px 22px 20px;
+  box-shadow: 0 22px 64px #08112530;
+}
+.preferencesHead,
+.preferencesActions,
+#preferences label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.preferencesHead,
+.preferencesActions {
+  justify-content: space-between;
+}
+#preferences fieldset {
+  margin: 18px 0 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+#preferences legend {
+  padding: 0;
+  font-weight: 650;
+  margin-bottom: 6px;
+}
+#preferences p {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 0 0 8px;
+  line-height: 1.5;
+}
+#preferences label {
+  min-height: 40px;
+}
+#preferences output {
+  margin-left: auto;
+  font: 600 11px monospace;
+  color: var(--accent);
+}
+#preferences input[type='number'] {
+  width: 62px;
+  text-align: right;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 7px 9px;
+  color: inherit;
+}
+#preferences input[type='checkbox'] {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  margin: 0;
+  accent-color: var(--accent);
+}
+#preferences #preferencesStatus {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  margin: 16px 0 12px;
+}
+.preferencesActions {
+  flex-wrap: wrap;
+}
+@media (max-width: 390px) {
+  #preferences {
+    padding: 12px 14px 16px;
+  }
+  #preferences button {
+    padding-inline: 7px;
+    font-size: 12px;
+  }
+}

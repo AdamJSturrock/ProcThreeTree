@@ -23,8 +23,8 @@ export function meshConifer(batch, brush, shoot, item) {
       .addScaledVector(axis, v.z * scale)
   const bark = new Color('#825036')
   const bud = new Color('#ad7244')
-  for (const { a, b, radius } of shoot.stems)
-    brush.tube(world(a), world(b), radius * scale, radius * scale * 0.86, bark, 4)
+  for (const { a, b, radius, green: living } of shoot.stems)
+    brush.tube(world(a), world(b), radius * scale, radius * scale * 0.86, living ? green : bark, 4)
   for (const { b, dir: d, radius } of shoot.buds) {
     const tip = world(b)
     const direction = world(point(b, d, 1))
@@ -99,6 +99,9 @@ export function paintConifer(p, profile, tint, tip, { n, albedo, orm, height }, 
   // A pixel covers many differently angled needles, so a whole shoot
   // should not share one sharp specular highlight.
   const roughness = Math.sqrt(p.leafRoughness)
+  // Scale leaves lie against the twig. Keep the fan's edge thick enough to
+  // survive mip filtering at the same cutout threshold as individual needles.
+  const strokeWidth = profile.branchlet?.layout === 'fan' ? 0.0048 : 0.0025
   const side = n / 2
   const z = new Float32Array(side * side)
   const wood = [0.46, 0.3, 0.18]
@@ -130,7 +133,7 @@ export function paintConifer(p, profile, tint, tip, { n, albedo, orm, height }, 
       const dx = (b.x - a.x) * sx,
         dy = (b.y - a.y) * sy
       const inv = 1 / max(0.00001, dx * dx + dy * dy)
-      const size = max(stem ? 1.26 : 0.78, radius * sy, side * (stem ? 0.0037 : 0.0025))
+      const size = max(stem ? 1.26 : 0.78, radius * sy, side * (stem ? 0.0037 : strokeWidth))
       const loX = max(1, Math.ceil(x0 + min(0, dx) - size)),
         hiX = min(side - 2, Math.floor(x0 + max(0, dx) + size))
       const loY = max(1, Math.ceil(y0 + min(0, dy) - size)),
@@ -170,7 +173,7 @@ export function paintConifer(p, profile, tint, tip, { n, albedo, orm, height }, 
           orm[4 * i + 1] = 255 * (stem ? 0.84 : roughness + 0.06 - 0.08 * ridge)
         }
     }
-    for (const { a, b, radius } of stems) stroke(a, b, radius, 0.38, true)
+    for (const { a, b, radius, green } of stems) stroke(a, b, radius, 0.38, !green, false)
     for (const { a, mid, b, light, radius = 0.00083 } of needles) {
       if (mid) stroke(a, mid, radius, light - 0.09, false, false)
       stroke(mid ?? a, b, radius, light)

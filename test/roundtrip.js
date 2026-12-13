@@ -40,6 +40,25 @@ async function reloadObj(tree) {
   return model
 }
 async function run() {
+  for (const species of ['Scots Pine', 'Douglas Fir', 'Western Redcedar', 'Western Larch']) {
+    const tree = createTree({ species, resolution: 128, branches: 6, forks: 3 })
+    for (const opacity of [1, 0.6]) {
+      if (opacity < 1) tree.syncRecipe({ ...tree.recipe, leafOpacity: opacity })
+      const data = await glb(tree)
+      const json = JSON.parse(
+        new TextDecoder().decode(new Uint8Array(data, 20, new DataView(data).getUint32(12, true))),
+      )
+      const leaf = json.materials.find((m) => m.name === 'leaf')
+      if (opacity === 1 && (leaf.alphaMode !== 'MASK' || leaf.alphaCutoff !== 0.43))
+        throw Error(species + ' lost the needle cutout')
+      if (
+        opacity < 1 &&
+        (leaf.alphaMode !== 'BLEND' || leaf.pbrMetallicRoughness.baseColorFactor[3] !== opacity)
+      )
+        throw Error(species + ' lost explicit blend opacity')
+    }
+    tree.dispose()
+  }
   const renderer = new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true })
   const size = 384
   renderer.setSize(size, size)

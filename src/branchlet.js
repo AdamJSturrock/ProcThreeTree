@@ -14,6 +14,9 @@ const designs = {
   'Atlas Cedar': ['spur', 0.65, 26, 0.94, 0.91, 10],
   'Deodar Cedar': ['spur', 0.75, 41, 0.94, 0.9, 8],
   'Cedar of Lebanon': ['spur', 0.73, 32, 0.95, 0.89, 10],
+  'Douglas Fir': ['fir', 0.57, 28, 0.98, 0.92, 8],
+  'Western Larch': ['larch', 0.63, 35, 0.72, 0.96, 7],
+  'Western Redcedar': ['fan', 0.39, 6, 1.25, 1.08, 10],
 }
 
 export function branchletProfile(name, preset) {
@@ -42,7 +45,10 @@ export function branchletShoot(p, profile, tile) {
   const stems = [],
     needles = [],
     buds = []
-  const spur = layout === 'spur',
+  const larch = layout === 'larch',
+    fir = layout === 'fir',
+    fan = layout === 'fan'
+  const spur = layout === 'spur' || larch,
     whorl = layout === 'whorl',
     ranks = layout === 'ranks'
   const awl = layout === 'awl'
@@ -54,7 +60,7 @@ export function branchletShoot(p, profile, tile) {
     new Vector3(
       span * (bend * t + (ranks ? 0.24 : 0.085) * sin(PI * t)),
       peak * t,
-      span * (t * t * 0.21 - 0.07 * t),
+      span * (fan ? -0.34 * t * t : t * t * 0.21 - 0.07 * t),
     )
   const phase = rand() * PI * 2
   function twig(a, b, main, start, end) {
@@ -63,9 +69,9 @@ export function branchletShoot(p, profile, tile) {
     axis.normalize()
     const side = axis.clone().cross(forward).normalize()
     const face = side.clone().cross(axis)
-    const radius = (main ? 0.0037 : 0.0024) * (1 - 0.46 * end)
-    stems.push({ a, b, radius })
-    if (end === 1 && (whorl || spur)) buds.push({ b, dir: axis, radius: radius * 1.6 })
+    const radius = (main ? 0.0037 : 0.0024) * (1 - 0.46 * end) * (fan ? 0.48 : 1)
+    stems.push({ a, b, radius, green: fan && (!main || end > 0.46) })
+    if (end === 1 && (whorl || spur || fir)) buds.push({ b, dir: axis, radius: radius * 1.6 })
     const angle = phase + start * 19
     function blade(root, azimuth, tilt, reach, age) {
       const radial = side.clone().multiplyScalar(cos(azimuth)).addScaledVector(face, sin(azimuth))
@@ -80,13 +86,31 @@ export function branchletShoot(p, profile, tile) {
       const light = 0.23 + 0.49 * age + 0.18 * dir.z + jitter() * 0.18
       needles.push({ a: root, b: tip, mid, light, radius: width * (0.92 + 0.13 * rand()), flat: !spur })
     }
+    if (fan) {
+      // Opposite pairs of overlapping scales clasp the twig. The broad
+      // lateral pair alternates with a shorter pair on the two faces.
+      const sites = max(1, round((run * min(density, 1.6)) / 0.0035))
+      for (let i = 0; i < sites; i++) {
+        const socket = a.clone().lerp(b, (i + 0.35) / sites)
+        const facePair = i % 2 === 1
+        for (const az of [0, PI])
+          blade(
+            socket,
+            az + (facePair ? PI / 2 : 0),
+            (facePair ? 1.07 : 0.8) + rise * 0.65,
+            size * (facePair ? 0.81 : 1) * (1 + jitter() * 0.09),
+            end,
+          )
+      }
+      return
+    }
     if (whorl || spur) {
       // Cladodes radiate in umbrellas at shoot nodes. Cedar needles crowd
       // short spurs on older wood and attach individually on long tips.
       const n = whorl ? (main ? (end === 1 ? 1 : 0) : 2) : max(1, round(run * 56 * min(1.65, density)))
       for (let i = 0; i < n; i++) {
         const t = whorl ? 1 - (n - i - 1) * 0.56 : (i + 0.48 + 0.2 * jitter()) / n
-        const socket = a.clone().lerp(b, t)
+        let socket = a.clone().lerp(b, t)
         const count = whorl
           ? max(10, min(30, round(profile.pairs * 3.75 + 3 * jitter())))
           : 3 * (profile.tuft ?? 6)
@@ -99,6 +123,12 @@ export function branchletShoot(p, profile, tile) {
               .addScaledVector(face, sin(roll))
               .addScaledVector(axis, 0.62)
               .normalize()
+        if (larch) {
+          // The rosette starts at the tip of a persistent woody spur.
+          const peg = socket.clone().addScaledVector(centre, 0.0045 + 0.002 * rand())
+          stems.push({ a: socket, b: peg, radius: 0.0016 })
+          socket = peg
+        }
         const u = centre.clone().cross(forward).normalize()
         const v = u.clone().cross(centre)
         for (let k = 0; k < count; k++) {
@@ -129,7 +159,7 @@ export function branchletShoot(p, profile, tile) {
       }
       if (whorl) return
     }
-    const step = ranks ? 0.006 : awl ? 0.0033 : spur ? 0.008 : width * 1.07
+    const step = ranks ? 0.006 : awl ? 0.0033 : spur ? 0.008 : fir ? 0.00265 : width * 1.07
     const sites = max(1, round((run * min(density, 1.6)) / step))
     const juvenile = (p.development ?? (p.habit === 'sapling' ? 0.15 : 1)) < 0.4
     for (let i = 0; i < sites; i++) {
@@ -138,7 +168,12 @@ export function branchletShoot(p, profile, tile) {
       if (age < (ranks ? 0.03 : 0.065) || (spur && age < 0.68)) continue
       const socket = a.clone().lerp(b, t)
       const reach = size * (0.75 + 0.32 * rand()) * (1 - 0.18 * age ** 8)
-      if (ranks) {
+      if (fir) {
+        // Single flattened blades twist into two uneven ranks, leaving
+        // the pointed terminal bud exposed.
+        const bank = 0.15 + 0.52 * jitter() + 0.3 * age
+        blade(socket, i % 2 ? PI - bank : bank, rise + 0.28 * age + 0.13 * jitter(), reach, age)
+      } else if (ranks) {
         // Wollemi's adult leaves form two alternating pairs of upper ranks.
         const bank = (!juvenile && i % 2 ? 0.83 : 0.09) + 0.13 * jitter()
         for (const az of [bank, PI - bank])
@@ -193,11 +228,11 @@ export function branchletShoot(p, profile, tile) {
       const tip = new Vector3(
         node.x * 0.62 + sign * sideways * (0.74 + 0.24 * rand()) * (1 - 0.31 * t * t),
         node.y + (peak - node.y) * (0.25 + 0.32 * rand()),
-        node.z + span * (0.36 * jitter() + 0.08),
+        node.z + span * (fan ? 0.09 * jitter() - 0.14 : 0.36 * jitter() + 0.08),
       )
       // Short secondaries grow from actual points on the lateral. Split
       // the parent there so their origins remain attached at every scale.
-      const twigs = whorl ? 0 : awl ? 4 : spur ? (size < 0.03 ? 3 : 2) : 3
+      const twigs = whorl ? 0 : fan ? 6 : awl ? 4 : fir ? 2 : spur ? (size < 0.03 ? 3 : 2) : 3
       let last = node,
         from = 0
       for (let k = 0; k <= twigs; k++) {
@@ -206,12 +241,29 @@ export function branchletShoot(p, profile, tile) {
         twig(last, fork, false, from, at)
         if (at < 1) {
           const flank = sign * (k % 2 ? 1 : -1)
-          const reach = 0.48 + 0.22 * rand()
+          const reach = fan ? 0.32 + 0.32 * rand() : 0.48 + 0.22 * rand()
           const end = fork.clone().lerp(tip, reach)
           end.x += flank * (tip.y - node.y) * (0.135 + 0.08 * rand())
           end.y -= flank * (tip.x - node.x) * 0.16
-          end.z += 0.31 * span * jitter()
-          twig(fork, end, false, 0, 1)
+          end.z += (fan ? 0.048 : 0.31) * span * jitter()
+          if (fan) {
+            // Divide again in the spray plane. The tips fork into short
+            // fingers that keep the scale-covered fan legible at a distance.
+            let base = fork
+            const fingers = k < 4 ? 3 : 2
+            for (let m = 0; m < fingers; m++) {
+              const socket = fork.clone().lerp(end, 0.2 + 0.21 * m + 0.04 * jitter())
+              const finger = socket.clone().lerp(end, 0.49 + 0.31 * rand())
+              const spread = (m % 2 ? -1 : 1) * (0.15 + 0.075 * rand())
+              finger.x += (end.y - fork.y) * spread
+              finger.y -= (end.x - fork.x) * spread
+              finger.z += span * 0.036 * jitter()
+              twig(base, socket, false, 0, 0.5)
+              twig(socket, finger, false, 0, 1)
+              base = socket
+            }
+            twig(base, end, false, 0.5, 1)
+          } else twig(fork, end, false, 0, 1)
         }
         last = fork
         from = at
@@ -244,7 +296,12 @@ export function branchletShoot(p, profile, tile) {
   const limit = spur ? 12000 : 4300
   if (needles.length > limit) {
     const n = needles.length
-    for (let i = 0; i < limit; i++) needles[i] = needles[Math.floor((i * n) / limit)]
+    // Keep both members of each opposite scale pair when thinning dense fans.
+    const step = fan ? 2 : 1
+    for (let i = 0; i < limit; i += step) {
+      const j = step * Math.floor((i * n) / (limit * step))
+      for (let k = 0; k < step; k++) needles[i + k] = needles[j + k]
+    }
     needles.length = limit
   }
   const triangles = 8 * stems.length + 24 * buds.length + needles.length * (spur ? 4 : 12)

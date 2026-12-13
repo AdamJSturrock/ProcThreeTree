@@ -39,6 +39,22 @@ window.addEventListener('load', async () => {
   await idle()
   const timing = [el('timing').textContent]
   check(requests.length === 3, 'Worker requests ' + requests)
+  el('workspaceButton').click()
+  el('openSettings').click()
+  check(el('preferences').open && el('pineMode').value === 'MASK', 'Default pine alpha')
+  el('pineOpacity').value = 60
+  el('pineOpacity').oninput()
+  check(el('pineMode').value === 'BLEND', 'Pine blend preview')
+  el('forceCutout').click()
+  el('preferencesForm').requestSubmit()
+  check(
+    !el('preferences').open && JSON.parse(localStorage.getItem('treegen-foliage-v1')).pine === 60,
+    'Stored opacity',
+  )
+  el('openSettings').click()
+  check(el('forceCutout').checked && el('treeOpacity').value === '100', 'Independent export settings')
+  el('restorePreferences').click()
+  el('preferencesForm').requestSubmit()
   check(el('stats').innerText.includes('leaves'), 'Missing mesh ' + el('toast').innerText)
   check(document.querySelector('.tree').offsetHeight > 50, 'Cards collapsed')
   const layout = ['stage', 'trees', 'panel', 'viewport'].map((id) => [
@@ -148,6 +164,7 @@ window.addEventListener('load', async () => {
       .flatMap((m) => m.primitives)
       .reduce((total, p) => total + model.accessors[p.indices].count / 3, 0)
     check(triangles === expected && expected > 1000, 'Export should include the complete plant')
+    return model
   }
   await el('snap').onclick()
   const reader = new FileReader()
@@ -584,5 +601,24 @@ window.addEventListener('load', async () => {
   await idle()
   el('save').click()
   check(JSON.parse(await blob.text()).habit === 'winter', 'Reversible growth form')
+  el('openSettings').click()
+  el('treeOpacity').value = 60
+  el('forceCutout').click()
+  el('preferencesForm').requestSubmit()
+  el('reset').click()
+  await idle()
+  const exported = await checkFullModel()
+  const leaves = exported.materials.find((m) => m.name === 'leaf')
+  check(leaves.alphaMode === 'MASK' && leaves.alphaCutoff === 0.43, 'GLB export override')
+  await el('engine').onclick()
+  const bytes = await blob.arrayBuffer()
+  const header = new Uint8Array(bytes, 8, new DataView(bytes).getUint32(4, true))
+  const pack = JSON.parse(new TextDecoder().decode(header))
+  check(
+    pack.recipe.leafOpacity === 1 && pack.materials.find((m) => m.name === 'leaf').opacity === 1,
+    'Plugin export override',
+  )
+  el('save').click()
+  check(JSON.parse(await blob.text()).leafOpacity === 0.6, 'Export override changed the source recipe')
   await report('result', 'PASS editor ' + JSON.stringify({ layout, timing, requests }))
 })

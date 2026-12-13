@@ -5,7 +5,7 @@ import { assetCatalog, createTree, createMeshLOD, rules } from '../src/index.js'
 import { partKey } from '../editor/parts.js'
 import { plantProject, readProject } from '../editor/projects.js'
 
-test('every tree has adjustable opacity with 60% for pines and 100% for the other trees', () => {
+test('all trees including the 49 pine presets default to cutout with adjustable opacity', () => {
   let trees = 0,
     pineCount = 0
   for (const { name: species, isTree, botanicalName } of assetCatalog) {
@@ -23,7 +23,7 @@ test('every tree has adjustable opacity with 60% for pines and 100% for the othe
         'Wollemi Pine',
         'Japanese Umbrella Pine',
       ].includes(species)
-    assert.equal(p.leafOpacity, pine ? 0.6 : 1, species)
+    assert.equal(p.leafOpacity, 1, species)
     assert.equal(rules({ species, leafOpacity: 0.23 }).leafOpacity, 0.23)
     if (isTree) trees++
     if (pine) pineCount++
@@ -31,7 +31,7 @@ test('every tree has adjustable opacity with 60% for pines and 100% for the othe
   assert.equal(trees, 504)
   assert.equal(pineCount, 49)
   assert.equal(rules({ species: 'Blue Spruce', leafSource: 'Scots Pine' }).leafOpacity, 1)
-  assert.equal(rules({ species: 'Scots Pine', leafSource: 'English Oak' }).leafOpacity, 0.6)
+  assert.equal(rules({ species: 'Scots Pine', leafSource: 'English Oak' }).leafOpacity, 1)
   assert.throws(() => rules({ leafOpacity: NaN }), /Invalid leafOpacity/)
   assert.equal(rules({ leafOpacity: -1 }).leafOpacity, 0)
   assert.equal(rules({ leafOpacity: 2 }).leafOpacity, 1)

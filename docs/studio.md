@@ -333,6 +333,8 @@ Open **Material → Bark structure** to adjust the controls supported by the sel
 
 ### Leaf designer
 
+Open [Workspace → Settings](https://samg-coder.github.io/ProcThreeTree/?view=settings) or **Export → Foliage settings** to store default opacity for pines and other trees. Both start at 100%. For existing projects with blended leaves, turn on **Always export leaves at 100% (MASK)** to force cutout foliage in GLB, glTF and engine plugin files. [Foliage settings and Godot import results](spruce.md#foliage-opacity)
+
 1. Open **Material → Foliage** and choose a **Leaf source** from the 609 trees and shrubs, or choose a general **Profile**. The tree keeps its branching, leaf colour and bark. **Restore native leaf profile** returns the blade and arrangement to the original species.
 2. Expand **Leaf shape and edge**. Try lobes on Japanese Maple, paired leaflets on Silver Wattle or needle bundles on Radiata Pine. Available sliders follow the profile.
 3. Under **Arrangement and growth**, change the spacing and choose alternate, opposite, whorled or spiral growth. Curl, twist, folding and cupping affect the mesh. Try **Leaf maturity** on Lancewood.

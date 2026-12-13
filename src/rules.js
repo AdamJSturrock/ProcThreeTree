@@ -2329,6 +2329,9 @@ export function plantLimits(species, key) {
   }
   return limits[key]
 }
+// Two-needle Pinyon is a Pinus listed without "Pine" in its common name.
+export const pinePreset = (species) => species.endsWith(' Pine') || species === 'Two-needle Pinyon'
+
 export function rules(input = {}) {
   if (isNature(input.species)) return natureRecipe(input, options)
   if (isRock(input.species)) return rockRules(input, options)
@@ -2336,10 +2339,9 @@ export function rules(input = {}) {
   const species = Object.hasOwn(presets, name) ? name : 'English Oak'
   const woody = !presets[species].planes
   const r = { ...base, ...(woody ? designerDefaults : {}), ...presets[species], species }
-  // Apply the default to the tree, independent of the chosen leaf donor.
-  // The catalogue lists one Pinus species under its common name, Pinyon.
-  const pine = species.endsWith(' Pine') || species === 'Two-needle Pinyon'
-  if (woody && (!plantKind[species] || pine)) r.leafOpacity = pine ? 0.6 : 1
+  // Depth-writing alpha cutout is the default. Explicit values below one
+  // still select blended foliage in the viewer and glTF exports.
+  if (woody && (!plantKind[species] || pinePreset(species))) r.leafOpacity = 1
   // A sparse leafSource recipe gets the same blade as the inspector's source picker.
   if (woody && input.leafSource && sources.includes(input.leafSource)) {
     const donor = presets[input.leafSource]

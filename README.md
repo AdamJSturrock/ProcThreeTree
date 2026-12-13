@@ -249,7 +249,15 @@ The library contains **504 trees, 105 shrubs, 58 grasses, 58 wildflowers, 32 cro
 
 ### Trees
 
-Adjust **Leaf opacity** under **Shape → Foliage** or **Material → Foliage** on every tree. Pines start at 60%, all other trees at 100%. Try [Wollemi Pine](https://samg-coder.github.io/ProcThreeTree/?species=Wollemi%20Pine&focus=foliage) or [Japanese Umbrella Pine](https://samg-coder.github.io/ProcThreeTree/?species=Japanese%20Umbrella%20Pine&focus=foliage) to inspect their new shoots. [See the foliage and export settings](docs/spruce.md#foliage-opacity).
+All trees, including pines, start at **100% leaf opacity**. GLB and glTF export needle cutouts as `MASK` at `0.43`. Open [Workspace → Settings](https://samg-coder.github.io/ProcThreeTree/?species=Scots+Pine&view=settings) to store your defaults or force cutout exports from older recipes. [Settings and Godot import results](docs/spruce.md#foliage-opacity)
+
+[![Scots Pine rendered in Godot. Left 60% BLEND, right 100% MASK.](docs/godot-pine-opacity.webp)](docs/spruce.md#foliage-opacity)
+
+*Scots Pine in Godot 4.8 Forward+. Left 60% `BLEND`, right 100% `MASK`. Both use the same Game mesh and lighting.*
+
+Inspect [Douglas Fir](https://samg-coder.github.io/ProcThreeTree/?species=Douglas+Fir&focus=foliage), [Western Redcedar](https://samg-coder.github.io/ProcThreeTree/?species=Western+Redcedar&focus=foliage) and [Western Larch](https://samg-coder.github.io/ProcThreeTree/?species=Western+Larch&focus=foliage). Close-up uses solid shoots near the inspection point. Game and Mobile project the same shoots onto folded cutouts.
+
+[![Conifer shoots and their Game mesh triangle counts](docs/conifer-shoots.webp)](docs/spruce.md#douglas-fir-western-redcedar-and-western-larch)
 
 The 10 spruces and 44 true pines now follow their supporting branches. Spruces carry individual needles. Pines carry bundles along shoots that grow from buds near the branch tips. [Inspect Blue Spruce](https://samg-coder.github.io/ProcThreeTree/?species=Blue%20Spruce&focus=foliage), [inspect Scots Pine](https://samg-coder.github.io/ProcThreeTree/?species=Scots%20Pine&focus=foliage) or [compare the branches in WebGL and Godot](docs/spruce.md).
 

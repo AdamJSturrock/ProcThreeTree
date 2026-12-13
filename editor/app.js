@@ -24,6 +24,8 @@ import { setupThemes } from './themes.js'
 import { modelEffects } from './effects.js'
 import { setupLibrary } from './library.js'
 import { setupWorkspace } from './workspace.js'
+import { presetOpacity, setupPreferences } from './preferences.js'
+import './preferences.css'
 import { specimenDetail as defaultDetail } from './detail.js'
 import {
   projectURL,
@@ -820,7 +822,12 @@ function step(from, to) {
 }
 $('undo').onclick = () => step(undo, redo)
 $('redo').onclick = () => step(redo, undo)
-$('reset').onclick = () => apply({ species: recipe.species, detail: specimenDetail(recipe.species) })
+$('reset').onclick = () =>
+  apply({
+    species: recipe.species,
+    ...presetOpacity(recipe.species),
+    detail: specimenDetail(recipe.species),
+  })
 $('mesh').onclick = () => {
   meshMode()
   showMesh()
@@ -948,6 +955,7 @@ $('favourites').onclick = () => {
 }
 const library = setupLibrary(list, params.get('sort'), params.get('library'))
 setupWorkspace(main, library)
+setupPreferences(notify)
 function speciesLabel({ name, alias }) {
   if (
     alias &&
@@ -1023,6 +1031,7 @@ function list() {
     btn.onclick = () => {
       apply({
         species: name,
+        ...presetOpacity(name),
         ...(item.isTree && recipe.growth && { growth: recipe.growth }),
         ...variantRecipe(item, $('plantVariant').value),
         ...(isCard(name) && { planes: recipe.planes ?? initialPlanes }),
@@ -2241,6 +2250,7 @@ const initialItem = initial.find((item) => item.name === preferred) ?? initial[0
 const requestedSeed = params.get('seed')
 recipe = rules({
   species: initialItem?.name,
+  ...presetOpacity(initialItem?.name),
   growth: growthFromURL(params),
   ...variantRecipe(initialItem, $('plantVariant').value),
   ...(params.get('view') !== 'forest' && /^\d{1,6}$/.test(requestedSeed)
@@ -2423,7 +2433,12 @@ connectStudio({
   state: studioState,
   select: ({ name }, seed, opts) =>
     modelAction(opts, () =>
-      changeRecipe({ species: name, detail: specimenDetail(name), ...(seed !== undefined && { seed }) }),
+      changeRecipe({
+        species: name,
+        ...presetOpacity(name),
+        detail: specimenDetail(name),
+        ...(seed !== undefined && { seed }),
+      }),
     ),
   edit: ({ variant, ...settings }, opts) =>
     modelAction(opts, () => {
@@ -2564,3 +2579,4 @@ connectEngine(async (nanite) => {
   return enginePack(tree, { ...settings(), nanite }, windSettings)
 })
 if (params.get('view') === 'webmcp' && !location.hash) $('openTools').click()
+if (params.get('view') === 'settings' && !location.hash) $('openSettings').click()

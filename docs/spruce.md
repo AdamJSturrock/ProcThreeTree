@@ -43,10 +43,16 @@ Radiata carries a group of end shoots and Longleaf a single long tuft. The two b
 
 Open **Shape → Foliage → Leaf opacity** or **Material → Foliage → Leaf opacity**. The slider changes the whole canopy in one-percent steps. Set it to 0% to inspect the wood or 100% to restore the original cutout material. The control is independent of leaf density and lighting transmission.
 
-Pines start at 60%. This includes 44 *Pinus* presets (including Dwarf Stone Pine and Two-needle Pinyon) and the five pine-named conifers below. All other trees, including spruces and cedars, start at 100%. The host tree keeps its own opacity when borrowing another plant's foliage. Saving a project stores the value as `leafOpacity` between `0` and `1`. A recipe without that field uses the species default.
+All trees start at **100%**. GLB and glTF exports use `MASK` with an alpha cutoff of `0.43`. This keeps the needle silhouette while letting foliage write to the depth buffer. Values below 100% use `BLEND` and depend on the engine's handling of transparent surfaces.
+
+1. Open [Settings](https://samg-coder.github.io/ProcThreeTree/?species=Scots+Pine&view=settings) from **Workspace → Settings** or **Export → Foliage settings**.
+2. Set separate percentages for **Pines** and **Other trees**, then choose **Save settings**. Studio stores them in this browser and applies them when you select or reset a tree. The Pines group covers the 44 *Pinus* presets plus the five pine-named conifers below. Borrowing a leaf profile preserves the host's opacity.
+3. To export a saved 60% pine as a cutout, enable **Always export leaves at 100% (MASK)** and save. This applies to GLB, glTF and engine plugin files, including the live bridge. It leaves the preview and source project unchanged.
+
+The Three.js API defaults to `leafOpacity: 1`. Saved projects with an explicit `leafOpacity` keep their value on load. To return to the initial browser settings choose **Restore defaults** and **Save settings**.
 
 ```js
-const pine = createTree({ species: 'Scots Pine' }) // 60%
+const pine = createTree({ species: 'Scots Pine' }) // 100%, MASK
 const spruce = createTree({ species: 'Blue Spruce', leafOpacity: 0.6 })
 const oak = createTree({ species: 'English Oak', leafOpacity: 0.85 })
 ```
@@ -55,7 +61,27 @@ Studio uses weighted blended order-independent transparency in the Mesh and Comp
 
 On devices without renderable half-float textures, the viewer falls back to sorting triangles by their centres. The standalone Three.js mesh uses the same fallback. A forest batch shares geometry across instances and keeps the original triangle order. Shadows, path tracing and impostor capture use sampled coverage. Depth overlap matters. Three overlapping leaves at 60% opacity block about 94% of the background.
 
-GLB and glTF use `BLEND` below 100% and `MASK` at 100%. The GLB carries the original mesh order and material opacity. Each engine handles sorting and the alpha texture edges. In Godot 4.8 Forward+, the importer selected alpha with a depth prepass for the blended material. The OBJ material uses `d` together with the cutout mask. Keep the bark opaque.
+Godot 4.8 imported the default Game GLBs for Scots Pine, Douglas Fir, Western Redcedar and Western Larch with **Alpha Scissor** at `0.43`. A Scots Pine saved at 60% imported with alpha blending and a depth prepass. Enabling the export override on that same model restored Alpha Scissor. The OBJ material uses `d` together with the cutout texture.
+
+![Godot rendering of the same Scots Pine at 60% BLEND on the left and 100% MASK on the right](godot-pine-opacity.webp)
+
+The two views use the same Game mesh, seed, camera and directional light in Godot 4.8 Forward+. Only the foliage material changes. On the left, 60% `BLEND` exposes more of the inner branches. On the right, 100% `MASK` retains the texture cutouts and the shaded areas between sprays.
+
+## Douglas Fir, Western Redcedar and Western Larch
+
+![Isolated solid shoots above their Game meshes with triangle counts](conifer-shoots.webp)
+
+| Inspect in Studio | Shoot construction | Reference |
+| --- | --- | --- |
+| [Douglas Fir](https://samg-coder.github.io/ProcThreeTree/?species=Douglas+Fir&focus=foliage) | Single flat needles on opposite sides of the twig with terminal buds | [Oregon State University](https://landscapeplants.oregonstate.edu/plants/pseudotsuga-menziesii) |
+| [Western Redcedar](https://samg-coder.github.io/ProcThreeTree/?species=Western+Redcedar&focus=foliage) | Flattened, drooping fans with overlapping pairs of scales | [Oregon State University](https://landscapeplants.oregonstate.edu/plants/thuja-plicata) |
+| [Western Larch](https://samg-coder.github.io/ProcThreeTree/?species=Western+Larch&focus=foliage) | Clusters of 18 needles on short woody spurs, single needles on young tips | [Oregon State University](https://landscapeplants.oregonstate.edu/plants/larix-occidentalis) |
+
+Re-export existing projects to use the new geometry. Choose **Close-up** to include solid shoots near the inspection point. **Balanced**, **Game** and **Mobile** use folded cards with cutouts projected from the same 3D shoots. The image shows a separate close-up and the default Game mesh for each species.
+
+![Douglas Fir, Western Redcedar and Western Larch Game GLBs rendered in Godot 4.8 Forward+](godot-shoots.webp)
+
+From left to right, Godot shows Douglas Fir, Western Redcedar and Western Larch at Game detail. Each tree is framed to fit its height.
 
 ## Other pine and cedar shoots
 

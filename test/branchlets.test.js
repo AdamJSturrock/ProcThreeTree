@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { assetCatalog, foliageProfile, grow, rules } from '../src/index.js'
 import { coniferShoot } from '../src/conifer.js'
+import { Line3, Vector3 } from 'three'
 
 const expected = {
   'Wollemi Pine': 'ranks',
@@ -12,6 +13,9 @@ const expected = {
   'Atlas Cedar': 'spur',
   'Cedar of Lebanon': 'spur',
   'Deodar Cedar': 'spur',
+  'Douglas Fir': 'fir',
+  'Western Redcedar': 'fan',
+  'Western Larch': 'larch',
 }
 
 test('every pine tree and every pine-shaped profile uses the shoot generator', () => {
@@ -47,8 +51,15 @@ test('specialised shoots use connected stems, share the solid and texture layout
       const plan = coniferShoot(p, f, tile)
       plans.push(plan)
       const nodes = new Set([plan.stems[0].a])
+      const branches = []
       for (const { a, b } of plan.stems) {
-        assert.ok(nodes.has(a), species)
+        // Short shoots emerge along the parent internode in Western Larch.
+        if (layout === 'larch' && !nodes.has(a))
+          assert.ok(
+            branches.some((s) => s.closestPointToPoint(a, true, new Vector3()).distanceTo(a) < 1e-6),
+          )
+        else assert.ok(nodes.has(a), species)
+        branches.push(new Line3(a, b))
         nodes.add(b)
       }
       const sockets = new Map()
@@ -62,6 +73,20 @@ test('specialised shoots use connected stems, share the solid and texture layout
       if (layout === 'whorl') assert.ok(max >= 10 && max <= 30)
       if (layout === 'ranks') assert.equal(max, 2)
       if (layout === 'spur') assert.ok(max >= 12)
+      if (layout === 'larch') {
+        assert.equal(max, 18)
+        assert.ok([...sockets].some(([a, count]) => count === 18 && nodes.has(a)))
+        assert.ok([...sockets.values()].includes(1))
+      }
+      if (layout === 'fir') {
+        assert.equal(max, 1)
+        assert.ok(plan.buds.length > 1 && plan.needles.every((n) => n.flat && n.mid))
+      }
+      if (layout === 'fan') {
+        assert.ok([...sockets.values()].every((n) => n === 2))
+        assert.ok(plan.stems.some((s) => s.green))
+        assert.ok(plan.needles.every((n) => n.a.distanceTo(n.b) < 0.007))
+      }
       assert.ok(plan.triangles > 0 && plan.triangles <= 64000, species)
     }
     const { wood, foliage: g } = grow(p)
