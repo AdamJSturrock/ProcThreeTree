@@ -5,6 +5,7 @@ import { profileKeys } from './designer.js'
 import { simple, spray, pinnate } from './plants/profiles.js'
 import { floraLeaves } from './plants/field.js'
 import { presets } from './rules.js'
+import { branchletProfile } from './branchlet.js'
 import { pineProfile } from './pine.js'
 import { spruceProfile } from './spruce.js'
 
@@ -266,12 +267,17 @@ export function foliageProfile(p) {
         ? species
         : familySources[shape]
   const profile = { ...foliageProfiles[donor] }
-  if (shape === 'needle' && (donor === species || p.leafSource === donor)) {
+  const native = donor === species || p.leafSource === donor
+  if (native && ['needle', 'pine', 'scale'].includes(shape)) {
+    const shoot = branchletProfile(donor, presets[donor])
+    if (shoot) profile.branchlet = shoot
+  }
+  if (shape === 'needle' && native) {
     const shoot = spruceProfile(donor)
     if (shoot) profile.spruce = { ...shoot, scale: shoot.length / presets[donor].leafSize }
   }
   if (shape === 'needle' || shape === 'pine') {
-    if (donor === species || p.leafSource === donor) {
+    if (native || shape === 'pine') {
       const pine = pineProfile(donor, presets[donor])
       if (pine) profile.pine = pine
     }

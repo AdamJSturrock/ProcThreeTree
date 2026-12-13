@@ -119,7 +119,7 @@ export function detailCanopy(p, crown, count, stride, Batch, regions = []) {
   const selected = new Set()
   const costsByType = []
   const shoots = []
-  const conifer = profile.spruce || profile.pine
+  const conifer = profile.spruce || profile.pine || profile.branchlet
   const plan = (tile) => (shoots[tile] ??= coniferShoot(p, profile, tile))
   const rows = 16
   let contours

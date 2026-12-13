@@ -1,0 +1,252 @@
+import { Vector3 } from 'three'
+import { random } from './rules.js'
+import { shootLength } from './shoot-layout.js'
+
+// A common name isn't a leaf arrangement. Shoots use metres, blades use
+// nominal lengths and half widths in mm. These are modelling parameters.
+const designs = {
+  // layout, shoot length, blade length, half width, aspect, lateral shoots
+  'Norfolk Island Pine': ['awl', 0.76, 12, 2.1, 0.95, 15],
+  'Paraná Pine': ['lance', 0.58, 49, 3.55, 1.83, 6],
+  'Bunya Pine': ['lance', 0.85, 27, 4.8, 1.08, 10],
+  'Wollemi Pine': ['ranks', 0.62, 49, 3.8, 0.74, 0],
+  'Japanese Umbrella Pine': ['whorl', 0.61, 110, 1.72, 0.87, 6],
+  'Atlas Cedar': ['spur', 0.65, 26, 0.94, 0.91, 10],
+  'Deodar Cedar': ['spur', 0.75, 41, 0.94, 0.9, 8],
+  'Cedar of Lebanon': ['spur', 0.73, 32, 0.95, 0.89, 10],
+}
+
+export function branchletProfile(name, preset) {
+  if (!Object.hasOwn(designs, name)) return
+  const [layout, length, size, width, aspect, forks] = designs[name]
+  return {
+    layout,
+    length,
+    size: size / 1000,
+    width: width / 1000,
+    aspect,
+    forks,
+    scale: length / preset.leafSize,
+  }
+}
+
+const { sin, cos, min, max, PI, round } = Math
+const forward = new Vector3(0, 0, 1)
+const swivel = 2.399963
+export function branchletShoot(p, profile, tile) {
+  const kind = profile.branchlet
+  const { layout, length, size, width, aspect, forks } = kind
+  const rand = random(p.seed + 9901 + 7297 * tile)
+  const jitter = () => rand() * 2 - 1
+  const span = profile.width * aspect * length
+  const stems = [],
+    needles = [],
+    buds = []
+  const spur = layout === 'spur',
+    whorl = layout === 'whorl',
+    ranks = layout === 'ranks'
+  const awl = layout === 'awl'
+  const density = (profile.pairs ?? 10) / (whorl || spur ? 6 : 14)
+  const rise = profile.rise ?? 0.34
+  const bend = (profile.bend ?? 0) + jitter() * (ranks ? 0.085 : 0.16)
+  const peak = 0.96 * length - size * (whorl ? 1.05 : ranks ? 0.4 : 1)
+  const leader = (t) =>
+    new Vector3(
+      span * (bend * t + (ranks ? 0.24 : 0.085) * sin(PI * t)),
+      peak * t,
+      span * (t * t * 0.21 - 0.07 * t),
+    )
+  const phase = rand() * PI * 2
+  function twig(a, b, main, start, end) {
+    const axis = b.clone().sub(a)
+    const run = axis.length()
+    axis.normalize()
+    const side = axis.clone().cross(forward).normalize()
+    const face = side.clone().cross(axis)
+    const radius = (main ? 0.0037 : 0.0024) * (1 - 0.46 * end)
+    stems.push({ a, b, radius })
+    if (end === 1 && (whorl || spur)) buds.push({ b, dir: axis, radius: radius * 1.6 })
+    const angle = phase + start * 19
+    function blade(root, azimuth, tilt, reach, age) {
+      const radial = side.clone().multiplyScalar(cos(azimuth)).addScaledVector(face, sin(azimuth))
+      const dir = radial.multiplyScalar(cos(tilt)).addScaledVector(axis, sin(tilt))
+      const tip = root.clone().addScaledVector(dir, reach)
+      const mid = spur
+        ? null
+        : root
+            .clone()
+            .lerp(tip, 0.51)
+            .addScaledVector(axis, reach * (awl ? -0.13 : whorl ? 0.08 : 0.035))
+      const light = 0.23 + 0.49 * age + 0.18 * dir.z + jitter() * 0.18
+      needles.push({ a: root, b: tip, mid, light, radius: width * (0.92 + 0.13 * rand()), flat: !spur })
+    }
+    if (whorl || spur) {
+      // Cladodes radiate in umbrellas at shoot nodes. Cedar needles crowd
+      // short spurs on older wood and attach individually on long tips.
+      const n = whorl ? (main ? (end === 1 ? 1 : 0) : 2) : max(1, round(run * 56 * min(1.65, density)))
+      for (let i = 0; i < n; i++) {
+        const t = whorl ? 1 - (n - i - 1) * 0.56 : (i + 0.48 + 0.2 * jitter()) / n
+        const socket = a.clone().lerp(b, t)
+        const count = whorl
+          ? max(10, min(30, round(profile.pairs * 3.75 + 3 * jitter())))
+          : 3 * (profile.tuft ?? 6)
+        const roll = angle + i * swivel
+        const centre = whorl
+          ? axis
+          : side
+              .clone()
+              .multiplyScalar(cos(roll))
+              .addScaledVector(face, sin(roll))
+              .addScaledVector(axis, 0.62)
+              .normalize()
+        const u = centre.clone().cross(forward).normalize()
+        const v = u.clone().cross(centre)
+        for (let k = 0; k < count; k++) {
+          const theta = roll + ((k + 0.19 * jitter()) * 2 * PI) / count
+          const lean = (whorl ? 0.23 : 0.46) + rise + 0.14 * jitter() + 0.25 * (k % 2)
+          const dir = u
+            .clone()
+            .multiplyScalar(cos(theta))
+            .addScaledVector(v, sin(theta))
+            .multiplyScalar(cos(lean))
+            .addScaledVector(centre, sin(lean))
+          const tip = socket.clone().addScaledVector(dir, size * (0.73 + 0.35 * rand()))
+          const mid = whorl
+            ? socket
+                .clone()
+                .lerp(tip, 0.46)
+                .addScaledVector(axis, size * 0.09)
+            : null
+          needles.push({
+            a: socket,
+            mid,
+            b: tip,
+            radius: width,
+            flat: whorl,
+            light: 0.42 + 0.22 * dir.z + 0.24 * jitter(),
+          })
+        }
+      }
+      if (whorl) return
+    }
+    const step = ranks ? 0.006 : awl ? 0.0033 : spur ? 0.008 : width * 1.07
+    const sites = max(1, round((run * min(density, 1.6)) / step))
+    const juvenile = (p.development ?? (p.habit === 'sapling' ? 0.15 : 1)) < 0.4
+    for (let i = 0; i < sites; i++) {
+      const t = (i + 0.55 + 0.23 * jitter()) / sites
+      const age = start + (end - start) * t
+      if (age < (ranks ? 0.03 : 0.065) || (spur && age < 0.68)) continue
+      const socket = a.clone().lerp(b, t)
+      const reach = size * (0.75 + 0.32 * rand()) * (1 - 0.18 * age ** 8)
+      if (ranks) {
+        // Wollemi's adult leaves form two alternating pairs of upper ranks.
+        const bank = (!juvenile && i % 2 ? 0.83 : 0.09) + 0.13 * jitter()
+        for (const az of [bank, PI - bank])
+          blade(
+            socket,
+            az,
+            0.045 + rise + 0.25 * age + 0.057 * jitter(),
+            reach * (0.81 + 0.15 * sin(3.14 * age) + 0.055 * jitter()),
+            age,
+          )
+      } else {
+        const sweep = awl ? 0.48 : spur ? 0.04 : 0.075
+        blade(
+          socket,
+          angle + i * swivel + 0.12 * jitter(),
+          sweep + rise + 0.22 * age + 0.13 * jitter(),
+          reach,
+          age,
+        )
+      }
+    }
+  }
+  let a = new Vector3(),
+    start = 0
+  // Keep Wollemi sprays unbranched. A card groups three neighbouring
+  // sprays at the same socket, each with a separate curved axis.
+  if (ranks) {
+    for (const row of [-1, 0, 1]) {
+      let last = a
+      const extent = row === 0 ? 1 : 0.67 + 0.19 * rand()
+      const spread = 0.64 + 0.08 * jitter()
+      const pitch = 0.19 * jitter()
+      for (let i = 1; i <= 4; i++) {
+        const t = i / 4
+        const node = leader(t)
+        node.y *= extent
+        node.x += row * span * spread * t * (1.5 - 0.5 * t)
+        node.z += span * t * (pitch - 0.37 * t)
+        twig(last, node, row === 0, t - 0.25, t)
+        last = node
+      }
+    }
+  }
+  const count = ranks ? -1 : forks ? forks + Math.floor(rand() * 2) : 0
+  for (let i = 0; i <= count; i++) {
+    const t = i === count ? 1 : 0.1 + (0.72 * (i + 0.42 + 0.17 * jitter())) / count
+    const node = leader(t)
+    twig(a, node, true, start, t)
+    if (i < count) {
+      const sign = (i + tile) % 2 ? -1 : 1
+      const sideways = max(span * 0.12, span * 0.93 - size * (whorl ? 0.88 : 0.75))
+      const tip = new Vector3(
+        node.x * 0.62 + sign * sideways * (0.74 + 0.24 * rand()) * (1 - 0.31 * t * t),
+        node.y + (peak - node.y) * (0.25 + 0.32 * rand()),
+        node.z + span * (0.36 * jitter() + 0.08),
+      )
+      // Short secondaries grow from actual points on the lateral. Split
+      // the parent there so their origins remain attached at every scale.
+      const twigs = whorl ? 0 : awl ? 4 : spur ? (size < 0.03 ? 3 : 2) : 3
+      let last = node,
+        from = 0
+      for (let k = 0; k <= twigs; k++) {
+        const at = k === twigs ? 1 : 0.22 + (0.59 * (k + 0.35 + 0.14 * jitter())) / twigs
+        const fork = at === 1 ? tip : node.clone().lerp(tip, at)
+        twig(last, fork, false, from, at)
+        if (at < 1) {
+          const flank = sign * (k % 2 ? 1 : -1)
+          const reach = 0.48 + 0.22 * rand()
+          const end = fork.clone().lerp(tip, reach)
+          end.x += flank * (tip.y - node.y) * (0.135 + 0.08 * rand())
+          end.y -= flank * (tip.x - node.x) * 0.16
+          end.z += 0.31 * span * jitter()
+          twig(fork, end, false, 0, 1)
+        }
+        last = fork
+        from = at
+      }
+    }
+    a = node
+    start = t
+  }
+  // Fit all four seeded variants to their UV tiles without disconnecting
+  // a branch node shared by several stems or a common whorl socket.
+  const points = new Set()
+  for (const { a, b, mid } of [...stems, ...needles]) {
+    points.add(a)
+    points.add(b)
+    if (mid) points.add(mid)
+  }
+  let x = 0,
+    y = 0
+  for (const v of points) {
+    x = max(x, Math.abs(v.x))
+    y = max(y, v.y)
+  }
+  const sx = min(1, (span * 0.953) / x),
+    sy = min(1, (length * 0.98) / y)
+  for (const v of points) {
+    v.x *= sx
+    v.y = v === stems[0].a ? 0 : max(0.002 * length, v.y * sy)
+  }
+  // Bound extreme user edits to the same close-up budget as pine fascicles.
+  const limit = spur ? 12000 : 4300
+  if (needles.length > limit) {
+    const n = needles.length
+    for (let i = 0; i < limit; i++) needles[i] = needles[Math.floor((i * n) / limit)]
+    needles.length = limit
+  }
+  const triangles = 8 * stems.length + 24 * buds.length + needles.length * (spur ? 4 : 12)
+  return { stems, needles, buds, triangles, span, length, needleScale: shootLength(p, kind) / length }
+}

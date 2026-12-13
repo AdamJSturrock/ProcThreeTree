@@ -16,7 +16,7 @@ export function makeScene(canvas) {
       foliage.dispose()
       tree.dispose()
     }
-    tree = createTree({ species, detail: specimenDetail(species), resolution: 512 })
+    tree = createTree({ species, leafOpacity: 1, detail: specimenDetail(species), resolution: 512 })
     foliage = canopy(tree)
     scene.add(tree)
     return tree

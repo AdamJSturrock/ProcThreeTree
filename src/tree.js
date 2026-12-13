@@ -1,3 +1,4 @@
+import { setLeafOpacity, sortLeafDraw, leafShadow } from './leaf-opacity.js'
 import { leafWind } from './leaf-wind.js'
 import { windUniforms, windShader, windShadows } from './wind.js'
 import { leafMapKeys, barkMapKeys } from './designer.js'
@@ -149,6 +150,13 @@ export class ThreeJSTreeGen extends T.Group {
            }`,
               )
               .replace('#include <lights_fragment_begin>', leafLight)
+              .replace(
+                '#include <alphatest_fragment>',
+                `#include <alphatest_fragment>
+                #ifdef USE_ALPHATEST
+                  diffuseColor.a = opacity;
+                #endif`,
+              )
         }
       }
       material.customProgramCacheKey = () => (p.asset === 'rock' ? 'stone' : (p.asset ?? '') + kind)
@@ -159,7 +167,14 @@ export class ThreeJSTreeGen extends T.Group {
       mesh.receiveShadow = true
       mesh.visible = geo.index.count > 0
       if (p.asset !== 'rock') {
-        const install = (mat) => windShader(mat, wind, height, isLeaf ? 'wind' : '')
+        if (isLeaf) {
+          setLeafOpacity(material, p.leafOpacity)
+          sortLeafDraw(mesh)
+        }
+        const install = (mat) => {
+          if (isLeaf && mat !== material) leafShadow(mat, p)
+          windShader(mat, wind, height, isLeaf ? 'wind' : '')
+        }
         install(material)
         windShadows(mesh, install)
       }
@@ -177,6 +192,7 @@ export class ThreeJSTreeGen extends T.Group {
       Object.assign(target, source)
     }
     this.name = recipe.species
+    if (recipe.asset !== 'rock') setLeafOpacity(this.children[1].material, effective.leafOpacity)
   }
   dispose() {
     for (const mesh of this.children) {

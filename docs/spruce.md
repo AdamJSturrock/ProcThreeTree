@@ -39,6 +39,37 @@ All 44 *Pinus* presets, including the Dwarf Stone Pine shrub, use shared needle 
 
 Radiata carries a group of end shoots and Longleaf a single long tuft. The two bristlecones have a denser brush of short needles, as illustrated by [Colorado bristlecone](https://csfs.colostate.edu/forests-trees/colorados-major-tree-species/). [Dwarf Stone Pine](https://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=200005352) carries five needles per bundle. Common names such as Norfolk Island Pine and Wollemi Pine keep their own foliage.
 
+## Foliage opacity
+
+Open **Shape → Foliage → Leaf opacity** or **Material → Foliage → Leaf opacity**. The slider changes the whole canopy in one-percent steps. Set it to 0% to inspect the wood or 100% to restore the original cutout material. The control is independent of leaf density and lighting transmission.
+
+Pines start at 60%. This includes 44 *Pinus* presets (including Dwarf Stone Pine and Two-needle Pinyon) and the five pine-named conifers below. All other trees, including spruces and cedars, start at 100%. The host tree keeps its own opacity when borrowing another plant's foliage. Saving a project stores the value as `leafOpacity` between `0` and `1`. A recipe without that field uses the species default.
+
+```js
+const pine = createTree({ species: 'Scots Pine' }) // 60%
+const spruce = createTree({ species: 'Blue Spruce', leafOpacity: 0.6 })
+const oak = createTree({ species: 'English Oak', leafOpacity: 0.85 })
+```
+
+The mesh viewer blends the leaves inside their original outlines and sorts complete, unskinned leaf meshes by triangle depth. The sort is approximate for intersecting triangles. Selecting a single shoot keeps its original index range. A forest batch shares the same geometry across instances, so its triangles keep their original order. Shadows, path tracing and impostor capture use sampled coverage. Depth overlap matters. Three overlapping leaves at 60% opacity block about 94% of the background.
+
+GLB and glTF use `BLEND` below 100% and `MASK` at 100%. The GLB carries the original mesh order and material opacity. Each engine handles sorting and the alpha texture edges. In Godot 4.8 Forward+, the importer selected alpha with a depth prepass for the blended material. The OBJ material uses `d` together with the cutout mask. Keep the bark opaque.
+
+## Other pine and cedar shoots
+
+![Five pine-named conifers and three cedars shown in the generator](other-pine-shoots.webp)
+
+The [branchlet generator](../src/branchlet.js) shares a seeded layout across texture projection and solid inspection geometry. These branch and blade sizes are procedural approximations.
+
+| Preset | Arrangement | Botanical reference |
+| --- | --- | --- |
+| Norfolk Island Pine | Short incurved leaves on spreading branchlets | [Araucaria heterophylla](https://www.conifers.org/ar/Araucaria_heterophylla.php) |
+| Paraná Pine | Pointed overlapping leaves on terminal sprays of the high crown | [Araucaria angustifolia](https://www.conifers.org/ar/Araucaria_angustifolia.php) |
+| Bunya Pine | Broad, stiff leaves around the branchlets, using the mature sun-leaf form | [Araucaria bidwillii](https://www.conifers.org/ar/Araucaria_bidwillii.php) |
+| Wollemi Pine | Four ranks of flat leaves on mature sprays, two on juvenile sprays | [Australian National Botanic Gardens](https://www.anbg.gov.au/gardens/visiting/exploring/walks/conifers/introduction.html) |
+| Japanese Umbrella Pine | Long green blades radiating from nodes in groups of 10–30 | [Sciadopitys verticillata](https://www.conifers.org/sc/Sciadopityaceae.php) |
+| Atlas Cedar, Deodar Cedar and Cedar of Lebanon | Rosettes on short spurs, single needles on growing tips | [Cedrus](https://www.conifers.org/pi/Cedrus.php) |
+
 ## Editing the shoot
 
 Open **Shape → Inspect foliage** for a solid shoot. In the material editor, use **Shoot density** to vary the number of forks and needle sites, **Side bend** to curve the leader and **Needle rise** to change the angle along the twig. The native spruce bundle count is one. Pine defaults use two, three or five. **Bundle count** changes how many needles share a base. Changing leaf size scales the whole shoot, including the needles. For very small trees, the generator limits shoot length to a fraction of tree height.
@@ -51,7 +82,7 @@ Selecting a spruce or a pine as the leaf source transfers the shoot layout. The 
 - **Close-up** replaces selected cards with solid twigs, buds and tapered four-sided needles. The fourth tile holds the detail material. Selection prioritises the inspection point within the existing 64,000-triangle detail budget. Most of the crown still uses cards.
 - **Game and Mobile** thin and enlarge the cards. If a supporting twig is simplified or removed, each retained spray moves to its position on the simplified twig or to the parent fork. Individual needles can merge at distance and a card can still look thin edge-on.
 
-## Godot comparison
+## Godot comparison at 100% opacity
 
 ![Blue Spruce and Scots Pine rendered in Godot with the same light and camera before and after the branch changes](conifer-godot.webp)
 
@@ -65,4 +96,4 @@ Godot 4.8 Forward+ imported the full GLBs for Blue Spruce, Norway Spruce, Scots 
 
 These three counts are unchanged from the previous build. A few other presets have small differences from branch junctions or from the selection of solid close-up shoots. The catalogue reports the regenerated totals.
 
-Run `node --test test/spruce.test.js test/conifers.test.js` to check orientation, attachment, bundle roots, seeded variation, atlas bounds and the detail budget.
+Run `node --test test/spruce.test.js test/conifers.test.js test/branchlets.test.js test/leaf-opacity.test.js` to check orientation, attachment, bundle roots, seeded variation, atlas bounds and the detail budget.

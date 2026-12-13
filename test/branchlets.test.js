@@ -1,0 +1,78 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { assetCatalog, foliageProfile, grow, rules } from '../src/index.js'
+import { coniferShoot } from '../src/conifer.js'
+
+const expected = {
+  'Wollemi Pine': 'ranks',
+  'Bunya Pine': 'lance',
+  'Norfolk Island Pine': 'awl',
+  'Paraná Pine': 'lance',
+  'Japanese Umbrella Pine': 'whorl',
+  'Atlas Cedar': 'spur',
+  'Cedar of Lebanon': 'spur',
+  'Deodar Cedar': 'spur',
+}
+
+test('every pine tree and every pine-shaped profile uses the shoot generator', () => {
+  for (const { name: species, isTree, botanicalName } of assetCatalog) {
+    const p = rules({ species })
+    if (
+      !isTree ||
+      !(p.shape === 'pine' || species.endsWith(' Pine') || botanicalName.startsWith('Pinus '))
+    )
+      continue
+    const f = foliageProfile(p)
+    assert.ok(f.pine || f.branchlet, species)
+    assert.equal(!!f.pine, botanicalName.startsWith('Pinus '), species)
+  }
+  assert.ok(foliageProfile(rules({ species: 'English Oak', shape: 'pine' })).pine)
+  assert.equal(
+    foliageProfile(rules({ species: 'Wollemi Pine', leafSource: 'English Oak' })).branchlet,
+    undefined,
+  )
+  assert.equal(
+    foliageProfile(rules({ species: 'English Oak', leafSource: 'Wollemi Pine' })).branchlet.layout,
+    'ranks',
+  )
+})
+
+test('specialised shoots use connected stems, share the solid and texture layout and fit the budget', () => {
+  for (const [species, layout] of Object.entries(expected)) {
+    const p = rules({ species, detail: 'closeup', branches: 6, forks: 3 })
+    const f = foliageProfile(p)
+    assert.equal(f.branchlet.layout, layout)
+    const plans = []
+    for (let tile = 0; tile < 4; tile++) {
+      const plan = coniferShoot(p, f, tile)
+      plans.push(plan)
+      const nodes = new Set([plan.stems[0].a])
+      for (const { a, b } of plan.stems) {
+        assert.ok(nodes.has(a), species)
+        nodes.add(b)
+      }
+      const sockets = new Map()
+      for (const { a, mid, b } of plan.needles) {
+        sockets.set(a, 1 + (sockets.get(a) ?? 0))
+        assert.ok(a.distanceToSquared(b) > 0, species)
+        for (const v of [a, b, mid])
+          if (v) assert.ok(Math.abs(v.x) < plan.span && v.y > 0 && v.y < plan.length, species)
+      }
+      const max = Math.max(...sockets.values())
+      if (layout === 'whorl') assert.ok(max >= 10 && max <= 30)
+      if (layout === 'ranks') assert.equal(max, 2)
+      if (layout === 'spur') assert.ok(max >= 12)
+      assert.ok(plan.triangles > 0 && plan.triangles <= 64000, species)
+    }
+    const { wood, foliage: g } = grow(p)
+    assert.ok(g.userData.coniferShoots, species)
+    assert.ok(g.userData.detailTriangles <= 64000, species)
+    const root = g.rigDetails[1] * 9 + 1,
+      uv = g.attributes.uv
+    const tile = Math.floor(2 * uv.getX(root)) + 2 * Math.floor(2 * uv.getY(root))
+    assert.equal(g.userData.leafRange[1], plans[tile].triangles * 3, species)
+    assert.ok(g.attributes.position.array.every(Number.isFinite), species)
+    wood.dispose()
+    g.dispose()
+  }
+})

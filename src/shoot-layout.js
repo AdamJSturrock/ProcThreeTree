@@ -32,7 +32,7 @@ export function shootLength(p, kind) {
 // A shoot is a branching unit. Only the individual needles or fascicles
 // spiral around it. Native side shoots follow the local bank of the bough.
 export function shootLayout(p, profile, dir, side, j) {
-  const kind = profile.spruce ?? profile.pine
+  const kind = profile.spruce ?? profile.pine ?? profile.branchlet
   const pine = !!profile.pine
   const length = shootLength(p, kind)
   const flank = new Vector3(),

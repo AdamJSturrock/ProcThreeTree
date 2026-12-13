@@ -136,7 +136,7 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
   const organTint = extra ? new T.Color(p.organColour).convertLinearToSRGB().toArray() : null
   const rng = random(p.seed)
   const tip = new T.Color(p.tips).convertLinearToSRGB().toArray()
-  const conifer = profile.spruce || profile.pine
+  const conifer = profile.spruce || profile.pine || profile.branchlet
   if (conifer) {
     paintConifer(p, profile, tint, tip, { albedo, orm, height, n }, mixed ? 2 : isTreeMesh(p) ? 3 : 4)
     if (!mixed) return
