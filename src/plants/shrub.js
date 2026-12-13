@@ -352,6 +352,33 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
         continue
       }
       if (!kind || p.shape !== 'bloom' || !p.density) continue
+      if (kind === 'pincushion') {
+        if (m < 4 || leafRand() > 0.64 * p.density * (sparse ? 0.46 : 1)) continue
+        // Long curved styles carry a small contrasting tip. Two segments
+        // give each one a bend, with the outer row curving most strongly.
+        for (let n = 0; n < 37; n++) {
+          const t = Math.sqrt((n + 0.5) / 37)
+          const bearing = n * 2.4 + angle
+          const side = radial(bearing + Math.PI / 2)
+          const ray = radial(bearing)
+          const first = ray
+            .clone()
+            .multiplyScalar(1.63 * t)
+            .add(up)
+            .normalize()
+          const joint = tip.clone().addScaledVector(first, unit * 0.89)
+          blade(tip, first, side, unit * 0.934, tip, light, 0.134, true, 0)
+          const second = ray
+            .multiplyScalar(0.39 * t)
+            .add(up)
+            .normalize()
+          const length = unit * (0.964 + 0.18 * j())
+          blade(joint, second, side, length, tip, light * 1.23, 0.094, true, 0)
+          const end = joint.addScaledVector(second, length * 0.89)
+          blade(end, second, side, unit * 0.284, tip, light * 1.47, 0.424, true, 1)
+        }
+        continue
+      }
       if (kind === 'bracts') {
         // Poinsettia colour comes from large leaves around a terminal bud.
         if (m < 4 || leafRand() > 0.89 * p.density) continue

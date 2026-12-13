@@ -787,4 +787,12 @@ export const ranges = {
   "Indigofera tinctoria": ["500111-1","mexico india south-africa"],
   "Chrysopogon zizanioides": ["396213-1","india"],
   "Saccharum spontaneum": ["420031-1","australia japan china india"],
+  "Leucadendron argenteum": ["704724-1","south-africa"],
+  "Leucospermum cordifolium": ["705005-1","south-africa"],
+  "Serruria florida": ["706536-1","south-africa"],
+  "Dimorphotheca sinuata": ["201489-1","south-africa"],
+  "Bolusanthus speciosus": ["481946-1","south-africa"],
+  "Celtis africana": ["850978-1","south-africa"],
+  "Setaria sphacelata": ["421814-1","south-africa"],
+  "Felicia amelloides": ["207656-1","south-africa"],
 }

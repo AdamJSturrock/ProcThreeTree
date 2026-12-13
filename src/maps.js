@@ -540,6 +540,10 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         const lip = 0.048 * cos(signed * PI * 2.6 + variant)
         alpha = v > 0 && v < 0.955 + lip && x < neck ? 1 : 0
         vein = 0.39 * rib + 0.17 * cos(signed * 11)
+      } else if (flower && organ === 'bloom' && shrubBloom === 'pincushion') {
+        const rim = variant === 3 ? pow(lobes, 0.61) : 0.63 + 0.21 * lobes
+        alpha = v > 0 && v < 1 && x < rim ? 1 : 0
+        vein = rib * 0.6
       } else if (flower && organ === 'bloom' && shrubBloom === 'forsythia') {
         alpha = v > 0 && v < 1 && x < 0.82 * pow(lobes, 0.69) ? 1 : 0
         vein = rib
@@ -735,6 +739,9 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
           if (p.species === 'Andean Fuchsia') colour = tip[c] * (variant === 3 ? 0.67 : 1.1)
           else if (shrubBloom === 'pendant' && variant === 3)
             colour = mix(colour, [0.38, 0.045, 0.69][c], 0.91)
+          if (shrubBloom === 'pincushion')
+            colour = variant === 3 ? [1, 0.74, 0.14][c] : tip[c] * (0.76 + 0.35 * f)
+          if (p.species === 'Blushing Bride') colour = variant === 3 ? [0.65, 0.24, 0.28][c] : tip[c]
           if (p.species === 'King Protea' && variant === 3)
             colour = mix(colour, c === 0 ? 0.91 : c === 1 ? 0.89 : 1, 0.86)
           if (p.species === 'Mānuka')

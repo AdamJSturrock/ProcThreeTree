@@ -66,7 +66,12 @@ export function fieldLeaves({ blade, tube }, stem, { s, leaf, rng, form }, index
     return
   }
   const whorl = form === 'whorl'
-  const pairs = form === 'whorlTube' || form === 'lip' || form === 'gentian' || form === 'dianthus'
+  const pairs =
+    form === 'whorlTube' ||
+    form === 'lip' ||
+    form === 'gentian' ||
+    form === 'dianthus' ||
+    form === 'felicia'
   const dissected = [
     'star',
     'meadowRue',
