@@ -1,5 +1,9 @@
 # TreeGen Studio engine plugins
 
+[Illustrated tutorials](https://samg-coder.github.io/ProcThreeTree/docs/) · [Complete kit and individual plugins](https://samg-coder.github.io/ProcThreeTree/docs/#downloads) · [Troubleshooting](https://samg-coder.github.io/ProcThreeTree/docs/#fixes)
+
+The complete kit and offline guide include the tutorials in `docs/index.html`. If you downloaded the English Oak example, open `Oak.json` in Studio to edit the recipe. Import `Oak.treegen` to test the Mobile levels or `OakNanite.treegen` to try the full mesh in Unreal. The sample also contains OBJ, FBX and PTT1 exports.
+
 Choose **Export → Engine plugins** on a single model. Drag the resulting `.treegen` into a project with the matching plugin installed. The model carries its recipe, mesh levels, colour, normal and occlusion/roughness/metallic maps, vertex tint, wind parameters and any selected collision capsules. Importing a file works offline with no server.
 
 To work live, extract **TreeGen-Engines.zip** and run `node scripts/bridge.js` from its root with Node 20 or newer. From a source checkout, use `npm ci`, `npm run build`, then `npm run bridge`. Open Studio from the editor menu. Keep one tab open per editor. Each tab has its own model and accepts calls from the matching plugin. The website runs in your normal WebGL2 browser. The editor imports a snapshot when you request one. Stop the bridge with Ctrl+C.

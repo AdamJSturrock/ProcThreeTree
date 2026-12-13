@@ -2225,10 +2225,14 @@ if (['mobile', 'game'].includes(params.get('profile'))) lod.profile = params.get
 const initial = matchedSpecies()
 const preferred = selected || (collectionKey === 'global' ? 'Ginkgo' : null)
 const initialItem = initial.find((item) => item.name === preferred) ?? initial[0]
+const requestedSeed = params.get('seed')
 recipe = rules({
   species: initialItem?.name,
   growth: growthFromURL(params),
   ...variantRecipe(initialItem, $('plantVariant').value),
+  ...(params.get('view') !== 'forest' && /^\d{1,6}$/.test(requestedSeed)
+    ? { seed: Number(requestedSeed) }
+    : {}),
   planes: initialPlanes,
   detail: options.detail.includes(params.get('detail'))
     ? params.get('detail')

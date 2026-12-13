@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { createTree, createMeshLOD } from '../src/index.js'
 import { enginePack, ptt } from '../editor/engine-pack.js'
 import { meshFile, objMesh } from '../editor/export.js'
+import { plantProject } from '../editor/projects.js'
 const path = process.argv[2] ?? 'dist/fixtures'
 mkdirSync(path, { recursive: true })
 const tree = createTree({
@@ -13,14 +14,12 @@ const tree = createTree({
   radius: 0.33,
 })
 const model = createMeshLOD(tree, 0.028)
-const pack = enginePack(
-  tree,
-  { profile: 'mobile', count: 3, system: 'none', collision: 'branches' },
-  { flutterHz: 3 },
-)
+const lod = { profile: 'mobile', count: 3, system: 'none', collision: 'branches' }
+const pack = enginePack(tree, lod, { flutterHz: 3 })
 const meta = JSON.parse(
   new TextDecoder().decode(pack.subarray(8, 8 + new DataView(pack.buffer).getUint32(4, true))),
 )
+writeFileSync(join(path, 'Oak.json'), JSON.stringify(plantProject(tree.recipe, lod), null, 2))
 writeFileSync(join(path, 'Oak.treegen'), pack)
 writeFileSync(join(path, 'OakNanite.treegen'), enginePack(tree, { nanite: true, collision: 'branches' }))
 writeFileSync(join(path, 'Oak.ptt'), ptt(model, 'mobile'))

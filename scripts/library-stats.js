@@ -34,7 +34,8 @@ const source =
   '\n}\n'
 const path = 'editor/library-stats.json'
 if (process.argv.includes('--check')) {
-  if (readFileSync(path, 'utf8') !== json || readFileSync(file, 'utf8') !== source)
+  const read = (name) => readFileSync(name, 'utf8').replaceAll('\r\n', '\n')
+  if (read(path) !== json || read(file) !== source)
     throw Error('Run npm run library:stats after changing the generator or presets.')
 } else {
   writeFileSync(path, json)

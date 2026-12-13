@@ -37,6 +37,6 @@ const source =
   '\n}\n'
 const path = 'src/model-dates.js'
 if (process.argv.includes('--check')) {
-  if (readFileSync(path, 'utf8') !== source)
+  if (readFileSync(path, 'utf8').replaceAll('\r\n', '\n') !== source)
     throw Error('Run npm run library:stats to refresh model dates')
 } else writeFileSync(path, source)

@@ -1,3 +1,29 @@
+# TreeGen Studio 2.7.0
+
+[Open Studio](https://samg-coder.github.io/ProcThreeTree/) · [Illustrated tutorials](https://samg-coder.github.io/ProcThreeTree/docs/) · [All four plugins and live bridge](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.7.0/TreeGen-Engines.zip) · [Example oak](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.7.0/TreeGen-Oak.zip)
+
+## Take a tree into your engine
+
+1. Extract `TreeGen-Engines.zip` and follow the [Unity](https://samg-coder.github.io/ProcThreeTree/docs/#unity), [Unreal Engine](https://samg-coder.github.io/ProcThreeTree/docs/#unreal), [Godot](https://samg-coder.github.io/ProcThreeTree/docs/#godot) or [Blender](https://samg-coder.github.io/ProcThreeTree/docs/#blender) installation steps.
+2. Use **Export → Engine plugins** or open `Oak.treegen` from the sample. File import works offline. For live editing, start `node scripts/bridge.js` in the extracted kit and open Studio from the plugin.
+3. For Nanite, use **Export → Unreal Nanite** or import `OakNanite.treegen`. The Unreal plugin builds the native Static Mesh from the full source. Save the mesh, materials, textures and wind collection together.
+
+## What changed
+
+- Unity imports LODGroups, collision capsules, foliage materials and WindZone motion. Built-in, URP and HDRP support Terrain tree instances. Linear tint and leaf underside handling improve colour matching.
+- Unreal builds conventional mesh LODs or Nanite meshes with explicit tangents, masked foliage, collision and wind on individual and instanced trees. The release includes C++ plugin source for compiling against your editor.
+- Godot imports PackedScenes with camera-driven mesh levels, Area3D wind and capsule collision. Blender keeps the mesh editable, with packed maps and wind attributes for authoring.
+- Added standalone OBJ, FBX, USDZ, PLY, STL, PTT1 and engine exports. The OBJ ZIP still includes materials and textures. Single-model links now respect the requested seed.
+- Since 2.6.1, Studio also gained field-reference comparisons, adjustable leaf opacity and flutter rate, updated conifer shoots and improved rendering of overlapping transparent foliage.
+
+## Downloads and checks
+
+Use the individual platform ZIPs for file importing, `TreeGen-Guide.zip` for offline tutorials, `TreeGen.zip` for the standalone browser editor or `threejs-tree-gen-2.7.0.tgz` for the Three.js library. [Download guide and formats](https://samg-coder.github.io/ProcThreeTree/docs/#downloads).
+
+The oak was tested on Windows in Unity 6000.6.7f1, Unreal 5.9, Godot 4.8 and Blender 5.2.1. See the [test instructions](https://github.com/SamG-Coder/ProcThreeTree/blob/main/docs/engines.md#verification-from-a-checkout) for the tested workflows and limits.
+
+---
+
 # TreeGen Studio 2.6.1
 
 [Open TreeGen](https://samg-coder.github.io/ProcThreeTree/?v=2.6.1) · [WebMCP guide](https://github.com/SamG-Coder/ProcThreeTree/blob/main/docs/webmcp.md) · [Grass tiles](https://samg-coder.github.io/ProcThreeTree/?view=grass&v=2.6.1) · [New bushes](https://samg-coder.github.io/ProcThreeTree/?collection=bushes&v=2.6.1)

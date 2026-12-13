@@ -1,34 +1,75 @@
 <div align="center">
   <img src="docs/treegen.svg" width="54" alt="">
   <h1>TreeGen Studio</h1>
-  <p>Procedural vegetation, fungi, reef scenery and rocks with editable PBR materials, game LODs and relightable impostors for Three.js.</p>
+  <p>Grow a tree in your browser and bring it into Unity, Unreal Engine, Godot, Blender or Three.js.</p>
   <p>
-    <a href="https://samg-coder.github.io/ProcThreeTree/"><strong>Open the editor</strong></a> &nbsp; · &nbsp;
-    <a href="https://samg-coder.github.io/ProcThreeTree/TreeGen.zip">Download offline ZIP</a> &nbsp; · &nbsp;
-    <a href="https://github.com/SamG-Coder/ProcThreeTree/releases/tag/v2.6.1">v2.6.1 release</a> &nbsp; · &nbsp;
-    <a href="docs/studio.md">Editor guide</a> &nbsp; · &nbsp;
-    <a href="docs/rendering.md">Three.js integration</a>
+    <a href="https://samg-coder.github.io/ProcThreeTree/"><strong>Open Studio</strong></a> &nbsp; · &nbsp;
+    <a href="https://samg-coder.github.io/ProcThreeTree/docs/"><strong>Tutorials &amp; downloads</strong></a> &nbsp; · &nbsp;
+    <a href="https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.7.0/TreeGen-Engines.zip">Engine kit</a> &nbsp; · &nbsp;
+    <a href="https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.7.0/TreeGen.zip">Offline Studio</a> &nbsp; · &nbsp;
+    <a href="https://github.com/SamG-Coder/ProcThreeTree/releases/tag/v2.7.0">v2.7.0 release</a>
   </p>
   <a href="https://github.com/SamG-Coder/ProcThreeTree/actions/workflows/pages.yml"><img alt="Build and deployment status" src="https://github.com/SamG-Coder/ProcThreeTree/actions/workflows/pages.yml/badge.svg?branch=main"></a>
 </div>
 
+[![TreeGen Studio 2.7.0 with an English Oak and the new Export menu](docs/screens/export.png)](https://samg-coder.github.io/ProcThreeTree/docs/#start)
+
+Choose from [896 plant presets](docs/studio.md#species-library), [54 scenery assets](docs/collections.md) and [25 rocks and formations](docs/rocks.md). Studio generates the geometry and textures locally in a WebGL2 browser. For offline use, extract [TreeGen.zip](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.7.0/TreeGen.zip) and open `TreeGen.html`.
+
+## Tutorial 1 · Export an English Oak
+
+1. [Open English Oak with seed 413](https://samg-coder.github.io/ProcThreeTree/?species=English+Oak&seed=413). Change the height under **Shape → Trunk**, then select **Save** to keep an editable JSON recipe.
+2. Under **LODs**, choose **Game**, three mesh levels and **Collision → Trunk + limbs**. Click a level to preview it. Adjust branch movement and leaf flutter under **Scene → Shader wind**.
+3. Choose **Export → Engine plugins** to save a `.treegen` file. Choose **Unreal Nanite** for a full-resolution source, **Wavefront mesh** for a single OBJ, or **Model + materials** for an OBJ ZIP with textures and a leaf mask.
+
+[Follow the illustrated steps](https://samg-coder.github.io/ProcThreeTree/docs/#start) · [Compare levels of detail](https://samg-coder.github.io/ProcThreeTree/docs/#detail) · [Choose a file format](https://samg-coder.github.io/ProcThreeTree/docs/#formats)
+
+## Tutorial 2 · Import the tree
+
+Extract the [complete engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.7.0/TreeGen-Engines.zip). Use your own export or [download the sample oak](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.7.0/TreeGen-Oak.zip). The sample includes an editable recipe, OBJ, FBX, PTT1, a three-level Mobile tree and the full Nanite source. Each file import works offline.
+
+| Tutorial | Install from the kit | Check the result |
+| --- | --- | --- |
+| [Unity](https://samg-coder.github.io/ProcThreeTree/docs/#unity) | In Package Manager, install `plugins/unity/package.json` from disk. | Drop `Oak.treegen` into Assets, place it in a scene or on Terrain and use **Tools → TreeGen → Bind Wind Zone**. |
+| [Unreal Engine & Nanite](https://samg-coder.github.io/ProcThreeTree/docs/#unreal) | Copy `plugins/unreal/TreeGen` to the project’s `Plugins` folder and rebuild the C++ Editor target. | Import `OakNanite.treegen`, save the Static Mesh and check Nanite visualization. Add a **Wind Directional Source**. |
+| [Godot](https://samg-coder.github.io/ProcThreeTree/docs/#godot) | Copy `plugins/godot/addons/treegen` to `res://addons/treegen` and enable the plugin. | Instantiate the imported scene and assign an **Area3D** to **Wind Area**. |
+| [Blender](https://samg-coder.github.io/ProcThreeTree/docs/#blender) | Install `plugins/blender/treegen.py` as an add-on. | Use **File → Import → TreeGen**. Check the editable bark and leaf meshes and the six packed maps. |
+
+| [Unity · full mesh](https://samg-coder.github.io/ProcThreeTree/docs/#unity) | [Unreal · Nanite base colour](https://samg-coder.github.io/ProcThreeTree/docs/#unreal) | [Godot · Mobile LOD0](https://samg-coder.github.io/ProcThreeTree/docs/#godot) | [Blender · Cycles](https://samg-coder.github.io/ProcThreeTree/docs/#blender) |
+| --- | --- | --- | --- |
+| ![Unity oak in Linear colour space](docs/screens/unity.png) | ![Nanite mesh base colour in Unreal](docs/screens/unreal.png) | ![Godot Forward+ oak](docs/screens/godot.png) | ![Oak rendered in Blender Cycles](docs/screens/blender.png) |
+
+**Which level am I looking at?** The sample Mobile LOD0 has 11,496 triangles. Its full source has 216,384. The first level in each profile has a different geometry budget. [Drag the comparison slider](https://samg-coder.github.io/ProcThreeTree/docs/#detail) to see the difference on the same tree in Unity. For a colour comparison, match the camera and lighting and keep vertex tint linear.
+
+## Tutorial 3 · Bring edits across from Studio
+
+The complete kit includes the browser editor and a local bridge. From the extracted folder, run the following command with Node.js 20 or newer.
+
+```sh
+node scripts/bridge.js
+```
+
+1. Open Studio from the plugin menu in your editor. Leave the terminal and that browser tab open.
+2. Choose a plant and adjust its shape. Use **Import current tree** or **Import from TreeGen Studio** in the editor to bring in a snapshot. Unreal also offers **Import Nanite from TreeGen Studio**.
+3. [Try a function call](https://samg-coder.github.io/ProcThreeTree/docs/#bridge) to read the model or change its height. Stop the local server with **Ctrl+C** when you finish.
+
+[Download individual plugins](https://samg-coder.github.io/ProcThreeTree/docs/#downloads) · [Offline illustrated guide](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.7.0/TreeGen-Guide.zip) · [Engine APIs and tests](docs/engines.md) · [Troubleshooting](https://samg-coder.github.io/ProcThreeTree/docs/#fixes)
+
+## Explore Studio
+
+[Editor controls](docs/studio.md) · [Growth](docs/growth.md) · [Procedural materials](docs/foliage.md) · [Impostors](docs/impostors.md) · [Forests](docs/forest.md) · [Three.js API](docs/rendering.md) · [WebMCP tools](docs/webmcp.md)
+
 [![Boreal forest in TreeGen Studio’s dark theme](docs/forest-studio.webp)](https://samg-coder.github.io/ProcThreeTree/?view=forest&tags=boreal&seed=734&theme=dark)
 
-**TreeGen Studio** runs in a WebGL2 browser. Choose from [896 plant presets](docs/studio.md#species-library), [54 scenery assets](docs/collections.md) and [25 rocks and formations](docs/rocks.md). Change the seed for a new shape and edit its material. The editor generates the geometry and textures locally. For offline use, extract the ZIP and open `TreeGen.html`.
-
-**ThreeJSTreeGen** is the module behind the editor. Load a saved recipe into your own scene, use a full mesh near the camera and switch to a two-triangle impostor in the distance.
-
-Set **Shape → Mesh detail** to **Mobile · low poly**, **Game**, **Balanced** or **Close-up**. Choose the texture size directly below it. [Compare the first 101 leaf profiles and their botanical references](docs/foliage.md).
-
-Use [**Projects**](docs/studio.md#save-recover-and-share) to recover a recent design, copy a shareable link or save a recipe. For game physics, choose **LODs → Collision** to export [capsules fitted to the trunk and main limbs](docs/rendering.md#tree-collision).
+**ThreeJSTreeGen** is the module behind the editor. [Load a saved recipe in Three.js](#add-a-tree-to-threejs), use a full mesh near the camera and switch to a two-triangle impostor in the distance.
 
 ## Field references
 
 Use **Shape → Field references** to inspect measurements and sources for a model. Edit a model to see it beside the original preset with the same seed, lighting and scale. Filter the catalogue by available evidence, review wood density and habitat indicators, or download the measurements as JSON. [How to read the comparisons](docs/studies.md) · [Optional shader flutter rate](docs/skinning.md#shader-wind)
 
-## New in 2.6
+## Browser tools and grass tiles
 
-[Explore the 17 WebMCP tools](docs/webmcp.md) · [Open Grass tiles](https://samg-coder.github.io/ProcThreeTree/?view=grass&v=2.6.1) · [Browse 40 new bushes](https://samg-coder.github.io/ProcThreeTree/?collection=bushes&v=2.6.1) · [Export shader wind](docs/skinning.md#shader-wind)
+[Explore the 17 WebMCP tools](docs/webmcp.md) · [Open Grass tiles](https://samg-coder.github.io/ProcThreeTree/?view=grass&v=2.7.0) · [Browse 40 new bushes](https://samg-coder.github.io/ProcThreeTree/?collection=bushes&v=2.7.0) · [Export shader wind](docs/skinning.md#shader-wind)
 
 Use a compatible browser agent to find, generate and edit plants, simulate growth, build a forest, bake impostors and prepare downloads. Open **Workspace → WebMCP tools** to inspect the commands. **Projects** also provides access on mobile. [See the local JavaScript interface and reusable tool registry](docs/webmcp.md).
 
@@ -40,37 +81,37 @@ The library now has 100 bushes and shrubs. Try the six additional growth forms. 
 
 ## Tree and material library
 
-[Browse 295 new trees](https://samg-coder.github.io/ProcThreeTree/?collection=arboretum&v=2.6.1) · [Explore 24 bark and leaf studies](docs/arboretum.md) · [Change the editor theme](docs/studio.md#theme-and-forests)
+[Browse 295 new trees](https://samg-coder.github.io/ProcThreeTree/?collection=arboretum&v=2.7.0) · [Explore 24 bark and leaf studies](docs/arboretum.md) · [Change the editor theme](docs/studio.md#theme-and-forests)
 
-Open [Manna Gum](https://samg-coder.github.io/ProcThreeTree/?collection=specimens&species=Manna+Gum&view=bark&v=2.6.1) and choose **Material → Bark structure**. Adjust the rough base, lift the peeling ribbons and smooth the young limbs. Under **Foliage → Leaf source**, borrow a leaf from any of 500 trees or 100 shrubs. Edit the blade, arrangement and veins, then add flowers, fruit or cones.
+Open [Manna Gum](https://samg-coder.github.io/ProcThreeTree/?collection=specimens&species=Manna+Gum&view=bark&v=2.7.0) and choose **Material → Bark structure**. Adjust the rough base, lift the peeling ribbons and smooth the young limbs. Under **Foliage → Leaf source**, borrow a leaf from any of 500 trees or 100 shrubs. Edit the blade, arrangement and veins, then add flowers, fruit or cones.
 
 [![TreeGen Studio with the Midnight theme and eight workspace previews](docs/themes.webp)](docs/studio.md#theme-and-forests)
 
 ## Skeletal meshes and GPU instancing
 
-[Open the skeletal preview](https://samg-coder.github.io/ProcThreeTree/?view=rig&species=English+Oak&profile=game&v=2.6.1) and drag a branch. Change the instance count to see one tree react while its neighbours keep swaying. Choose **Export → Skeletal mesh** on any of 866 flexible models to download a rig with an optional wind loop.
+[Open the skeletal preview](https://samg-coder.github.io/ProcThreeTree/?view=rig&species=English+Oak&profile=game&v=2.7.0) and drag a branch. Change the instance count to see one tree react while its neighbours keep swaying. Choose **Export → Skeletal mesh** on any of 866 flexible models to download a rig with an optional wind loop.
 
 [![An oak with its generated trunk and branch joints visible](docs/rig.webp)](docs/skinning.md)
 
 [Use the exported GLB for wind and player contact in Three.js →](docs/skinning.md#instance-an-exported-glb-with-threejs)
 
-## New in 2.2.0
+## Landmark trees, epiphytes and reef species
 
 [Browse the 72 new models](https://samg-coder.github.io/ProcThreeTree/?collection=expansion) or open a collection directly. Try [Australian Boab](https://samg-coder.github.io/ProcThreeTree/?collection=landmarkTrees&species=Australian+Boab), [Cooktown Orchid](https://samg-coder.github.io/ProcThreeTree/?collection=epiphytes&species=Cooktown+Orchid) or [Brain Coral](https://samg-coder.github.io/ProcThreeTree/?collection=reef&species=Brain+Coral). Every model now belongs to a named collection. Search can combine words from names and tags.
 
 [![The nine new collections, from landmark trees to reef scenery](docs/collections.webp)](docs/collections.md)
 
-## New in 2.1.0
+## Model effects
 
 Try [**Effects**](https://samg-coder.github.io/ProcThreeTree/?view=effects) beside **Compare** in the model viewport. Combine a season, environment and damage, then drag the **Split view** divider to compare with the untouched original. The effects are temporary. Your model, recipes, atlases and exports stay unchanged.
 
 [![One English oak in twelve tests, from spring blossom to fire damage](docs/model-effects.webp)](docs/studio.md#model-effects)
 
-## New in 2.0.1
+## Preview an impostor
 
 [Impostor previews](docs/impostors.md) stay visible as you change settings. Capture edits bake in the background and replace the preview when ready. Select **Mesh** to cancel.
 
-## New in 2.0.0
+## Nature collections
 
 Select **Asset library → All categories → All nature collections** to [browse 140 new models](https://samg-coder.github.io/ProcThreeTree/?collection=nature). Switch **Shape → Growth form** on a tree to inspect a winter crown, storm damage, moss, snow or exposed roots. The original 428 preset IDs remain stable.
 
@@ -254,10 +295,10 @@ For the complete 3D specimen, select **Close-up · 3D** and export GLB. [Compare
 
 ## Add a tree to Three.js
 
-Install the [2.6.1 library archive](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.6.1/threejs-tree-gen-2.6.1.tgz) alongside Three.js r187.
+Install the [2.7.0 library archive](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.7.0/threejs-tree-gen-2.7.0.tgz) alongside Three.js r187.
 
 ```sh
-npm install three@0.187.0 https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.6.1/threejs-tree-gen-2.6.1.tgz
+npm install three@0.187.0 https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.7.0/threejs-tree-gen-2.7.0.tgz
 ```
 
 In an existing, lit Three.js scene, pass a recipe object or the JSON saved by the editor.

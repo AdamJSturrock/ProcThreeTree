@@ -51,7 +51,9 @@ try {
     assert.equal((await request('treegen_edit', { bad: 1 })).status, 422)
     assert.equal((await request('treegen_missing')).status, 422)
     assert.ok((await call('treegen_list')).length >= 17)
-    assert.equal((await call('treegen_state')).model.species, 'English Oak')
+    const initial = (await call('treegen_state')).model
+    assert.equal(initial.species, 'English Oak')
+    assert.equal(initial.seed, 413)
     await call('treegen_edit', { height: 9.3, radius: 0.33 })
     await call('treegen_wind', { strength: 0.6, flutterHz: 3, enabled: false })
     await call('treegen_lod', { profile: 'mobile', count: 3, collision: 'branches' })
@@ -63,6 +65,7 @@ try {
       )
     }
     const h = header(pack)
+    assert.equal(h.recipe.seed, 413)
     assert.equal(h.wind.strength, 0.6)
     assert.equal(h.wind.flutterHz, 3)
     assert.equal(h.levels.length, 3)

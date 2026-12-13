@@ -2,7 +2,7 @@
 
 The [editor bridges](engines.md#local-calls) expose the same registry on loopback. For `treegen_export`, use `objFile` for one OBJ or `obj` for a ZIP with materials. Additional formats include `fbx`, `usdz`, `ply`, `stl`, `ptt`, `engine` and `nanite`. Use `treegen_pack` or `treegen_nanite` through the bridge for direct binary transfers.
 
-Open the [tool panel](https://samg-coder.github.io/ProcThreeTree/?view=webmcp&v=2.6.1) directly or choose **Workspace → WebMCP tools**. On a phone use **Projects → WebMCP**. The panel shows registration status and lets you search tool names, descriptions and input schemas. Close the panel before asking an agent to edit a model.
+Open the [tool panel](https://samg-coder.github.io/ProcThreeTree/?view=webmcp&v=2.7.0) directly or choose **Workspace → WebMCP tools**. On a phone use **Projects → WebMCP**. The panel shows registration status and lets you search tool names, descriptions and input schemas. Close the panel before asking an agent to edit a model.
 
 A browser with WebMCP and a compatible agent can call these tools while the editor tab is open. Try asking the agent to “Find Bearberry, grow a vase-shaped bush 0.8 metres high with seed 42, then bake an eight-view ring impostor and prepare the GLB.”
 

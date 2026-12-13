@@ -34,6 +34,9 @@ jobs:
         run: |
           npm run release:pack
           echo "checksums=$(base64 -w0 dist/site/SHA256SUMS)" >> "$GITHUB_OUTPUT"
+      - run: npm run test:guide
+        env:
+          CHROME: google-chrome
       - uses: actions/upload-pages-artifact@v5
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:
@@ -88,6 +91,7 @@ jobs:
           echo "$CHECKSUMS" | base64 --decode > SHA256SUMS
           # Bypass stale cached copies during propagation.
           while read -r hash file; do
+            mkdir -p "$(dirname "$file")"
             url="${PAGE_URL%/}/${file#index.html}?v=$GITHUB_SHA"
             for attempt in {1..6}; do
               if curl -fsSL --max-time 30 "$url" -o "$file" && echo "$hash  $file" | sha256sum -c -; then
@@ -121,12 +125,17 @@ jobs:
           cd artifacts
           echo "$CHECKSUMS" | base64 --decode > SHA256SUMS
           while read -r hash file; do
+            mkdir -p "$(dirname "$file")"
             curl --retry 3 -fsSL --max-time 60 "${PAGE_URL%/}/${file#index.html}?v=$GITHUB_SHA" -o "$file"
           done < SHA256SUMS
           sha256sum --check SHA256SUMS
+          # Release users can verify the downloaded archives without the website.
+          sha256sum TreeGen*.zip "threejs-tree-gen-$version.tgz" > SHA256SUMS
       - name: Create release from the verified commit
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # Keep older entries in the repository changelog.
+          awk '/^# TreeGen Studio / && seen++ {exit} {print}' CHANGELOG.md > release-notes.md
           gh release create "v$VERSION" --target "$GITHUB_SHA" --title "TreeGen Studio v$VERSION" \
-            --notes-file CHANGELOG.md artifacts/TreeGen.zip artifacts/TreeGen-Engines.zip "artifacts/threejs-tree-gen-$VERSION.tgz" artifacts/SHA256SUMS
+            --notes-file release-notes.md artifacts/TreeGen*.zip "artifacts/threejs-tree-gen-$VERSION.tgz" artifacts/SHA256SUMS

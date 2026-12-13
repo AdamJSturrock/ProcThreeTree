@@ -619,6 +619,24 @@ i {
   right: 18px;
   top: 56px;
 }
+.popover .tutorialLink {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 10px;
+  font-weight: 600;
+  font-size: 12px;
+  text-decoration: none;
+  color: var(--accent);
+  border-top: 1px solid var(--line);
+}
+#exportMenu .tutorialLink {
+  border-top: 0;
+  border-bottom: 1px solid var(--line);
+}
+.popover .tutorialLink:is(:hover, :focus-visible) {
+  text-decoration: underline;
+}
 .popover button {
   width: 100%;
   justify-content: flex-start;

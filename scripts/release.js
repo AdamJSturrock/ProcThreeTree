@@ -15,13 +15,39 @@ if (
 rmSync(output, { recursive: true, force: true })
 mkdirSync(output, { recursive: true })
 writeFileSync(join(output, 'index.html'), html)
-const archive = zipSync({
+const downloads = []
+function archive(filename, files) {
+  const zipped = zipSync(files)
+  const extracted = unzipSync(zipped)
+  for (const [path, bytes] of Object.entries(files))
+    if (!bytes.equals(extracted[path])) throw Error(filename + ' failed verification at ' + path)
+  writeFileSync(join(output, filename), zipped)
+  downloads.push(filename)
+}
+archive('TreeGen.zip', {
   'TreeGen.html': html,
   LICENSE: readFileSync('LICENSE'),
   'Field-references.md': readFileSync('src/studies/NOTICE.md'),
 })
-if (!html.equals(unzipSync(archive)['TreeGen.html'])) throw Error('Offline ZIP failed verification')
-writeFileSync(join(output, 'TreeGen.zip'), archive)
+
+const guide = {}
+mkdirSync(join(output, 'docs/screens'), { recursive: true })
+const shots = readdirSync('docs/screens')
+  .filter((file) => /^[a-z-]+\.png$/.test(file))
+  .sort()
+for (const entry of [
+  'index.html',
+  'treegen.svg',
+  'guide.css',
+  'guide.js',
+  ...shots.map((s) => 'screens/' + s),
+]) {
+  const path = 'docs/' + entry
+  guide[path] = readFileSync(path)
+  writeFileSync(join(output, path), guide[path])
+}
+const readme = { 'README.md': readFileSync('docs/engines.md'), LICENSE: readFileSync('LICENSE') }
+archive('TreeGen-Guide.zip', { ...guide, ...readme })
 
 // This kit runs with just Node. Include the four source plugins, never a
 // developer's local build products, editor project or Python caches.
@@ -32,8 +58,7 @@ const kit = {
   'package.json': Buffer.from(
     JSON.stringify({ private: true, type: 'module', scripts: { bridge: 'node scripts/bridge.js' } }),
   ),
-  'README.md': readFileSync('docs/engines.md'),
-  LICENSE: readFileSync('LICENSE'),
+  ...readme,
 }
 function include(dir) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -54,11 +79,35 @@ function include(dir) {
 include('plugins')
 for (const file of ['generator.cjs', 'species.json', 'NOTICE.txt'])
   kit['dist/blender/' + file] = readFileSync('dist/blender/' + file)
-const engines = zipSync(kit)
-const extracted = unzipSync(engines)
-for (const [path, bytes] of Object.entries(kit))
-  if (!bytes.equals(extracted[path])) throw Error('Engine kit failed verification at ' + path)
-writeFileSync(join(output, 'TreeGen-Engines.zip'), engines)
+const plugins = {
+  Unity: 'unity/package.json',
+  Unreal: 'unreal/TreeGen/TreeGen.uplugin',
+  Godot: 'godot/addons/treegen/plugin.cfg',
+  Blender: 'blender/treegen.py',
+}
+for (const [platform, entry] of Object.entries(plugins)) {
+  if (!kit['plugins/' + entry]) throw Error('Missing plugin entry ' + entry)
+  const files = { ...readme }
+  for (const [path, bytes] of Object.entries(kit)) {
+    if (
+      path.startsWith('plugins/' + platform.toLowerCase() + '/') ||
+      (platform === 'Blender' && path.startsWith('dist/blender/'))
+    )
+      files[path] = bytes
+  }
+  archive('TreeGen-' + platform + '.zip', files)
+}
+const offlineGuide = guide['docs/index.html']
+  .toString()
+  .replaceAll('https://samg-coder.github.io/ProcThreeTree/?', '../dist/TreeGen.html?')
+archive('TreeGen-Engines.zip', { ...kit, ...guide, 'docs/index.html': Buffer.from(offlineGuide) })
+
+// Generate the same small sample used by the native importer tests.
+execFileSync(process.execPath, ['scripts/engine-fixture.js', 'dist/fixtures'], { stdio: 'inherit' })
+const sample = { ...readme }
+for (const source of ['Oak.json', 'Oak.treegen', 'OakNanite.treegen', 'Oak.ptt', 'Oak.obj', 'Oak.fbx'])
+  sample[source] = readFileSync('dist/fixtures/' + source)
+archive('TreeGen-Oak.zip', sample)
 
 const npm = process.env.npm_execpath ? [process.execPath, process.env.npm_execpath] : ['npm']
 const [info] = JSON.parse(
@@ -105,7 +154,17 @@ try {
 } finally {
   rmSync(temp, { recursive: true, force: true })
 }
-const sums = ['index.html', 'TreeGen.zip', 'TreeGen-Engines.zip', info.filename]
+const links = [
+  ...guide['docs/index.html'].toString().matchAll(/releases\/download\/v([^/]+)\/([^"]+)"/g),
+]
+const assets = [...downloads, info.filename]
+if (
+  !links.length ||
+  links.some(([, tag, file]) => tag !== version || !assets.includes(file)) ||
+  assets.some((file) => !links.some((m) => m[2] === file))
+)
+  throw Error('Guide downloads do not match the release')
+const sums = ['index.html', ...assets, ...Object.keys(guide)]
   .map(
     (file) =>
       createHash('sha256')

@@ -1,0 +1,694 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="description"
+      content="Make an English Oak in TreeGen Studio. Export OBJ or a wind-ready model, import into Unity, Unreal Engine, Godot or Blender, and build a Nanite mesh."
+    />
+    <title>TreeGen Studio · Tutorials and downloads</title>
+    <link rel="icon" href="treegen.svg" />
+    <link rel="stylesheet" href="guide.css" />
+    <script defer src="guide.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#start">Skip to tutorial</a>
+    <header>
+      <div class="mast">
+        <a class="brand" href="https://samg-coder.github.io/ProcThreeTree/"
+          ><img src="treegen.svg" width="32" height="34" alt="" /><b>TreeGen</b> Studio</a
+        >
+        <span class="version">v2.7.0</span>
+        <a class="repo" href="https://github.com/SamG-Coder/ProcThreeTree">GitHub ↗</a>
+        <a class="download" href="#downloads">Downloads</a>
+        <a
+          class="button"
+          href="https://samg-coder.github.io/ProcThreeTree/?species=English+Oak&amp;seed=413"
+          >Open Studio ↗</a
+        >
+      </div>
+    </header>
+    <div class="layout">
+      <nav aria-label="Guide sections">
+        <h2>Get started</h2>
+        <a href="#start" aria-current="location">Your first tree</a>
+        <a href="#detail">Compare LODs</a>
+        <a href="#formats">Export formats</a>
+        <h2>Engine tutorials</h2>
+        <a href="#engines">Install the plugins</a>
+        <a href="#unity">Unity</a>
+        <a href="#unreal">Unreal &amp; Nanite</a>
+        <a href="#godot">Godot</a>
+        <a href="#blender">Blender</a>
+        <h2>Reference</h2>
+        <a href="#bridge">Live bridge &amp; API</a>
+        <a href="#fixes">Troubleshooting</a>
+        <a href="#downloads">Downloads</a>
+        <a href="#more">More guides</a>
+      </nav>
+      <main>
+        <section id="start">
+          <p class="kicker">TreeGen Studio &nbsp; / &nbsp; Tutorials</p>
+          <h1>Export your first tree</h1>
+          <p class="lede">
+            Start with an English Oak. Keep the shape editable, choose how much detail to keep and take
+            the tree into your scene.
+          </p>
+          <div class="actions">
+            <a
+              class="button"
+              href="https://samg-coder.github.io/ProcThreeTree/?species=English+Oak&amp;seed=413"
+              target="_blank"
+              rel="noopener"
+              >Open the oak in Studio ↗</a
+            >
+            <a href="#engines">I already have a model →</a>
+          </div>
+          <div class="walk">
+            <div class="steps" role="group" aria-label="Show a Studio screenshot">
+              <button type="button" data-shot="studio" aria-pressed="true"><span>01</span> Shape</button>
+              <button type="button" data-shot="levels" aria-pressed="false"><span>02</span> LODs</button>
+              <button type="button" data-shot="export" aria-pressed="false">
+                <span>03</span> Export
+              </button>
+              <a
+                id="enlarge"
+                href="screens/studio.png"
+                target="_blank"
+                rel="noopener"
+                aria-label="Open full-size screenshot"
+                >Full size ↗</a
+              >
+            </div>
+            <img
+              id="studio-shot"
+              src="screens/studio.png"
+              width="1440"
+              height="900"
+              alt="English Oak with the Shape inspector open"
+            />
+          </div>
+          <ol class="lesson">
+            <li>
+              <strong>Save the shape.</strong> Open the oak above. The seed is 413. Change the height in
+              <b>Shape</b>, then use <b>Save</b> for an editable JSON recipe. Use <b>Open</b> to restore
+              it.
+            </li>
+            <li>
+              <strong>Choose the geometry.</strong> Under <b>LODs</b>, select <b>Game</b> and three mesh
+              levels. Click the LOD rows to preview them. Scroll to <b>Collision → Trunk + limbs</b> to
+              add capsules. Set sway and flutter in <b>Scene → Shader wind</b>.
+            </li>
+            <li>
+              <strong>Export the model.</strong> With a single tree open, choose
+              <b>Export → Engine plugins</b> for a <code>.treegen</code> file. Use
+              <b>Unreal Nanite</b> for a full source mesh, or <b>Model + materials</b> for a textured
+              OBJ.
+            </li>
+          </ol>
+          <p class="note">
+            <b>Prefer a ready-made test?</b>
+            <a
+              href="https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.7.0/TreeGen-Oak.zip"
+              >Download the sample oak</a
+            >
+            and extract it. It includes a Mobile model with three mesh levels, a full Nanite source, a
+            recipe and static exports. The screenshots above use the Studio defaults and Game preset.
+          </p>
+        </section>
+        <section id="detail">
+          <p class="kicker">Geometry &amp; colour</p>
+          <h2>Compare levels of detail</h2>
+          <p>
+            LOD0 is the most detailed mesh in the chosen preset. Even at LOD0 the Mobile preset uses
+            fewer, larger leaf cards. Drag across the same oak rendered in Unity to see what changes.
+          </p>
+          <div class="split">
+            <figure>
+              <div class="compare">
+                <img
+                  src="screens/unity.png"
+                  width="768"
+                  height="768"
+                  loading="lazy"
+                  alt="Full oak rendered in Unity"
+                />
+                <img
+                  class="left"
+                  src="screens/mobile.png"
+                  width="768"
+                  height="768"
+                  loading="lazy"
+                  alt="Mobile oak rendered in Unity"
+                />
+                <span class="line" aria-hidden="true"></span>
+                <input
+                  type="range"
+                  value="48"
+                  min="0"
+                  max="100"
+                  aria-label="Mobile share of comparison"
+                />
+              </div>
+              <figcaption class="legend">
+                <span>Mobile · 11,496 tris</span><span>Full · 216,384 tris</span>
+              </figcaption>
+            </figure>
+            <div>
+              <h3>Pick a starting point</h3>
+              <p>
+                <b>Mobile</b> reduces the mesh budget for repeated scenery. <b>Game</b> keeps more small
+                branches. Use <b>Full detail</b> for nearby trees and
+                <b>Shape → Mesh detail → Close-up · 3D</b> when the plant needs finer geometry.
+              </p>
+              <p>
+                These counts apply to the sample oak. An edited recipe can give different counts. The
+                regular engine file contains the mesh levels. Use
+                <b>Export → Impostor atlas</b> separately for distant views.
+              </p>
+              <p><a href="#fixes">Check a colour or foliage mismatch →</a></p>
+            </div>
+          </div>
+        </section>
+        <section id="formats">
+          <p class="kicker">Interchange</p>
+          <h2>Choose an export format</h2>
+          <p>
+            Use a static file to exchange a single mesh. Use the plugin formats to transfer wind data,
+            LODs and optional collision to the game engines.
+          </p>
+          <div class="table">
+            <table>
+              <thead>
+                <tr>
+                  <th>Choose in Export</th>
+                  <th>File</th>
+                  <th>What comes across</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Wavefront mesh</td>
+                  <td>OBJ</td>
+                  <td>
+                    One file with normals, UVs and vertex colour. Some readers ignore the colour. No
+                    textures.
+                  </td>
+                </tr>
+                <tr>
+                  <td>Model + materials</td>
+                  <td>OBJ ZIP</td>
+                  <td>
+                    Extract first. Keep the MTL and PNG maps beside the OBJ. Connect the leaf opacity map
+                    if the importer misses it.
+                  </td>
+                </tr>
+                <tr>
+                  <td>3D model</td>
+                  <td>GLB / glTF</td>
+                  <td>Textured geometry. Choose Skeletal mesh for bones and a wind clip.</td>
+                </tr>
+                <tr>
+                  <td>Autodesk FBX / USD package</td>
+                  <td>FBX / USDZ</td>
+                  <td>Textured static geometry. Check leaf transparency on import.</td>
+                </tr>
+                <tr>
+                  <td>Vertex colours / Triangle mesh</td>
+                  <td>PLY / STL</td>
+                  <td>
+                    PLY includes colour. STL keeps triangles only. A leaf card can be an open surface.
+                  </td>
+                </tr>
+                <tr>
+                  <td>Engine plugins</td>
+                  <td>.treegen</td>
+                  <td>
+                    Unity, Unreal, Godot or editable Blender geometry with maps, vertex tint and wind
+                    attributes.
+                  </td>
+                </tr>
+                <tr>
+                  <td>Unreal Nanite</td>
+                  <td>-nanite.treegen</td>
+                  <td>One unsimplified mesh. The Unreal plugin builds the Nanite asset.</td>
+                </tr>
+                <tr>
+                  <td>BlenderCLI</td>
+                  <td>.ptt</td>
+                  <td>
+                    Compressed PTT1 with the selected mesh, original maps and recipe for existing tools.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            <a href="https://github.com/SamG-Coder/ProcThreeTree/blob/main/docs/exports.md"
+              >Round trips and Roblox Studio</a
+            >
+            &nbsp; · &nbsp;
+            <a href="https://github.com/SamG-Coder/ProcThreeTree/blob/main/docs/skinning.md"
+              >Skeletal mesh and Three.js wind</a
+            >
+          </p>
+        </section>
+        <section id="engines">
+          <p class="kicker">Engine tutorials</p>
+          <h2>Install the plugins</h2>
+          <p>
+            Extract the
+            <a
+              href="https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.7.0/TreeGen-Engines.zip"
+              >complete engine kit</a
+            >
+            to a permanent folder. It contains all four plugins, the offline editor and the local server.
+            Importing a file works without the server. To fetch edits from a Studio tab, follow the
+            <a href="#bridge">live bridge steps</a> after installation.
+          </p>
+          <div class="platforms">
+            <a href="#unity">Unity ↓</a><a href="#unreal">Unreal &amp; Nanite ↓</a
+            ><a href="#godot">Godot ↓</a><a href="#blender">Blender ↓</a>
+          </div>
+        </section>
+
+        <section id="unity" class="engine">
+          <p class="kicker">6000.6.7f1 · Built-in, URP and HDRP</p>
+          <h2>Unity</h2>
+          <div class="pair">
+            <div>
+              <ol>
+                <li>
+                  In Package Manager, choose <b>Install package from disk</b>. Select
+                  <code>plugins/unity/package.json</code> and keep that folder in place.
+                </li>
+                <li>
+                  Copy <code>Oak.treegen</code> into Assets. Drag the imported root into the scene.
+                  Inspect its <b>LODGroup</b> or add it as a Terrain tree prototype.
+                </li>
+                <li>
+                  Select a Wind Zone and choose <b>Tools → TreeGen → Bind Wind Zone</b>. Bind one per
+                  scene. Try Main at 0, then 2. For spherical wind, place the tree inside the zone
+                  radius.
+                </li>
+              </ol>
+              <p class="check">
+                <b>Check your import</b> The sample has three LODs and 22 collision capsules. The trunk
+                stays rooted as the canopy moves.
+              </p>
+            </div>
+            <figure>
+              <img
+                src="screens/terrain.png"
+                width="768"
+                height="768"
+                alt="Two oak instances on Unity Terrain"
+                loading="lazy"
+              />
+              <figcaption>Two oak instances on Unity Terrain</figcaption>
+              <button type="button" data-wind="screens/terrain-wind.png" aria-pressed="false">
+                Show wind frame
+              </button>
+            </figure>
+          </div>
+        </section>
+
+        <section id="unreal" class="engine">
+          <p class="kicker">5.9 · DX12 and Shader Model 6</p>
+          <h2>Unreal Engine &amp; Nanite</h2>
+          <div class="pair">
+            <div>
+              <ol>
+                <li>
+                  Copy <code>plugins/unreal/TreeGen</code> into
+                  <code>&lt;Project&gt;/Plugins/TreeGen</code>. Rebuild the C++ Editor target and enable
+                  <b>TreeGen Studio</b>.
+                </li>
+                <li>
+                  In the Content Browser, import <code>OakNanite.treegen</code> or your own
+                  <b>Unreal Nanite</b> export. Save the mesh and its dependencies. Keep the wind
+                  collection at <code>/Game/TreeGen/MPC_TreeGen</code>.
+                </li>
+                <li>
+                  Open the Static Mesh Editor and check <b>Enable Nanite Support</b>. Place a
+                  <b>Wind Directional Source</b> in the level. Change speed from 0 to 2. Keep World
+                  Position Offset enabled on foliage instances.
+                </li>
+              </ol>
+              <p class="check">
+                <b>Check your import</b> The sample builds from 216,384 triangles. Check Nanite
+                visualization to confirm it is active. Use the regular export for authored mesh LODs.
+              </p>
+            </div>
+            <figure>
+              <img
+                src="screens/unreal.png"
+                width="768"
+                height="768"
+                alt="Nanite mesh in the Base Color pass"
+                loading="lazy"
+              />
+              <figcaption>Nanite mesh in the Base Color pass</figcaption>
+              <button type="button" data-wind="screens/unreal-wind.png" aria-pressed="false">
+                Show wind frame
+              </button>
+            </figure>
+          </div>
+        </section>
+
+        <section id="godot" class="engine">
+          <p class="kicker">4.8 · Forward+</p>
+          <h2>Godot</h2>
+          <div class="pair">
+            <div>
+              <ol>
+                <li>
+                  Copy <code>plugins/godot/addons/treegen</code> into <code>res://addons/treegen</code>.
+                  Enable <b>TreeGen Studio</b> under <b>Project Settings → Plugins</b>.
+                </li>
+                <li>
+                  Drop <code>Oak.treegen</code> into the project and instantiate the imported
+                  <b>PackedScene</b>. Add a camera and a light. Move the camera away to check the LOD
+                  switch.
+                </li>
+                <li>
+                  Add an <b>Area3D</b>. Assign it to <b>Wind Area</b> on the tree root. Set wind force
+                  magnitude to 2. Rotate the area or its wind source to turn the wind.
+                </li>
+              </ol>
+              <p class="check">
+                <b>Check your import</b> The foliage responds to the area. Without the assignment the
+                tree uses the Studio wind settings.
+              </p>
+            </div>
+            <figure>
+              <img
+                src="screens/godot.png"
+                width="768"
+                height="768"
+                alt="Mobile oak in Godot Forward+"
+                loading="lazy"
+              />
+              <figcaption>Mobile oak in Godot Forward+</figcaption>
+              <button type="button" data-wind="screens/godot-wind.png" aria-pressed="false">
+                Show wind frame
+              </button>
+            </figure>
+          </div>
+        </section>
+
+        <section id="blender" class="engine">
+          <p class="kicker">5.2.1 · Editable meshes</p>
+          <h2>Blender</h2>
+          <div class="pair">
+            <div>
+              <ol>
+                <li>
+                  In Preferences → Add-ons, use <b>Install from Disk</b> and select
+                  <code>plugins/blender/treegen.py</code>. Enable TreeGen Studio.
+                </li>
+                <li>
+                  Use <b>File → Import → TreeGen</b> to load <code>Oak.treegen</code> or
+                  <code>Oak.ptt</code>. For a full mesh, import <code>OakNanite.treegen</code>.
+                </li>
+                <li>
+                  Expand the tree root in the Outliner. Inspect the bark and leaf materials, UVs and
+                  <b>Tree tint</b>. Lower mesh levels start hidden. Save as a <code>.blend</code>.
+                </li>
+              </ol>
+              <p class="check">
+                <b>Check your import</b> The sample has six packed maps. Blender keeps the tree static
+                and stores the engine file’s wind weights in the Tree wind attribute.
+              </p>
+            </div>
+            <figure>
+              <img
+                src="screens/blender.png"
+                width="768"
+                height="768"
+                alt="Full oak rendered in Blender Cycles"
+                loading="lazy"
+              />
+              <figcaption>Full oak rendered in Blender Cycles</figcaption>
+            </figure>
+          </div>
+        </section>
+        <section id="bridge">
+          <p class="kicker">Optional connection</p>
+          <h2>Call Studio from your editor</h2>
+          <p>
+            The bridge opens Studio in a browser tab and imports a snapshot when you ask for one. Run it
+            on a trusted computer. Other local programs can call the same tools while it runs.
+          </p>
+          <ol>
+            <li>
+              Extract the
+              <a
+                href="https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.7.0/TreeGen-Engines.zip"
+                >complete kit</a
+              >. With Node.js 20 or newer, open a terminal in the folder containing
+              <code>scripts</code> and <code>dist</code>. Start the bridge and leave it running.
+            </li>
+          </ol>
+          <div class="snippet">
+            <pre><code>node scripts/bridge.js</code></pre>
+            <button type="button" data-copy>Copy</button>
+          </div>
+          <ol start="2">
+            <li>
+              Use the matching editor menu below. Keep one Studio tab per editor. The public site and the
+              offline HTML opened directly do not connect to your local editor.
+            </li>
+            <li>
+              Choose a single plant, make a change and use the import action in the same editor. After
+              importing, press <kbd>Ctrl</kbd> + <kbd>C</kbd> in the terminal to stop the server.
+            </li>
+          </ol>
+          <div class="table">
+            <table>
+              <thead>
+                <tr>
+                  <th>Editor</th>
+                  <th>Menu</th>
+                  <th>Actions in order</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Unity</td>
+                  <td>Tools → TreeGen</td>
+                  <td>Open Studio → Import current tree</td>
+                </tr>
+                <tr>
+                  <td>Unreal</td>
+                  <td>Tools</td>
+                  <td>
+                    Open TreeGen Studio → Import from TreeGen Studio or Import Nanite from TreeGen Studio
+                  </td>
+                </tr>
+                <tr>
+                  <td>Godot</td>
+                  <td>Project → Tools</td>
+                  <td>Open TreeGen Studio → Import from TreeGen Studio</td>
+                </tr>
+                <tr>
+                  <td>Blender</td>
+                  <td>3D View → Sidebar → TreeGen</td>
+                  <td>Open Studio → Import current tree</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <h3>Try a live call</h3>
+          <p>
+            With the matching tab open, run this in a <b>second terminal</b> with Node.js 20+. First read
+            the current model. Then change its height and check the result in Studio before importing.
+          </p>
+          <div class="inputs">
+            <label
+              >Editor<select id="channel">
+                <option value="unity">Unity</option>
+                <option value="unreal">Unreal</option>
+                <option value="godot">Godot</option>
+                <option value="blender">Blender</option>
+              </select></label
+            >
+            <label
+              >Action<select id="command">
+                <option value="state">Read model</option>
+                <option value="edit">Set height to 9.3 m</option>
+                <option value="wind">Preview wind</option>
+                <option value="lod">Three LODs and collision</option>
+                <option value="list">List tools</option>
+              </select></label
+            >
+          </div>
+          <div class="snippet">
+            <pre><code id="example">node -e "fetch('http://127.0.0.1:47831/unity/call',{method:'POST',headers:{'X-TreeGen':'1'},body:JSON.stringify({name:'treegen_state',args:{}})}).then(r=&gt;r.text()).then(console.log)"</code></pre>
+            <button type="button" data-copy>Copy</button>
+          </div>
+          <p>
+            These commands return text. The <code>treegen_pack</code> and
+            <code>treegen_nanite</code> methods return binary data.
+            <a href="https://github.com/SamG-Coder/ProcThreeTree/blob/main/docs/engines.md#local-calls"
+              >Read the bridge API</a
+            >
+            or
+            <a href="https://github.com/SamG-Coder/ProcThreeTree/blob/main/docs/webmcp.md"
+              >explore all 17 Studio tools</a
+            >.
+          </p>
+        </section>
+        <section id="fixes">
+          <p class="kicker">Troubleshooting</p>
+          <h2>Check the result</h2>
+          <details>
+            <summary>Why do the leaves look grey or sparse?</summary>
+            <p>
+              Compare the same seed, detail preset and camera first. In Unity, try Linear colour space.
+              Use sRGB only for albedo. Keep vertex tint, normal and ORM values linear. Check sky
+              reflections, ambient light and exposure before changing the leaf colour.
+              <a href="#detail">Compare the same oak at two budgets.</a>
+            </p>
+          </details>
+          <details>
+            <summary>Why does an OBJ have rectangular leaves?</summary>
+            <p>
+              The standalone OBJ contains geometry. Use Model + materials, extract all files together and
+              check that the leaf opacity image drives an alpha cutout. Try a threshold of 0.43 and
+              double-sided rendering.
+            </p>
+          </details>
+          <details>
+            <summary>Why is there no wind?</summary>
+            <p>
+              Use an engine plugin and a flexible plant. Check Studio strength, source direction and
+              speed. In Unreal check WPO and the shared collection. Bind a Wind Zone in Unity or assign
+              the Area3D in Godot. Static formats have no live wind. Blender imports static meshes.
+            </p>
+          </details>
+          <details>
+            <summary>Why did Nanite download a .treegen file?</summary>
+            <p>
+              Unreal builds the native data. Import the file with the plugin enabled, save the resulting
+              Static Mesh and check Nanite visualization on supported hardware. The source keeps full
+              geometry and a full triangle fallback, which increases storage.
+            </p>
+          </details>
+          <details>
+            <summary>The editor cannot reach Studio</summary>
+            <p>
+              Use the complete kit and keep the terminal open. Close duplicate Studio tabs, reopen from
+              the correct editor menu and wait for generation to finish. The address should start with
+              <code>http://127.0.0.1:47831/</code> and end with your editor name. Run one call at a time.
+            </p>
+          </details>
+        </section>
+        <section id="downloads">
+          <p class="kicker">Release 2.7.0</p>
+          <h2>Downloads</h2>
+          <p>
+            Use the complete kit for live editing. Individual plugin downloads work for file imports.
+            Each plugin uses the same folder layout as the kit.
+          </p>
+          <div class="files">
+            <a
+              href="https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.7.0/TreeGen-Engines.zip"
+              ><strong>Complete engine kit</strong
+              ><span
+                >All four source plugins, offline Studio, local bridge, BlenderCLI generator and
+                illustrated guide.</span
+              ><small>TreeGen-Engines.zip ↓</small></a
+            >
+            <a
+              href="https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.7.0/TreeGen-Oak.zip"
+              ><strong>English Oak sample</strong
+              ><span>Editable JSON, Mobile and Nanite sources, OBJ, FBX and PTT1.</span
+              ><small>TreeGen-Oak.zip ↓</small></a
+            >
+            <a
+              href="https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.7.0/TreeGen-Unity.zip"
+              ><strong>Unity package</strong><span>Local UPM package with editor and runtime code.</span
+              ><small>TreeGen-Unity.zip ↓</small></a
+            >
+            <a
+              href="https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.7.0/TreeGen-Unreal.zip"
+              ><strong>Unreal plugin</strong
+              ><span>C++ source for the runtime and editor modules. Compile for your engine build.</span
+              ><small>TreeGen-Unreal.zip ↓</small></a
+            >
+            <a
+              href="https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.7.0/TreeGen-Godot.zip"
+              ><strong>Godot add-on</strong><span>Import plugin, material shader and scene driver.</span
+              ><small>TreeGen-Godot.zip ↓</small></a
+            >
+            <a
+              href="https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.7.0/TreeGen-Blender.zip"
+              ><strong>Blender add-on</strong
+              ><span>Python add-on and the compatible BlenderCLI generator.</span
+              ><small>TreeGen-Blender.zip ↓</small></a
+            >
+            <a
+              href="https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.7.0/TreeGen-Guide.zip"
+              ><strong>Offline guide</strong
+              ><span>This illustrated tutorial and the technical integration guide.</span
+              ><small>TreeGen-Guide.zip ↓</small></a
+            >
+            <a href="https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.7.0/TreeGen.zip"
+              ><strong>Offline editor</strong
+              ><span>Extract and open TreeGen.html in a WebGL2 browser.</span
+              ><small>TreeGen.zip ↓</small></a
+            >
+            <a
+              href="https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.7.0/threejs-tree-gen-2.7.0.tgz"
+              ><strong>Three.js module</strong
+              ><span>Install with Three.js r187 in your own project.</span
+              ><small>threejs-tree-gen-2.7.0.tgz ↓</small></a
+            >
+          </div>
+          <p>
+            <a href="https://github.com/SamG-Coder/ProcThreeTree/releases/tag/v2.7.0"
+              >Release notes and checksums ↗</a
+            >
+          </p>
+        </section>
+        <section id="more">
+          <p class="kicker">Reference</p>
+          <h2>More guides</h2>
+          <div class="links">
+            <a href="https://github.com/SamG-Coder/ProcThreeTree/blob/main/docs/studio.md"
+              >Studio controls ↗</a
+            >
+            <a href="https://github.com/SamG-Coder/ProcThreeTree/blob/main/docs/engines.md"
+              >Engine APIs and native tests ↗</a
+            >
+            <a href="https://github.com/SamG-Coder/ProcThreeTree/blob/main/docs/rendering.md"
+              >Three.js integration ↗</a
+            >
+            <a href="https://github.com/SamG-Coder/ProcThreeTree/blob/main/docs/forest.md"
+              >Generate a forest ↗</a
+            >
+            <a href="https://github.com/SamG-Coder/ProcThreeTree/blob/main/docs/growth.md"
+              >Tree growth ↗</a
+            >
+            <a href="https://github.com/SamG-Coder/ProcThreeTree/blob/main/docs/impostors.md"
+              >Bake an impostor atlas ↗</a
+            >
+            <a href="https://github.com/SamG-Coder/ProcThreeTree/blob/main/docs/skinning.md"
+              >Wind and skeletal meshes ↗</a
+            >
+            <a href="https://github.com/SamG-Coder/ProcThreeTree/blob/main/docs/grass.md"
+              >Grass tiles ↗</a
+            >
+            <a href="https://github.com/SamG-Coder/ProcThreeTree/blob/main/docs/webmcp.md">WebMCP ↗</a>
+            <a href="https://github.com/SamG-Coder/ProcThreeTree/blob/main/docs/studies.md"
+              >Field references ↗</a
+            >
+          </div>
+        </section>
+        <footer><span>TreeGen Studio · v2.7.0</span><a href="#start">Back to top ↑</a></footer>
+      </main>
+    </div>
+  </body>
+</html>
