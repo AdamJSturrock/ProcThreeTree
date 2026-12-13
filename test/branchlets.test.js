@@ -14,6 +14,10 @@ const expected = {
   'Cedar of Lebanon': 'spur',
   'Deodar Cedar': 'spur',
   'Douglas Fir': 'fir',
+  'Siberian Fir': 'fir',
+  'English Yew': 'yew',
+  'Italian Cypress': 'cypress',
+  'Monterey Cypress': 'cypress',
   'Western Redcedar': 'fan',
   'Western Larch': 'larch',
   'European Larch': 'larch',
@@ -88,11 +92,11 @@ test('specialised shoots use connected stems, share the solid and texture layout
         assert.ok([...sockets].some(([a, count]) => count === tuft && nodes.has(a)))
         assert.ok([...sockets.values()].includes(1))
       }
-      if (layout === 'fir') {
+      if (layout === 'yew' || layout === 'fir') {
         assert.equal(max, 1)
         assert.ok(plan.buds.length > 1 && plan.needles.every((n) => n.flat && n.mid))
       }
-      if (layout === 'fan') {
+      if (layout === 'fan' || layout === 'cypress') {
         assert.ok([...sockets.values()].every((n) => n === 2))
         assert.ok(plan.stems.some((s) => s.green))
         assert.ok(plan.needles.every((n) => n.a.distanceTo(n.b) < 0.007))

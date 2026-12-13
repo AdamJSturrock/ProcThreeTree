@@ -1,3 +1,4 @@
+import { evergreenBark } from './plants/evergreen-bark.js'
 import { structure } from './bark-patterns.js'
 import { random } from './rules.js'
 
@@ -33,12 +34,13 @@ export function barkField(type, { noise, cells }, scars, settings = {}) {
   const scale = settings.grooveScale ?? 1,
     depth = settings.grooveDepth ?? 1
   const period = (n) => max(2, Math.round(n / scale))
-  const sculpt = structure(type, { noise, cells }, settings)
+  const special = evergreenBark(type, settings, { noise, cells })
+  const sculpt = special ?? structure(type, { noise, cells }, settings)
   const sample = {}
   const aspen = type === 'lenticel' && settings.species === 'Quaking Aspen'
   const sites = scars && type !== 'ringed' ? sockets(noise, scars) : null
   const plate = type === 'plate'
-  const fissured = type === 'furrowed' || plate
+  const fissured = !special && (type === 'furrowed' || plate)
   return (u, v) => {
     const drift = noise(u, v, 5, 3) - 0.5
     const grain = noise(u, v, 15, 8) - 0.5
@@ -156,7 +158,7 @@ export function paintBark(p, field, tint, { albedo, orm, height, n }) {
         cavity = 0,
         layerTint,
         ash = 0
-      if (type === 'furrowed' || plate) {
+      if (stain === undefined && (type === 'furrowed' || plate)) {
         // Split the raised strips into smaller scales. Thin undercuts are
         // narrower than the troughs around them and break up along the grain.
         const small = cells(x + 0.004 * flake, y + 0.008 * fibre, plate ? 27 : 44, plate ? 19 : 11)
@@ -202,10 +204,16 @@ export function paintBark(p, field, tint, { albedo, orm, height, n }) {
           0.11 * flake +
           0.12 * chip +
           0.32 * relief
+        if (type === 'smooth' && p.species === 'Quiver Tree')
+          layerTint = [1.02, 0.88 + 0.21 * underLayer, 0.74 + 0.52 * underLayer]
+        if (type === 'fibrous' && p.species === 'English Yew')
+          layerTint = [1.08 - 0.24 * underLayer, 0.96 + 0.14 * underLayer, 0.91 + 0.24 * underLayer]
         if (type === 'paper' && p.species === 'River Birch')
           layerTint = [0.95 - 0.09 * underLayer, 1.18 - 0.38 * underLayer, 1.43 - 0.61 * underLayer]
         if (type === 'lace' || type === 'spotted')
           layerTint = [0.98 + 0.13 * underLayer, 1, 0.98 - 0.22 * underLayer]
+        if (type === 'lace' && p.species === 'Kauri')
+          layerTint = [0.975 + 0.041 * underLayer, 1, 0.982 + 0.041 * underLayer]
         if (type === 'lace' && p.species === 'American Sycamore')
           layerTint = [1, 0.96 + 0.071 * underLayer, 0.86 + 0.29 * underLayer]
         if (type === 'spotted' && ['Snow Gum', 'River Red Gum', 'Spotted Gum'].includes(p.species))
@@ -286,7 +294,7 @@ export function paintBark(p, field, tint, { albedo, orm, height, n }) {
         ash = 0.31 + 0.43 * drift
         value = 0.97 + 0.36 * drift + 0.2 * chip + 0.19 * grain + 0.18 * streak + 0.12 * flake
       }
-      if (type !== 'furrowed' && !plate) h += socket
+      if (stain !== undefined || (type !== 'furrowed' && !plate)) h += socket
       // Short chips follow the grain. Pores break through the dried outer scales.
       const fleck = noise(x * 2, y * 2, 223, 177) - 0.5
       const hair = noise((x + 0.0016 * pore) * 3, y, 227, 109) - 0.5

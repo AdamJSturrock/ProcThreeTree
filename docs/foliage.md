@@ -1,5 +1,7 @@
 # Leaf shapes and botanical references
 
+The [evergreen comparison gallery](evergreen-comparisons.md) shows 23 revised trees. Switch to Close-up to inspect the scale pairs on Italian Cypress and Monterey Cypress, the lateral needles on Siberian Fir and the flat sprays of English Yew. Balanced uses a projection of the same shoot. The galleries below the Monterey Cypress sample are historical examples.
+
 The [broadleaf gallery](broadleaf-comparisons.md) compares the crowns, bark and leaves of 78 trees and four shrubs. The first foliage tile is shown at its model proportions.
 
 The [plant comparison gallery](plant-comparisons.md) shows the revised bark, leaf and shoot maps for five birches, Quaking Aspen, Ginkgo and seven conifers.

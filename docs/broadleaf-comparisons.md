@@ -1,6 +1,6 @@
 # Broadleaf trees and shrubs
 
-[Previous 32 plant comparisons](plant-comparisons.md) · [Field references](studies.md) · [Material controls](foliage.md)
+[Palms, conifers and tree ferns](evergreen-comparisons.md) · [Previous 32 plant comparisons](plant-comparisons.md) · [Field references](studies.md) · [Material controls](foliage.md)
 
 These 78 trees and four shrubs shared the oldest remaining update time for woody plants. Open a species from the tables, then choose **Shape → Field references** to inspect the model alongside its source notes. To compare leaf shapes on the same trunk, choose a different leaf source and return to **This species** to restore the original blade.
 

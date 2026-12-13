@@ -103,7 +103,7 @@ export function paintConifer(p, profile, tint, tip, { n, albedo, orm, height }, 
   // survive mip filtering at the same cutout threshold as individual needles.
   const layout = profile.branchlet?.layout
   const strokeWidth =
-    layout === 'fan' || layout === 'sequoia'
+    layout === 'fan' || layout === 'cypress' || layout === 'sequoia'
       ? 0.0048
       : layout === 'alternate' || layout === 'opposite'
         ? 0.00148

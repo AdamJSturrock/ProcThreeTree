@@ -272,6 +272,8 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
       vein = rib + 0.73 * exp(-dist * 23) * (1 - 0.78 * x) + 0.23 * exp(-network * 9)
       if (form === 'strap' || p.shape === 'frond')
         vein = rib + 0.43 * exp(-abs(sin(x * (1 + 0.5 * f) * ribs * PI)) * 7)
+      if (profile.blade === 'Outeniqua Yellowwood')
+        vein = 1.37 * rib + 0.36 * exp(-abs(x - 0.12) * 36) + 0.16 * exp(-abs(sin(19 * x + 1.2 * f)) * 6)
       if (p.shape === 'seagrape') {
         const a = Math.atan2(signed, (f - 0.209) * 1.68)
         const rad = Math.hypot(signed, (f - 0.209) * 1.68)
@@ -282,15 +284,22 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
       }
       if (p.shape === 'paddle') {
         const cut = (f - 0.069 * x) * 27 + variant * 0.7 + 0.018 * sin(35 * x)
-        const edge = 0.94 * pow(lobes, 0.38) * (0.83 + 0.27 * f)
-        const tear =
-          abs(cut - Math.round(cut)) < 0.057 && x > 0.28 + 0.51 * cos(Math.round(cut) * 14.9 + variant)
+        const edge = profile.blade
+          ? 0.862 * pow(lobes, 0.24) * (1.05 - 0.16 * f + side * 0.055)
+          : 0.94 * pow(lobes, 0.38) * (0.83 + 0.27 * f)
+        const line = Math.round(cut)
+        const gap = cos(line * 14.9 + variant + side * 1.87)
+        const tear = profile.blade
+          ? gap > 0.14 && x > 0.18 + 0.46 * (1 - gap) && abs(cut - line) < (0.053 + 0.28 * x * x) * gap
+          : abs(cut - line) < 0.057 && x > 0.28 + 0.51 * cos(line * 14.9 + variant)
         alpha =
           (v > 0 && v < 0.83 && x < 0.058) || (f > 0 && f < 1 && x < edge && (x < 0.17 || !tear)) ? 1 : 0
         vein = 1.45 * rib + 0.47 * exp(-abs(sin(cut * PI)) * 8)
       }
       if (p.shape === 'succulent') {
-        const margin = 0.83 * (1 - f * f) * (0.69 + 0.74 * f) + serration * 0.3
+        const margin = profile.blade
+          ? 0.88 * (1 - f ** 1.6) * (0.96 + 0.31 * f) + serration * 0.72
+          : 0.83 * (1 - f * f) * (0.69 + 0.74 * f) + serration * 0.3
         alpha = v > 0 && v < 1 && x < margin ? 1 : 0
         vein = 0.4 * x + 0.48 * exp(-abs(margin - x) * 31)
       }
@@ -306,6 +315,21 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
             ? 1
             : 0
         vein = 0.73 * rib + 0.43 * exp(-d * 24)
+        if (profile.blade) {
+          // Each pinna has its own midrib and rows of smaller pinnules.
+          const silver = profile.blade === 'Silver Tree Fern'
+          const y =
+            (f - x * (silver ? 0.104 : 0.16)) * (profile.pairs ?? 14) +
+            side * 0.22 +
+            0.064 * sin(10 * x + variant)
+          const dist = abs(y - Math.round(y))
+          const len = pow(lobes, silver ? 0.5 : 0.41) * (1.2 - 0.73 * f)
+          const tip = x / Math.max(0.001, len)
+          const groove = pow(0.5 + 0.5 * cos((x - dist * 0.074) * (silver ? 61 : 79) + side + y), 3)
+          const edge = (silver ? 0.413 : 0.46) * (1 - tip ** 3) - (silver ? 0.13 : 0.22) * groove
+          alpha = v > 0 && v < 1 && (x < 0.037 || (y > 0.43 && x < len && dist < edge)) ? 1 : 0
+          vein = 0.91 * rib + 0.68 * exp(-dist * 16) + 0.18 * groove
+        }
       }
       if (p.shape === 'tulip') {
         // A shallow notch separates the two upper lobes. The lower pair
@@ -330,6 +354,15 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         const rim =
           0.941 + 0.024 * sin(13 * a + variant) - (profile.split ?? 0.3) * pow(split, 13) - 0.065 * split
         alpha = stem || (abs(a) < 1.47 && radius < rim) ? 1 : 0
+        if (profile.blade) {
+          // Split the outer folds at the pleats, with a second short
+          // notch along the midrib of each finger.
+          const segment = Math.round(phase / PI)
+          const tip = 0.924 + 0.029 * cos(4.7 * segment + variant) - 0.032 * abs(a)
+          const depth = (profile.split ?? 0.42) * (1 + 0.097 * cos(7.1 * segment))
+          const edge = tip - depth * pow(split, 9) - 0.056 * pow(split, 2) - 0.067 * exp(-split * 11)
+          alpha = stem || (abs(a) < 1.47 && radius < edge) ? 1 : 0
+        }
         vein = 0.57 * split + 0.34 * exp(-abs(sin(phase * 4)) * 7)
         t = 0.28 * split + 0.14 * radius
       }
@@ -384,6 +417,11 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
           ? 0.82 * pow(1 - f, form === 'strap' ? 0.34 : 0.63)
           : 0.91 * (1 - f) * (1 + f * 0.54)
         if (!sword && !profile.scales) outline *= 0.67 + 0.038 * ribs + 0.18 * sin(PI * f)
+        if (profile.blade === 'Monkey Puzzle') outline = 0.91 * pow(1 - f, 0.79) * (0.74 + 1.69 * f)
+        if (profile.blade === "Dragon's Blood Tree") outline = 0.831 * pow(1 - f ** 2.6, 0.64)
+        if (profile.blade === 'Joshua Tree') outline = 0.899 * pow(1 - f, 0.71) * (0.98 + 0.66 * f)
+        if (profile.blade === 'Cabbage Tree')
+          outline = 0.87 * pow(1 - f ** 2.2, 0.51) * (0.67 + 0.37 * sin(PI * f))
         if (teeth) outline += serration * 0.54
         alpha = v > 0 && v < 1 && x < outline ? 1 : 0
         vein = 0.54 * rib + 0.27 * exp(-abs(sin(x * 39 + 0.9 * f)) * 5)

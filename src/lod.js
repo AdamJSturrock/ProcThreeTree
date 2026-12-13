@@ -114,16 +114,27 @@ function grids(tree, factor, emit, emitLeaf) {
     // A thin palm leaflet occupies a single rank along the frond. Keeping
     // more pairs avoids compensating with oversized, isolated blades.
     const paired = crown.userData.pairedLeaflets
-    const keep = fan ? 1 : Math.min(1, paired ? factor ** 0.27 * 1.65 : factor ** 0.65 * 1.3)
-    const h = Math.max(1, Math.round(rows * step))
+    // The Traveller’s Tree has one broad paddle at the end of each
+    // stalk. Dropping blades here leaves a fan of bare petioles.
+    const rosette = crown.userData.rosettes
+    const keep =
+      fan || crown.userData.keepBlades
+        ? 1
+        : Math.min(
+            1,
+            paired ? factor ** 0.27 * 1.65 : rosette ? factor ** 0.34 * 1.12 : factor ** 0.65 * 1.3,
+          )
+    const h = Math.max(fan ? 2 : 1, Math.round(rows * step))
     const w = fan ? Math.max(6, Math.round(cols * step)) : factor > 0.35 ? 2 : 1
     // Compensate projected area as sprays are thinned. Limit enlargement
     // at the last two levels to keep individual cards inside the crown.
-    const scale = Math.min(2.52, keep ** -0.43)
+    const scale = Math.min(rosette ? 1.24 : 2.52, keep ** -0.43)
     for (let i = 0; i < total; i++) {
       // Nested subsets preserve both seed layout and atlas quadrant choices.
       const sample = paired ? Math.floor(i / 2) : i
-      if ((sample * 0.61803398875) % 1 >= keep) continue
+      // Sampling at the same angle as the rosette spiral keeps just
+      // one wedge of each tuft. Use an independent sequence instead.
+      if ((sample * (rosette ? 0.754877666 : 0.61803398875)) % 1 >= keep) continue
       const support = anchors?.at(i)
       grid(i * stride, rows, cols, h, w, scale, support)
       emitLeaf?.(i, scale, support)

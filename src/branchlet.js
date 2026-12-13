@@ -24,6 +24,10 @@ const designs = {
   'Giant Sequoia': ['sequoia', 0.84, 12, 1.96, 1.38, 16],
   'Western Larch': ['larch', 0.63, 35, 0.72, 0.96, 7],
   'Western Redcedar': ['fan', 0.39, 6, 1.25, 1.08, 10],
+  'Italian Cypress': ['cypress', 0.342, 4.7, 1.06, 0.97, 10],
+  'Monterey Cypress': ['cypress', 0.486, 5.5, 1.22, 1.22, 12],
+  'Siberian Fir': ['fir', 0.53, 26, 0.855, 0.9, 9],
+  'English Yew': ['yew', 0.386, 26, 1.36, 1.13, 7],
 }
 
 export function branchletProfile(name, preset) {
@@ -54,14 +58,15 @@ export function branchletShoot(p, profile, tile) {
     buds = []
   const larch = layout === 'larch',
     fir = layout === 'fir',
-    fan = layout === 'fan'
+    cypress = layout === 'cypress',
+    fan = layout === 'fan' || cypress
   const spur = layout === 'spur' || larch,
     whorl = layout === 'whorl',
     ranks = layout === 'ranks'
   const sequoia = layout === 'sequoia'
   const awl = layout === 'awl' || sequoia
   const opposite = layout === 'opposite'
-  const feather = opposite || layout === 'alternate' || layout === 'coastal'
+  const feather = opposite || layout === 'alternate' || layout === 'coastal' || layout === 'yew'
   const density = (profile.pairs ?? 10) / (whorl || spur ? 6 : 14)
   const rise = profile.rise ?? 0.34
   const bend = (profile.bend ?? 0) + jitter() * (ranks ? 0.085 : 0.16)
@@ -81,7 +86,8 @@ export function branchletShoot(p, profile, tile) {
     const face = side.clone().cross(axis)
     const radius = (main ? 0.0037 : 0.0024) * (1 - 0.46 * end) * (fan ? 0.48 : 1)
     stems.push({ a, b, radius, green: (fan || sequoia) && (!main || end > 0.46) })
-    if (end === 1 && (whorl || spur || fir)) buds.push({ b, dir: axis, radius: radius * 1.6 })
+    if (end === 1 && (whorl || spur || fir || layout === 'yew'))
+      buds.push({ b, dir: axis, radius: radius * 1.6 })
     const angle = phase + start * 19
     function blade(root, azimuth, tilt, reach, age) {
       const radial = side.clone().multiplyScalar(cos(azimuth)).addScaledVector(face, sin(azimuth))
@@ -108,7 +114,7 @@ export function branchletShoot(p, profile, tile) {
         const root = a.clone().lerp(b, t)
         const reach = size * (0.59 + 0.42 * sin(PI * age) ** 0.72) * (1 + 0.09 * jitter())
         const pitch = rise + 0.51 * age ** 6 + 0.07 * jitter()
-        const roll = (layout === 'coastal' ? 0.29 : 0.13) * jitter()
+        const roll = (layout === 'coastal' ? 0.29 : layout === 'yew' ? 0.185 : 0.13) * jitter()
         const sign = i % 2 ? PI : 0
         blade(root, sign + roll, pitch, reach, age)
         if (opposite) blade(root, PI - sign - roll, pitch, reach * (0.98 + 0.055 * jitter()), age)
@@ -126,8 +132,8 @@ export function branchletShoot(p, profile, tile) {
           blade(
             socket,
             az + (facePair ? PI / 2 : 0),
-            (facePair ? 1.07 : 0.8) + rise * 0.65,
-            size * (facePair ? 0.81 : 1) * (1 + jitter() * 0.09),
+            (cypress ? 0.98 : facePair ? 1.07 : 0.8) + rise * 0.65,
+            size * (facePair && !cypress ? 0.81 : 1) * (1 + jitter() * 0.09),
             end,
           )
       }
@@ -246,7 +252,8 @@ export function branchletShoot(p, profile, tile) {
       }
     }
   }
-  const count = ranks ? -1 : opposite ? forks / 2 : forks ? forks + Math.floor(rand() * 2) : 0
+  const laterals = cypress && p.scaleRows != null ? p.scaleRows : forks
+  const count = ranks ? -1 : opposite ? forks / 2 : laterals ? laterals + Math.floor(rand() * 2) : 0
   for (let i = 0; i <= count; i++) {
     const t = i === count ? 1 : 0.1 + (0.72 * (i + 0.42 + 0.17 * jitter())) / count
     const node = leader(t)
@@ -259,6 +266,9 @@ export function branchletShoot(p, profile, tile) {
         node.y + (peak - node.y) * (0.25 + 0.32 * rand()),
         node.z + span * (fan ? 0.09 * jitter() - 0.14 : 0.36 * jitter() + 0.08),
       )
+      // The scale pairs wrap a rounded cypress spray. Alternate the side
+      // shoots out of plane, keeping the flattened redcedar fan unchanged.
+      if (cypress) tip.z += ((i % 3) - 1) * 0.56 * span
       // Short secondaries grow from actual points on the lateral. Split
       // the parent there so their origins remain attached at every scale.
       if (opposite) {
@@ -298,7 +308,7 @@ export function branchletShoot(p, profile, tile) {
           const end = fork.clone().lerp(tip, reach)
           end.x += flank * (tip.y - node.y) * (0.135 + 0.08 * rand())
           end.y -= flank * (tip.x - node.x) * 0.16
-          end.z += (fan ? 0.048 : 0.31) * span * jitter()
+          end.z += (cypress ? 0.24 : fan ? 0.048 : 0.31) * span * jitter()
           if (sequoia) {
             // Short, thick sprays carry the overlapping awl leaves. Split
             // their support at each socket to avoid a detached outer tip.

@@ -1,6 +1,6 @@
 # Plant comparisons
 
-[View the second pass covering 78 broadleaf trees and four shrubs](broadleaf-comparisons.md)
+[78 broadleaf trees and four shrubs](broadleaf-comparisons.md) · [Palms, conifers and tree ferns](evergreen-comparisons.md)
 
 [Grasses](#grasses) · [Wildflowers](#wildflowers) · [Broadleaf trees](#broadleaf-trees) · [Conifers](#conifers)
 

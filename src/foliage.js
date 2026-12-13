@@ -1,3 +1,4 @@
+import { evergreenPresets } from './plants/evergreens.js'
 import { broadleaves } from './plants/broadleaves.js'
 import { bushLeaves } from './plants/bushes.js'
 import { colombiaLeaves } from './plants/colombia.js'
@@ -153,16 +154,16 @@ export const foliageProfiles = {
   'Golden Wattle': simple(0.12, 'obovate', 19, 0, 0.24),
   'Mediterranean Olive': simple(0.135, 'ellipse', 9, 0, 0.05),
   Kauri: simple(0.18, 'strap', 11),
-  'Coconut Palm': simple(0.048, 'strap', 8, 0, 0.11),
-  'Canary Island Date Palm': simple(0.052, 'lance', 9, 0, 0.04),
-  'Cuban Royal Palm': simple(0.045, 'strap', 9, 0, 0.09),
+  'Coconut Palm': simple(0.048, 'strap', 11, 0, 0.146),
+  'Canary Island Date Palm': simple(0.058, 'lance', 8, 0, 0.065),
+  'Cuban Royal Palm': simple(0.044, 'strap', 11, 0, 0.145),
   'Açaí Palm': simple(0.041, 'strap', 7, 0, 0.14),
-  'Date Palm': simple(0.048, 'lance', 8, 0, 0.07),
-  'Chilean Wine Palm': simple(0.056, 'strap', 10),
+  'Date Palm': simple(0.049, 'lance', 9, 0, 0.041),
+  'Chilean Wine Palm': simple(0.067, 'strap', 12, 0, 0.058),
   "Dragon's Blood Tree": simple(0.065, 'sword', 9),
   'Joshua Tree': simple(0.063, 'sword', 8, 31),
   'Cabbage Tree': simple(0.057, 'strap', 11, 0, 0.06),
-  'Monkey Puzzle': simple(0.24, 'scale', 6),
+  'Monkey Puzzle': simple(0.285, 'scale', 8),
   'Paraná Pine': simple(0.15, 'scale', 9),
   'English Oak': { width: 0.35, rounded: true },
   'Northern Red Oak': { width: 0.37, pointed: true },
@@ -208,23 +209,23 @@ export const foliageProfiles = {
   'Great Basin Bristlecone Pine': spray(0.31, 6, 0.26, 5),
   'Swiss Stone Pine': spray(0.39, 5, 0.43, 5),
   'Mexican Weeping Pine': spray(0.31, 7, 0.61, 3),
-  'Bismarck Palm': fan(0.76, 23, 0.21),
-  'California Fan Palm': fan(0.79, 25, 0.35),
-  'Windmill Palm': fan(0.76, 21, 0.48),
-  'Doum Palm': fan(0.81, 19, 0.44),
+  'Bismarck Palm': fan(0.76, 33, 0.36),
+  'California Fan Palm': fan(0.79, 30, 0.43),
+  'Windmill Palm': fan(0.76, 26, 0.63),
+  'Doum Palm': fan(0.81, 21, 0.46),
   'African Baobab': { width: 0.58, fingers: 7 },
   'Grandidier’s Baobab': { width: 0.59, fingers: 9 },
   Kapok: { width: 0.57, fingers: 7 },
   'Silk Floss Tree': { width: 0.58, fingers: 5 },
-  'Tasmanian Tree Fern': { width: 0.16, pairs: 13 },
-  'Silver Tree Fern': { width: 0.14, pairs: 16 },
+  'Tasmanian Tree Fern': { width: 0.154, pairs: 17 },
+  'Silver Tree Fern': { width: 0.126, pairs: 19 },
   'American Tulip Tree': { width: 0.55 },
   'Eastern Redbud': { width: 0.52 },
   'Golden Chain Tree': { width: 0.51 },
   'Sea Grape': { width: 0.55 },
   Ginkgo: { width: 0.62 },
-  'Traveller’s Tree': { width: 0.18 },
-  'Quiver Tree': { width: 0.119 },
+  'Traveller’s Tree': { width: 0.143 },
+  'Quiver Tree': { width: 0.141 },
 }
 // Use a complete reference for a user-selected family. Species sources
 // keep their own geometry and finer botanical choices in both detail levels.
@@ -288,6 +289,10 @@ export function foliageProfile(p) {
     Object.assign(profile, broadleaves[donor].blade)
     profile.blade = donor
     if (p.margin === 'entire') profile.tooth = 0
+  }
+  if (native && evergreenPresets[donor] && (!p.leafForm || p.leafForm === 'native')) {
+    profile.blade = donor
+    if (shape === 'frond' || shape === 'lance') profile.petiole = 0.027
   }
   if (native && petioles[donor] && (!p.leafForm || p.leafForm === 'native')) {
     profile.blade = donor

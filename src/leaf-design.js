@@ -148,6 +148,29 @@ export function outlineWidth(form, f, x, side, variant, profile, p, outline) {
     // A narrow falcate blade follows its midrib without clipping the atlas.
     outline = (0.87 - abs(profile.bend || 0) * 0.49) * pow(arch, 0.72) * (1.25 - 0.56 * f)
   }
+  switch (profile.blade) {
+    case 'Coconut Palm':
+    case 'Cuban Royal Palm':
+    case 'Chilean Wine Palm': {
+      const wine = profile.blade === 'Chilean Wine Palm'
+      const taper = wine ? 3.83 : profile.blade === 'Cuban Royal Palm' ? 2.37 : 1.81
+      outline = (wine ? 0.89 : 0.79) * pow(1 - f ** taper, 0.69) * (0.64 + 0.36 * (1 - (1 - f) ** 9))
+      // Small terminal clefts on the longer coconut leaflets.
+      if (profile.blade === 'Coconut Palm' && variant % 2 && f > 0.983 - 0.138 * exp(-x * 24))
+        outline = 0
+      break
+    }
+    case 'Canary Island Date Palm':
+    case 'Date Palm':
+      outline = (profile.blade === 'Date Palm' ? 0.87 : 0.94) * pow(1 - f, 0.64) * (0.67 + 1.04 * f)
+      break
+    case 'Kauri':
+      outline = 0.906 * pow(arch, 0.26) * (0.69 + 0.58 * f) * (1 - 0.135 * pow(f, 12))
+      break
+    case 'Outeniqua Yellowwood':
+      outline = 0.823 * pow(arch, 0.44) * (1.22 - 0.59 * f) * (1 - 0.55 * pow(f, 7))
+      break
+  }
   if (profile.oak) {
     // The lobes turn towards the apex. Offset the sinuses on opposite sides
     // without moving the midrib, retaining broad shoulders above the bur oak waist.
