@@ -9,6 +9,7 @@ import { colombia } from './colombia.js'
 import { india } from './india.js'
 import { southafrica } from './south-africa.js'
 import { uk } from './uk.js'
+import { brazil, brazilPhotos } from './brazil/index.js'
 
 const groups = {
   usa,
@@ -21,6 +22,7 @@ const groups = {
   india,
   'south-africa': southafrica,
   uk,
+  brazil,
 }
 export const countryPlants = Object.entries(groups)
   .flatMap(([key, list]) => list.map((p) => ({ ...p, country: key })))
@@ -33,13 +35,29 @@ const select = (fn) =>
       return value ? [[plant.name, value]] : []
     }),
   )
-export const countryTrees = select((p) => p.crown && p.recipe)
+// Standalone plant meshes use the nature generator and its own variants.
+export const countryNature = countryPlants
+  .filter((p) => p.natureKind)
+  .map((p) => ({
+    id: p.id,
+    name: p.name,
+    latin: p.latin,
+    type: p.type,
+    kind: p.natureKind,
+    region: countryPlans[p.country][1] + ' ' + p.country,
+    habitat: p.habitat,
+    traits: p.traits,
+    ...p.recipe,
+  }))
+export const countryTrees = select((p) => (p.crown || p.type === 'Palm') && p.recipe)
+export const countryFronds = select((p) => p.frond)
 export const countryShrubs = select((p) => p.type === 'Shrub' && p.recipe)
 export const countryFlowers = select((p) => p.type === 'Flower' && p.recipe)
 export const countryGrasses = select((p) => p.type === 'Grass' && p.recipe)
 export const countryLeaves = select((p) => p.profile)
 export const countryCrowns = select((p) => p.crown)
-export const countryRows = countryPlants.map((p) => [
+export const countryRegular = countryPlants.filter((p) => !p.natureKind)
+export const countryRows = countryRegular.map((p) => [
   p.name,
   p.latin,
   p.type,
@@ -55,6 +73,7 @@ const photos = {
   'Chinese Quince': 'Pseudocydonia_sinensis',
 }
 export const countryPhotos = select(({ name, latin, note }) => {
+  if (brazilPhotos[latin]) return [...brazilPhotos[latin], note]
   if (latin === 'Stipa grandis')
     return ['IUCN · Marie Fischborn', 'https://www.flickr.com/photos/iucnweb/9469241399/', note]
   if (photos[name]) return ['Wikipedia', 'https://en.wikipedia.org/wiki/' + photos[name], note]

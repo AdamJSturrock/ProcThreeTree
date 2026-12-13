@@ -85,7 +85,7 @@ export function cactus(b) {
       pad(origin, phase + i * turn, i ? 0.76 : 0.05, 1 - i * 0.11, ears ? 2 : flowers ? 1 : 2)
     return
   }
-  if (['barrel', 'fishhook', 'globose'].includes(f)) {
+  if (['barrel', 'fishhook', 'globose', 'melocactus'].includes(f)) {
     const ribs = count,
       rows = close ? 32 : 21
     const surface = (u, t) => {
@@ -101,13 +101,40 @@ export function cactus(b) {
       ribs * (close ? 6 : 4),
       0,
       (u, t) => [surface(u, t), shade(base, 0.73 + 0.16 * cos(ribs * u * tau) + 0.35 * t)],
-      { wrap: true, minRows: 7, minCols: 12 },
+      { wrap: true, minRows: 7, minCols: f === 'melocactus' ? ribs * 2 : 12 },
     )
     for (let k = 0; k < ribs; k++)
       for (let j = 2; j <= 12; j++) {
         const t = (j + 0.35 * (k % 2)) / 14
         areole(surface(k / ribs, t), (k / ribs) * tau + 0.26 * t, 0.11 * w, close ? 6 : 3)
       }
+    if (f === 'melocactus') {
+      // The red bristled cephalium sits above the last green ribs.
+      const cap = polar(0, 0, 0.984)
+      patch(
+        9,
+        24,
+        3,
+        (u, t) => {
+          const radius = w * 0.508 * Math.max(0.004, sin(t * pi)) ** 0.69
+          return [
+            shift(cap, polar(tau * u, radius, 0.286 * t - 0.108), 1),
+            shade(accent, 0.54 + 0.46 * t),
+          ]
+        },
+        { wrap: true, minRows: 6, minCols: 12 },
+      )
+      for (let i = 0; i < 168; i++) {
+        const r = Math.sqrt(i / 168)
+        const pt = polar(phase + i * turn, r * w * 0.464, 1 + 0.141 * Math.sqrt(1 - r * r))
+        stem(pt, shift(pt, up, 0.028 + 0.017 * rng()), 0.011, 0.004, varied(accent), {
+          cols: 3,
+          rows: 2,
+          fine: true,
+        })
+      }
+      return
+    }
     const num = f === 'globose' ? 2 : f === 'fishhook' ? 6 : 0
     for (let i = 0; i < num; i++) {
       const a = i * turn + phase
@@ -125,8 +152,10 @@ export function cactus(b) {
         })
     return
   }
+  const mandacaru = f === 'mandacaru',
+    blue = f === 'pachycladus'
   const saguaro = f === 'saguaro',
-    ribs = f === 'cereus' ? 7 : f === 'finger' ? 9 : 14
+    ribs = blue ? 9 : mandacaru || f === 'cereus' ? 7 : f === 'finger' ? 9 : 14
   function column(path, r, areoles, main) {
     const c = varied(base)
     const rad = (t) =>
@@ -142,7 +171,8 @@ export function cactus(b) {
         rows: close ? 46 : 29,
         minRows: 15,
         minCols: 9,
-        sculpt: (pt, o, t, a) => mix(o, pt, 0.938 + 0.073 * cos(ribs * a)),
+        sculpt: (pt, o, t, a) =>
+          mix(o, pt, mandacaru || blue ? 0.86 + 0.143 * cos(ribs * a) : 0.938 + 0.073 * cos(ribs * a)),
         paint: (t, a) => shade(c, 0.81 + 0.24 * t + 0.15 * cos(ribs * a)),
       },
     )
@@ -163,6 +193,35 @@ export function cactus(b) {
     if (saguaro && main)
       for (let i = 0; i < 3; i++)
         bloom(polar(i * turn, w * 0.36, 0.995), w * 0.38, accent, 7, 1, 0.52, { small: true })
+  }
+  if (mandacaru || blue) {
+    const main = (t) => v(0.018 * sin(4 * t), t, 0)
+    column(main, w, 22, true)
+    for (let i = 0; i < count; i++) {
+      const a = i * turn + phase
+      const start = 0.13 + 0.49 * (i / count)
+      const reach = (blue ? 0.372 : 0.184) * (0.72 + 0.42 * rng())
+      const rise = (0.98 - start) * (0.53 + 0.45 * rng())
+      const arm = (t) =>
+        shift(main(start), polar(a, reach * (1 - (1 - t) ** (blue ? 2.6 : 4)), rise * t ** 1.46), 1)
+      column(arm, w * 0.74, 13)
+      if (blue && i % 2 === 0) {
+        const joint = arm(0.48)
+        column(
+          (t) => shift(joint, polar(a + 0.96, 0.13 * (1 - (1 - t) ** 3), rise * t * 0.42), 1),
+          w * 0.53,
+          8,
+        )
+      }
+      if (i % 3 === 0) {
+        if (blue) bead(arm(0.894).add(polar(a, w * 0.71)), w * 0.421, w * 0.61, accent)
+        else
+          bloom(arm(0.951).add(polar(a, w * 0.59)), w * 0.918, accent, 12, 2, 0.46, {
+            axis: polar(a, 0.8, 0.6),
+          })
+      }
+    }
+    return
   }
   if (saguaro) {
     column((t) => v(0.013 * sin(5 * t), t, 0), w, 28, true)

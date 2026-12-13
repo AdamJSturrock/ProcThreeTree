@@ -9,6 +9,7 @@ import { growCrop } from './plants/crop-geometry.js'
 import { rockGeometry } from './rocks/geometry.js'
 import { growthParameters } from './growth.js'
 import { fronds, featherFrond } from './plants/fronds.js'
+import { countryTrees } from './plants/countries/index.js'
 import { evergreenPresets } from './plants/evergreens.js'
 import { broadleaves } from './plants/broadleaves.js'
 import { branchReach, woodlandCrowns } from './plants/woodlands.js'
@@ -369,7 +370,7 @@ export function grow(input = {}) {
           0.056 * sin(5 * a + 3 * t) +
           0.035 * cos(3 * a - 2 * t) +
           flare * (1 + 0.56 * cos(9 * a + 2 * t))
-        if ((kapok || fig || tualang) && !level && t < 0.29) {
+        if ((kapok || fig || tualang || crownForm?.buttress) && !level && t < 0.29) {
           // Thin buttress fins blend into the trunk above the root flare.
           const ridge = pow(0.5 + 0.5 * cos(7 * a + 0.55 * sin(10 * t)), 12)
           k += ridge * (1.6 + 2.25 * p.flare) * pow(1 - t / 0.29, 2.6)
@@ -505,7 +506,12 @@ export function grow(input = {}) {
     deodar = p.species === 'Deodar Cedar',
     floss = p.species === 'Silk Floss Tree',
     marula = p.species === 'Marula',
-    fanPalm = doum || windmill || p.species === 'Bismarck Palm' || p.species === 'California Fan Palm',
+    fanPalm =
+      doum ||
+      windmill ||
+      countryTrees[p.species]?.shape === 'pleated' ||
+      p.species === 'Bismarck Palm' ||
+      p.species === 'California Fan Palm',
     stone = p.species === 'Italian Stone Pine',
     mangrove = loopRoot || p.species === 'Red Mangrove',
     kapok = p.species === 'Kapok',
@@ -519,6 +525,7 @@ export function grow(input = {}) {
     joshua = cabbage || p.species === 'Joshua Tree'
   const palm =
       waxPalm ||
+      countryTrees[p.species]?.shape === 'frond' ||
       wine ||
       traveller ||
       royal ||
@@ -650,6 +657,15 @@ export function grow(input = {}) {
           0.22,
         )
       }
+    }
+  }
+  if (p.species === 'Walking Palm') {
+    // Separate stilt roots fan out from progressively higher trunk nodes.
+    for (let i = 0; i < 15; i++) {
+      const from = at(trunk, 0.076 + (i % 5) * 0.044)
+      const to = radial(i * 2.4).multiplyScalar(h * (0.052 + 0.036 * (i % 3)))
+      to.y = -0.008 * h
+      limb(from, to.sub(from), p.radius * (0.41 + 0.05 * (i % 4)), 8, 6, 1, 0.036, 0.62)
     }
   }
   // Pin basal roots, including the extra root plate of an uprooted tree.
@@ -1157,6 +1173,7 @@ export function grow(input = {}) {
   // Use the foliage RNG so changing blossom density cannot move a branch.
   function flowers(line, cluster, tint) {
     const pendant = p.shape === 'raceme'
+    const direction = p.species === 'Brazilian Coral Tree' ? 1 : -1
     const count = Math.round(p.density * (pendant ? 2 : line.length * 1.43))
     for (let i = 0; i < count; i++) {
       const start = at(line, (i + leafRand()) / count)
@@ -1169,12 +1186,12 @@ export function grow(input = {}) {
         const base = pendant
           ? start
               .clone()
-              .addScaledVector(up, -t * length)
+              .addScaledVector(up, direction * t * length)
               .addScaledVector(radial(a), t * t * length * 0.13)
           : start
         if (pendant) origins.set(base, origins.get(start))
         const dir = radial(az)
-          .addScaledVector(up, pendant ? -0.55 - t : 0.93 * j())
+          .addScaledVector(up, pendant ? direction * (0.55 + t) : 0.93 * j())
           .normalize()
         const size = p.leafSize * scale * (pendant ? 0.55 - 0.23 * t : 0.46) * (1 + 0.19 * j())
         blade(
@@ -2019,7 +2036,11 @@ export function grow(input = {}) {
           }
         } else
           spray(shoot, cluster, light, tipSpray ? 0.59 : willow ? 1.86 : p.shape === 'redbud' ? 0.32 : 1)
-        if (fruit && leafRand() < p.density * (p.shape === 'citrus' ? 0.26 : 0.19)) {
+        if (
+          fruit &&
+          p.species !== 'Cannonball Tree' &&
+          leafRand() < p.density * (p.shape === 'citrus' ? 0.26 : 0.19)
+        ) {
           const top = at(shoot, 0.63 + 0.3 * leafRand())
           const size = p.leafSize * scale * (1.04 + 0.14 * j())
           const dir = new V(0.1 * j(), -1, 0.12 * j()).normalize()
@@ -2049,6 +2070,30 @@ export function grow(input = {}) {
         if (organ === 'redbud' || (organ === 'raceme' && m % 2 === 0))
           flowers(shoot, cluster, light + 0.2)
       }
+    }
+  }
+  if (fruit && p.species === 'Cannonball Tree' && reproductive) {
+    // The woody fruit stalks emerge directly from the main trunk.
+    // Keep woody attachment points stable when the foliage density changes.
+    const stalks = 30
+    for (let i = 0; i < stalks; i++) {
+      const angle = i * 2.4
+      const foot = at(trunk, 0.15 + (0.49 * (i + 0.5)) / stalks)
+      const offset = radial(angle).multiplyScalar(p.radius * (1.52 + 0.14 * (i % 3)))
+      offset.y = -p.radius * (0.71 + 0.76 * (i % 4))
+      const tip = limb(foot, offset, p.radius * 0.062, 6, 4, 1, 0.22, 0.76).at(-1)
+      if ((i * 17) % stalks >= p.density * 24) continue
+      for (let plane = 0; plane < (detail ? 1 : 2); plane++)
+        blade(
+          tip,
+          new V(0, -1, 0),
+          radial(angle + (plane * PI) / 2),
+          p.radius * (0.692 + 0.118 * j()),
+          foot,
+          1.1,
+          0.49,
+          true,
+        )
     }
   }
   // Integrate canopy density in a coarse voxel field, then shade all vertices.

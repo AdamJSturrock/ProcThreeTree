@@ -1,6 +1,7 @@
 import { addCollections } from './collections.js'
 import { colombiaNature } from '../plants/colombia.js'
 import { thor } from '../plants/kutch.js'
+import { countryNature } from '../plants/countries/index.js'
 
 // Append-only. Distances in metres. A collection suggests scene uses, not a range map.
 // The first two groups span 24 arid plants, the next two span 24 bamboo and tropicals.
@@ -286,7 +287,7 @@ nextId = 568
 addCollections((...args) => group(...args, newGroups))
 
 // Standalone nature meshes in the later regional collections.
-for (const item of [thor, ...colombiaNature]) {
+for (const item of [thor, ...colombiaNature, ...countryNature]) {
   entries.push(item)
   nature[item.name] = item
 }

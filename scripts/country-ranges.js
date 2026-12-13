@@ -26,6 +26,7 @@ const areas = {
   india: 'ASS IND LDV AND NCB',
   'south-africa': 'CPP NAT OFS TVL',
   uk: 'GRB',
+  brazil: 'BZN BZE BZC BZL BZS',
 }
 const country = new Map(Object.entries(areas).flatMap(([k, s]) => s.split(' ').map((a) => [a, k])))
 // Resolve synonym targets by name, never by an arbitrary homonym. Unplaced
@@ -48,6 +49,7 @@ const synonyms = {
   'Sorbus aria': 'Aria edulis',
   'Ammophila arenaria': 'Calamagrostis arenaria',
   'Sorbus torminalis': 'Aria torminalis',
+  'Thaumatophyllum bipinnatifidum': 'Philodendron bipinnatifidum',
   'Hibiscus brackenridgei': 'Sabdariffa brackenridgei',
 }
 // WCVP uses a single terminal i for Big Bluestem.

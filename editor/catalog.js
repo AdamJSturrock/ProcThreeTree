@@ -5,7 +5,7 @@ import { formations } from '../src/rocks/catalog.js'
 import { palettes } from '../src/plants/field.js'
 import { regions } from '../src/plants/regions.js'
 import { studyReference } from '../src/studies/index.js'
-import { assetCatalog, countryCatalog } from '../src/catalog.js'
+import { assetCatalog, countryCatalog, brazilBiomes } from '../src/catalog.js'
 
 // Keep existing gallery URLs usable after the new releases.
 const collection = (first, last) =>
@@ -66,6 +66,9 @@ for (const p of countryPlants) {
   group.names.push(p.name)
 }
 export const collections = {
+  ...Object.fromEntries(
+    Object.entries(brazilBiomes).map(([key, { plants }]) => [key, byName(plants.map((p) => p.name))]),
+  ),
   ...Object.fromEntries(
     Object.entries(countryPalettes).map(([key, group]) => [key, byName(group.names)]),
   ),

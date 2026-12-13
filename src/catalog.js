@@ -1,4 +1,5 @@
-import { countryPlants, countryRows } from './plants/countries/index.js'
+import { brazilDomains } from './plants/brazil-domains.js'
+import { countryRegular, countryRows } from './plants/countries/index.js'
 import { countryPlans, countryRegions, nativeCountries } from './plants/countries.js'
 import { bushRows } from './plants/bushes.js'
 import { colombiaRows, withColombia } from './plants/colombia.js'
@@ -876,7 +877,7 @@ function plantId(index) {
   const offset = index - rows.length
   const firstColombia = bushRows.length + kutchRows.length
   const next = offset - firstColombia - colombiaRows.length
-  if (next >= 0) return countryPlants[next].id
+  if (next >= 0) return countryRegular[next].id
   return offset < firstColombia ? 935 + offset : 987 + offset - firstColombia
 }
 
@@ -943,6 +944,31 @@ export const countryCatalog = freeze(
     }),
   ),
 )
+
+// Biome membership can overlap. Require a native national record in
+// addition to the Kew country filter, including for pre-existing models.
+const brazilLabels = {
+  amazon: 'Amazon',
+  'atlantic-forest': 'Atlantic Forest',
+  cerrado: 'Cerrado',
+  caatinga: 'Caatinga',
+  pantanal: 'Pantanal',
+  pampa: 'Pampa',
+}
+export const brazilBiomes = freeze(
+  Object.fromEntries(
+    Object.entries(brazilLabels).map(([key, label]) => {
+      const plants = countryCatalog.brazil.native.filter((p) =>
+        brazilDomains[p.botanicalName]?.[1].split(' ').includes(key),
+      )
+      return ['brazil-' + key, freeze({ label, plants: freeze(plants) })]
+    }),
+  ),
+)
+export function brazilSource(name) {
+  if (!Object.hasOwn(brazilDomains, name)) return
+  return 'https://floradobrasil.jbrj.gov.br/FB' + brazilDomains[name][0]
+}
 
 export const plantKind = freeze(Object.fromEntries(speciesCatalog.map(({ name, kind }) => [name, kind])))
 const collect = (field) => freeze([...new Set(speciesCatalog.flatMap((item) => item[field]))].sort())

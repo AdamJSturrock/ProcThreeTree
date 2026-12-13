@@ -25,6 +25,23 @@ const basal = new Set([
 ])
 export const basalLeaves = (form) => basal.has(form)
 export function fieldLeaves({ blade, tube }, stem, { s, leaf, rng, form }, index) {
+  if (form === 'oxalis') {
+    for (let i = 0; i < 3; i++) {
+      const a = index * turn + (i * 2 * PI) / 3
+      const dir = new Vector3(cos(a), 0, sin(a))
+      const point = offset(stem(0.03), dir, 0.176).addScaledVector(up, 0.19 + 0.18 * rng())
+      tube(stem(0.03), point, 0.005, 0.003, leaf)
+      for (let j = 0; j < 3; j++) {
+        const ray = dir.clone().applyAxisAngle(up, (j * 2 * PI) / 3)
+        blade(point, up, ray, s.bladeLength, s.bladeWidth, 0.052, 0.013, leaf, {
+          notch: 0.32,
+          shape: 0.57,
+          flare: 1.07,
+        })
+      }
+    }
+    return
+  }
   if (form === 'twin') return runner({ blade, tube }, stem, { leaf, rng }, index)
   const basal = basalLeaves(form)
   if (form === 'bunchberry' || form === 'mayflower' || form === 'dahlia') {
@@ -505,7 +522,55 @@ function meadowRue({ tube, bead, blade }, base, out, r, colour, { leaf, core, s 
   }
 }
 
+// A flared tube supports five overlapping lobes. Red petunia has
+// pointed lobes and the anthers project beyond the rim.
+function petunia({ tube, blade, bead }, base, out, r, colour, { core, p }) {
+  const red = p.species === 'Red Petunia'
+  const axis = out.clone().multiplyScalar(0.863).add(up).normalize()
+  const around = frame(axis)
+  const throat = offset(base, axis, r * (p.species === 'White Petunia' ? 1.35 : 0.78))
+  tube(base, throat, r * 0.079, r * 0.233, colour, 10)
+  bead(throat, axis, r * 0.237, r * 0.059, core)
+  for (let i = 0; i < 5; i++) {
+    const ray = around((i * 2 * PI) / 5)
+    blade(throat, axis, ray, r, r * (red ? 0.364 : 0.531), r * 0.386, -r * 0.122, colour, {
+      ...petals,
+      shape: red ? 0.91 : 0.55,
+      flare: red ? -0.19 : 0.39,
+    })
+    if (red) {
+      const tip = offset(throat, axis, r * 0.611).addScaledVector(ray, r * 0.108)
+      tube(throat, tip, 0.002, 0.001, core, 4)
+      bead(tip, axis, r * 0.039, r * 0.067, core)
+    }
+  }
+  return { point: throat, view: axis, radius: r * 1.33 }
+}
+
+function verbena({ tube, bead, blade }, base, out, r, colour, { leaf, core }) {
+  const around = frame(up)
+  for (let i = 0; i < 4; i++) {
+    const tip = offset(base, around(i * turn), i ? 0.088 : 0).addScaledVector(up, i ? 0.095 : 0.129)
+    tube(base, tip, 0.003, 0.002, leaf, 5)
+    for (let j = 0; j < 12; j++) {
+      const d = around(j * turn)
+      const end = offset(tip, d, r * 0.91 * Math.sqrt(j / 12)).addScaledVector(up, r * (1 - 0.031 * j))
+      tube(tip, end, r * 0.103, r * 0.147, colour, 4)
+      bead(end, up, r * 0.124, r * 0.074, core, 5, 3)
+      for (let k = 0; k < 5; k++)
+        blade(end, up, around((k * 2 * PI) / 5), r * 0.241, r * 0.103, r * 0.039, 0, colour, {
+          panel: 1,
+          rows: 3,
+          cols: 2,
+        })
+    }
+  }
+  return { point: offset(base, up, 0.134), view: out.clone().add(up).normalize(), radius: 0.153 }
+}
+
 export const fieldHeads = {
+  petunia,
+  verbena,
   meadowRue,
   candelabra,
   gentian,

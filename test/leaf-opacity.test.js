@@ -28,7 +28,7 @@ test('all trees including the 50 pine presets default to cutout with adjustable 
     if (isTree) trees++
     if (pine) pineCount++
   }
-  assert.equal(trees, 541)
+  assert.equal(trees, 608)
   assert.equal(pineCount, 50)
   assert.equal(rules({ species: 'Blue Spruce', leafSource: 'Scots Pine' }).leafOpacity, 1)
   assert.equal(rules({ species: 'Scots Pine', leafSource: 'English Oak' }).leafOpacity, 1)

@@ -1,4 +1,5 @@
 import { Vector3 } from 'three'
+import { countryFronds } from './countries/index.js'
 
 const { sin, cos, PI, min, floor } = Math
 const up = new Vector3(0, 1, 0)
@@ -14,6 +15,7 @@ const feather = (low, high, arch, start, pitch, scatter, stalk) => ({
   stalk,
 })
 export const fronds = {
+  ...countryFronds,
   'Coconut Palm': feather(-0.91, 1.29, 0.25, 0.116, -0.54, 0.19, 0.243),
   'Canary Island Date Palm': feather(-1.075, 1.36, 0.255, 0.087, 0.27, 0.32, 0.157),
   'Date Palm': feather(-0.79, 1.19, 0.17, 0.126, 0.35, 0.36, 0.179),

@@ -57,6 +57,7 @@ import {
   assetTagGroups,
   assetCatalog,
   countryCatalog,
+  brazilBiomes,
   assetTags,
   rules,
   assetKind,
@@ -2276,6 +2277,8 @@ for (const [key, { label, names }] of Object.entries(natureCollections).sort((a,
   $('natureOptions').append(new Option(label + ' · ' + names.length, key))
 for (const [key, label] of palettes) $('fieldOptions').append(new Option(label, key))
 for (const [key, label] of regions) $('regionOptions').append(new Option(label, key))
+for (const [key, { label, plants }] of Object.entries(brazilBiomes))
+  $('brazilBiomeOptions').append(new Option(label + ' · ' + plants.length, key))
 for (const [key, { label, names }] of Object.entries(countryPalettes))
   $('countryPaletteOptions').append(new Option(label + ' · ' + names.length, key))
 for (const [key, { label, plants, native }] of Object.entries(countryCatalog).sort((a, b) =>

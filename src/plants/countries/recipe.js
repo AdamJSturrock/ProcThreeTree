@@ -1,7 +1,7 @@
 // Model lengths are metres. Leaf width is a half-width relative to the blade.
 // Keep the seed and numeric thumbnail ID tied to the specimen, regardless of sorting.
 import { tree } from '../regions.js'
-import { shrub } from '../profiles.js'
+import { shrub, simple } from '../profiles.js'
 
 export function plant(id, name, latin, region, habitat, traits, note, model) {
   const seed = 420000 + id * 193
@@ -13,6 +13,26 @@ export function plant(id, name, latin, region, habitat, traits, note, model) {
 // first branch tier to the tip, independent of the foliage profile.
 export function canopy(type, stem, leaves, bark, crown, profile, options = {}) {
   return { type, recipe: { ...tree(0, stem, leaves, bark), ...options }, crown, profile }
+}
+
+// Fan palms use pleated blades. A feather palm carries two ranks of
+// individual leaflets on each rachis, including the reduced meshes.
+export function palm(stem, leaves, bark, profile, angles) {
+  const [low, high, arch, start, pitch, scatter, stalk] = angles ?? []
+  return {
+    type: 'Palm',
+    recipe: tree(0, stem, leaves, bark),
+    profile: angles ? simple(profile, 'strap', 9, 0, 0.133) : profile,
+    frond: angles ? { low, high, arch, start, pitch, scatter, stalk } : undefined,
+  }
+}
+
+export function specimen(kind, form, height, leaf, tips, count, width) {
+  return {
+    type: kind[0].toUpperCase() + kind.slice(1),
+    natureKind: kind,
+    recipe: { form, height, leaf, tips, count, width },
+  }
 }
 
 export function bush(form, profile, options = {}) {

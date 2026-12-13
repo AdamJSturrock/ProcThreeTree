@@ -126,6 +126,31 @@ export function drawMeadow(batch, p, s, rng) {
     const at = (t) => offset(base, axis, length * t)
     const radius = form === 'cloud' || form === 'silk' ? 0.0011 : 0.0023
     tube(foot, base, radius * 1.2, radius, stem, 4)
+    if (form === 'paspalum' || form === 'inflexa') {
+      // Rows of spikelets on separate racemes. The short bent spike
+      // of Echinolaena has a single row of pendant grains.
+      const single = form === 'inflexa'
+      const n = single ? 1 : p.species === 'Dallisgrass' ? 5 : p.species === 'Brownseed Paspalum' ? 6 : 9
+      if (!single) tube(base, at(1), 0.0021, 0.0008, stem, 4)
+      for (let k = 0; k < n; k++) {
+        const node = at(k / n)
+        const dir = single ? side : around(k * turn)
+        const tip = offset(node, dir, length * (single ? 0.88 : 0.53 - (0.17 * k) / n)).addScaledVector(
+          axis,
+          length * (single ? -0.23 : 0.35),
+        )
+        tube(node, tip, 0.0023, 0.0007, stem, 4)
+        for (let j = 0; j < 14; j++) {
+          const from = node.clone().lerp(tip, j / 14)
+          const grain = offset(from, dir, 0.008).addScaledVector(
+            axis,
+            single ? -0.027 : 0.012 * (j % 2 ? 1 : -1),
+          )
+          tube(from, grain, 0.0039, 0.0017, c, 4)
+        }
+      }
+      continue
+    }
     if (form === 'carpet') {
       for (const sign of [-1, 1]) {
         const tip = offset(at(1), side, sign * 0.091)

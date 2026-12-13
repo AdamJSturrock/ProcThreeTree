@@ -214,6 +214,7 @@ export function makeBrush(batch, p, m, rng) {
             ripple: 0.055,
             cols: small ? 2 : close ? 6 : 4,
             rows: small ? 4 : close ? 9 : 6,
+            flutter: options.flutter,
             fine: l >= 2,
             minRows: 2,
           },

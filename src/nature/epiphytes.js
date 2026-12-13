@@ -14,12 +14,22 @@ function orchid(b, at, angle, radius) {
   } = b
   const dancing = form === 'oncidium',
     moth = form === 'moth',
-    corsage = form === 'cattleya'
+    corsage = form === 'cattleya' || form === 'purpurata'
   const r = radius * (1 + 0.12 * random())
   const axis = polar(angle, 1, 0.18 + 0.16 * random()).normalize()
   const right = polar(angle + pi / 2)
   const top = right.clone().cross(axis).normalize()
-  const lip = colour(moth ? '#ffc32c' : dancing ? '#ffdb28' : '#b30d69')
+  const lip = colour(
+    form === 'coccinea'
+      ? '#fb641c'
+      : form === 'purpurata'
+        ? '#98215d'
+        : moth
+          ? '#ffc32c'
+          : dancing
+            ? '#ffdb28'
+            : '#b30d69',
+  )
   const throat = colour(dancing ? '#a53f19' : '#f9b638')
   for (let j = 0; j < 6; j++) {
     const lower = j === 5,
@@ -109,7 +119,7 @@ function orchids(b) {
       const axis = tip.clone().sub(foot).normalize()
       bead(mix(foot, tip, 0.5), h * 0.243, h * 0.55, base, { axis, shape: (z) => 1 - 0.32 * z })
     }
-    const blades = moth ? 7 : cane ? 6 : dancing ? 4 : 2
+    const blades = f === 'purpurata' || f === 'coccinea' ? 1 : moth ? 7 : cane ? 6 : dancing ? 4 : 2
     for (let j = 0; j < blades; j++) {
       const dir = a + j * pi + 0.237 * random()
       const len = (moth ? 0.362 : cane ? 0.224 : dancing ? 0.428 : 0.278) * (0.82 + 0.31 * rng())
@@ -127,6 +137,7 @@ function orchids(b) {
           flare: 0.36,
           twist: 0.38 * random(),
           power: moth ? 0.48 : 0.67,
+          flutter: f === 'coccinea' || f === 'purpurata',
           rows: close ? 16 : 10,
         },
       )
@@ -155,7 +166,7 @@ function orchids(b) {
           rise * t * (1 + (moth ? 0.64 : 0.19) * (1 - t)),
         )
       sweep(path, (t) => 0.0094 * (1 - 0.75 * t), shade(base, 0.69), { rows: 14, cols: 6, minRows: 6 })
-      const levels = moth ? 7 : dancing ? 8 : cane ? 5 : 3
+      const levels = f === 'coccinea' ? 2 : moth ? 7 : dancing ? 8 : cane ? 5 : 3
       for (let k = 0; k < levels; k++) {
         const t = 0.39 + (0.59 * k) / (levels - 1),
           node = path(t)

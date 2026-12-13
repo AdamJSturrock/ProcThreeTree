@@ -12,6 +12,7 @@ import {
 import { finish } from './plants/finishes.js'
 import { specimenPresets } from './plants/specimens.js'
 import { naturePresets, isNature, natureLimits, natureRecipe } from './nature/catalog.js'
+import { countryNature } from './plants/countries/index.js'
 import { isRock, rockRules, rockLimits } from './rocks/catalog.js'
 import { growthSettings } from './growth-settings.js'
 import {
@@ -64,6 +65,8 @@ const base = {
 }
 // Nature meshes in regional additions retain their place in release order.
 const { Thor, Frailejón, 'Páramo Bamboo': paramoBamboo, ...originalNaturePresets } = naturePresets
+// These entries are interleaved with the trees in append-only country order.
+for (const { name } of countryNature) delete originalNaturePresets[name]
 export const presets = {
   'English Oak': {
     bark: '#796955',

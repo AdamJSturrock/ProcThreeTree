@@ -51,7 +51,10 @@ export function water(b) {
     if (!tiny) {
       const at = shift(origin, up, floating ? 0.18 : 0.86)
       stem(origin, at, w * 0.049, w * 0.026, base)
-      bloom(at, w * 0.72, accent, 13, 3, 0.64, { point: floating ? 0.84 : 0.57 })
+      bloom(at, w * 0.72, accent, 13, 3, 0.64, {
+        point: floating ? 0.84 : 0.57,
+        flutter: b.m.name === 'Nymphaea amazonum',
+      })
       bead(shift(at, up, 0.24 * w), 0.132 * w, 0.159 * w, colour('#f9c631'))
     }
     return
