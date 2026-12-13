@@ -4,7 +4,7 @@ import { formations } from '../src/rocks/catalog.js'
 import { palettes } from '../src/plants/field.js'
 import { regions } from '../src/plants/regions.js'
 import { studyReference } from '../src/studies/index.js'
-import { assetCatalog } from '../src/catalog.js'
+import { assetCatalog, countryCatalog } from '../src/catalog.js'
 
 // Keep existing gallery URLs usable after the new releases.
 const collection = (first, last) =>
@@ -55,7 +55,12 @@ const regional = (region, habitat) =>
   )
 export const collections = {
   kutch: regional('kutch'),
-  colombia: regional('colombia'),
+  ...Object.fromEntries(
+    Object.entries(countryCatalog).flatMap(([key, { plants, native }]) => [
+      [key, byName(plants.map((s) => s.name))],
+      [key + '-native', byName(native.map((s) => s.name))],
+    ]),
+  ),
   'colombia-forest': regional('colombia', 'mountain-forest'),
   'colombia-paramo': regional('colombia', 'paramo'),
   studyTaxa: matched('taxon'),

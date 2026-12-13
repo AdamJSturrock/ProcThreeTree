@@ -178,9 +178,10 @@ test('cutout edges retain colour outside the alpha silhouette', () => {
 test('understorey regions mix three plant types in a seeded forest without shifting existing IDs', () => {
   assert.equal(speciesCatalog[170].name, 'Rubber Tree')
   const additions = speciesCatalog.slice(171, 186)
-  const names = additions.map((s) => s.name)
   const regions = ['uk', 'mediterranean', 'california', 'japan', 'south-africa']
-  for (const region of regions) {
+  for (const [i, region] of regions.entries()) {
+    // An original trio can now overlap another country, e.g. Wood Millet in Japan.
+    const names = additions.slice(i * 3, i * 3 + 3).map((s) => s.name)
     const matches = findSpecies(region).filter((item) => names.includes(item.name))
     assert.deepEqual(
       matches.map((s) => s.kind),

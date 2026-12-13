@@ -56,6 +56,7 @@ import {
   findAssets,
   assetTagGroups,
   assetCatalog,
+  countryCatalog,
   assetTags,
   rules,
   assetKind,
@@ -2275,6 +2276,12 @@ for (const [key, { label, names }] of Object.entries(natureCollections).sort((a,
   $('natureOptions').append(new Option(label + ' · ' + names.length, key))
 for (const [key, label] of palettes) $('fieldOptions').append(new Option(label, key))
 for (const [key, label] of regions) $('regionOptions').append(new Option(label, key))
+for (const [key, { label, plants, native }] of Object.entries(countryCatalog).sort((a, b) =>
+  a[1].label.localeCompare(b[1].label),
+)) {
+  $('countryOptions').append(new Option(label + ' · ' + plants.length, key))
+  $('nativeOptions').append(new Option(label + ' · ' + native.length, key + '-native'))
+}
 const selected = resolveSpecies(params.get('species'))
 const collectionKey = params.get('collection')
 if (Object.hasOwn(collections, collectionKey)) $('category').value = collectionKey

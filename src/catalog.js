@@ -1,3 +1,4 @@
+import { countryPlans, countryRegions, nativeCountries } from './plants/countries.js'
 import { bushRows } from './plants/bushes.js'
 import { colombiaRows, withColombia } from './plants/colombia.js'
 import { khejri, kutchRows } from './plants/kutch.js'
@@ -818,7 +819,7 @@ const freeze = Object.freeze
 const words = (s) => freeze(s.split(' '))
 function natureRecord(m) {
   const { id, name, latin: botanicalName, type, kind, height } = m
-  const regions = words(withColombia(botanicalName, m.region)),
+  const regions = words(countryRegions(botanicalName, withColombia(botanicalName, m.region))),
     habitats = words(m.habitat),
     traits = words(m.traits)
   const isTree = kind === 'tree'
@@ -883,7 +884,7 @@ export const speciesCatalog = freeze(
     .concat(bushRows, kutchRows, colombiaRows)
     .map(([name, botanicalName, type, locations, biomes, features], id) => {
       const { height, shape, barkType } = rules({ species: name })
-      const regions = words(withColombia(botanicalName, locations)),
+      const regions = words(countryRegions(botanicalName, withColombia(botanicalName, locations))),
         habitats = words(biomes),
         traits = words(foodPlants.has(name) ? features + ' edible' : features)
       const kind = nonTreeKind[name] ?? 'tree'
@@ -928,6 +929,18 @@ export const speciesCatalog = freeze(
     .concat(added.filter((s) => !isScenery(s.kind)))
     .sort((a, b) => a.id - b.id),
 )
+// Keep the existing region tags for cultivated plants and habitat palettes.
+// These collection counts always exclude rocks, litter and other scenery.
+export const countryCatalog = freeze(
+  Object.fromEntries(
+    Object.entries(countryPlans).map(([key, [label, , target]]) => {
+      const plants = speciesCatalog.filter((s) => s.regions.includes(key))
+      const native = plants.filter((s) => nativeCountries(s.botanicalName).includes(key))
+      return [key, freeze({ label, target, plants: freeze(plants), native: freeze(native) })]
+    }),
+  ),
+)
+
 export const plantKind = freeze(Object.fromEntries(speciesCatalog.map(({ name, kind }) => [name, kind])))
 const collect = (field) => freeze([...new Set(speciesCatalog.flatMap((item) => item[field]))].sort())
 export const speciesTags = collect('tags')
