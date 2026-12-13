@@ -127,7 +127,7 @@ Move between Close-up and Mobile to see how Brain Coral keeps its winding channe
 
 ## Placement and export
 
-The catalogue has 1,014 plants, 54 scenery assets and 25 rocks and formations. The original IDs 0–567 are unchanged. Use `findAssets` for the complete set. `findSpecies` excludes rocks and scenery, including fungi, lichens, shore debris and reef models.
+The catalogue has 1,142 plants, 54 scenery assets and 25 rocks and formations. The original IDs 0–567 are unchanged. Use `findAssets` for the complete set. `findSpecies` excludes rocks and scenery, including fungi, lichens, shore debris and reef models.
 
 ```js
 import { createTree, findAssets, planForest } from 'threejs-tree-gen'

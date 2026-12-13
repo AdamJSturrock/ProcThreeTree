@@ -53,10 +53,11 @@ scene.add(tree)
 
 | Export | Use |
 | --- | --- |
-| `assetCatalog`, `findAssets(query)` | All 1,093 presets, including ISO timestamps `createdAt` and `updatedAt`. Sort by `created`, `created-desc`, `updated` or `updated-desc`. |
+| `assetCatalog`, `findAssets(query)` | All 1,221 presets, including ISO timestamps `createdAt` and `updatedAt`. Sort by `created`, `created-desc`, `updated` or `updated-desc`. |
 | `sceneryCatalog` | 54 scenery records, including wood, fungi, landscaping, lichens, shoreline and reef models. Use `findAssets` to include these in searches. |
 | `rockCatalog`, `findRocks(query)`, `createRock(input)` | [Rock metadata, filters and generation](rocks.md). |
-| `speciesCatalog` | All 1,014 plant records with name, botanical name, kind, isTree, variants, type, regions, habitats, traits, preset height in metres, leaf shape, bark type and tags. |
+| `speciesCatalog` | All 1,142 plant records with name, botanical name, kind, isTree, variants, type, regions, habitats, traits, preset height in metres, leaf shape, bark type and tags. |
+| `brazilBiomes`, `brazilSource(botanicalName)` | [Six overlapping Brazil biome filters and national flora records](brazil.md). |
 | `countryCatalog`, `nativeCountries(botanicalName)`, `countrySource(botanicalName)` | [Country targets, all plants, native subset and Kew links](countries.md). |
 | `speciesTags`, `tagGroups` | All available tag strings and their groups for a custom selector. |
 | `findSpecies(query)` | Filter and sort metadata without generating any geometry or maps. A single string or an array is shorthand for required tags. |

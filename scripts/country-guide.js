@@ -1,6 +1,6 @@
 // Rebuild the country table and model links from the same records as the editor.
 import { readFileSync, writeFileSync } from 'node:fs'
-import { countryCatalog, countrySource } from '../src/index.js'
+import { brazilBiomes, brazilSource, countryCatalog, countrySource } from '../src/index.js'
 import { countryPlants, countryPhotos } from '../src/plants/countries/index.js'
 import { countryPalettes } from '../editor/catalog.js'
 
@@ -15,6 +15,7 @@ const starting = {
   india: 41,
   'south-africa': 40,
   uk: 34,
+  brazil: 30,
 }
 const url = (key, species) =>
   'https://samg-coder.github.io/ProcThreeTree/?' +
@@ -26,12 +27,56 @@ const table = [
   '| --- | ---: | ---: | ---: | ---: | ---: |',
 ]
 const guides = []
+const biomeRows = []
+const brazilGuide = []
+for (const [key, { label, plants }] of Object.entries(brazilBiomes)) {
+  const added = countryPlants.filter((p) => p.country === 'brazil' && p.region.startsWith(label))
+  const habitats = Object.entries(countryPalettes).filter(([, g]) =>
+    added.some((p) => g.names.includes(p.name)),
+  )
+  const slug = key.slice('brazil-'.length)
+  biomeRows.push(
+    row(link(label, '#' + slug), added.length, link(plants.length, url(key, added[0].name))),
+  )
+  brazilGuide.push(
+    '## ' + label,
+    '',
+    habitats
+      .map(([k, g]) => link(g.label.split(' / ')[1] + ' (' + g.names.length + ')', url(k, g.names[0])))
+      .join(' · '),
+    '',
+    '![' + label + ' plants at full detail](brazil-' + slug.replace('-forest', '') + '.webp)',
+    '',
+    '<details>',
+    '<summary>Compare ' + added.length + ' presets with the reference material</summary>',
+    '',
+    '| Model | Kew | Brazil | Reference | What to compare |',
+    '| --- | --- | --- | --- | --- |',
+  )
+  for (const { name, latin } of added) {
+    const [provider, photo, note] = countryPhotos[name]
+    const [group] = habitats.find(([, g]) => g.names.includes(name))
+    const source = brazilSource(latin)
+    if (!source || !countrySource(latin) || !plants.some((p) => p.name === name))
+      throw Error('Check Brazil record for ' + latin)
+    brazilGuide.push(
+      row(
+        link(name, url(group, name)),
+        link('*' + latin + '*', countrySource(latin)),
+        link('Flora', source),
+        link(provider, photo),
+        note,
+      ),
+    )
+  }
+  brazilGuide.push('', '</details>', '')
+}
 for (const [key, { label, plants, native, target }] of Object.entries(countryCatalog)) {
   const added = countryPlants.filter((p) => p.country === key)
   const anchor = label.toLowerCase().replaceAll(' ', '-')
   table.push(
     row(
-      link(label, '#' + anchor),
+      link(label, key === 'brazil' ? 'brazil.md' : '#' + anchor),
       starting[key] ?? '–',
       target,
       link(plants.length, url(key)),
@@ -39,6 +84,7 @@ for (const [key, { label, plants, native, target }] of Object.entries(countryCat
       added.length,
     ),
   )
+  if (key === 'brazil') continue
   const palettes = Object.entries(countryPalettes).filter(([, group]) =>
     added.some((p) => group.names.includes(p.name)),
   )
@@ -71,17 +117,23 @@ for (const [key, { label, plants, native, target }] of Object.entries(countryCat
   }
   guides.push('', '</details>', '')
 }
-const file = 'docs/countries.md'
-const previous = readFileSync(file, 'utf8').replaceAll('\r\n', '\n')
-const start = previous.indexOf('## Coverage\n')
-const end = previous.indexOf('## Range data\n')
-if (start < 0 || end <= start) throw Error('Missing Coverage or Range data heading')
-const text =
-  previous.slice(0, start) +
-  ['## Coverage', '', ...table, '', ...guides].join('\n') +
-  '\n' +
-  previous.slice(end)
-if (process.argv.includes('--check')) {
-  if (text !== previous)
-    throw Error('Refresh country totals and links with node scripts/country-guide.js')
-} else writeFileSync(file, text)
+function update(file, content) {
+  const previous = readFileSync(file, 'utf8').replaceAll('\r\n', '\n')
+  const start = previous.indexOf('## Coverage\n')
+  const end = previous.indexOf('## Range data\n')
+  if (start < 0 || end <= start) throw Error('Missing Coverage or Range data heading')
+  const text =
+    previous.slice(0, start) + ['## Coverage', '', ...content].join('\n') + '\n' + previous.slice(end)
+  if (process.argv.includes('--check')) {
+    if (text !== previous)
+      throw Error('Refresh country totals and links with node scripts/country-guide.js')
+  } else writeFileSync(file, text)
+}
+update('docs/countries.md', [...table, '', ...guides])
+update('docs/brazil.md', [
+  '| Biome | New models | All recorded plants |',
+  '| --- | ---: | ---: |',
+  ...biomeRows,
+  '',
+  ...brazilGuide,
+])

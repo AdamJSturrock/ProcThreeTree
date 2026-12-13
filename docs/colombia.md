@@ -1,8 +1,8 @@
 # Colombia
 
-[Mountain forest](https://samg-coder.github.io/ProcThreeTree/?collection=colombia-forest&species=Quind%C3%ADo+Wax+Palm) · [Páramo](https://samg-coder.github.io/ProcThreeTree/?collection=colombia-paramo&species=Frailej%C3%B3n) · [All 63 plants](https://samg-coder.github.io/ProcThreeTree/?collection=colombia&species=Red+Mangrove)
+[Mountain forest](https://samg-coder.github.io/ProcThreeTree/?collection=colombia-forest&species=Quind%C3%ADo+Wax+Palm) · [Páramo](https://samg-coder.github.io/ProcThreeTree/?collection=colombia-paramo&species=Frailej%C3%B3n) · [All 104 plants](https://samg-coder.github.io/ProcThreeTree/?collection=colombia&species=Red+Mangrove)
 
-For the eight newer models, see [Andean forest and tropical lowlands](countries.md#colombia). The full collection includes 63 plants. The **Native range · Kew** filter selects 62 of them.
+For the eight newer models, see [Andean forest and tropical lowlands](countries.md#colombia). The full collection includes 104 plants. The **Native range · Kew** filter selects 103 of them.
 
 ## Mountain forest and páramo
 
@@ -42,7 +42,7 @@ The [field guide photographs on printed page 67](https://www.igac.gov.co/sites/d
 
 ## Country tags
 
-The original six presets occupy IDs 987–992. The 46 older presets below keep their IDs and recipes. Eight more models were added for Colombia, and Gumbo Limbo, Firebush and Tree Dahlia are also native here. That gives 63 presets in the country collection.
+The original six presets occupy IDs 987–992. The 46 older presets below keep their IDs and recipes. Eight more models were added for Colombia, and Gumbo Limbo, Firebush and Tree Dahlia are also native here. The [Brazil additions](brazil.md) include another 41 species native to Colombia, bringing the country collection to 104.
 
 The **Native range · Kew** menu omits Páramo Grass because the checklist contains two different records under the name *Calamagrostis effusa*. The local sources above support keeping it in the Colombia and páramo collections.
 
@@ -107,7 +107,7 @@ The audit matched existing botanical names to accepted species in [Kew’s World
 ```js
 import { findSpecies, planForest } from 'threejs-tree-gen'
 
-const country = findSpecies('colombia') // 52
+const country = findSpecies('colombia') // 104
 const forest = findSpecies(['colombia', 'mountain-forest']) // 3
 const paramo = findSpecies(['colombia', 'paramo']) // 3
 
