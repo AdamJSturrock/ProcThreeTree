@@ -69,6 +69,14 @@ export function drawMeadow(batch, p, s, rng) {
     const a = i * turn + phase
     const outer = Math.sqrt((i + rng()) / blades)
     const foot = radial(a, spread * outer * (0.09 + 0.14 * rng()))
+    if (form === 'carpet') {
+      // Creeping stolons root at the nodes. Place leaf pairs along each
+      // runner, maintaining the same node spacing when density changes.
+      const bearing = (i % 9) * turn
+      const node = (Math.floor(i / 18) % 10) + 1
+      foot.copy(radial(bearing, node * 0.073 * spread))
+      if (i % 18 < 9) tube(radial(bearing, (node - 1) * 0.073 * spread), foot, 0.005, 0.004, leaf, 4)
+    }
     const age = outer ** (stiff ? 3.1 : 2.36)
     const reach = spread * (0.04 + outer ** 1.7 * (0.37 + 0.42 * rng()))
     const direction = radial(a + 0.63 * (rng() - 0.5))
@@ -118,6 +126,18 @@ export function drawMeadow(batch, p, s, rng) {
     const at = (t) => offset(base, axis, length * t)
     const radius = form === 'cloud' || form === 'silk' ? 0.0011 : 0.0023
     tube(foot, base, radius * 1.2, radius, stem, 4)
+    if (form === 'carpet') {
+      for (const sign of [-1, 1]) {
+        const tip = offset(at(1), side, sign * 0.091)
+        tube(base, tip, 0.0024, 0.00087, stem, 4)
+        for (let j = 0; j < 15; j++) {
+          const n = base.clone().lerp(tip, j / 15)
+          const grain = offset(n, side, (j % 2 ? 1 : -1) * 0.008).addScaledVector(axis, 0.016)
+          tube(n, grain, 0.0039, 0.0016, c, 4)
+        }
+      }
+      continue
+    }
     if (form === 'featherAwn') {
       tube(base, at(1), 0.0023, 0.0008, c, 4)
       const pale = c.clone().lerp(new Color('#fff7e8'), 0.64)

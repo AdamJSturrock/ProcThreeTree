@@ -55,6 +55,7 @@ function template(p, batch) {
     p.species === 'Illawarra Flame Tree' ||
     p.species === 'Jacaranda' ||
     p.species === 'Golden Trumpet Tree' ||
+    p.species === 'Pink Trumpet Tree' ||
     form === 'rhododendron'
   const fire = form === 'firebush',
     magnolia = form === 'magnolia'

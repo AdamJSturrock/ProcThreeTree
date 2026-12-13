@@ -2004,7 +2004,21 @@ export function grow(input = {}) {
           willow ? 0.024 : silverBirch ? 0.21 : nativeBoughs ? -0.055 : 0.16,
           conifer ? 0.49 : 0,
         )
-        spray(shoot, cluster, light, tipSpray ? 0.59 : willow ? 1.86 : p.shape === 'redbud' ? 0.32 : 1)
+        if (p.species === 'Trumpet Tree' && p.shape === 'maple' && p.organ === 'native') {
+          // Large peltate leaves radiate from the apex of each pioneer shoot.
+          const point = shoot.at(-1)
+          const phase = leafRand() * 2 * PI
+          const count = Math.round(6 * p.density)
+          for (let n = 0; n < count; n++) {
+            const a = phase + 2.4 * n
+            const axis = radial(a)
+              .addScaledVector(up, 0.73 - 0.24 * n + j() * 0.18)
+              .normalize()
+            const side = radial(a + PI / 2)
+            blade(point, axis, side, scale * p.leafSize * (1.69 + 0.28 * j()), cluster, light)
+          }
+        } else
+          spray(shoot, cluster, light, tipSpray ? 0.59 : willow ? 1.86 : p.shape === 'redbud' ? 0.32 : 1)
         if (fruit && leafRand() < p.density * (p.shape === 'citrus' ? 0.26 : 0.19)) {
           const top = at(shoot, 0.63 + 0.3 * leafRand())
           const size = p.leafSize * scale * (1.04 + 0.14 * j())

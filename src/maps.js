@@ -730,7 +730,8 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
           if (p.species === 'Sage-leaved Rockrose' && Math.hypot(signed, (f - 0.5) * 1.74) < 0.22)
             colour = [0.98, 0.68, 0.075][c]
           if (shrubBloom === 'trumpets') colour = tip[c] * (0.75 + 0.39 * f)
-          if (shrubBloom === 'pendant' && variant === 3)
+          if (p.species === 'Andean Fuchsia') colour = tip[c] * (variant === 3 ? 0.67 : 1.1)
+          else if (shrubBloom === 'pendant' && variant === 3)
             colour = mix(colour, [0.38, 0.045, 0.69][c], 0.91)
           if (p.species === 'King Protea' && variant === 3)
             colour = mix(colour, c === 0 ? 0.91 : c === 1 ? 0.89 : 1, 0.86)

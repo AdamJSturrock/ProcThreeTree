@@ -771,4 +771,12 @@ export const ranges = {
   "Dianthus chinensis": ["153215-1","china india"],
   "Forsythia suspensa": ["608900-1","china"],
   "Stipa grandis": ["423367-1","china"],
+  "Alnus acuminata": ["294882-1","mexico colombia"],
+  "Juglans neotropica": ["131772-2","colombia"],
+  "Fuchsia venusta": ["612677-1","colombia"],
+  "Vaccinium meridionale": ["859020-1","colombia"],
+  "Cecropia peltata": ["850956-1","mexico colombia"],
+  "Tabebuia rosea": ["111027-1","mexico colombia"],
+  "Salvia coccinea": ["455978-1","usa mexico colombia"],
+  "Axonopus compressus": ["392087-1","usa mexico colombia"],
 }

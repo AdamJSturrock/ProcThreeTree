@@ -465,8 +465,22 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
       if (pendant) {
         const down = new Vector3(0.09 * j(), -1, 0.09 * j()).normalize()
         const side = radial(a + j())
-        const base = tip.clone().addScaledVector(down, 1.08 * scale)
-        blade(tip, down, side, scale * 1.15, tip, light, 0.07, true, 0)
+        const length = (profile.tubeLength ?? 1.08) * scale
+        const base = tip.clone().addScaledVector(down, length)
+        blade(tip, down, side, length + scale * 0.07, tip, light, 0.07, true, 0)
+        if (profile.tubeLength) {
+          blade(
+            tip,
+            down,
+            side.clone().cross(down).normalize(),
+            length + scale * 0.07,
+            tip,
+            light,
+            0.07,
+            true,
+            0,
+          )
+        }
         for (let q = 0; q < 4; q++) {
           const out = radial(a + (q * Math.PI) / 2)
           const tangent = radial(a + ((q + 1) * Math.PI) / 2)
