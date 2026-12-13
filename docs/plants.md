@@ -22,10 +22,10 @@ Use **Asset library → All assets** to select a type, then choose a growth vari
 
 | Type | Species | Growth variants |
 | --- | ---: | --- |
-| Tree | 507 | Natural, sapling, old, windswept and [ten tree conditions](nature.md#tree-conditions) |
-| Shrub | 105 | Natural, compact, spreading, sparse, hedge |
-| Grass | 59 | Natural, short, lush, dry, seeded, windswept |
-| Flower | 58 | Natural, buds, peak, sparse, faded, windswept |
+| Tree | 541 | Natural, sapling, old, windswept and [ten tree conditions](nature.md#tree-conditions) |
+| Shrub | 134 | Natural, compact, spreading, sparse, hedge |
+| Grass | 72 | Natural, short, lush, dry, seeded, windswept |
+| Flower | 82 | Natural, buds, peak, sparse, faded, windswept |
 
 Shrubs grow multiple woody stems from the base. The preset controls stem spacing, leaf profile and flower arrangement. Try switching a shrub from **Compact** to **Spreading** with the same seed. For an elongated planting, choose **Hedge**.
 

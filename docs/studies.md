@@ -1,5 +1,7 @@
 # Field references
 
+The [country guide](countries.md) pairs each new preset with a photographic reference, a feature to check and its native range record. The country tags describe distribution. Model dimensions remain editable estimates.
+
 **Shape → Field references** measures the current model. Edit a model first to see the unedited preset alongside it. Both use the same species, seed, detail, texture resolution, camera, scale and light. Drag to orbit the pair and scroll to zoom. Close the panel to continue editing. Inspection leaves the model and undo history unchanged.
 
 For example, choose English Oak and change the trunk radius. Compare the two diameters at 1.3 m above ground. The radius control describes the base of the trunk. Use **JSON** to save both recipes, measured dimensions, sample sizes, limitations and source links.
