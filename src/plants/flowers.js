@@ -19,6 +19,7 @@ const petalProfiles = {
   bunchberry: [0.47, 0.184, -0.11],
   pasque: [0.421, 0.726, -0.22],
   dahlia: [0.339, 0.017, 0.091],
+  swan: [0.133, 0.13, 0.037],
   rayBand: [0.173, -0.092, 0.122],
   hat: [0.239, -0.91, 0.043],
   flannel: [0.143, 0.01, 0.067],
@@ -57,6 +58,7 @@ const centres = {
   cup: 0.15,
   lily: 0.15,
   eye: 0.31,
+  swan: 0.29,
   daisy: 0.31,
 }
 

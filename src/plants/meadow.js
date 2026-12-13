@@ -97,7 +97,12 @@ export function drawMeadow(batch, p, s, rng) {
     const foot = radial(a, rng() * spread * 0.19)
     const length = s.panicle * (0.81 + 0.31 * rng())
     const lean = (stiff ? 0.34 : 0.58) * spread * (0.1 + 0.9 * Math.sqrt((i + 0.2) / heads))
-    const tall = form === 'silk' ? 0.61 + 0.39 * rng() - lean * 0.37 : 0.77 + 0.211 * rng()
+    const tall =
+      form === 'matRush'
+        ? 0.48 + 0.345 * rng()
+        : form === 'silk'
+          ? 0.61 + 0.39 * rng() - lean * 0.37
+          : 0.77 + 0.211 * rng()
     const c = seed.clone().multiplyScalar(variation())
     const stem = leaf.clone().lerp(c, form === 'cloud' ? 0.27 : 0.41)
     const nod = form === 'drooping'
@@ -113,6 +118,22 @@ export function drawMeadow(batch, p, s, rng) {
     const at = (t) => offset(base, axis, length * t)
     const radius = form === 'cloud' || form === 'silk' ? 0.0011 : 0.0023
     tube(foot, base, radius * 1.2, radius, stem, 4)
+    if (form === 'matRush') {
+      // Small clusters at spaced nodes, each subtended by a pointed bract.
+      tube(base, at(1), 0.0034, 0.0012, stem, 5)
+      for (let j = 0; j < 7; j++) {
+        const node = at(j / 7)
+        const bearing = j * turn + a
+        const bract = offset(node, around(bearing), 0.023).addScaledVector(axis, 0.058)
+        tube(node, bract, 0.0047, 0.00025, stem, 4)
+        for (let k = 0; k < 8; k++) {
+          const end = offset(node, around(bearing + k * turn), 0.009 + 0.009 * rng())
+          end.addScaledVector(axis, 0.009 + 0.017 * rng())
+          tube(node, end, 0.0042, 0.0029, c, 5)
+        }
+      }
+      continue
+    }
     if (form === 'bluestem') {
       // Short, separated racemes along a rust-coloured upright culm.
       const pale = c.clone().lerp(new Color('#ffefd8'), 0.62)

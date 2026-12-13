@@ -1119,7 +1119,7 @@ export function grow(input = {}) {
   }
   // Crossed sprays of long stamens sit above the leaves at the shoot tip.
   function plume(tip, cluster, tint) {
-    if (p.species === 'Coast Banksia' && p.shape === 'brush') {
+    if ((p.species === 'Coast Banksia' || p.species === 'Firewood Banksia') && p.shape === 'brush') {
       // One upright cylindrical spike per flowering shoot. Keep the
       // silhouette on crossed cards at distance, and a single close-up axis.
       if (leafRand() > p.density * 0.24) return

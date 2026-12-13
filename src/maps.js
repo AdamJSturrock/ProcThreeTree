@@ -499,8 +499,16 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
             ? 1
             : 0
         vein = 0.67 * exp(-abs(delta) * 16)
-      } else if (!extra && plume && flower && p.species === 'Coast Banksia') {
-        const edge = 0.77 + 0.09 * sin(f * 139 + variant) + 0.054 * grain
+      } else if (
+        !extra &&
+        plume &&
+        flower &&
+        (p.species === 'Coast Banksia' || p.species === 'Firewood Banksia')
+      ) {
+        const edge =
+          (p.species === 'Firewood Banksia' ? 0.93 - 0.34 * f * f : 0.77) +
+          0.09 * sin(f * 139 + variant) +
+          0.054 * grain
         alpha =
           stem || (f > 0.1 && f < 1 && x < edge * pow(sat(sin(((f - 0.1) * PI) / 0.9)), 0.16)) ? 1 : 0
         vein = 0.4 + 0.23 * cos(f * 163 + 3 * x) + 0.26 * (1 - x)

@@ -1033,5 +1033,15 @@
   "Tree Dahlia": {"triangles":49680,"leaves":6,"game":6,"mobile":4},
   "Mexican Sunflower": {"triangles":61680,"leaves":10,"game":6,"mobile":4},
   "Pine Muhly": {"triangles":42984,"leaves":710,"game":6,"mobile":4},
-  "Poinsettia": {"triangles":29344,"leaves":4282,"game":6080,"mobile":1838}
+  "Poinsettia": {"triangles":29344,"leaves":4282,"game":6080,"mobile":1838},
+  "Yellow Tingle": {"triangles":87614,"leaves":12098,"game":15512,"mobile":4346},
+  "Sheoak": {"triangles":133540,"leaves":21361,"game":23576,"mobile":6996},
+  "Firewood Banksia": {"triangles":213212,"leaves":10868,"game":14050,"mobile":4014},
+  "Pink Everlasting": {"triangles":54144,"leaves":12,"game":6,"mobile":4},
+  "Swan River Daisy": {"triangles":104430,"leaves":15,"game":6,"mobile":4},
+  "Blackwood": {"triangles":155408,"leaves":24748,"game":27620,"mobile":8122},
+  "Common Heath": {"triangles":47760,"leaves":9011,"game":9180,"mobile":3042},
+  "Sunshine Wattle": {"triangles":67364,"leaves":13377,"game":12508,"mobile":4188},
+  "Spiny Headed Mat Rush": {"triangles":17386,"leaves":267,"game":6,"mobile":4},
+  "Common Tussock Grass": {"triangles":23324,"leaves":590,"game":6,"mobile":4}
 }

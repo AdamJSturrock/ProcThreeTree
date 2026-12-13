@@ -66,7 +66,9 @@ export function fieldLeaves({ blade, tube }, stem, { s, leaf, rng, form }, index
   }
   const whorl = form === 'whorl'
   const pairs = form === 'whorlTube' || form === 'lip'
-  const dissected = ['star', 'flannel', 'hat', 'spur', 'pasque', 'smoke', 'anemone'].includes(form)
+  const dissected = ['star', 'swan', 'flannel', 'hat', 'spur', 'pasque', 'smoke', 'anemone'].includes(
+    form,
+  )
   const count = whorl ? 3 : form === 'snowdrop' ? 2 : basal ? 5 : pairs ? 10 : 7
   for (let i = 0; i < count; i++) {
     const a =

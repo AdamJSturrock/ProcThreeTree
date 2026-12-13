@@ -88,16 +88,22 @@ export function treeBloom(
       )
     return
   }
-  if (form === 'brush' && p.species === 'Coast Banksia') {
+  if (form === 'brush' && (p.species === 'Coast Banksia' || p.species === 'Firewood Banksia')) {
+    const firewood = p.species === 'Firewood Banksia'
+    const style = firewood ? colour.clone().lerp(new Color('#ffe1cf'), 0.77) : colour
     const end = shift(base, dir, len * 0.96)
     tube(start, end, len * 0.109, len * 0.094, colour, 9)
     for (let i = 0; i < 66; i++) {
       const t = (i + 0.5) / 66
       const foot = shift(start, dir, len * 0.74 * t)
       const ray = around(phase + i * turn)
-      const tip = shift(foot, ray, len * (0.22 + 0.024 * sin(i * 19))).addScaledVector(dir, len * 0.057)
+      const tip = shift(
+        foot,
+        ray,
+        len * ((firewood ? 0.25 - 0.102 * t * t : 0.22) + 0.024 * sin(i * 19)),
+      ).addScaledVector(dir, len * 0.057)
       tube(foot, tip, len * 0.037, len * 0.019, colour, 4)
-      bead(tip, ray, len * 0.024, len * 0.033, colour, 4, 2)
+      bead(tip, ray, len * 0.024, len * 0.033, style, 4, 2)
     }
     return
   }
