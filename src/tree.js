@@ -13,8 +13,7 @@ import { applyBarkShader } from './bark-shader.js'
 import { grow } from './grow.js'
 import { rules } from './rules.js'
 import { generateMaps } from './maps.js'
-// Apply the key's shadow visibility before adding transmitted light. Three
-// already turns the normals of double-sided leaves toward the viewer.
+// Apply the key's shadow visibility before adding transmitted light.
 const leafLight = T.ShaderChunk.lights_fragment_begin.replace(
   /(getDirectionalLightInfo\([\s\S]*?)(RE_Direct\()/,
   `$1
@@ -150,6 +149,14 @@ export class ThreeJSTreeGen extends T.Group {
            }`,
               )
               .replace('#include <lights_fragment_begin>', leafLight)
+              // Smoothed crown normals can point past the viewer even after
+              // Three flips the back face. Fade only the direct highlight
+              // as it crosses that horizon, leaving transmitted light intact.
+              .replace(
+                '#include <lights_fragment_end>',
+                `#include <lights_fragment_end>
+                reflectedLight.directSpecular *= smoothstep(0., .5, dot(geometryNormal, geometryViewDir));`,
+              )
               .replace(
                 '#include <alphatest_fragment>',
                 `#include <alphatest_fragment>
