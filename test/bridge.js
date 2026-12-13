@@ -89,10 +89,15 @@ try {
         ply: 'ply',
         stl: 'stl',
         ptt: 'ptt',
+        leafTransforms: 'json',
         engine: 'treegen',
         nanite: 'treegen',
       })) {
         await page.locator('#export').click()
+        if (['usdz', 'ply', 'stl', 'ptt', 'leafTransforms'].includes(id)) {
+          assert.equal(await page.locator('#' + id).isVisible(), false)
+          await page.locator('#exportMisc summary').click()
+        }
         const [download] = await Promise.all([
           page.waitForEvent('download', { timeout: 45000 }),
           page.locator('#' + id).click(),
@@ -115,6 +120,25 @@ try {
           mkdirSync(join(root, 'textured'), { recursive: true })
           for (const [name, data] of Object.entries(files))
             writeFileSync(join(root, 'textured', name), data)
+        }
+        if (id === 'ptt') assert.equal(bytes.toString('ascii', 0, 4), 'PTT1')
+        if (id === 'usdz')
+          assert.ok(Object.keys(unzipSync(bytes)).some((file) => file.endsWith('.usda')))
+        if (id === 'ply')
+          assert.match(bytes.toString('ascii', 0, 40), /^ply\s+format binary_little_endian/)
+        if (id === 'stl') assert.equal(bytes.length, 84 + 50 * bytes.readUInt32LE(80))
+        if (id === 'leafTransforms') {
+          const doc = JSON.parse(bytes)
+          assert.equal(doc.seed, 413)
+          assert.equal(doc.profile, 'mobile')
+          assert.equal(doc.levels.length, 3)
+          let ids
+          for (const { leaves } of doc.levels) {
+            assert.ok(leaves.length)
+            if (ids) assert.ok(leaves.every((leaf) => ids.has(leaf.id)))
+            ids = new Set(leaves.map((leaf) => leaf.id))
+            assert.equal(ids.size, leaves.length)
+          }
         }
         if (id === 'engine') assert.deepEqual(bytes, Buffer.from(pack))
         if (id === 'nanite') assert.equal(header(bytes).nanite, true)
