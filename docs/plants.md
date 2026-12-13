@@ -12,15 +12,17 @@
 
 [Explore 50 more plants in ten regional palettes](regions.md)
 
+[Compare the Kutch shrubs, grasses and trees](kutch.md)
+
 ## Choose a plant
 
 Use **Asset library → All assets** to select a type, then choose a growth variant. Add regional, habitat and trait tags to narrow the selection. For example, **Shrubs** with **Australia** and **Yellow** finds Hairpin Banksia. Click a thumbnail to apply the selection. **Shape** changes the current specimen, while **Forest** uses the filtered pool.
 
 | Type | Species | Growth variants |
 | --- | ---: | --- |
-| Tree | 500 | Natural, sapling, old, windswept and [ten tree conditions](nature.md#tree-conditions) |
-| Shrub | 60 | Natural, compact, spreading, sparse, hedge |
-| Grass | 56 | Natural, short, lush, dry, seeded, windswept |
+| Tree | 504 | Natural, sapling, old, windswept and [ten tree conditions](nature.md#tree-conditions) |
+| Shrub | 105 | Natural, compact, spreading, sparse, hedge |
+| Grass | 58 | Natural, short, lush, dry, seeded, windswept |
 | Flower | 58 | Natural, buds, peak, sparse, faded, windswept |
 
 Shrubs grow multiple woody stems from the base. The preset controls stem spacing, leaf profile and flower arrangement. Try switching a shrub from **Compact** to **Spreading** with the same seed. For an elongated planting, choose **Hedge**.

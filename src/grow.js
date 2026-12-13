@@ -140,6 +140,10 @@ export function grow(input = {}) {
     }
   if (isCard(recipe.species)) return cardGeometry(recipe)
   const p = specimen(growthParameters(recipe))
+  const babul = p.species === 'Babul'
+  const jujube = p.species === 'Ber Tree'
+  const hingot = p.species === 'Hingot'
+  const zigzag = p.species === 'Ber' || p.species === 'Gugal'
   let rng = random(p.seed),
     leafRand = random(p.seed + 893)
   const r = () => rng() * 2 - 1,
@@ -192,7 +196,7 @@ export function grow(input = {}) {
   let leaves = 0,
     barkFocus
   // Transport the radial frame along each limb, including through vertical bends.
-  function limb(origin, delta, radius, segments, sides, level, arch = 0, endRatio = 0) {
+  function limb(origin, delta, radius, segments, sides, level, arch = 0, endRatio = 0, ivory = false) {
     const points = [origin],
       rough = p.twist * (level === 0 ? 0.017 : 0.075)
     const length = delta.length(),
@@ -203,6 +207,8 @@ export function grow(input = {}) {
         pt = origin.clone().addScaledVector(delta, t)
       pt.y += length * arch * sin(t * PI)
       pt.addScaledVector(lateral, length * rough * (sin(5 * t + phase) - sin(phase)) * 0.65)
+      if (level && i < segments && zigzag)
+        pt.addScaledVector(lateral, length * rough * (i % 2 ? 1 : -1) * (level === 3 ? 0.68 : 1.2))
       if (!level) pt.addScaledVector(radial(phase + 6 * t), length * p.bend * 0.098 * t)
       const f = (level ? 1 : p.bend) * length * rough * 0.32
       pt.addScaledVector(new V(r(), r() * 0.6, r()), f)
@@ -388,6 +394,7 @@ export function grow(input = {}) {
           for (const ch of ['r', 'g', 'b'])
             c[ch] *= 1 + (young[ch] - 1) * age * (upper > 0.001 ? 1 : 0.38)
         if (split > 0.04) c.setRGB(1.64, 1.24, 0.56).multiplyScalar(split > 0.76 ? 0.096 : 1)
+        if (ivory) c.setRGB(8.6, 9.1, 9).multiplyScalar(0.56 + 0.44 * t)
         if (p.habit === 'charred')
           c.multiplyScalar(0.59 + 0.31 * cos(a * 8 + t * 7) + 0.18 * sin(t * 93))
         if (royal && !level && t > 0.86) c.multiply(new T.Color(0.37, 0.73, 0.23))
@@ -569,6 +576,29 @@ export function grow(input = {}) {
       -0.06,
     )
   }
+  // Avicennia sends pencil roots up from buried lateral roots. Their
+  // bases belong to the pinned root system, independent of crown motion.
+  const greyMangrove = p.species === 'Grey Mangrove'
+  if (greyMangrove && p.habit !== 'uprooted') {
+    for (let ray = 0; ray < 17; ray++) {
+      const a = ray * 2.39996 + 0.17 * r()
+      const reach = h * p.spread * (0.65 + 0.46 * rng())
+      for (let i = 0; i < 10; i++) {
+        const base = radial(a + 0.105 * r()).multiplyScalar(p.radius * 1.4 + (reach * (i + rng())) / 10)
+        const height = h * (0.025 + 0.054 * rng())
+        limb(
+          base,
+          new V(0.09 * r(), 1, 0.09 * r()).multiplyScalar(height),
+          h * (0.0021 + 0.0011 * rng()),
+          4,
+          5,
+          2,
+          0,
+          0.22,
+        )
+      }
+    }
+  }
   // Pin basal roots, including the extra root plate of an uprooted tree.
   for (let i = 3; i < branches.length; i += 3) branches[i] = -1
   if (mangrove) {
@@ -600,6 +630,14 @@ export function grow(input = {}) {
   // A birch clump shares one root collar. Distribute the crown over all
   // three leaders without consuming the foliage stream.
   const leaders = [trunk]
+  if (greyMangrove) {
+    const angle = r() * PI
+    for (const a of [angle, angle + 2.87]) {
+      const step = radial(a).multiplyScalar(h * p.spread * 0.45)
+      step.y = h * (0.52 + 0.065 * r())
+      leaders.push(limb(at(trunk, 0.115), step, p.radius * 0.71, 15, 12, 1, -0.12))
+    }
+  }
   if (birch || snow || alder || acai || andean || mountainBirch) {
     for (const a of [0.27, 3.26]) {
       const delta = radial(a + 0.34 * r()).multiplyScalar(h * p.spread * (0.42 + 0.08 * r()))
@@ -970,7 +1008,7 @@ export function grow(input = {}) {
         (bush
           ? p.species === 'Mānuka'
             ? 2.6
-            : p.species === 'Common Heather' || p.species === 'Rosemary'
+            : p.species === 'Common Heather' || p.species === 'Rosemary' || p.species === 'Aak'
               ? 2.25
               : 1.56
           : 1) *
@@ -1511,6 +1549,11 @@ export function grow(input = {}) {
     if (kapok) rise = h * (0.05 + 0.08 * tier + 0.21 * (p.lift - 0.53) + 0.04 * r())
     if (larch) rise = h * (0.024 + 0.17 * (p.lift - 0.25) + 0.026 * r())
     if (mangrove || redbud || chain) rise = (h - base.y) * (p.lift * (0.66 + 0.51 * u) + 0.13 * r())
+    if (babul) {
+      // Form a rising dome. The outermost boughs finish below the central leader.
+      rise = (h * (0.405 + 0.56 * u + r() * 0.043) - base.y) * (0.68 + p.lift)
+    }
+    if (jujube || hingot) rise = (h * (0.34 + 0.6 * u + r() * 0.087) - base.y) * (0.57 + p.lift)
     // Preserve branch indices and random draws as the crown fills out. Stagger
     // expansion of the laterals instead of rerolling every fork each birthday.
     const expansion = p.growth ? 0.33 + 0.67 * min(1, max(0, p.development * 2.15 + 0.54 - rank)) : 1
@@ -1641,6 +1684,19 @@ export function grow(input = {}) {
         2,
         willow ? 0.23 : -0.047 + r() * 0.13,
       )
+      if (babul || hingot || jujube) {
+        // Babul has two pale stipular spines at each node. Hingot bears
+        // solitary green spines and the jujube has short woody thorns.
+        const len = h * (babul ? 0.009 : hingot ? 0.013 : 0.006)
+        for (let n = 0; n < 3; n++) {
+          const node = at(branch, 0.33 + n * 0.24)
+          for (const sign of babul ? [-1, 1] : [1]) {
+            const spine = radial(phi + sign * (1.15 + 0.16 * r()))
+            spine.y = 0.3 + 0.5 * r()
+            limb(node, spine.multiplyScalar(len), len * 0.052, 2, 4, 3, 0, 0, babul)
+          }
+        }
+      }
       const cluster = at(branch, 0.59),
         light = 0.68 + 0.39 * rng() + 0.27 * u
       // Fruit uses the same atlas layout but grows once per fruiting shoot.
@@ -1697,6 +1753,8 @@ export function grow(input = {}) {
         if (chain) step.y -= 0.3 * len
         if (bald || redwood) step.y -= len * 0.22
         if (oak) step.y += len * (u * 0.39 - 0.175)
+        if (jujube || hingot)
+          step.y -= Math.min(origin.y * 0.6, h * p.droop * (0.035 + rng() * 0.15) * (1 - u))
         if (swept) step.x += len * 0.64
         if (willow) {
           step.y = -min(origin.y * 0.91, h * p.droop * (0.17 + 0.4 * rng()) * (0.5 + 0.52 * q))
@@ -1726,7 +1784,24 @@ export function grow(input = {}) {
           for (const angle of [az, az + PI / 2])
             blade(top, dir, radial(angle), size, cluster, light + 0.42, 0.49, true)
         }
-        if (plumes && leafRand() < (p.shape === 'silk' ? 0.72 : 0.95))
+        if (babul && p.shape === 'wattle' && plumes) {
+          if (p.density && leafRand() < 0.38 * p.density) {
+            const tip = shoot.at(-1)
+            const size = h * 0.0065 * (1 + 0.24 * j())
+            const direction = radial(heading).addScaledVector(up, 0.75).normalize()
+            for (let k = 0; k < (detail ? 1 : 2); k++)
+              blade(
+                tip,
+                direction,
+                radial(heading + PI / 2).applyAxisAngle(direction, (k * PI) / 2),
+                size,
+                cluster,
+                light + 0.42,
+                0.34,
+                true,
+              )
+          }
+        } else if (plumes && leafRand() < (p.shape === 'silk' ? 0.72 : 0.95))
           plume(shoot.at(-1), cluster, light + 0.42)
         if (organ === 'redbud' || (organ === 'raceme' && m % 2 === 0))
           flowers(shoot, cluster, light + 0.2)
@@ -1775,6 +1850,7 @@ export function grow(input = {}) {
   if (regions.length) crown.rigDetails = Uint32Array.from(regions)
   if (detailData) crown.userData = detailData
   if (conifer) crown.userData.coniferShoots = true
+  if (bush?.anchorShoots) crown.userData.anchorShoots = true
   deposit(p, trunkMesh, false)
   deposit(p, crown, true)
   if (p.habit === 'uprooted') topple(p, trunkMesh, crown)

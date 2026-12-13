@@ -1,4 +1,5 @@
 import { bushRows, bushes } from './bushes.js'
+import { kutchRows, kutchTrees, kutchShrubs, kutchGrasses } from './kutch.js'
 import { natureVariants, isScenery } from '../nature/catalog.js'
 import { fernCover, fernRows } from './ferns.js'
 import { cropRows, cropCover } from './crops.js'
@@ -126,8 +127,15 @@ Object.values(plantVariants).forEach(Object.freeze)
 Object.freeze(plantVariants)
 export const cardLayouts = Object.freeze({ flat: 1, cross: 2, star: 3, hash: 4 })
 // Keep release order across plant types so old recipe seeds and thumbnail IDs stay stable.
-const trees = { ...canopyPresets, ...woodlandPresets, ...landscapeTrees, ...regionTrees, ...floraTrees }
-const allPlants = plantRows.concat(bushRows)
+const trees = {
+  ...canopyPresets,
+  ...woodlandPresets,
+  ...landscapeTrees,
+  ...regionTrees,
+  ...floraTrees,
+  ...kutchTrees,
+}
+const allPlants = plantRows.concat(bushRows, kutchRows)
 export const plantKind = Object.fromEntries(
   allPlants.filter(([name]) => !trees[name]).map(([name, , type]) => [name, type.toLowerCase()]),
 )
@@ -153,6 +161,7 @@ export const floweringShape = (s) =>
 export const isCard = (name) => ['grass', 'flower', 'crop', 'fern'].includes(plantKind[name])
 
 export const shrubs = {
+  ...kutchShrubs,
   ...floraShrubs,
   ...bushes,
   Salal: shrub(1.04, 0.71, 19, 0.383, '#254931', '#ffe1dd', 'bloom', 'bells', 0.58),
@@ -200,6 +209,7 @@ function card(height, spread, leaf, tips, form, count, size, core) {
   return { height, spread, leaf, tips, form, count, size, core }
 }
 export const cover = {
+  ...kutchGrasses,
   ...cropCover,
   ...fernCover,
   ...floraCover,
@@ -287,7 +297,7 @@ function plantPreset([name], id) {
   const { height, spread, leaf, tips } = preset
   const common = {
     ...(fernCover[name] && { frondWidth: 1, frondArch: 1, unfurl: 1 }),
-    seed: 31567 + id * 179,
+    seed: preset.seed ?? 31567 + id * 179,
     height,
     spread,
     leaf,
@@ -320,4 +330,7 @@ function plantPreset([name], id) {
 export const plantPresets = Object.fromEntries(plantRows.map(plantPreset))
 export const bushPresets = Object.fromEntries(
   bushRows.map((row, i) => plantPreset(row, plantRows.length + i)),
+)
+export const kutchPresets = Object.fromEntries(
+  kutchRows.map((row, i) => plantPreset(row, plantRows.length + bushRows.length + i)),
 )

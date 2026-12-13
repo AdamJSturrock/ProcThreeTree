@@ -2,6 +2,7 @@ import { footprints } from '../nature/footprints.js'
 import { growthSettings } from '../growth-settings.js'
 import { cardLayouts } from '../plants/catalog.js'
 import { findSpecies, findAssets, assetVariants, variantRecipe, assetCatalog } from '../catalog.js'
+import { resolveSpecies } from '../plants/kutch.js'
 import { random, rules } from '../rules.js'
 
 export const forestDefaults = Object.freeze({
@@ -57,7 +58,7 @@ const choose = (items, rng) => items[Math.floor(rng() * items.length)]
 // Match every required tag first. Within a broad query favour species with
 // shared habitats and regions, keeping the result independent of UI ordering.
 function palette(query, names, limit, rng, variant) {
-  const allowed = names && new Set(names)
+  const allowed = names && new Set(Array.from(names, resolveSpecies))
   // Preserve the distribution of existing plant-only scenes unless a
   // list of assets or a geology filter explicitly requests rocks.
   const plants = names || query?.anyTags ? [] : findSpecies(query)

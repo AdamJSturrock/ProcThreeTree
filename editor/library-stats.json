@@ -973,5 +973,17 @@
   "Creeping Juniper": {"triangles":87204,"leaves":16122,"game":16744,"mobile":5342},
   "Winter Heath": {"triangles":104556,"leaves":20215,"game":19676,"mobile":6472},
   "Bog Rosemary": {"triangles":81516,"leaves":15635,"game":15386,"mobile":5064},
-  "Bearberry Cotoneaster": {"triangles":70554,"leaves":13327,"game":13412,"mobile":4356}
+  "Bearberry Cotoneaster": {"triangles":70554,"leaves":13327,"game":13412,"mobile":4356},
+  "Babul": {"triangles":529248,"leaves":30748,"game":40400,"mobile":9956},
+  "Ber": {"triangles":161568,"leaves":29560,"game":32382,"mobile":9480},
+  "Ber Tree": {"triangles":142968,"leaves":21442,"game":26612,"mobile":7082},
+  "Pilu": {"triangles":155190,"leaves":26146,"game":31982,"mobile":13916},
+  "Kerda": {"triangles":145702,"leaves":1212,"game":46870,"mobile":9982},
+  "Gugal": {"triangles":11202,"leaves":439,"game":3056,"mobile":1544},
+  "Aak": {"triangles":7958,"leaves":523,"game":1760,"mobile":748},
+  "Hingot": {"triangles":132732,"leaves":18855,"game":25102,"mobile":6416},
+  "Dhaman Grass": {"triangles":6,"leaves":3,"game":6,"mobile":4},
+  "Sevan": {"triangles":6,"leaves":3,"game":6,"mobile":4},
+  "Grey Mangrove": {"triangles":190908,"leaves":30763,"game":33706,"mobile":10812},
+  "Thor": {"triangles":22980,"leaves":160,"game":4740,"mobile":2400}
 }

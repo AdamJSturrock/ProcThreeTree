@@ -2,6 +2,8 @@
 
 [Open all 50 species](https://samg-coder.github.io/ProcThreeTree/?collection=regions) · [Browse by date](https://samg-coder.github.io/ProcThreeTree/?collection=regions&library=details&sort=updated-desc)
 
+[Kutch](kutch.md) has a separate collection of 13 plants in the same menu.
+
 Choose **All categories → Regional palettes** to compare the five plants in a row. Select a species below to inspect its model, or open the region to filter the library. In Forest, set the species limit to five to include all of them.
 
 ![Ten regional sets rendered in Three.js, two trees, a shrub, a grass and a flower in each row](regions.webp)

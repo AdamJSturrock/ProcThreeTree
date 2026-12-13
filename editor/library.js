@@ -133,7 +133,7 @@ export function setupLibrary(refresh, initialSort, initialView) {
         (a, b) => (desc ? -1 : 1) * compare(value(a), value(b)) || collator.compare(a.name, b.name),
       )
     },
-    decorate(button, item) {
+    decorate(button, item, label = item.name) {
       if (view !== 'details') return
       const { name, kind, type, regions, height } = item
       const counts = stats[name]
@@ -186,7 +186,7 @@ export function setupLibrary(refresh, initialSort, initialView) {
       button.setAttribute(
         'aria-label',
         [
-          name,
+          label,
           item.botanicalName,
           category,
           place,

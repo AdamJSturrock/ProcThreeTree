@@ -120,6 +120,26 @@ export function treeBloom(
     return
   }
   if (form === 'wattle') {
+    if (p.species === 'Babul') {
+      const ball = shift(base, dir, len * 0.64)
+      tube(start, ball, len * 0.022, len * 0.014, green)
+      bead(ball, dir, len * 0.25, len * 0.25, colour, 12, 8)
+      for (let j = 0; j < 78; j++) {
+        const z = (j + 0.5) / 39 - 1
+        const ray = around(j * turn)
+          .multiplyScalar(Math.sqrt(1 - z * z))
+          .addScaledVector(dir, z)
+        tube(
+          shift(ball, ray, len * 0.24),
+          shift(ball, ray, len * (0.31 + 0.023 * cos(j))),
+          len * 0.017,
+          len * 0.009,
+          colour,
+          3,
+        )
+      }
+      return
+    }
     const end = shift(base, dir, len * 0.87)
     tube(start, end, len * 0.014, len * 0.007, green)
     for (let i = 0; i < 10; i++) {

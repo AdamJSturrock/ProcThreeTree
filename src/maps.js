@@ -409,6 +409,10 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
               : 0.932
         alpha = stem || (v > 0 && v < 1 && rad < rim) ? 1 : 0
         vein = 1.32 * sat(1 - rad * rad) + 0.22 * grain
+      } else if (organ === 'wattle' && flower && p.species === 'Babul') {
+        const radius = Math.hypot(signed, (f - 0.64) * 2.92)
+        alpha = stem || (f > 0 && f < 1 && (x < 0.041 || radius < 0.79 + 0.2 * speck)) ? 1 : 0
+        vein = 0.76 * (1 - sat(radius)) + 0.34 * grain
       } else if (organ === 'wattle' && flower) {
         const row = Math.floor(f * 5)
         const d = Math.hypot((signed - (row % 2 ? 0.27 : -0.27)) * 2.35, (f * 5 - row - 0.5) * 1.47)
@@ -594,6 +598,15 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
           if (profile.bracts && Math.hypot(signed, (f - 0.5) * 1.74) < 0.166)
             colour = [0.76, 0.72, 0.18][c]
           if (p.species === 'Sickle Bush') colour = variant === 3 ? [1, 0.73, 0.096][c] : tip[c]
+          if (p.species === 'Kerda') colour = tip[c] * (0.88 + 0.42 * f)
+          if (p.species === 'Aak') {
+            const radius = Math.hypot(signed, (f - 0.5) * 1.74)
+            colour = mix(
+              [1, 0.95, 0.84][c],
+              tip[c],
+              sat((radius - 0.38) * 3.4 + 0.87 * exp(-radius * 10)),
+            )
+          }
           if (p.species === 'Japanese Pieris' && variant === 3) colour = tint[c]
           if (p.species === 'Brittlebush') {
             if (variant === 3) colour = tint[c]

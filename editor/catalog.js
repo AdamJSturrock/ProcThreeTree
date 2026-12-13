@@ -48,6 +48,7 @@ const matches = assetCatalog.map(({ name }) => [name, studyReference(name).match
 const matched = (...types) =>
   byName(matches.filter(([, type]) => types.includes(type)).map(([name]) => name))
 export const collections = {
+  kutch: byName(assetCatalog.filter((s) => s.regions.includes('kutch')).map((s) => s.name)),
   studyTaxa: matched('taxon'),
   studyContext: matched('managed', 'size', 'context'),
   studyGaps: matched('none'),

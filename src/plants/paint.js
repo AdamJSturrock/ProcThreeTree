@@ -301,6 +301,22 @@ function grass(brush, p, s, rng, base, tip) {
     const bend = d * (0.16 + 0.19 * rng()) + sweep * (1 - abs(d) * 0.65)
     const arch = plumes || ['fan', 'brush', 'forked', 'silk'].includes(s.form)
     const y = (0.34 + 0.46 * rng()) * (1 - 0.32 * abs(d))
+    if (s.form === 'sevan' || s.form === 'buffel') {
+      const buffel = s.form === 'buffel'
+      const arc = abs(d) * (buffel ? 0.35 : 0.136)
+      const reach = d * (0.21 + 0.165 * rng()) + sweep * 0.46 + (rng() - 0.5) * 0.15
+      blade(
+        stroke,
+        x,
+        0.01,
+        reach,
+        y * (buffel ? 0.71 : 0.84) - arc * 0.62,
+        arc,
+        s.size * (0.31 + rng() * 0.34),
+        lit(base, 0.56 + 0.85 * rng()),
+      )
+      continue
+    }
     if (hakone || weeping || millet) {
       const run = (hakone ? 0.21 + 0.49 * d : d) * (0.22 + 0.17 * rng())
       const tipY = (millet ? 0.57 : 0.63) * (1 - (weeping ? 0.9 : 0.68) * abs(d)) * (0.45 + 0.55 * rng())
@@ -376,7 +392,7 @@ function grass(brush, p, s, rng, base, tip) {
   for (let i = 0; i < stalks; i++) {
     const d = rng() * 2 - 1,
       dir = d * 0.7 + sweep + 0.31 * (rng() - 0.5)
-    const x = 0.5 + d * 0.23 + sweep * 0.55
+    const x = 0.5 + d * (s.form === 'buffel' ? 0.31 : 0.23) + sweep * 0.55
     const y = s.spikelets
       ? 0.435 + 0.259 * rng() - 0.066 * abs(d)
       : millet || s.form === 'awn'

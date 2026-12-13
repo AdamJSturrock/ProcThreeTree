@@ -8,6 +8,35 @@ export function seedHead({ stroke, dot }, s, rng, x, y, dir, c) {
   const pale = tint(c, 1.23),
     dark = tint(c, 0.65)
   const stalk = (a, b, u, v) => stroke(a, b, u, v, 0.0017, 0.00072, dark, c)
+  if (form === 'buffel' || form === 'sevan') {
+    // Buffel has a cylindrical brush of bristly burrs. Sevan has a
+    // slender, jointed raceme with the spikelets pressed against it.
+    let u = x,
+      v = y
+    const buffel = form === 'buffel'
+    for (let i = 0; i < n; i++) {
+      const t = (i + 1) / n
+      const a = dir * 0.36 + sign * arch * t
+      const dx = sin(a),
+        dy = cos(a)
+      stalk(u, v, u + (dx * l) / n, v + (dy * l) / n)
+      u += (dx * l) / n
+      v += (dy * l) / n
+      const side = i % 2 ? -1 : 1
+      const w = (buffel ? 0.017 : 0.005) * (0.64 + 0.5 * rng()) * side
+      const h = buffel ? 0.013 : 0.019
+      const tipX = u + dx * h + dy * w
+      const tipY = v + dy * h - dx * w
+      stroke(u, v, tipX, tipY, 0.004, 0.0013, c, pale)
+      if (buffel) {
+        for (let j = 0; j < 3; j++) {
+          const angle = a + side * (0.38 + rng())
+          stroke(u, v, u + sin(angle) * 0.025, v + cos(angle) * 0.025, 0.0014, 0.0003, c, pale)
+        }
+      }
+    }
+    return
+  }
   if (form === 'comb' || form === 'spokes' || form === 'twin') {
     const comb = form === 'comb'
     const arms = comb ? n : form === 'twin' ? 2 : n

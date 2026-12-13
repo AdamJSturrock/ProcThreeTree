@@ -17,6 +17,7 @@ import { natureCollections } from './catalog.js'
 import { comparison } from './compare.js'
 import { palettes } from '../src/plants/field.js'
 import { regions } from '../src/plants/regions.js'
+import { resolveSpecies } from '../src/plants/kutch.js'
 import { referenceFrame, relativePose, restorePose } from './framing.js'
 import './theme.css'
 import { setupThemes } from './themes.js'
@@ -947,15 +948,26 @@ $('favourites').onclick = () => {
 }
 const library = setupLibrary(list, params.get('sort'), params.get('library'))
 setupWorkspace(main, library)
+function speciesLabel({ name, alias }) {
+  if (
+    alias &&
+    ($('category').value === 'kutch' ||
+      activeTags.has('kutch') ||
+      $('search').value.toLowerCase().includes(alias.toLowerCase()) ||
+      params.get('species') === alias)
+  )
+    return alias
+  return name
+}
 function list() {
-  $('name').textContent = recipe.species
+  const currentSpecies = assetCatalog.find((s) => s.name === recipe.species)
+  $('name').textContent = speciesLabel(currentSpecies)
   $('latin').textContent = catalog[recipe.species][0]
   $('star').classList.toggle('selected', favourites.has(recipe.species))
   $('star').setAttribute('aria-pressed', String(favourites.has(recipe.species)))
 
   $('seed').value = recipe.seed
   const box = $('trees')
-  const currentSpecies = assetCatalog.find((s) => s.name === recipe.species)
   const visibleTags = [
     ...new Set([
       currentSpecies.kind,
@@ -997,16 +1009,17 @@ function list() {
   for (const item of matchedSpecies()) {
     const { name, botanicalName: latin, id: i, tags, height } = item
     const btn = document.createElement('button')
-    btn.title = name + ' · ' + height + ' m\n' + tags.map(titleCase).join(' · ')
+    const label = speciesLabel(item)
+    btn.title = label + ' · ' + height + ' m\n' + tags.map(titleCase).join(' · ')
     const selected = woods.active
       ? woods.forest?.plan.models.some((m) => m.species === name)
       : recipe.species === name
     btn.className = 'tree' + (selected ? ' selected' : '')
     if (woods.active) btn.title += '\nOpen individual asset'
     const url = new URL(`./images/${i}.webp`, import.meta.url).href
-    btn.innerHTML = `<img draggable="false" alt="" src="${url}"><span>${name}<em>${latin}</em></span>${svg('Check')}`
+    btn.innerHTML = `<img draggable="false" alt="" src="${url}"><span>${label}<em>${latin}</em></span>${svg('Check')}`
     btn.setAttribute('aria-pressed', String(!!selected))
-    library.decorate(btn, item)
+    library.decorate(btn, item, label)
     btn.onclick = () => {
       apply({
         species: name,
@@ -2208,7 +2221,7 @@ for (const [key, { label, names }] of Object.entries(natureCollections).sort((a,
   $('natureOptions').append(new Option(label + ' · ' + names.length, key))
 for (const [key, label] of palettes) $('fieldOptions').append(new Option(label, key))
 for (const [key, label] of regions) $('regionOptions').append(new Option(label, key))
-const selected = params.get('species')
+const selected = resolveSpecies(params.get('species'))
 const collectionKey = params.get('collection')
 if (Object.hasOwn(collections, collectionKey)) $('category').value = collectionKey
 for (const value of (params.get('tags') || '').split(',')) {

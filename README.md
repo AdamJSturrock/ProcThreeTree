@@ -15,7 +15,7 @@
 
 [![TreeGen Studio 2.7.0 with an English Oak and the new Export menu](docs/screens/export.png)](https://samg-coder.github.io/ProcThreeTree/docs/#start)
 
-Choose from [896 plant presets](docs/studio.md#species-library), [54 scenery assets](docs/collections.md) and [25 rocks and formations](docs/rocks.md). Studio generates the geometry and textures locally in a WebGL2 browser. For offline use, extract [TreeGen.zip](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.7.0/TreeGen.zip) and open `TreeGen.html`.
+Choose from [908 plant presets](docs/studio.md#species-library), [54 scenery assets](docs/collections.md) and [25 rocks and formations](docs/rocks.md). Studio generates the geometry and textures locally in a WebGL2 browser. For offline use, extract the [current TreeGen.zip](https://samg-coder.github.io/ProcThreeTree/TreeGen.zip) and open `TreeGen.html`.
 
 ## Video tutorials · Place 100 trees in four editors
 
@@ -93,19 +93,19 @@ Use a compatible browser agent to find, generate and edit plants, simulate growt
 
 Create [seamless grass and soil materials](docs/grass.md) with nine presets, six ground surfaces and three mesh budgets. Export a tile as a GLB or download its maps and editable settings. Set density to zero for bare ground.
 
-The library now has 100 bushes and shrubs. Try the six additional growth forms. Accessible search pickers work across the editor and export dialogs, and changing impostor methods clears the previous capture immediately.
+The library now has 105 bushes and shrubs. Try the six additional growth forms. Accessible search pickers work across the editor and export dialogs, and changing impostor methods clears the previous capture immediately.
 
 ## Tree and material library
 
 [Browse 295 new trees](https://samg-coder.github.io/ProcThreeTree/?collection=arboretum&v=2.7.0) · [Explore 24 bark and leaf studies](docs/arboretum.md) · [Change the editor theme](docs/studio.md#theme-and-forests)
 
-Open [Manna Gum](https://samg-coder.github.io/ProcThreeTree/?collection=specimens&species=Manna+Gum&view=bark&v=2.7.0) and choose **Material → Bark structure**. Adjust the rough base, lift the peeling ribbons and smooth the young limbs. Under **Foliage → Leaf source**, borrow a leaf from any of 500 trees or 100 shrubs. Edit the blade, arrangement and veins, then add flowers, fruit or cones.
+Open [Manna Gum](https://samg-coder.github.io/ProcThreeTree/?collection=specimens&species=Manna+Gum&view=bark&v=2.7.0) and choose **Material → Bark structure**. Adjust the rough base, lift the peeling ribbons and smooth the young limbs. Under **Foliage → Leaf source**, borrow a leaf from any of 504 trees or 105 shrubs. Edit the blade, arrangement and veins, then add flowers, fruit or cones.
 
 [![TreeGen Studio with the Midnight theme and eight workspace previews](docs/themes.webp)](docs/studio.md#theme-and-forests)
 
 ## Skeletal meshes and GPU instancing
 
-[Open the skeletal preview](https://samg-coder.github.io/ProcThreeTree/?view=rig&species=English+Oak&profile=game&v=2.7.0) and drag a branch. Change the instance count to see one tree react while its neighbours keep swaying. Choose **Export → Skeletal mesh** on any of 866 flexible models to download a rig with an optional wind loop.
+[Open the skeletal preview](https://samg-coder.github.io/ProcThreeTree/?view=rig&species=English+Oak&profile=game&v=2.7.0) and drag a branch. Change the instance count to see one tree react while its neighbours keep swaying. Choose **Export → Skeletal mesh** on any of 877 flexible models to download a rig with an optional wind loop.
 
 [![An oak with its generated trunk and branch joints visible](docs/rig.webp)](docs/skinning.md)
 
@@ -141,7 +141,7 @@ Open one model, click **Compare** beside the scale menu, then select a second mo
 
 [![Garden Strawberry and Bell Pepper rendered in two linked viewports](docs/compare.webp)](docs/studio.md#compare-presets)
 
-Open [**Details**](https://samg-coder.github.io/ProcThreeTree/?library=details&sort=updated-desc) to sort 975 models by creation time, last update, category, region, height, foliage or triangle counts. On desktop, **Workspace → Compare statistics** expands the table. Drag a panel by its title bar to move it, or drag its edge to resize it. On mobile, tap the tree or sliders icon to open a resizable drawer. [Workspace controls and preset measurements](docs/studio.md#arrange-your-workspace)
+Open [**Details**](https://samg-coder.github.io/ProcThreeTree/?library=details&sort=updated-desc) to sort 987 models by creation time, last update, category, region, height, foliage or triangle counts. On desktop, **Workspace → Compare statistics** expands the table. Drag a panel by its title bar to move it, or drag its edge to resize it. On mobile, tap the tree or sliders icon to open a resizable drawer. [Workspace controls and preset measurements](docs/studio.md#arrange-your-workspace)
 
 ## Grow a tree over time
 
@@ -201,7 +201,11 @@ Path tracing opens at native viewport resolution with 128 samples per pixel and 
 
 Choose a finish, cut fractures into the surface, adjust the mineral colours and inspect the normal and height maps. Each rock uses one visible mesh and one draw call. The original 20 stones use 588 triangles at the first Mobile level. Formations have individual mesh budgets.
 
-## 896 plant presets
+## 908 plant presets
+
+[Browse the 13 Kutch plants](https://samg-coder.github.io/ProcThreeTree/?collection=kutch&species=Babul) · [Model notes, triangle counts and reference photos](docs/kutch.md)
+
+[![Kutch trees, shrubs, succulent, grasses and mangrove rendered in Studio](docs/kutch.webp)](docs/kutch.md)
 
 [Browse 16 ferns](https://samg-coder.github.io/ProcThreeTree/?collection=ferns) · [Inspect a frond](https://samg-coder.github.io/ProcThreeTree/?species=Autumn+Fern&focus=frond) · [Fern guide and photo references](docs/ferns.md)
 
@@ -237,7 +241,7 @@ The editor opens all 58 wildflowers as full 3D patches with petals, leaves and s
 
 [Explore the 25 habitat additions](https://samg-coder.github.io/ProcThreeTree/?collection=habitats&theme=dark) · [Gallery and quality review](docs/habitats.md)
 
-The library contains **500 trees, 100 shrubs, 56 grasses, 58 wildflowers, 32 crops, 16 ferns and 134 additional botanical presets**. Filter by plant type, region, habitat and growth variant. Shrubs grow multiple stems. Grass and flowers use procedural cutouts on flat, crossed, star or hash layouts, from 2 to 8 triangles per clump.
+The library contains **504 trees, 105 shrubs, 58 grasses, 58 wildflowers, 32 crops, 16 ferns and 135 additional botanical presets**. Filter by plant type, region, habitat and growth variant. Shrubs grow multiple stems. Grass and flowers use procedural cutouts on flat, crossed, star or hash layouts, from 2 to 8 triangles per clump.
 
 [Browse shrubs](https://samg-coder.github.io/ProcThreeTree/?kind=shrub) · [Try crossed grass](https://samg-coder.github.io/ProcThreeTree/?kind=grass&variant=seeded&planes=cross) · [See peak bloom](https://samg-coder.github.io/ProcThreeTree/?kind=flower&variant=peak&planes=hash) · [Fly through a meadow](https://samg-coder.github.io/ProcThreeTree/?view=forest&tags=groundcover&count=1000&theme=dark) · [Gallery and reference guide](docs/plants.md)
 
@@ -251,7 +255,7 @@ The 10 spruces and 44 true pines now follow their supporting branches. Spruces c
 
 [![Procedural oak, spruce, acacia, ginkgo and palm foliage with cherry, magnolia, pōhutukawa, wattle and apple details](docs/shoots-highlights-preview.webp)](docs/shoots.md)
 
-The flowering trees, [Apple Tree](https://samg-coder.github.io/ProcThreeTree/?species=Apple%20Tree) and Sweet Orange open with 3D blossoms or fruit throughout the crown. Use **Shape → Inspect foliage** on any of the 500 trees. Orbit a [spruce shoot](https://samg-coder.github.io/ProcThreeTree/?species=Blue%20Spruce&focus=foliage), open a [cherry blossom](https://samg-coder.github.io/ProcThreeTree/?species=Cherry%20Bloom&focus=bloom) or inspect an [apple](https://samg-coder.github.io/ProcThreeTree/?species=Apple%20Tree&focus=fruit). Turn off **Isolate selection** to see the branch. [Browse the first 105 foliage renders, 15 blooms, two fruits and reference notes](docs/shoots.md).
+The flowering trees, [Apple Tree](https://samg-coder.github.io/ProcThreeTree/?species=Apple%20Tree) and Sweet Orange open with 3D blossoms or fruit throughout the crown. Use **Shape → Inspect foliage** on any of the 504 trees. Orbit a [spruce shoot](https://samg-coder.github.io/ProcThreeTree/?species=Blue%20Spruce&focus=foliage), open a [cherry blossom](https://samg-coder.github.io/ProcThreeTree/?species=Cherry%20Bloom&focus=bloom) or inspect an [apple](https://samg-coder.github.io/ProcThreeTree/?species=Apple%20Tree&focus=fruit). Turn off **Isolate selection** to see the branch. [Browse the first 105 foliage renders, 15 blooms, two fruits and reference notes](docs/shoots.md).
 
 [Monterey Cypress](https://samg-coder.github.io/ProcThreeTree/?species=Monterey%20Cypress) has its own [coastal growth controls](docs/studio.md#monterey-cypress). Hold the seed constant and change exposure to compare upright growth with sweeping, wind-pruned limbs.
 

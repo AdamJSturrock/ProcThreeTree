@@ -53,6 +53,11 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
     upright = habit === 'columnar',
     vase = habit === 'vase'
   const hedge = p.variant === 'hedge'
+  const ber = p.species === 'Ber'
+  const pilu = p.species === 'Pilu'
+  const gugal = p.species === 'Gugal'
+  const kerda = kind === 'capparis'
+  const aak = kind === 'calotropis'
   const box = p.species === 'Common Box' && !hedge
   const mound = box || kind === 'rays' || kind === 'single' || kind === 'flat' || kind === 'panicle'
   const spread = p.spread * (p.variant === 'compact' ? 0.7 : p.variant === 'spreading' ? 1.26 : 1)
@@ -61,6 +66,7 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
     radialDistance * (low ? 0.68 : vase ? 0.09 : arch ? 0.16 : hedge ? 0.53 : 0.28),
   )
   origin.y = -0.008 * h
+  if (kerda || gugal || aak) origin.multiplyScalar(0.44)
   origin.x += p.lean * h * 0.12
   if (hedge) origin.z *= 0.46
   const step = radial(a).multiplyScalar(radialDistance * (0.58 + p.irregularity * r() * 0.17))
@@ -77,6 +83,7 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
   } else if (arch) {
     step.multiplyScalar(1.34)
     step.y = h * (0.77 - 0.48 * u + 0.06 * r())
+    if (pilu) step.y -= h * 0.071
   } else if (vase) {
     step.multiplyScalar(1.21)
     step.y = h * (0.71 - 0.11 * u + 0.09 * r())
@@ -89,10 +96,20 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
     step.multiplyScalar(1.12)
     step.y = h * (0.71 - 0.17 * Math.floor(3 * u) + 0.04 * r())
   }
-  const radius = p.radius * (0.3 + 0.18 * r())
+  if (ber && habit === 'cushion') {
+    step.x *= 1.58
+    step.z *= 1.58
+  }
+  if (kerda || gugal) {
+    step.x *= 1.24
+    step.z *= 1.24
+    if (kerda) step.y *= 0.94
+  }
+  const radius = p.radius * ((gugal ? 0.72 : kerda ? 0.55 : 0.3) + 0.18 * r())
   if (u > 0.24)
     limb(at(trunk, 0.16), origin.clone().sub(at(trunk, 0.16)), radius * 1.3, 4, 5, 1, 0.03, 0.6)
-  const cane = limb(origin, step, radius, 10, 7, 1, arch ? 0.48 : vase ? -0.22 : low ? 0.04 : -0.046)
+  const archHeight = arch ? (pilu ? 0.36 : 0.48) : vase ? -0.22 : low ? 0.04 : -0.046
+  const cane = limb(origin, step, radius, 10, 7, 1, archHeight)
   for (let k = 0; k < p.forks; k++) {
     const v = (k + 0.72 + 0.2 * r()) / p.forks
     const start = at(cane, p.start + (1 - p.start) * v)
@@ -117,17 +134,61 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
       branch.y += 0.126 * h
     } else if (vase) branch.y += h * 0.055
     else if (habit === 'layered') branch.y *= 0.47
+    if (gugal) branch.y *= 0.73
+    if (ber && habit === 'cushion') {
+      branch.y = h * (0.36 - 0.38 * u + 0.058 * r())
+      branch.x *= 1.23
+      branch.z *= 1.23
+    }
+    if (pilu && arch) {
+      branch.y -= h * (0.02 + 0.24 * u)
+      branch.multiplyScalar(1.28)
+    }
+    if (kerda) branch.y += h * (0.023 + 0.067 * r())
+    if (pilu || ber) branch.y = Math.max(branch.y, 0.085 * h - start.y)
     const fork = limb(
       start,
       branch,
-      radius * (0.56 - 0.35 * v),
+      radius * (0.56 - 0.35 * v) * (kerda ? 0.65 : 1),
       6,
       5,
       2,
-      arch ? 0.36 : pendant ? 0.29 : low ? 0.015 : 0.11,
+      arch ? (pilu ? 0.22 : 0.36) : pendant ? 0.29 : low ? 0.015 : 0.11,
     )
-    for (let m = 0; m < 5; m++) {
-      const base = at(fork, 0.18 + 0.18 * m)
+    if (ber || gugal || kerda) {
+      // Woody spurs belong to the branch, even with all foliage removed.
+      for (const t of [0.36, 0.72]) {
+        const spur = radial(angle + (t < 0.5 ? 1.4 : -1.4)).multiplyScalar(h * (gugal ? 0.036 : 0.014))
+        spur.y = h * 0.009 * r()
+        limb(at(fork, t), spur, h * 0.0011, 2, 3, 3, ber ? -0.14 : 0)
+      }
+    }
+    if (aak) {
+      // Opposite, broad leaves sit in pairs below the terminal flower cluster.
+      const light = 0.76 + 0.27 * v
+      spray(fork, start, light, p.variant === 'sparse' ? 0.21 : 0.42)
+      if (p.shape !== 'bloom' || leafRand() > p.density * 0.48) continue
+      for (let n = 0; n < 8; n++) {
+        const bearing = n * 2.4 + angle
+        const dir = radial(bearing)
+          .addScaledVector(up, 0.39 + n * 0.26)
+          .normalize()
+        blade(
+          at(fork, 1 - n * 0.012),
+          dir,
+          radial(bearing + Math.PI / 2),
+          h * p.leafSize * 0.064,
+          start,
+          light * 1.45,
+          0.51,
+          true,
+        )
+      }
+      continue
+    }
+    const shoots = kerda ? 9 : gugal ? 3 : 5
+    for (let m = 0; m < shoots; m++) {
+      const base = at(fork, shoots === 5 ? 0.18 + 0.18 * m : (0.9 * (m + 1)) / shoots)
       const twig = radial(angle + m * 2.4).multiplyScalar(h * (0.092 + 0.048 * r()))
       twig.y = h * (0.066 + 0.082 * p.lift + 0.076 * r() - 0.063 * u)
       if (pendant) twig.y *= 1 - (1.75 * m) / 4
@@ -136,9 +197,61 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
       if (low) twig.y += 0.052 * h
       if (arch) twig.y -= 0.055 * h * v
       if (hedge) twig.z *= 0.55
-      const shoot = limb(base, twig, Math.max(0.0004, radius * 0.14), 3, 3, 3, 0.04)
+      if (ber && habit === 'cushion') twig.y *= 0.68
+      if (pilu) {
+        twig.multiplyScalar(0.68)
+        twig.y = Math.max(0.059 * h - base.y, -h * (0.19 + 0.29 * u + 0.11 * r()))
+      }
+      if (kerda) {
+        twig.multiplyScalar(1.28)
+        twig.y = h * (0.097 + 0.11 * r() - 0.094 * u)
+      }
+      const shoot = limb(
+        base,
+        twig,
+        Math.max(0.0004, radius * (gugal ? 0.19 : 0.14)),
+        pilu || kerda ? 6 : 3,
+        3,
+        kerda || gugal || pilu ? 2 : 3,
+        pilu ? 0.21 : 0.04,
+        kerda ? 0.42 : 0,
+      )
       const light = 0.68 + 0.3 * v + 0.15 * r()
       const sparse = p.variant === 'sparse'
+      if (kerda) {
+        // Mature caper shoots photosynthesise without a leaf canopy.
+        // Spring flowers are the only cards. Keep the fine green stems
+        // on the wood stream so that turning flowers off leaves them intact.
+        for (let n = 0; n < 3; n++) {
+          const bearing = angle + n * 2.4 + m
+          const joint = at(shoot, 0.26 + n * 0.28)
+          const ray = radial(bearing).multiplyScalar(h * (0.064 + r() * 0.026))
+          ray.y = h * (0.037 + 0.065 * r())
+          const tip = limb(joint, ray, h * 0.00123, 3, 3, 3, 0.045, 0.35)
+          if (!p.density || leafRand() > p.density * (sparse ? 0.035 : 0.137)) continue
+          const dir = radial(bearing)
+            .addScaledVector(up, 0.58 + j())
+            .normalize()
+          const side = radial(bearing + Math.PI / 2)
+          for (let plane = 0; plane < 2; plane++)
+            blade(
+              at(tip, 0.76),
+              dir,
+              side.clone().applyAxisAngle(dir, (plane * Math.PI) / 2),
+              h * p.leafSize * 0.111,
+              joint,
+              light * 1.49,
+              0.49,
+              true,
+              plane,
+            )
+        }
+        continue
+      }
+      if (gugal) {
+        if (leafRand() < (sparse ? 0.26 : 0.64)) spray(shoot, base, light, 0.28)
+        continue
+      }
       spray(shoot, base, light, (sparse ? 0.43 : 1) * (kind === 'globe' ? 0.6 : 1.26))
       if (m === 0) spray(fork, start, light, 0.97)
       const tip = shoot.at(-1)

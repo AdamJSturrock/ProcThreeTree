@@ -16,11 +16,12 @@ export function exportCases(shard = '1/1') {
     'Coast Banksia',
     ...rockCatalog.map((s) => s.name),
     ...assetCatalog
-      .slice(428)
+      .slice(428, 975)
       .filter((s) => s.kind !== 'rock')
       .map((s) => s.name),
     ...findSpecies({ kind: 'crop' }).map((s) => s.name),
     ...findSpecies({ kind: 'fern' }).map((s) => s.name),
+    ...assetCatalog.slice(975).map((s) => s.name),
   ]
   if (batch > count || count > plants.length) throw Error('Invalid export shard')
   return [...plants.entries()].filter(([id]) => id % count === batch - 1)

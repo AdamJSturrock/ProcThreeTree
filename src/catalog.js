@@ -1,4 +1,5 @@
 import { bushRows } from './plants/bushes.js'
+import { khejri, kutchRows } from './plants/kutch.js'
 import { arboretumRows } from './plants/arboretum.js'
 import { specimenRows } from './plants/specimens.js'
 import { natureRows, natureVariants, isScenery } from './nature/catalog.js'
@@ -786,9 +787,9 @@ const rows = [
     'Ghaf Tree',
     'Prosopis cineraria',
     'Broadleaf',
-    'asia middle-east uae oman india pakistan',
-    'desert oasis dry',
-    'evergreen weeping',
+    'asia middle-east uae oman india pakistan gujarat kutch',
+    'desert oasis dry thorn-scrub',
+    'evergreen weeping open drooping',
   ],
   [
     'Mexican Weeping Pine',
@@ -868,7 +869,7 @@ const added = [...natureRows.map(natureRecord), ...specimens]
 export const sceneryCatalog = freeze(added.filter((s) => isScenery(s.kind)))
 export const speciesCatalog = freeze(
   rows
-    .concat(bushRows)
+    .concat(bushRows, kutchRows)
     .map(([name, botanicalName, type, locations, biomes, features], id) => {
       const { height, shape, barkType } = rules({ species: name })
       const regions = words(locations),
@@ -896,6 +897,7 @@ export const speciesCatalog = freeze(
       return freeze({
         id: id >= rows.length ? 935 + id - rows.length : id < rockCatalogStart ? id : id + 20,
         name,
+        ...(name === khejri.name && { alias: khejri.alias }),
         createdAt: modelDates[name]?.[0],
         updatedAt: modelDates[name]?.[1],
         botanicalName,
@@ -982,10 +984,16 @@ function searchRecords(records, query = {}) {
     if (!text) return true
     const name = normalise(item.name)
     const latin = normalise(item.botanicalName)
-    if (name.includes(text) || latin.includes(text) || item.tags.some((tag) => tag.includes(text)))
+    const alias = item.alias ? normalise(item.alias) : ''
+    if (
+      name.includes(text) ||
+      alias.includes(text) ||
+      latin.includes(text) ||
+      item.tags.some((tag) => tag.includes(text))
+    )
       return true
     if (terms.length < 2) return false
-    const words = [name, latin, ...item.tags].join('-').split('-')
+    const words = [name, alias, latin, ...item.tags].join('-').split('-')
     return terms.every((term) => words.some((word) => word.startsWith(term)))
   }
   const matches = records.filter((item) => {

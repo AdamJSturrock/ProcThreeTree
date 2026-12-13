@@ -1,4 +1,5 @@
 import { addCollections } from './collections.js'
+import { thor } from '../plants/kutch.js'
 
 // Append-only. Distances in metres. A collection suggests scene uses, not a range map.
 // The first two groups span 24 arid plants, the next two span 24 bamboo and tropicals.
@@ -282,6 +283,10 @@ group('climbers','Vines and climbers','climber','asia','garden woodland',[
 // The original formation thumbnails occupy IDs 563–567.
 nextId = 568
 addCollections((...args) => group(...args, newGroups))
+
+// Added after the original nature sets, with the other Kutch models.
+entries.push(thor)
+nature[thor.name] = thor
 
 // New woody trees use the established growth, collar, fruit and collision pipeline.
 // start, lift, bend, droop, forks, radius, blade length, bark family, colour, density and ridges

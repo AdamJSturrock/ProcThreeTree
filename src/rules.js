@@ -12,7 +12,15 @@ import { specimenPresets } from './plants/specimens.js'
 import { naturePresets, isNature, natureLimits, natureRecipe } from './nature/catalog.js'
 import { isRock, rockRules, rockLimits } from './rocks/catalog.js'
 import { growthSettings } from './growth-settings.js'
-import { bushPresets, plantPresets, plantKind, plantVariants, cardLayouts } from './plants/catalog.js'
+import {
+  bushPresets,
+  kutchPresets,
+  plantPresets,
+  plantKind,
+  plantVariants,
+  cardLayouts,
+} from './plants/catalog.js'
+import { resolveSpecies } from './plants/kutch.js'
 // Lengths other than height and radius are relative to a 10 m specimen.
 const base = {
   seed: 334,
@@ -50,6 +58,8 @@ const base = {
   resolution: 512,
   barkResolution: 0,
 }
+// Maintain thumbnail order across generators. Thor is part of the later Kutch set.
+const { Thor, ...originalNaturePresets } = naturePresets
 export const presets = {
   'English Oak': {
     bark: '#796955',
@@ -2213,10 +2223,12 @@ export const presets = {
     windAngle: 0,
   },
   ...plantPresets,
-  ...naturePresets,
+  ...originalNaturePresets,
   ...specimenPresets,
   ...arboretumPresets,
   ...bushPresets,
+  ...kutchPresets,
+  Thor,
 }
 const sources = []
 for (const [name, p] of Object.entries(presets)) {
@@ -2320,7 +2332,8 @@ export function plantLimits(species, key) {
 export function rules(input = {}) {
   if (isNature(input.species)) return natureRecipe(input, options)
   if (isRock(input.species)) return rockRules(input, options)
-  const species = Object.hasOwn(presets, input.species) ? input.species : 'English Oak'
+  const name = resolveSpecies(input.species)
+  const species = Object.hasOwn(presets, name) ? name : 'English Oak'
   const woody = !presets[species].planes
   const r = { ...base, ...(woody ? designerDefaults : {}), ...presets[species], species }
   // Apply the default to the tree, independent of the chosen leaf donor.

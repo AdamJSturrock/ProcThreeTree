@@ -93,6 +93,19 @@ const finishes = {
   furrowed: [0.88, 0.5, 0.43, 0.39],
 }
 const local = {
+  Babul: { twigSmooth: 0.78, youngBark: '#806d50', spots: 0.06, irregularity: 0.22 },
+  Ber: { underside: '#d8dcc8', undersideMix: 0.69, venation: 'arcuate', margin: 'serrate' },
+  'Ber Tree': { underside: '#d2d8ae', undersideMix: 0.55, venation: 'arcuate' },
+  Pilu: { arrangement: 'opposite', leafRoughness: 0.38, leafCup: 0.12, spots: 0.09, droop: 0.73 },
+  Kerda: { barkTransition: 0.24, youngBark: '#6b8162', twigSmooth: 0.93, weathering: 0.08 },
+  Gugal: { barkTransition: 0.49, youngBark: '#a29179', peelAmount: 0.73 },
+  Aak: { arrangement: 'opposite', leafRoughness: 0.74, veins: 0.93, leafCup: 0.21 },
+  'Grey Mangrove': {
+    arrangement: 'opposite',
+    underside: '#c5ccc3',
+    undersideMix: 0.76,
+    leafRoughness: 0.37,
+  },
   'Mountain Ash Eucalypt': {
     barkTransition: 0.23,
     youngBark: '#e7d8bc',

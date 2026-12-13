@@ -28,7 +28,7 @@ test('every tree has adjustable opacity with 60% for pines and 100% for the othe
     if (isTree) trees++
     if (pine) pineCount++
   }
-  assert.equal(trees, 500)
+  assert.equal(trees, 504)
   assert.equal(pineCount, 49)
   assert.equal(rules({ species: 'Blue Spruce', leafSource: 'Scots Pine' }).leafOpacity, 1)
   assert.equal(rules({ species: 'Scots Pine', leafSource: 'English Oak' }).leafOpacity, 0.6)

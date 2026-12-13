@@ -15,7 +15,7 @@ import { partKey, parts, prepare, hydrate } from '../editor/parts.js'
 const oak = { species: 'English Oak', height: 12, seed: 130, resolution: 128 }
 const sample = (growth) => simulateGrowth({ ...oak, growth }, { history: true })
 
-test('growth is optional and restricted to the 500 tree presets', () => {
+test('growth is optional and restricted to tree presets', () => {
   for (const { name: species, isTree } of speciesCatalog) {
     const input = rules({ species, growth: { age: 10 } })
     assert.equal(!!input.growth, isTree, species)

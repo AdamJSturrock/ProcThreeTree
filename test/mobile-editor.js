@@ -50,12 +50,20 @@ window.addEventListener('load', async () => {
   el('detailView').click()
   el('detailHead').querySelector('[data-key=updated]').click()
   check(
-    el('sortSpecies').value === 'updated' && el('trees').querySelectorAll('time').length === 2 * 975,
+    el('sortSpecies').value === 'updated' && el('trees').querySelectorAll('time').length === 2 * 987,
     'Mobile date sort',
   )
   el('sortSpecies').value = 'mobile-desc'
   el('sortSpecies').onchange()
-  check(el('trees').firstChild.innerText.includes('Norfolk Island Pine'), 'Mobile sort')
+  const mobileCounts = Array.from(el('trees').querySelectorAll('.mobile'), (cell) =>
+    Number(cell.textContent.replace(/\D/g, '')),
+  )
+  check(
+    mobileCounts.length === 987 &&
+      mobileCounts[0] > mobileCounts.at(-1) &&
+      mobileCounts.every((n, i) => n > 0 && (!i || n <= mobileCounts[i - 1])),
+    'Mobile sort',
+  )
   check(el('trees').scrollWidth <= el('trees').clientWidth, 'Horizontal overflow')
   const drawer = el('library')
   const w = drawer.offsetWidth

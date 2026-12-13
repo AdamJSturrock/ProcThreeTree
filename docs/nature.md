@@ -34,11 +34,11 @@ The first three collections have 24 assets each. **Cacti and succulents** combin
 | 557–562 | `climbers` | English Ivy, Japanese Wisteria, Grapevine, Rainforest Liana, Golden Pothos, Climbing Rose |
 | 563–567 | `formations` | Sandstone Cliff Face, Desert Rock Arch, Calcite Stalagmites, Limestone Stalactites, Alpine Scree |
 
-The combined collection keys are `nature`, `arid`, `jungle`, `forestFloor` and `outback`. Use `findAssets` to include scenery and geological assets. `findSpecies` covers the 896 botanical records, `sceneryCatalog` holds the 54 scenery records and `findRocks` covers 25 stones and formations.
+The combined collection keys are `nature`, `arid`, `jungle`, `forestFloor` and `outback`. Use `findAssets` to include scenery and geological assets. `findSpecies` covers the 908 botanical records, `sceneryCatalog` holds the 54 scenery records and `findRocks` covers 25 stones and formations.
 
 ## Tree conditions
 
-Choose **Shape → Growth form** on any of the 500 trees, or filter a forest by a compatible variant. The three rows show English Oak, Blue Spruce and Coconut Palm. Each row starts with Natural, followed by the ten forms in the table.
+Choose **Shape → Growth form** on any of the 504 trees, or filter a forest by a compatible variant. The three rows show English Oak, Blue Spruce and Coconut Palm. Each row starts with Natural, followed by the ten forms in the table.
 
 ![Three trees shown with all ten conditions beside their natural form](tree-conditions.webp)
 

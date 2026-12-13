@@ -201,7 +201,71 @@ export function cactus(b) {
     }
 }
 
+// Euphorbia caducifolia. Stems fork outwards at a joint and turn back
+// towards the vertical. Keep the elbows and five angled ribs at low LOD.
+function thor({ m, phase, base, accent, varied, rng, random, sweep, stem, bead, close }) {
+  function arm(at, a, height, reach, width, forks) {
+    const side = polar(a + pi / 2)
+    const bend = random() * 0.039
+    const path = (t) =>
+      at
+        .clone()
+        .add(polar(a, reach * (1 - (1 - t) ** 3), height * t))
+        .addScaledVector(side, bend * sin(5 * t) * t)
+    const length = 4 + round(13 * height)
+    const tone = varied(mix(base, accent, 0.08 + 0.25 * rng()))
+    // A separate cap keeps the tips blunt when LOD removes stem rings.
+    const rows = close ? length * 3 : length
+    sweep(path, (t) => width * (1 - 0.19 * t) * (1 - 0.11 * cos(t * pi * length)), tone, {
+      rows,
+      cols: close ? 20 : 10,
+      minRows: 4,
+      minCols: 5,
+      sculpt: (pt, centre, t, angle) => pt.lerp(centre, -0.16 * cos(5 * angle)),
+      paint: (t, angle, c) =>
+        shade(mix(c, accent, t ** 5 * 0.47), 0.79 + 0.22 * t + 0.19 * cos(5 * angle)),
+    })
+    bead(path(1), width * 0.84, width * 0.81, mix(tone, accent, 0.47), { rows: 4, cols: 10, tile: 0 })
+    if (close) {
+      // Paired short stipular spines, omitted by the distant mesh.
+      for (let k = 1; k < length; k++) {
+        const t = k / length
+        const ray = polar(a + (k * tau) / 5)
+        const joint = shift(path(t), ray, width * 0.73)
+        for (const sign of [-1, 1]) {
+          const tip = shift(joint, ray, width * 0.62).addScaledVector(up, sign * width * 0.28)
+          stem(joint, tip, width * 0.068, width * 0.004, accent, { cols: 3, fine: true })
+        }
+      }
+    }
+    for (let j = 0; j < forks; j++) {
+      const t = 0.26 + (0.41 * (j + rng())) / forks
+      arm(
+        path(t),
+        a + (j % 2 ? -1 : 1) * (0.87 + rng()),
+        height * (1 - t) * (0.62 + rng() * 0.43),
+        0.074 + rng() * 0.095,
+        width * 0.79,
+        0,
+      )
+    }
+  }
+  for (let i = 0; i < m.count; i++) {
+    const a = phase + turn * i + random() * 0.18
+    const u = sqrt(i / m.count)
+    arm(
+      polar(a, u * 0.24),
+      a,
+      0.99 - 0.35 * u * u + random() * 0.13,
+      u * (0.21 + 0.18 * rng()),
+      m.width * (0.94 + 0.17 * random()),
+      2 + (i % 2),
+    )
+  }
+}
+
 export function succulent(b) {
+  if (b.m.form === 'thor') return thor(b)
   const {
     patch,
     bead,

@@ -12,7 +12,7 @@ Use the category menu to filter the catalogue. The field data is bundled with th
 | --- | ---: | --- |
 | Exact taxon | 741 | A scientific name matches a dataset or a horticultural entry. This can provide habitat or wood data alone. |
 | Other references | 39 | Crop management, a geological size class or a specific structure provides context. |
-| No reference yet | 195 | The panel shows mesh measurements only. |
+| No reference yet | 207 | The panel shows mesh measurements only. |
 
 A name match can cover different cultivars, ages, climates and stand densities. The reference interval helps assess the scale of a design. The editor never fits geometry to these data.
 
