@@ -510,7 +510,8 @@ function drawFlowers(p, batch, rng) {
     const curve = (rng() - 0.5) * (wild ? 0.183 : 0.093) * p.variation
     const bend = radial(i * turn + phase + PI / 2)
     const stem = (t) => {
-      const extent = wild ? 0.23 + (form === 'spire' ? 0.4 : 0.42) * t : 0.25 + 0.54 * t
+      const extent =
+        form === 'twin' ? 0.84 : wild ? 0.23 + (form === 'spire' ? 0.4 : 0.42) * t : 0.25 + 0.54 * t
       const point = dir.clone().multiplyScalar(spread * extent + 0.026 * sin(t * PI))
       point.addScaledVector(bend, curve * sin(PI * t))
       point.y = height * t - 0.014

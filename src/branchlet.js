@@ -26,6 +26,10 @@ const designs = {
   'Western Redcedar': ['fan', 0.39, 6, 1.25, 1.08, 10],
   'Italian Cypress': ['cypress', 0.342, 4.7, 1.06, 0.97, 10],
   'Monterey Cypress': ['cypress', 0.486, 5.5, 1.22, 1.22, 12],
+  'Pacific Silver Fir': ['fir', 0.468, 24, 1.056, 0.92, 9],
+  'Eastern Redcedar': ['cypress', 0.361, 4.4, 1.2, 1.12, 11],
+  'Atlantic White Cedar': ['fan', 0.347, 4.3, 1.14, 0.953, 9],
+  'Alaska Yellow Cedar': ['fan', 0.41, 5.9, 1.18, 1.24, 13],
   'Siberian Fir': ['fir', 0.53, 26, 0.855, 0.9, 9],
   'English Yew': ['yew', 0.386, 26, 1.36, 1.13, 7],
 }

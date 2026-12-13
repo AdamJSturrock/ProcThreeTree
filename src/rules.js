@@ -18,6 +18,7 @@ import {
   bushPresets,
   kutchPresets,
   colombiaPresets,
+  countryPresets,
   plantPresets,
   plantKind,
   plantVariants,
@@ -2235,6 +2236,7 @@ export const presets = {
   ...colombiaPresets,
   Frailejón,
   'Páramo Bamboo': paramoBamboo,
+  ...countryPresets,
 }
 const sources = []
 for (const [name, p] of Object.entries(presets)) {

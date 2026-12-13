@@ -1,3 +1,4 @@
+import { countryGrasses } from './countries/index.js'
 import { Color, Vector3 } from 'three'
 import { surfaces, frame } from './surfaces.js'
 
@@ -12,6 +13,7 @@ function tuft(height, spread, leaf, tips, form, count, size, rise, arch, heads, 
   return { height, spread, leaf, tips, form, count, size, rise, arch, heads, panicle }
 }
 export const meadowGrasses = {
+  ...countryGrasses,
   'Blue Fescue': tuft(0.36, 0.74, '#769ba3', '#d8c898', 'fine', 740, 0.0054, 0.68, 0.067, 14, 0.193),
   'Mexican Feather Grass': tuft(
     0.78,
@@ -111,6 +113,29 @@ export function drawMeadow(batch, p, s, rng) {
     const at = (t) => offset(base, axis, length * t)
     const radius = form === 'cloud' || form === 'silk' ? 0.0011 : 0.0023
     tube(foot, base, radius * 1.2, radius, stem, 4)
+    if (form === 'bluestem') {
+      // Short, separated racemes along a rust-coloured upright culm.
+      const pale = c.clone().lerp(new Color('#ffefd8'), 0.62)
+      tube(base, at(1), 0.0019, 0.00067, c, 4)
+      for (let j = 0; j < 6; j++) {
+        const node = at(0.156 * j),
+          ray = around(turn * j)
+        const tip = offset(node, ray, 0.023).addScaledVector(axis, 0.081)
+        tube(node, tip, 0.0022, 0.00042, c, 4)
+        for (let h = 0; h < 9; h++) {
+          const root = node.clone().lerp(tip, h / 10)
+          tube(
+            root,
+            offset(root, around(h * turn), 0.0073).addScaledVector(axis, 0.023),
+            0.00116,
+            0.00027,
+            pale,
+            3,
+          )
+        }
+      }
+      continue
+    }
     if (nod) {
       // Drooping panicle with long awns hanging below individual spikelets.
       const curve = (t) =>

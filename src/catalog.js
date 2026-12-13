@@ -1,3 +1,4 @@
+import { countryPlants, countryRows } from './plants/countries/index.js'
 import { countryPlans, countryRegions, nativeCountries } from './plants/countries.js'
 import { bushRows } from './plants/bushes.js'
 import { colombiaRows, withColombia } from './plants/colombia.js'
@@ -874,6 +875,8 @@ function plantId(index) {
   if (index < rows.length) return index + 20
   const offset = index - rows.length
   const firstColombia = bushRows.length + kutchRows.length
+  const next = offset - firstColombia - colombiaRows.length
+  if (next >= 0) return countryPlants[next].id
   return offset < firstColombia ? 935 + offset : 987 + offset - firstColombia
 }
 
@@ -881,7 +884,7 @@ const added = [...natureRows.map(natureRecord), ...specimens]
 export const sceneryCatalog = freeze(added.filter((s) => isScenery(s.kind)))
 export const speciesCatalog = freeze(
   rows
-    .concat(bushRows, kutchRows, colombiaRows)
+    .concat(bushRows, kutchRows, colombiaRows, countryRows)
     .map(([name, botanicalName, type, locations, biomes, features], id) => {
       const { height, shape, barkType } = rules({ species: name })
       const regions = words(countryRegions(botanicalName, withColombia(botanicalName, locations))),

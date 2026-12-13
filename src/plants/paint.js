@@ -1,3 +1,4 @@
+import { countryFlowers } from './countries/index.js'
 import { paintWildflowers } from './flowers.js'
 import { wildflowerProfile } from './wildflowers.js'
 import { paintTussock } from './tussock.js'
@@ -831,7 +832,8 @@ export function paintCover(p, field, tint, out) {
   const mesh = isPatchMesh(p)
   if (preset.form === 'paramo' || preset.panicle)
     paintTussock(out, p, preset, random(p.seed), mesh ? 3 : 4)
-  else if (wildflowerProfile(p.species)) paintWildflowers(out, p, preset, random(p.seed), mesh ? 3 : 4)
+  else if (Object.hasOwn(countryFlowers, p.species) || wildflowerProfile(p.species))
+    paintWildflowers(out, p, preset, random(p.seed), mesh ? 3 : 4)
   else if (plantKind[p.species] === 'crop') paintCrop(out, p, preset, random(p.seed), mesh ? 3 : 4)
   else
     for (let id = 0; id < (mesh ? 3 : 4); id++) {

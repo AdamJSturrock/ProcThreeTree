@@ -57,7 +57,7 @@ window.addEventListener('load', async () => {
   el('detailView').click()
   el('detailHead').querySelector('[data-key=updated]').click()
   check(
-    el('sortSpecies').value === 'updated' && el('trees').querySelectorAll('time').length === 2 * 993,
+    el('sortSpecies').value === 'updated' && el('trees').querySelectorAll('time').length === 2 * 1019,
     'Mobile date sort',
   )
   el('sortSpecies').value = 'mobile-desc'
@@ -66,7 +66,7 @@ window.addEventListener('load', async () => {
     Number(cell.textContent.replace(/\D/g, '')),
   )
   check(
-    mobileCounts.length === 993 &&
+    mobileCounts.length === 1019 &&
       mobileCounts[0] > mobileCounts.at(-1) &&
       mobileCounts.every((n, i) => n > 0 && (!i || n <= mobileCounts[i - 1])),
     'Mobile sort',
@@ -84,7 +84,7 @@ window.addEventListener('load', async () => {
   check(el('trees').children.length === 16, 'Mobile fern filter')
   el('plantKind').value = 'flower'
   el('plantKind').onchange()
-  check(el('trees').children.length === 58, 'Mobile filter')
+  check(el('trees').children.length === 65, 'Mobile filter')
   el('category').closest('.choiceFace').click()
   const popup = el('choicePopup')
   const bounds = popup.getBoundingClientRect()

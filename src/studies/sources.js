@@ -1,4 +1,5 @@
 import { evergreenPhotos } from './evergreen-photos.js'
+import { countryPhotos } from '../plants/countries/index.js'
 import { broadleafPhotos } from './broadleaf-photos.js'
 
 // The editor works offline. Links are opened only when the reader requests a source.
@@ -473,7 +474,11 @@ for (const name of ['Fallen Oak Log', 'Hollow Log', 'Mossy Fallen Timber', 'Scat
     'The US forest inventory uses a 76.2 mm diameter threshold where the survey line crosses the wood. The model bounds include side branches.',
   ]
 }
-for (const [name, [site, address, note]] of Object.entries({ ...broadleafPhotos, ...evergreenPhotos })) {
+for (const [name, [site, address, note]] of Object.entries({
+  ...broadleafPhotos,
+  ...evergreenPhotos,
+  ...countryPhotos,
+})) {
   const key = 'photo-' + name
   sources[key] = [site + ' · ' + name + ' photo', address]
   context[name] = [key, note]

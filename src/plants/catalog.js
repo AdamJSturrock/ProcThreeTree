@@ -1,3 +1,4 @@
+import { countryRows, countryTrees, countryShrubs, countryFlowers } from './countries/index.js'
 import { bushRows, bushes } from './bushes.js'
 import { meadowGrasses } from './meadow.js'
 import { colombiaTrees, colombiaGrass, colombiaRows } from './colombia.js'
@@ -137,8 +138,9 @@ const trees = {
   ...floraTrees,
   ...kutchTrees,
   ...colombiaTrees,
+  ...countryTrees,
 }
-const allPlants = plantRows.concat(bushRows, kutchRows, colombiaRows)
+const allPlants = plantRows.concat(bushRows, kutchRows, colombiaRows, countryRows)
 export const plantKind = Object.fromEntries(
   allPlants.filter(([name]) => !trees[name]).map(([name, , type]) => [name, type.toLowerCase()]),
 )
@@ -168,6 +170,7 @@ export const isCard = (name) => ['grass', 'flower', 'crop', 'fern'].includes(pla
 
 export const shrubs = {
   ...kutchShrubs,
+  ...countryShrubs,
   ...floraShrubs,
   ...bushes,
   Salal: shrub(1.04, 0.71, 19, 0.383, '#254931', '#ffe1dd', 'bloom', 'bells', 0.58),
@@ -217,6 +220,7 @@ function card(height, spread, leaf, tips, form, count, size, core) {
 export const cover = {
   ...kutchGrasses,
   ...colombiaGrass,
+  ...countryFlowers,
   ...cropCover,
   ...fernCover,
   ...floraCover,
@@ -327,6 +331,7 @@ function plantPreset([name], id) {
   }
   return [name, { ...common, planes: 'star', shape: 'lance', lean: 0, variation: 0.58, radius: 0.005 }]
 }
+export const countryPresets = Object.fromEntries(countryRows.map(plantPreset))
 export const plantPresets = Object.fromEntries(plantRows.map(plantPreset))
 export const bushPresets = Object.fromEntries(
   bushRows.map((row, i) => plantPreset(row, plantRows.length + i)),

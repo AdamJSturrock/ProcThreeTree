@@ -15,7 +15,7 @@ import { impostorPanel, systemNames } from './impostors.js'
 import { impostorSettings, impostorDefaults } from '../src/impostor-settings.js'
 import { natureKinds, newGroups, isRigid } from '../src/nature/catalog.js'
 import { formations } from '../src/rocks/catalog.js'
-import { natureCollections } from './catalog.js'
+import { natureCollections, countryPalettes } from './catalog.js'
 import { comparison } from './compare.js'
 import { palettes } from '../src/plants/field.js'
 import { regions } from '../src/plants/regions.js'
@@ -2276,6 +2276,8 @@ for (const [key, { label, names }] of Object.entries(natureCollections).sort((a,
   $('natureOptions').append(new Option(label + ' · ' + names.length, key))
 for (const [key, label] of palettes) $('fieldOptions').append(new Option(label, key))
 for (const [key, label] of regions) $('regionOptions').append(new Option(label, key))
+for (const [key, { label, names }] of Object.entries(countryPalettes))
+  $('countryPaletteOptions').append(new Option(label + ' · ' + names.length, key))
 for (const [key, { label, plants, native }] of Object.entries(countryCatalog).sort((a, b) =>
   a[1].label.localeCompare(b[1].label),
 )) {

@@ -1,4 +1,5 @@
 import { arboretumCrowns } from './arboretum.js'
+import { countryCrowns } from './countries/index.js'
 import { colombiaCrowns } from './colombia.js'
 import { kutchCrowns } from './kutch.js'
 import { specimenCrowns } from './specimens.js'
@@ -515,6 +516,7 @@ export const woodlandPresets = Object.fromEntries(entries.map(([name, tree]) => 
 export const woodlandCrowns = {
   ...kutchCrowns,
   ...colombiaCrowns,
+  ...countryCrowns,
   ...specimenCrowns,
   ...arboretumCrowns,
   ...landscapeCrowns,

@@ -1,6 +1,7 @@
 import { evergreenPresets } from './plants/evergreens.js'
 import { broadleaves } from './plants/broadleaves.js'
 import { bushLeaves } from './plants/bushes.js'
+import { countryLeaves } from './plants/countries/index.js'
 import { colombiaLeaves } from './plants/colombia.js'
 import { kutchLeaves } from './plants/kutch.js'
 import { arboretumLeaves } from './plants/arboretum.js'
@@ -17,6 +18,7 @@ const fan = (width, fingers, split) => ({ width, fingers, split })
 export const foliageProfiles = {
   ...kutchLeaves,
   ...colombiaLeaves,
+  ...countryLeaves,
   ...floraLeaves,
   ...bushLeaves,
   ...specimenLeaves,

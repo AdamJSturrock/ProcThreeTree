@@ -1,3 +1,4 @@
+import { countryPlants } from '../src/plants/countries/index.js'
 import { treeGroups } from '../src/plants/tree-records.js'
 import { natureGroups, newGroups } from '../src/nature/catalog.js'
 import { formations } from '../src/rocks/catalog.js'
@@ -53,7 +54,21 @@ const regional = (region, habitat) =>
       .filter((s) => s.regions.includes(region) && (!habitat || s.habitats.includes(habitat)))
       .map((s) => s.name),
   )
+// Preserve previous palettes and their planting order. The new groups
+// organise each country's additions by landscape for individual reviews.
+export const countryPalettes = {}
+for (const p of countryPlants) {
+  const key = p.country + '-' + p.region.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-')
+  const group = (countryPalettes[key] ??= {
+    label: countryCatalog[p.country].label + ' / ' + p.region,
+    names: [],
+  })
+  group.names.push(p.name)
+}
 export const collections = {
+  ...Object.fromEntries(
+    Object.entries(countryPalettes).map(([key, group]) => [key, byName(group.names)]),
+  ),
   kutch: regional('kutch'),
   ...Object.fromEntries(
     Object.entries(countryCatalog).flatMap(([key, { plants, native }]) => [

@@ -7,6 +7,7 @@ const { sin, cos, PI } = Math
 const turn = PI * (3 - Math.sqrt(5))
 const petals = { panel: 1, ripple: 0.055, flare: 0.44, rows: 7, cols: 4 }
 const basal = new Set([
+  'smoke',
   'snowdrop',
   'corona',
   'goblet',
@@ -20,11 +21,12 @@ const basal = new Set([
   'cup',
 ])
 export const basalLeaves = (form) => basal.has(form)
-export function fieldLeaves({ blade }, stem, { s, leaf, rng, form }, index) {
+export function fieldLeaves({ blade, tube }, stem, { s, leaf, rng, form }, index) {
+  if (form === 'twin') return runner({ blade, tube }, stem, { leaf, rng }, index)
   const basal = basalLeaves(form)
   const whorl = form === 'whorl'
   const pairs = form === 'whorlTube' || form === 'lip'
-  const dissected = ['star', 'flannel', 'hat', 'spur', 'anemone'].includes(form)
+  const dissected = ['star', 'flannel', 'hat', 'spur', 'smoke', 'anemone'].includes(form)
   const count = whorl ? 3 : form === 'snowdrop' ? 2 : basal ? 5 : pairs ? 10 : 7
   for (let i = 0; i < count; i++) {
     const a =
@@ -261,7 +263,88 @@ function raceme({ blade, bead, tube }, base, out, r, colour, { form, leaf, core,
     view: out,
   }
 }
+// Two or three flower stalks curve out of one node. Build the lower
+// corolla as overlapping lobes so the projected and solid heads agree.
+function nodding({ tube, blade, bead }, base, out, r, colour, { form, leaf, core }) {
+  const twin = form === 'twin'
+  const count = twin ? 2 : 3
+  let focus
+  for (let i = 0; i < count; i++) {
+    const ray = out.clone().applyAxisAngle(up, (i * 2 * PI) / count)
+    const arch = offset(base, ray, 1.09 * r).addScaledVector(up, 1.04 * r)
+    const joint = offset(base, ray, 1.52 * r).addScaledVector(up, 0.64 * r)
+    const stalk = twin ? leaf : colour
+    tube(base, arch, r * 0.057, r * 0.039, stalk, 5)
+    tube(arch, joint, r * 0.039, r * 0.031, stalk, 5)
+    const axis = ray.clone().multiplyScalar(0.36).sub(up).normalize()
+    const around = frame(axis)
+    bead(joint, axis, 0.233 * r, 0.28 * r, stalk)
+    for (let j = 0; j < 5; j++) {
+      const lateral = around((2 * PI * j) / 5)
+      blade(joint, axis, lateral, r * (twin ? 0.67 : 0.36), r * 0.315, r * 1.28, -r * 0.095, colour, {
+        ...petals,
+        shape: 0.34,
+        flare: 0.71,
+      })
+      blade(joint, axis, lateral, r * 0.52, r * 0.102, r * 0.46, 0.071 * r, stalk, petals)
+      const start = offset(joint, axis, 0.86 * r)
+      tube(
+        start,
+        offset(start, lateral, 0.29 * r).addScaledVector(axis, 0.367 * r),
+        0.03 * r,
+        0.016 * r,
+        core,
+        4,
+      )
+    }
+    focus ??= { point: offset(joint, axis, 0.68 * r), radius: 2.1 * r, view: axis }
+  }
+  return focus
+}
+
+// Runners hug the ground before each pair of Twinflower bells rises.
+// The leaf nodes grow directly on the stem used for the near mesh and atlas.
+function runner({ blade, tube }, stem, { leaf, rng }, index) {
+  const root = stem(0)
+  const origin = root.clone().multiplyScalar(0.14)
+  origin.y = 0.008
+  root.y = 0.008
+  tube(origin, root, 0.009, 0.006, leaf)
+  for (let j = 0; j < 6; j++) {
+    const base = origin.clone().lerp(root, j / 6)
+    const dir = new Vector3(root.z, 0.0, -root.x).normalize()
+    for (const side of [-1, 1])
+      blade(
+        base,
+        up,
+        dir.clone().multiplyScalar(side),
+        0.086 + rng() * 0.025,
+        0.046,
+        0.034,
+        0.019,
+        leaf,
+        { shape: 0.44, teeth: 4 },
+      )
+  }
+  for (let j = 0; j < 3; j++) {
+    const angle = index * turn + j * PI * 0.5
+    for (const side of [-1, 1])
+      blade(
+        stem(0.065 + 0.077 * j),
+        up,
+        new Vector3(cos(angle) * side, 0, sin(angle) * side),
+        0.135 - j * 0.019,
+        0.056,
+        0.026,
+        0.029,
+        leaf,
+        { shape: 0.49, teeth: 5 },
+      )
+  }
+}
 export const fieldHeads = {
+  twin: nodding,
+  smoke: nodding,
   lip: raceme,
   orchid: raceme,
   lilyStar: raceme,
