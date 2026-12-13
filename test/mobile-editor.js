@@ -57,7 +57,7 @@ window.addEventListener('load', async () => {
   el('detailView').click()
   el('detailHead').querySelector('[data-key=updated]').click()
   check(
-    el('sortSpecies').value === 'updated' && el('trees').querySelectorAll('time').length === 2 * 1069,
+    el('sortSpecies').value === 'updated' && el('trees').querySelectorAll('time').length === 2 * 1077,
     'Mobile date sort',
   )
   el('sortSpecies').value = 'mobile-desc'
@@ -66,7 +66,7 @@ window.addEventListener('load', async () => {
     Number(cell.textContent.replace(/\D/g, '')),
   )
   check(
-    mobileCounts.length === 1069 &&
+    mobileCounts.length === 1077 &&
       mobileCounts[0] > mobileCounts.at(-1) &&
       mobileCounts.every((n, i) => n > 0 && (!i || n <= mobileCounts[i - 1])),
     'Mobile sort',

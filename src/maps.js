@@ -472,11 +472,13 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         const dy = (f - 0.54) * 2.19
         const rad = Math.hypot(signed, dy)
         const rim =
-          p.species === 'Surinam Cherry'
-            ? 0.86 + 0.046 * cos(f * 36)
-            : !extra && p.shape === 'apple'
-              ? 0.955 - 0.16 * exp(-x * 8) + 0.075 * sin(f * 6)
-              : 0.932
+          p.species === 'Indian Gooseberry'
+            ? 0.52 + 0.014 * cos(f * 22)
+            : p.species === 'Surinam Cherry'
+              ? 0.86 + 0.046 * cos(f * 36)
+              : !extra && p.shape === 'apple'
+                ? 0.955 - 0.16 * exp(-x * 8) + 0.075 * sin(f * 6)
+                : 0.932
         alpha = stem || (v > 0 && v < 1 && rad < rim) ? 1 : 0
         vein = 1.32 * sat(1 - rad * rad) + 0.22 * grain
       } else if (organ === 'wattle' && flower && p.species === 'Babul') {

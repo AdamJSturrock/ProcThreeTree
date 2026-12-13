@@ -1,4 +1,5 @@
 const fruitProfiles = {
+  'Indian Gooseberry': ['gooseberry', 0.19, 0.178],
   'Surinam Cherry': ['ribbed', 0.425, 0.343],
   'American Persimmon': ['persimmon', 0.389, 0.371],
   'Pear Tree': ['pear', 0.303, 0.423],
@@ -31,6 +32,27 @@ export function treeBloom(
   const form = p.shape
   const start = shift(base, dir, len * 0.2)
   tube(base, start, 0.018 * len, 0.012 * len, green)
+  if (form === 'bloom' && p.species === 'Flame of the Forest') {
+    const keel = around(phase)
+    const calyx = shift(start, dir, len * 0.098)
+    bead(calyx, dir, len * 0.132, len * 0.16, new Color('#532c24'), 6, 3)
+    // The strongly curved keel stands above the two shorter wing petals.
+    for (const sign of [-1, 1]) {
+      const wing = around(phase + sign * 1.26)
+      blade(calyx, dir, wing, len * 0.273, len * 0.183, len * 0.449, len * 0.143, colour, {
+        rows: compact ? 3 : 7,
+        cols: compact ? 2 : 4,
+        fold: 0.62,
+      })
+    }
+    blade(calyx, dir, keel, len * 0.443, len * 0.156, len * 0.692, len * 0.243, colour, {
+      rows: compact ? 5 : 11,
+      cols: compact ? 3 : 6,
+      fold: 0.94,
+      flare: -0.45,
+    })
+    return
+  }
   if (form === 'cone') {
     const core = shift(base, dir, len * 0.54)
     bead(core, dir, len * 0.177, len * 0.398, colour, compact ? 8 : 16, compact ? 5 : 10, 'cone')

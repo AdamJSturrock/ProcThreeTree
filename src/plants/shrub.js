@@ -457,7 +457,11 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
                 : kind === 'spire'
                   ? 0.88
                   : 0.26
-      if (leafRand() > odds * (0.34 + v) * p.density * (sparse ? 0.48 : 1)) continue
+      if (
+        leafRand() >
+        odds * (0.34 + v) * p.density * (sparse ? 0.48 : 1) * (profile.flowerFrequency ?? 1)
+      )
+        continue
       const scale =
         unit * (kind === 'single' ? 1.56 : kind === 'spire' ? 1.84 : kind === 'panicle' ? 1.32 : 1)
       // Flower heads use the second atlas row. Spiral florets make domes,

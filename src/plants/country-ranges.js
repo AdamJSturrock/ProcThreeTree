@@ -779,4 +779,12 @@ export const ranges = {
   "Tabebuia rosea": ["111027-1","mexico colombia"],
   "Salvia coccinea": ["455978-1","usa mexico colombia"],
   "Axonopus compressus": ["392087-1","usa mexico colombia"],
+  "Butea monosperma": ["482566-1","china india"],
+  "Phyllanthus emblica": ["353838-1","china india"],
+  "Terminalia arjuna": ["170962-1","india"],
+  "Justicia adhatoda": ["50237-1","india"],
+  "Berberis aristata": ["106427-1","china india"],
+  "Indigofera tinctoria": ["500111-1","mexico india south-africa"],
+  "Chrysopogon zizanioides": ["396213-1","india"],
+  "Saccharum spontaneum": ["420031-1","australia japan china india"],
 }

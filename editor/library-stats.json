@@ -1067,5 +1067,13 @@
   "Trumpet Tree": {"triangles":24064,"leaves":768,"game":3964,"mobile":900},
   "Pink Trumpet Tree": {"triangles":361564,"leaves":13001,"game":16010,"mobile":4582},
   "Scarlet Sage": {"triangles":30000,"leaves":6,"game":6,"mobile":4},
-  "Blanket Grass": {"triangles":10148,"leaves":192,"game":6,"mobile":4}
+  "Blanket Grass": {"triangles":10148,"leaves":192,"game":6,"mobile":4},
+  "Flame of the Forest": {"triangles":703094,"leaves":8947,"game":11842,"mobile":3334},
+  "Indian Gooseberry": {"triangles":306420,"leaves":14440,"game":16954,"mobile":4948},
+  "Arjun Tree": {"triangles":129816,"leaves":19878,"game":22964,"mobile":6692},
+  "Malabar Nut": {"triangles":57058,"leaves":10848,"game":10928,"mobile":3586},
+  "Indian Barberry": {"triangles":81410,"leaves":15781,"game":15302,"mobile":5030},
+  "Indian Indigo": {"triangles":59974,"leaves":11697,"game":11216,"mobile":3750},
+  "Vetiver": {"triangles":18748,"leaves":452,"game":6,"mobile":4},
+  "Kans Grass": {"triangles":18504,"leaves":272,"game":6,"mobile":4}
 }

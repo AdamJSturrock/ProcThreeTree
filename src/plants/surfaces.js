@@ -45,6 +45,7 @@ export function surfaces(batch, p) {
       for (let i = 0; i <= sides; i++) {
         const theta = (2 * PI * i) / sides
         let lobe = apple ? 1 - 0.089 * z + 0.026 * cos(5 * theta) * z * z : 1
+        if (fruit === 'gooseberry') lobe = 1 + 0.049 * cos(6 * theta) * (1 - z * z)
         if (fruit === 'ribbed') lobe = 1 + 0.14 * cos(8 * theta) - 0.11 * z * z
         if (fruit === 'cone') lobe = 1 - 0.29 * z + 0.061 * cos(theta * 6 + 14 * a)
         if (fruit === 'persimmon') lobe = 1 + 0.042 * cos(4 * theta) - 0.09 * z
