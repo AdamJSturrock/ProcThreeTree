@@ -36,6 +36,7 @@ const editable = {
   radius: number(0.002, 1),
   spread: number(0.01, 3),
   leaf: color,
+  autumnColour: color,
   tips: color,
   bark: color,
   underside: color,
