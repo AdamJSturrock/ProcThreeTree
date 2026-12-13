@@ -1,5 +1,5 @@
 // Rebuild the country table and model links from the same records as the editor.
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { brazilBiomes, brazilSource, countryCatalog, countrySource } from '../src/index.js'
 import { countryPlants, countryPhotos } from '../src/plants/countries/index.js'
 import { countryPalettes } from '../editor/catalog.js'
@@ -16,6 +16,7 @@ const starting = {
   'south-africa': 40,
   uk: 34,
   brazil: 30,
+  madagascar: 5,
 }
 const url = (key, species) =>
   'https://samg-coder.github.io/ProcThreeTree/?' +
@@ -29,6 +30,7 @@ const table = [
 const guides = []
 const biomeRows = []
 const brazilGuide = []
+const madagascarGuide = []
 for (const [key, { label, plants }] of Object.entries(brazilBiomes)) {
   const added = countryPlants.filter((p) => p.country === 'brazil' && p.region.startsWith(label))
   const habitats = Object.entries(countryPalettes).filter(([, g]) =>
@@ -76,7 +78,7 @@ for (const [key, { label, plants, native, target }] of Object.entries(countryCat
   const anchor = label.toLowerCase().replaceAll(' ', '-')
   table.push(
     row(
-      link(label, key === 'brazil' ? 'brazil.md' : '#' + anchor),
+      link(label, key === 'brazil' || key === 'madagascar' ? key + '.md' : '#' + anchor),
       starting[key] ?? '–',
       target,
       link(plants.length, url(key)),
@@ -88,6 +90,51 @@ for (const [key, { label, plants, native, target }] of Object.entries(countryCat
   const palettes = Object.entries(countryPalettes).filter(([, group]) =>
     added.some((p) => group.names.includes(p.name)),
   )
+  if (key === 'madagascar') {
+    madagascarGuide.push('| Group | New models |', '| --- | ---: |')
+    for (const [, { label, names }] of palettes) {
+      const section = label.split(' / ')[1]
+      madagascarGuide.push(
+        row(link(section, '#' + section.toLowerCase().replaceAll(' ', '-')), names.length),
+      )
+    }
+    madagascarGuide.push('')
+    for (const [group, { label, names }] of palettes) {
+      const section = label.split(' / ')[1]
+      const image = group + '.webp'
+      if (!existsSync('docs/' + image)) throw Error('Missing gallery ' + image)
+      madagascarGuide.push(
+        '### ' + section,
+        '',
+        link('Open all ' + names.length + ' presets', url(group, names[0])),
+        '',
+        '![' + section + ' at full detail](' + image + ')',
+        '',
+        '<details>',
+        '<summary>Compare models, native ranges and reference photos</summary>',
+        '',
+        '| Model | Botanical name and native range | Reference | What to compare |',
+        '| --- | --- | --- | --- |',
+      )
+      for (const name of names) {
+        const { latin } = added.find((p) => p.name === name)
+        const [provider, photo, note] = countryPhotos[name]
+        const source = countrySource(latin)
+        if (!source || !native.some((p) => p.name === name))
+          throw Error('Check Madagascar record for ' + latin)
+        madagascarGuide.push(
+          row(
+            link(name, url(group, name)),
+            link('*' + latin + '*', source),
+            link(provider, photo),
+            note,
+          ),
+        )
+      }
+      madagascarGuide.push('', '</details>', '')
+    }
+    continue
+  }
   guides.push(
     '## ' + label,
     '',
@@ -130,6 +177,7 @@ function update(file, content) {
   } else writeFileSync(file, text)
 }
 update('docs/countries.md', [...table, '', ...guides])
+update('docs/madagascar.md', madagascarGuide)
 update('docs/brazil.md', [
   '| Biome | New models | All recorded plants |',
   '| --- | ---: | ---: |',

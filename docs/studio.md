@@ -88,9 +88,9 @@ The editor remembers the choice in your browser when local storage is available.
 
 ## Species library
 
-Use [country collections](countries.md) to narrow the library. **All categories → Countries** shows every tagged plant, including crops. **Native range · Kew** shows plants with a native record for that country. **Country additions** shows one of 43 habitat groups from 228 new models. **Brazil biomes** filters [Brazil](brazil.md) by six recorded phytogeographic domains. The number beside each menu item is the unfiltered count. Search and tags can reduce it further.
+Use [country collections](countries.md) to narrow the library. **All categories → Countries** shows every tagged plant, including crops. **Native range · Kew** shows plants with a native record for that country. **Country additions** shows one of 55 groups from 328 new models. **Madagascar** has [separate filters](madagascar.md) for the six native baobabs and for species recorded as native only in Madagascar. **Brazil biomes** filters [Brazil](brazil.md) by six recorded phytogeographic domains. The number beside each menu item is the unfiltered count. Search and tags can reduce it further.
 
-Under **All categories → Regional palettes**, choose [Colombian mountain forest](https://samg-coder.github.io/ProcThreeTree/?collection=colombia-forest&species=Quind%C3%ADo+Wax+Palm) or [Colombian páramo](https://samg-coder.github.io/ProcThreeTree/?collection=colombia-paramo&species=Frailej%C3%B3n) to isolate the three presets in each habitat. Choose [Colombia](https://samg-coder.github.io/ProcThreeTree/?collection=colombia&species=Red+Mangrove) to see all 63 presets. [Compare the original six additions with the field photos](colombia.md).
+Under **All categories → Regional palettes**, choose [Colombian mountain forest](https://samg-coder.github.io/ProcThreeTree/?collection=colombia-forest&species=Quind%C3%ADo+Wax+Palm) or [Colombian páramo](https://samg-coder.github.io/ProcThreeTree/?collection=colombia-paramo&species=Frailej%C3%B3n) to isolate the three presets in each habitat. Choose [Colombia](https://samg-coder.github.io/ProcThreeTree/?collection=colombia&species=Red+Mangrove) to see all 105 presets. [Compare the original six additions with the field photos](colombia.md).
 
 Choose **All categories → Regional palettes → Kutch · 13** to browse [Kutch plants](kutch.md). Search for `Khejri` to find the existing *Prosopis cineraria* preset. Saved projects keep the name `Ghaf Tree`.
 
@@ -100,7 +100,7 @@ Choose **All categories → Regional palettes → Kutch · 13** to browse [Kutch
 
 Choose **All categories → All new trees · 295** to browse the [arboretum](arboretum.md). Start with the 24 material studies or choose a regional collection. The original 640 asset IDs are unchanged.
 
-Open **All categories → Nature expansion · 72** to browse the [nine new collections](collections.md). They include trees, berries, kitchen herbs, orchids, air plants, mosses, liverworts, lichens, fungi, marsh plants, shells, timber, corals and sponges. Every one of the 1,221 assets is in a named collection.
+Open **All categories → Nature expansion · 72** to browse the [nine new collections](collections.md). They include trees, berries, kitchen herbs, orchids, air plants, mosses, liverworts, lichens, fungi, marsh plants, shells, timber, corals and sponges. Every one of the 1,321 assets is in a named collection.
 
 For the earliest models, choose **First 101 trees**, **Original trees**, **Original shrubs**, **Original grasses** or **Original wildflowers** in the same menu. Under **Tree categories**, **Fern** shows the two tree ferns. The **Ferns** asset type lists the 16 ground ferns.
 
@@ -122,7 +122,7 @@ Select **Trees**, **Bushes & shrubs**, **Grasses**, **Wildflowers**, **Crops** o
 
 Search by common or botanical name, filter by category or star a favourite. Combine words from names and tags in any order. Try **Australia orchid**, **red fan** or **purple kitchen**. Grid, List and Details use the same filters. Favourites stay on this device when the browser allows local storage.
 
-Use **Add tag** to combine regions, habitats, tree types, visible traits, bark and foliage. Every selected tag must match. The tags below the current species name are clickable. Select **+** to reveal the remaining tags, remove an active tag with **×**, or choose **Clear filters** to return to all 1,221 assets. Sort by name, preset height, type, category, first region or geometry statistics. Filtering leaves the current tree in the viewport until you select another.
+Use **Add tag** to combine regions, habitats, tree types, visible traits, bark and foliage. Every selected tag must match. The tags below the current species name are clickable. Select **+** to reveal the remaining tags, remove an active tag with **×**, or choose **Clear filters** to return to all 1,321 assets. Sort by name, preset height, type, category, first region or geometry statistics. Filtering leaves the current tree in the viewport until you select another.
 
 Open [European conifers, tallest first](https://samg-coder.github.io/ProcThreeTree/?tags=europe,conifer&sort=height-desc) for a worked example. Locations and habitats are suggestions for scene design. A species can have several regions and the tags do not describe its entire range.
 
