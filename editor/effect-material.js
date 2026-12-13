@@ -129,7 +129,10 @@ export function effectMaterials(uniforms) {
       pairs.length !== meshes.length ||
       pairs.some(
         ({ source, colour, defines }, i) =>
-          meshes[i].material !== source || source.map !== colour.map || source.defines !== defines,
+          meshes[i].material !== source ||
+          source.map !== colour.map ||
+          source.defines !== defines ||
+          source.opacity !== colour.opacity,
       )
     ) {
       dispose()

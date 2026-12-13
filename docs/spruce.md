@@ -51,7 +51,9 @@ const spruce = createTree({ species: 'Blue Spruce', leafOpacity: 0.6 })
 const oak = createTree({ species: 'English Oak', leafOpacity: 0.85 })
 ```
 
-The mesh viewer blends the leaves inside their original outlines and sorts complete, unskinned leaf meshes by triangle depth. The sort is approximate for intersecting triangles. Selecting a single shoot keeps its original index range. A forest batch shares the same geometry across instances, so its triangles keep their original order. Shadows, path tracing and impostor capture use sampled coverage. Depth overlap matters. Three overlapping leaves at 60% opacity block about 94% of the background.
+Studio uses weighted blended order-independent transparency in the Mesh and Compare views. Each pixel combines the leaves in front of the nearest opaque branch. The blend gives nearer samples more weight using their depth after wind and other effects. This prevents intersecting cards from swapping order when the camera moves. The colour is an approximation. Coverage uses the combined transparency of the visible layers.
+
+On devices without renderable half-float textures, the viewer falls back to sorting triangles by their centres. The standalone Three.js mesh uses the same fallback. A forest batch shares geometry across instances and keeps the original triangle order. Shadows, path tracing and impostor capture use sampled coverage. Depth overlap matters. Three overlapping leaves at 60% opacity block about 94% of the background.
 
 GLB and glTF use `BLEND` below 100% and `MASK` at 100%. The GLB carries the original mesh order and material opacity. Each engine handles sorting and the alpha texture edges. In Godot 4.8 Forward+, the importer selected alpha with a depth prepass for the blended material. The OBJ material uses `d` together with the cutout mask. Keep the bark opaque.
 

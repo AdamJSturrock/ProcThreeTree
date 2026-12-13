@@ -66,6 +66,7 @@ import { skyNames, groundNames } from './trace/renderer.js'
 import { generator } from './generate.js'
 import { catalog, collections } from './catalog.js'
 import { studioLights, frame, floor, axes } from './studio.js'
+import { foliagePass } from './foliage-pass.js'
 import { svg } from './icons.js'
 import { glb, obj, lodBundle, textures, atlasFiles, canvasFrom, download, png } from './export.js'
 import { rigPanel } from './rig-panel.js'
@@ -154,7 +155,8 @@ const settings = () => ({ ...lod, ...bake })
 const atlasSettings = () => ({ ...bake, system: lod.system })
 const generate = generator()
 let pairSpan = 0
-const pair = comparison(renderer, camera, controls, scene, ground, () => {
+const drawMesh = foliagePass(renderer)
+const pair = comparison(renderer, camera, controls, scene, ground, drawMesh, () => {
   dirty = true
 })
 function exitComparison() {
@@ -2244,6 +2246,7 @@ history()
 // Restrict the viewport for one draw only. Exports, impostor capture and
 // path tracing always see the entire specimen and its original buffers.
 function renderSpecimen() {
+  const model = quad ?? chain?.children[chain.currentLevel] ?? preview ?? tree
   const [wood, crown] = tree.children
   const g = crown.geometry
   const range =
@@ -2254,13 +2257,13 @@ function renderSpecimen() {
     !preview &&
     !quad &&
     g.userData[plantFocus + 'Range']
-  if (!range) return renderer.render(scene, camera)
+  if (!range) return drawMesh(scene, camera, model)
   const { start, count } = g.drawRange,
     visible = wood.visible
   try {
     wood.visible = false
     g.setDrawRange(...range)
-    renderer.render(scene, camera)
+    drawMesh(scene, camera, model)
   } finally {
     g.setDrawRange(start, count)
     wood.visible = visible

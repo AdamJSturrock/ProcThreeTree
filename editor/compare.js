@@ -29,7 +29,7 @@ export function snapshot(tree) {
 }
 
 const $ = (id) => document.getElementById(id)
-export function comparison(renderer, camera, controls, scene, ground, redraw) {
+export function comparison(renderer, camera, controls, scene, ground, drawMesh, redraw) {
   const split = new PerspectiveCamera()
   const size = new Vector2(),
     pan = new Vector3()
@@ -143,7 +143,7 @@ export function comparison(renderer, camera, controls, scene, ground, redraw) {
       split.updateProjectionMatrix()
       renderer.setViewport(x, y, width, height)
       renderer.setScissor(x, y, width, height)
-      renderer.render(root, split)
+      drawMesh(root, split, root === left ? pinned : model)
     }
     renderer.setScissorTest(true)
     try {

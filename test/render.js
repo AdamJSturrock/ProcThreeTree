@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { checkFoliagePass } from './foliage-render.js'
 import { specimenDetail } from '../editor/detail.js'
 import {
   createTree,
@@ -245,6 +246,7 @@ async function run() {
   mesh.dispose()
   atlas.dispose()
   tree.dispose()
+  checkFoliagePass(renderer)
   renderer.dispose()
   await post(
     'result',
