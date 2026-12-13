@@ -1,4 +1,5 @@
 import { Vector3 } from 'three'
+import { toppleLeaves } from './leaf-transforms.js'
 const { max, min, sin, cos } = Math
 const clamp = (x) => min(1, max(0, x))
 
@@ -153,6 +154,7 @@ export function topple(p, wood, foliage) {
     )
   }
   for (const g of [wood, foliage]) {
+    if (g.leafFrames) toppleLeaves(g.leafFrames, place, angle)
     const { position, normal } = g.attributes
     for (let i = 0; i < position.count; i++) {
       position.setXYZ(i, ...place(position.getX(i), position.getY(i), position.getZ(i)))

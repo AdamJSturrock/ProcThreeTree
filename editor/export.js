@@ -95,6 +95,20 @@ export async function glb(tree, binary = true, collision = null, animations = []
   return binary ? data : JSON.stringify(data)
 }
 
+// Custom foliage stays instanced in the GLB. Convert only the original
+// bark textures, keeping the caller's unit leaf and material untouched.
+export async function customLeafGLB(source, leaves) {
+  const group = exportGroup({ name: source.name, recipe: source.recipe, children: [source.children[0]] })
+  const copy = leaves.clone()
+  copy.count = leaves.leafIds.length
+  group.add(copy)
+  try {
+    return await new GLTFExporter().parseAsync(group, { binary: true })
+  } finally {
+    copy.dispose()
+  }
+}
+
 export const meshFormats = ['fbx', 'usdz', 'stl', 'ply']
 export async function meshFile(tree, format) {
   const group = exportGroup(tree, null, format === 'usdz')

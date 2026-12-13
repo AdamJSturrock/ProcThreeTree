@@ -16,12 +16,13 @@ To work live, extract **TreeGen-Engines.zip** and run `node scripts/bridge.js` f
 | Model + materials | OBJ ZIP | Extract the ZIP first. Keep the MTL, textures, separate leaf mask and optional collision data beside the OBJ. Readers vary in their use of PBR maps. |
 | 3D model | GLB or embedded glTF | A portable textured mesh. Use the separate skeletal export for bones and animation clips. |
 | Autodesk FBX | FBX interchange | Textured static geometry in metre scale. Verify transparency in the receiving material editor. |
-| USD package | USDZ | Mesh and bundled textures. |
-| Vertex colours | Binary PLY | Geometry, vertex colour, UVs and normals. Material bindings and cutout masks are omitted. |
-| Triangle mesh | Binary STL | Unitless triangles. Transparent areas become solid faces. Thin cards and branches can be open surfaces. |
+| Misc → Leaf transforms | JSON | [Leaf bases, rotations, sizes and stable IDs per mesh LOD](https://github.com/SamG-Coder/ProcThreeTree/blob/main/docs/custom-leaves.md). |
+| Misc → USD package | USDZ | Mesh and bundled textures. |
+| Misc → Vertex colours | Binary PLY | Geometry, vertex colour, UVs and normals. Material bindings and cutout masks are omitted. |
+| Misc → Triangle mesh | Binary STL | Unitless triangles. Transparent areas become solid faces. Thin cards and branches can be open surfaces. |
 | Engine plugins | Unity, Unreal and Godot | Native assets with runtime wind and mesh LODs, plus an editable Blender import. |
 | Unreal Nanite | Unreal Editor | A full-resolution `-nanite.treegen` source for building a Nanite-enabled Static Mesh. |
-| BlenderCLI | PTT1 | One zlib-compressed mesh level for Blender and existing SmartImposter workflows. |
+| Misc → BlenderCLI | PTT1 | One zlib-compressed mesh level for Blender and existing SmartImposter workflows. |
 
 Static model actions export the selected profile’s first mesh. **Mobile LOD0** has already been simplified. For close work use **Full** and select the required mesh detail before exporting. The Nanite action always uses the unsimplified generated mesh at the current mesh detail. It does not change the editor profile.
 

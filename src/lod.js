@@ -1,5 +1,6 @@
 import { sortLeafDraw } from './leaf-opacity.js'
 import { leafWind } from './leaf-wind.js'
+import { reducedLeafWriter } from './leaf-transforms.js'
 import * as T from 'three'
 import { isPatchMesh, cardLayouts } from './plants/catalog.js'
 import { cardGeometry } from './grow.js'
@@ -37,7 +38,7 @@ function shootAnchors(wood, crown) {
 
 // Walk the growth grids twice. The planning pass counts exact triangles without
 // allocating geometry. The second pass copies just the retained vertices.
-function grids(tree, factor, emit) {
+function grids(tree, factor, emit, emitLeaf) {
   let triangles = 0,
     vertices = 0,
     leaves = 0
@@ -123,7 +124,9 @@ function grids(tree, factor, emit) {
       // Nested subsets preserve both seed layout and atlas quadrant choices.
       const sample = paired ? Math.floor(i / 2) : i
       if ((sample * 0.61803398875) % 1 >= keep) continue
-      grid(i * stride, rows, cols, h, w, scale, anchors?.at(i))
+      const support = anchors?.at(i)
+      grid(i * stride, rows, cols, h, w, scale, support)
+      emitLeaf?.(i, scale, support)
       leaves++
     }
   }
@@ -198,7 +201,9 @@ export function createMeshLOD(tree, factor) {
   const cards = isPatchMesh(tree.recipe) ? cardGeometry(tree.recipe) : null
   if (cards) leafWind(cards.foliage, cards.leaves, tree.recipe)
   const leaf = writer(cards?.foliage ?? tree.children[1].geometry, counts.leaf)
-  grids(tree, factor, (...args) => (bark.full() ? leaf : bark).write(...args))
+  const frames = tree.children[1].geometry.leafFrames
+  const emitLeaf = frames && reducedLeafWriter(frames, leaf.g, counts.stats.leaves)
+  grids(tree, factor, (...args) => (bark.full() ? leaf : bark).write(...args), emitLeaf)
   cards?.foliage.dispose()
   cards?.wood.dispose()
   const group = new T.Group()

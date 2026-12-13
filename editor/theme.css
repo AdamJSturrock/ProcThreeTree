@@ -1323,6 +1323,24 @@ main.clean aside {
   max-height: calc(100dvh - 68px);
   overflow: auto;
 }
+#exportMisc {
+  margin-top: 4px;
+  border-top: 1px solid var(--line);
+  padding: 4px 0 0;
+}
+#exportMisc summary {
+  gap: 8px;
+  height: 34px;
+  padding: 0 10px;
+  cursor: pointer;
+  border-radius: 7px;
+  font-weight: 600;
+}
+#exportMisc summary:hover,
+#exportMisc[open] summary {
+  color: var(--accent);
+  background: var(--well);
+}
 .levels {
   margin-top: 16px;
   border: 1px solid var(--line);

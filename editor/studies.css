@@ -1,4 +1,4 @@
-#fieldReview {
+#fieldReview, #customLeaves {
   width: 100%;
   margin: 12px 0 4px;
   padding: 0 11px;
@@ -8,10 +8,10 @@
   height: 38px;
   gap: 8px;
 }
-#fieldReview:hover {
+#fieldReview:hover, #customLeaves:hover {
   border-color: var(--accent);
 }
-#fieldReview span {
+#fieldReview span, #customLeaves span {
   margin-left: auto;
   font-size: 11px;
   font-weight: 500;

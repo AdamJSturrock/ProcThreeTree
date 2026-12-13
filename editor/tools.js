@@ -228,6 +228,7 @@ export function studioTools({
           'ply',
           'stl',
           'ptt',
+          'leafTransforms',
           'bundle',
           'maps',
           'atlas',

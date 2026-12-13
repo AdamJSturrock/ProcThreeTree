@@ -1,4 +1,5 @@
 import { peelBark } from './peeling.js'
+import { leafRecorder } from './leaf-transforms.js'
 import { coarse, customOrgan, organShape } from './designer.js'
 import { conditionShape, fracture, deposit, topple } from './conditions.js'
 import { growNature } from './nature/geometry.js'
@@ -183,6 +184,7 @@ export function grow(input = {}) {
   const branches = [],
     blades = [],
     regions = []
+  const placements = leafRecorder()
   function attachBlade(base) {
     const link = origins.get(base)
     blades.push(link?.id ?? grids.length / 3 - 1, link?.t ?? 1)
@@ -781,6 +783,7 @@ export function grow(input = {}) {
   const fanRows = rows === 3 ? 9 : 6
   function fanBlade(base, dir, side, size, shade) {
     attachBlade(base)
+    placements.add(base, dir, side, 1.52 * size, 0.87 * size)
     const normal = side.clone().cross(dir).normalize()
     const variant = leaves % (detail ? 3 : 4)
     const tint = 1 + 0.22 * j() * p.variation
@@ -822,6 +825,8 @@ export function grow(input = {}) {
     leaves++
   }
   const bloom = p.organ === 'native' && p.shape === 'bloom'
+  const flowerShape = ['flame', 'magnolia', 'floss'].includes(p.shape)
+  const organAtlas = mixedFlowers || plumes || bloom || flowerShape
   const organRand = random(p.seed + 4127)
   function blade(
     base,
@@ -874,15 +879,9 @@ export function grow(input = {}) {
       ratio = (twig ? 0.25 + leafRand() * 0.23 : leafRand() * 0.63 + 0.06) * p.variation
     color.copy(leafColor).lerp(tipColor, ratio)
     for (const c of ['r', 'g', 'b'])
-      color[c] =
-        bloom ||
-        p.shape === 'flame' ||
-        p.shape === 'magnolia' ||
-        p.shape === 'floss' ||
-        mixedFlowers ||
-        plumes
-          ? shade * (1 + (ratio - 0.3) * 0.45)
-          : min(4.2, color[c] / max(0.012, leafColor[c] * 0.7 + tipColor[c] * 0.3)) * shade
+      color[c] = organAtlas
+        ? shade * (1 + (ratio - 0.3) * 0.45)
+        : min(4.2, color[c] / max(0.012, leafColor[c] * 0.7 + tipColor[c] * 0.3)) * shade
     const b = foliage.count
     const roll = leafRand()
     const curl = (roll * 2 - 1) * 0.12 + 0.085
@@ -892,17 +891,27 @@ export function grow(input = {}) {
       variant = (flower ? 2 : 0) + (leaves % 2)
       if (flower) w = 0.52
     }
-    if (p.organ === 'native' && (p.shape === 'flame' || p.shape === 'magnolia' || p.shape === 'floss')) {
+    if (p.organ === 'native' && flowerShape) {
       // Blossoms concentrate on outer, sunlit shoots.
       const flower =
         leafRand() < (p.shape === 'magnolia' ? (tint > 1.03 ? 0.23 : 0.035) : tint > 1.02 ? 0.67 : 0.16)
       variant = (flower ? 2 : 0) + (leaves % 2)
       if (flower) size *= p.shape === 'magnolia' ? 1.23 : 0.83
     }
-    if (!reproductive && (bloom || ['flame', 'magnolia', 'floss'].includes(p.shape))) variant %= 2
+    if (!reproductive && (bloom || flowerShape)) variant %= 2
     if (p.organ === 'none') variant %= 2
     if (twig) variant = Math.floor(roll * (extra || p.organ === 'none' ? 2 : detail ? 3 : 4))
     if (detail && variant === 3) variant = 2
+
+    const organTile = variant >= 2 && organAtlas && p.organ === 'native'
+    placements.add(
+      base,
+      dir,
+      side,
+      size * w * 2,
+      size,
+      blossom || organTile ? 'organ' : twig ? 'shoot' : 'leaf',
+    )
 
     // The crease, rachis and leaf tip remain connected to the supporting twig.
     for (let row = 0; row < rows; row++)
@@ -1905,6 +1914,7 @@ export function grow(input = {}) {
   trunkMesh.userData.barkFocus = barkFocus
   if (forkFocus) trunkMesh.userData.forkFocus = forkFocus
   const crown = foliage.geometry()
+  crown.leafFrames = placements.finish()
   crown.rigLinks = Float32Array.from(blades)
   if (regions.length) crown.rigDetails = Uint32Array.from(regions)
   if (detailData) crown.userData = detailData

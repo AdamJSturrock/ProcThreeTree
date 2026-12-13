@@ -1,5 +1,7 @@
 import { sources } from '../src/studies/sources.js'
 import { studyButton, reviewStudy } from './studies.js'
+import { leafDocument } from './leaf-files.js'
+import { customLeaves } from './custom-leaves.js'
 import { grassDesigner } from './grass.js'
 import { groundControls, groundSettings } from '../src/ground.js'
 import { shaderBundle } from './shader-export.js'
@@ -729,6 +731,7 @@ function rebuild(fit = false) {
         scene.add(tree)
       }
       $('shaderWind').disabled = $('rig').disabled = isRigid(tree.recipe)
+      $('leafTransforms').disabled = !tree.children[1].geometry.leafFrames?.length
       $('rig').title = $('rig').disabled ? 'Choose a tree or flexible plant for a skeleton' : ''
       if (path.active || (!previousHeight && params.get('view') === 'path')) path.prepare(tree)
       if (tab === 'scene') inspector()
@@ -1629,6 +1632,14 @@ function inspector() {
       },
     )
     root.append(habit)
+    if (!recipe.asset && !recipe.planes) {
+      const custom = document.createElement('button')
+      custom.id = 'customLeaves'
+      custom.setAttribute('aria-haspopup', 'dialog')
+      custom.innerHTML = svg('Leaf') + 'Custom leaves <span>Draw or import</span>'
+      custom.onclick = openLeaves
+      root.append(custom)
+    }
     root.append(
       studyButton(recipe.species, async () => {
         if (!(await ready()) || document.querySelector('dialog[open]')) return
@@ -1942,6 +1953,9 @@ $('full').onclick = () => {
   if (!woods.active && fitOnResize)
     requestAnimationFrame(barkView ? focusBark : plantFocus ? focusPlant : () => resetView())
 }
+$('exportMisc').ontoggle = () => {
+  if ($('exportMisc').open) $('exportMisc').scrollIntoView({ block: 'nearest' })
+}
 for (const [id, menu] of [
   ['export', 'exportMenu'],
   ['perspective', 'viewMenu'],
@@ -1969,7 +1983,13 @@ for (const [id, menu] of [
     if (side) {
       main.classList.remove('clean')
       target.classList.toggle('open')
-    } else target.hidden = !target.hidden
+    } else {
+      target.hidden = !target.hidden
+      if (id === 'export' && !target.hidden) {
+        $('exportMisc').open = false
+        target.scrollTop = 0
+      }
+    }
   }
   document.addEventListener('pointerdown', (e) => {
     if (!target.contains(e.target) && !btn.contains(e.target)) close()
@@ -2089,13 +2109,28 @@ $('rig').onclick = async () => {
   exportRig(tree, lod, filename())
 }
 const exportRoblox = robloxPanel(notify)
+async function openLeaves() {
+  if (!(await ready()) || document.querySelector('dialog[open]') || woods.active) return
+  if (!tree.children[1].geometry.leafFrames?.length) return notify('Choose a tree or shrub with foliage')
+  timeline?.pause()
+  customLeaves(tree, settings(), filename())
+}
 $('roblox').onclick = async () => {
   $('exportMenu').hidden = true
   if (!(await ready()) || document.body.inert || woods.active) return
   exportRoblox(tree, lod.profile, filename())
 }
 const modelFormats = ['glb', 'shaderWind', 'gltf', 'obj', 'objFile', 'ptt', ...meshFormats]
-for (const action of [...modelFormats, 'engine', 'nanite', 'bundle', 'atlas', 'maps', 'snap'])
+for (const action of [
+  ...modelFormats,
+  'leafTransforms',
+  'engine',
+  'nanite',
+  'bundle',
+  'atlas',
+  'maps',
+  'snap',
+])
   $(action).onclick = async () => {
     $('exportMenu').hidden = true
     if (!(await ready()) || document.body.inert || (woods.active && (action !== 'snap' || !woods.scene)))
@@ -2108,6 +2143,8 @@ for (const action of [...modelFormats, 'engine', 'nanite', 'bundle', 'atlas', 'm
     try {
       const name = filename()
       if (action === 'engine') download(enginePack(tree, settings(), windSettings), name + '.treegen')
+      else if (action === 'leafTransforms')
+        download(JSON.stringify(leafDocument(tree, settings())), name + '-leaves.json')
       else if (action === 'nanite') {
         download(
           enginePack(tree, { ...settings(), nanite: true }, windSettings),
@@ -2382,6 +2419,7 @@ if (params.get('view') === 'grass' && !location.hash) openGrass()
 if (params.get('view') === 'effects' && !location.hash) $('effects').click()
 if (params.get('view') === 'rig' && !location.hash) $('rig').click()
 if (params.get('view') === 'roblox' && !location.hash) $('roblox').click()
+if (params.get('view') === 'leaves' && !location.hash) openLeaves()
 async function openLinkedProject() {
   try {
     const project = linkedProject(location.hash)
@@ -2518,6 +2556,7 @@ connectStudio({
     )
       throw Error('Export unavailable in this view')
     if ($('exportMenu').hidden) $('export').click()
+    if (target.closest('#exportMisc')) $('exportMisc').open = true
     target.focus()
     target.scrollIntoView({ block: 'nearest' })
     notify('Select ' + target.textContent.trim() + ' in Export to continue.')

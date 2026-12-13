@@ -314,10 +314,13 @@ Try **River Red Gum** with the **Windswept** growth form, or switch an **English
 | What you need | Editor action | Output |
 | --- | --- | --- |
 | An editable tree | **Save** | JSON recipe with seed and parameters |
-| A static model | **Export → Wavefront mesh**, **Model + materials** or another model format | OBJ, OBJ + MTL ZIP, GLB, glTF, FBX, USDZ, PLY or STL |
+| A static model | **Export → Wavefront mesh**, **Model + materials**, **3D model** or **Autodesk FBX** | OBJ, OBJ + MTL ZIP, GLB, glTF or FBX |
+| Other mesh formats | **Export → Misc** | USDZ, PLY or STL |
+| [Leaf attachments](docs/custom-leaves.md) | **Export → Misc → Leaf transforms** | JSON with stable IDs, bases, rotations and sizes per mesh LOD |
+| [Custom leaves](https://samg-coder.github.io/ProcThreeTree/?species=English+Oak&view=leaves) | **Shape → Custom leaves** | Draw a folded blade or import a GLB or OBJ. Export the blade or the tree as GLB. |
 | [Unity, Unreal or Godot](docs/engines.md) | **Export → Engine plugins** | Mesh LODs, PBR maps, wind and optional collision in a `.treegen` file |
 | [Unreal Nanite](docs/engines.md#unreal) | **Export → Unreal Nanite** | Full source for the Unreal plugin to build a Nanite Static Mesh |
-| [Blender and BlenderCLI](docs/engines.md#blender) | **Engine plugins** or **BlenderCLI** | Editable meshes and packed materials via `.treegen` or `.ptt` |
+| [Blender and BlenderCLI](docs/engines.md#blender) | **Engine plugins** or **Misc → BlenderCLI** | Editable meshes and packed materials via `.treegen` or `.ptt` |
 | [A skinned model](docs/skinning.md) | **Export → Skeletal mesh** | GLB or embedded glTF with bones, weights and an optional wind loop |
 | [A Roblox model](docs/exports.md#roblox-studio) | [**Export → Roblox Studio**](https://samg-coder.github.io/ProcThreeTree/?view=roblox&species=English+Oak) | Textured GLB in studs or editable RBXMX blocks |
 | A complete LOD set | **Export → LOD bundle** | Mesh files, thresholds, recipe and optional impostor atlas |

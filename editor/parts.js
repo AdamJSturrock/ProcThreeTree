@@ -86,6 +86,7 @@ export function packGeometry(g, transfer) {
     bounds: [...min, ...max],
     lodGrids: g.lodGrids && transfer(g.lodGrids),
     rigLinks: g.rigLinks && transfer(g.rigLinks),
+    leafFrames: g.leafFrames && transfer(g.leafFrames),
     rigDetails: g.rigDetails && transfer(g.rigDetails),
     userData: g.userData,
     index: transfer(g.index.array),
@@ -125,12 +126,23 @@ export function hydrate(part, recipe, data) {
       Math.sqrt(data.albedo.length / 4),
       recipe.asset === 'rock' && part === 'bark' ? 'stone' : part,
     )
-  function unpack({ bounds, index, attribs, meshlets, userData, lodGrids, rigLinks, rigDetails }) {
+  function unpack({
+    bounds,
+    index,
+    attribs,
+    meshlets,
+    userData,
+    lodGrids,
+    rigLinks,
+    rigDetails,
+    leafFrames,
+  }) {
     const g = new T.BufferGeometry()
     for (const [name, array, n] of attribs) g.setAttribute(name, new T.BufferAttribute(array, n))
     if (meshlets) g.meshlets = meshlets
     if (lodGrids) g.lodGrids = lodGrids
     if (rigLinks) g.rigLinks = rigLinks
+    if (leafFrames) g.leafFrames = leafFrames
     if (rigDetails) g.rigDetails = rigDetails
     if (userData) g.userData = userData
     g.setIndex(new T.BufferAttribute(index, 1))

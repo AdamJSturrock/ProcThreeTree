@@ -53,6 +53,61 @@ window.addEventListener('load', async () => {
   check((await call('history', { action: 'redo' })).model.variant === 'vase', 'Redo')
   await call('lod', { profile: 'game', count: 2 })
   check((await call('project')).project.lod.profile === 'game', 'LOD recipe')
+  const misc = $('exportMisc')
+  check(!misc.open && !$('glb').closest('details'), 'Keep common formats visible')
+  for (const format of ['leafTransforms', 'ptt', 'usdz', 'ply', 'stl']) {
+    const result = await call('export', { format })
+    check(
+      result.awaitingUser &&
+        misc.open &&
+        misc.contains($(format)) &&
+        document.activeElement === $(format),
+      'Misc export focus ' + format,
+    )
+    $('export').click()
+  }
+  $('export').click()
+  check(!misc.open && !$('exportMenu').hidden, 'Reopen at common formats')
+  $('export').click()
+  await $('customLeaves').onclick()
+  const studio = $('leafStudio')
+  check(studio.open && studio.querySelector('.leafOrbit canvas'), 'Custom leaf preview')
+  const level = studio.querySelector('[data-ref="level"]')
+  check(
+    level.options.length === 2 && !studio.querySelector('[data-ref="save"]').disabled,
+    'Available leaf LODs',
+  )
+  level.selectedIndex = 1
+  level.onchange()
+  const click = HTMLAnchorElement.prototype.click
+  try {
+    let download
+    HTMLAnchorElement.prototype.click = function () {
+      download = fetch(this.href)
+    }
+    const file = async (action) => {
+      download = null
+      await studio.querySelector('[data-ref="' + action + '"]').onclick()
+      check(download, 'Missing custom leaf download ' + action)
+      return download
+    }
+    const json = await (await file('json')).json()
+    check(json.levels.length === 2 && json.profile === 'game', 'Transform export respects active recipe')
+    const glb = await (await file('save')).arrayBuffer()
+    const bytes = new Uint8Array(glb, 20, new DataView(glb).getUint32(12, true))
+    const { nodes, accessors } = JSON.parse(new TextDecoder().decode(bytes))
+    const node = nodes.find((n) => n.extensions?.EXT_mesh_gpu_instancing)
+    const attributes = node.extensions.EXT_mesh_gpu_instancing.attributes
+    for (const key of ['TRANSLATION', 'ROTATION', 'SCALE']) {
+      check(accessors[attributes[key]].count === json.levels[1].leaves.length, 'Custom GLB ' + key)
+    }
+  } finally {
+    HTMLAnchorElement.prototype.click = click
+  }
+  const closed = new Promise((resolve) => studio.addEventListener('close', resolve, { once: true }))
+  studio.close()
+  await closed
+  check(!$('leafStudio'), 'Release the custom leaf preview')
   await call('wind', { flutter: 0.25 })
   check($('wind').classList.contains('lit'), 'Wind preview')
   await call('wind', { enabled: false })

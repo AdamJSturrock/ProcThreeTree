@@ -1,0 +1,121 @@
+#leafStudio {
+  width: 1080px;
+  height: min(780px, 94dvh);
+  max-height: 94dvh;
+  padding: 0;
+  border: 1px solid var(--line);
+}
+#leafStudio[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+#leafStudio h2 {
+  height: auto;
+  margin: 4px 0 0;
+  font-size: 18px;
+}
+.leafWorkspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  min-height: 0;
+}
+.leafStage {
+  position: relative;
+  background: linear-gradient(0deg, var(--base), var(--well));
+  min-height: 0;
+}
+.leafOrbit {
+  position: absolute;
+  inset: 0;
+}
+.leafOrbit canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.leafLevel {
+  position: absolute;
+  left: 14px;
+  top: 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--base);
+  padding: 4px 12px 4px 4px;
+  border-radius: 9px;
+  font-size: 12px;
+}
+.leafLevel select {
+  width: 90px;
+}
+.leafControls {
+  overflow: auto;
+  padding: 16px 18px;
+  border-left: 1px solid var(--line);
+}
+.leafControls label,
+.leafRow,
+.leafActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.leafControls label {
+  min-height: 40px;
+}
+.leafControls input[type='range'] {
+  width: 68%;
+}
+.leafControls canvas {
+  width: 100%;
+  border-radius: 9px;
+  touch-action: none;
+  cursor: crosshair;
+  background: var(--well);
+  margin-top: 8px;
+}
+.leafControls p {
+  line-height: 1.5;
+  font-size: 12px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.leafControls button[data-ref='load'] {
+  width: 100%;
+  margin-top: 16px;
+  border: 1px solid var(--line);
+}
+.leafActions {
+  border-top: 1px solid var(--line);
+  padding: 12px 18px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.leafActions button:first-child {
+  margin-right: auto;
+}
+@media (max-width: 720px) {
+  .leafWorkspace {
+    grid-template-columns: 1fr;
+    grid-template-rows: 45% 55%;
+  }
+  .leafControls {
+    border: 0;
+    border-top: 1px solid var(--line);
+  }
+  .leafControls canvas {
+    max-height: 180px;
+  }
+  .leafActions {
+    gap: 2px;
+    padding: 8px;
+  }
+  .leafActions button {
+    padding: 0 6px;
+    font-size: 11px;
+  }
+  .leafActions svg {
+    display: none;
+  }
+}
