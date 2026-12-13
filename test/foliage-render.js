@@ -85,6 +85,15 @@ export function checkFoliagePass(renderer) {
   wood.position.z = 1
   const blocked = pixel(frame(), 40)
   check(!blocked[0] && blocked[1] > 0 && !blocked[2], 'Front branch ' + blocked)
+  // A narrow, sloping twig must not punch holes in a continuous canopy.
+  // The default framebuffer uses MSAA, while the accumulation buffer does not.
+  wood.scale.x = 0.045
+  wood.rotation.z = 0.57
+  setLeafOpacity(leaf, 0.9)
+  const edge = frame()
+  for (let y = 4; y < 60; y++)
+    for (let x = 8; x < 88; x++)
+      check(edge[(y * 96 + x) * 4 + 3] >= 250, 'Background leaked around the twig')
   wood.visible = false
   geometry.setDrawRange(0, 6)
   for (const alpha of [0.01, 0.25, 0.6, 0.99, 1, 0]) {

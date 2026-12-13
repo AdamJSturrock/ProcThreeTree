@@ -2,14 +2,22 @@ import * as T from 'three'
 
 // Weighted blended order-independent transparency. One attachment accumulates
 // lit colour and coverage (1 - product of transmittances), a second the weight.
-// Depth is per fragment, after both gusts and the optional preview effects.
+// Store wood in the same framebuffer. A separate multisampled bark draw can
+// otherwise reveal the background at the edges of a partially covered twig.
 const outputs = `layout(location=1) out highp vec4 leafWeight;
+layout(location=2) out highp vec4 woodColour;
 uniform vec2 leafDepth;
+`
+const opaque = `
+  woodColour = vec4(sqrt(max(gl_FragColor.rgb,vec3(0.))),1.);
+  gl_FragColor = vec4(0.);
+  leafWeight = vec4(0.);
 `
 const accumulate = `
   float w = exp2(clamp((leafDepth.x-vViewPosition.z)*leafDepth.y,-12.,5.));
   gl_FragColor = vec4(gl_FragColor.rgb * w, opacity);
   leafWeight = vec4(w,0.,0.,0.);
+  woodColour = vec4(0.);
 `
 
 function passMaterial(source, leaf, depth) {
@@ -18,13 +26,9 @@ function passMaterial(source, leaf, depth) {
   pass.onBeforeCompile = (shader, renderer) => {
     source.onBeforeCompile(shader, renderer)
     shader.uniforms.leafDepth = depth
-    if (leaf) {
-      shader.fragmentShader =
-        outputs + shader.fragmentShader.replace('#include <dithering_fragment>', accumulate)
-    } else {
-      // Use the original vertex shader so animated wood blocks the same pixels.
-      shader.fragmentShader = outputs + 'void main(){gl_FragColor=vec4(0.);leafWeight=vec4(0.);}'
-    }
+    shader.fragmentShader =
+      outputs +
+      shader.fragmentShader.replace('#include <dithering_fragment>', leaf ? accumulate : opaque)
   }
   if (leaf) {
     pass.blending = T.CustomBlending
@@ -32,37 +36,45 @@ function passMaterial(source, leaf, depth) {
     pass.blendDstAlpha = T.OneMinusSrcAlphaFactor
     pass.forceSinglePass = true
     pass.depthWrite = false
-  } else pass.colorWrite = false
+  }
   return pass
 }
 
 function makeBuffers() {
   const target = new T.WebGLRenderTarget(1, 1, {
-    count: 2,
+    count: 3,
+    depthTexture: new T.DepthTexture(1, 1),
     type: T.HalfFloatType,
     minFilter: T.NearestFilter,
     magFilter: T.NearestFilter,
   })
   target.textures[1].format = T.RedFormat
+  target.textures[2].type = T.UnsignedByteType
   const resolve = new T.Mesh(
     new T.PlaneGeometry(2, 2),
     new T.ShaderMaterial({
       uniforms: {
         colour: { value: target.textures[0] },
         weights: { value: target.textures[1] },
+        wood: { value: target.textures[2] },
+        woodDepth: { value: target.depthTexture },
       },
       transparent: true,
-      depthTest: false,
-      depthWrite: false,
+      depthFunc: T.AlwaysDepth,
+      depthWrite: true,
       vertexShader: `varying vec2 coord;
       void main(){coord=uv;gl_Position=vec4(position.xy,0.,1.);}`,
-      fragmentShader: `uniform sampler2D colour, weights;
+      fragmentShader: `uniform sampler2D colour, weights, wood, woodDepth;
       varying vec2 coord;
       void main(){
         vec4 sum = texture2D(colour,coord);
         float weight = texture2D(weights,coord).r;
-        if(weight<=0.)discard;
-        gl_FragColor = vec4(sum.rgb/weight,sum.a);
+        vec4 bark = texture2D(wood,coord);
+        if(weight<=0. && bark.a==0.)discard;
+        vec3 leaves = sum.rgb/max(weight,1.e-6);
+        gl_FragColor = bark.a>0. ? vec4(mix(bark.rgb*bark.rgb,leaves,sum.a),1.) : vec4(leaves,sum.a);
+        // Keep foreground particles depth-tested against the same branches.
+        gl_FragDepth = texture2D(woodDepth,coord).r;
         #include <colorspace_fragment>
       }`,
     }),
@@ -133,6 +145,7 @@ export function foliagePass(renderer) {
     depth.value.set(-centre.z - 0.3 * radius, (4 + 6 * leaf.opacity) / radius)
 
     const bark = wood.material,
+      woodVisible = wood.visible,
       hidden = []
     const alpha = renderer.getClearAlpha(),
       background = scene.background
@@ -166,11 +179,13 @@ export function foliagePass(renderer) {
       }
       // The light already captured both meshes, including the leaf coverage.
       renderer.shadowMap.autoUpdate = false
+      wood.visible = false
       crown.visible = false
       scene.add(resolve)
       renderer.render(scene, camera)
     } finally {
       scene.remove(resolve)
+      wood.visible = woodVisible
       crown.visible = true
       renderer.shadowMap.autoUpdate = auto
     }
