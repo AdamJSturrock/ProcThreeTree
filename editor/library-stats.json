@@ -985,5 +985,11 @@
   "Dhaman Grass": {"triangles":6,"leaves":3,"game":6,"mobile":4},
   "Sevan": {"triangles":6,"leaves":3,"game":6,"mobile":4},
   "Grey Mangrove": {"triangles":190908,"leaves":30763,"game":33706,"mobile":10812},
-  "Thor": {"triangles":22980,"leaves":160,"game":4740,"mobile":2400}
+  "Thor": {"triangles":22980,"leaves":160,"game":4740,"mobile":2400},
+  "Quindío Wax Palm": {"triangles":26268,"leaves":2754,"game":7738,"mobile":4196},
+  "Andean Oak": {"triangles":255492,"leaves":43601,"game":45568,"mobile":13702},
+  "Polylepis": {"triangles":109916,"leaves":16255,"game":20002,"mobile":6142},
+  "Páramo Grass": {"triangles":48672,"leaves":1411,"game":6,"mobile":4},
+  "Frailejón": {"triangles":15868,"leaves":586,"game":6156,"mobile":2816},
+  "Páramo Bamboo": {"triangles":33940,"leaves":2060,"game":10332,"mobile":8216}
 }

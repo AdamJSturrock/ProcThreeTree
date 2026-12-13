@@ -45,7 +45,7 @@ test('Kutch adds twelve taxa after the original 975 assets and reuses the Ghaf r
     ],
   )
   assert.equal(plants[0].id, 98)
-  assert.deepEqual(plants.slice(1), assetCatalog.slice(975))
+  assert.deepEqual(plants.slice(1), assetCatalog.slice(975, 987))
   assert.deepEqual(findSpecies({ search: 'Kutch Khejri' }), [plants[0]])
   assert.deepEqual(
     findSpecies({ search: 'Kutch Ber' }).map((s) => s.name),

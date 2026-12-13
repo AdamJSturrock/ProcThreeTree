@@ -190,4 +190,6 @@ export const footprints = {
   "Giant Barrel Sponge": 1.4447,
   "Bubble Coral": 0.4985,
   "Thor": 2.2231,
+  "Frailejón": 1.3432,
+  "Páramo Bamboo": 1.8264,
 }

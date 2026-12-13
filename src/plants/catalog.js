@@ -1,4 +1,5 @@
 import { bushRows, bushes } from './bushes.js'
+import { colombiaTrees, colombiaGrass, colombiaRows } from './colombia.js'
 import { kutchRows, kutchTrees, kutchShrubs, kutchGrasses } from './kutch.js'
 import { natureVariants, isScenery } from '../nature/catalog.js'
 import { fernCover, fernRows } from './ferns.js'
@@ -134,13 +135,15 @@ const trees = {
   ...regionTrees,
   ...floraTrees,
   ...kutchTrees,
+  ...colombiaTrees,
 }
-const allPlants = plantRows.concat(bushRows, kutchRows)
+const allPlants = plantRows.concat(bushRows, kutchRows, colombiaRows)
 export const plantKind = Object.fromEntries(
   allPlants.filter(([name]) => !trees[name]).map(([name, , type]) => [name, type.toLowerCase()]),
 )
-export const isPatchMesh = (p) =>
-  p.detail === 'closeup' && ['flower', 'crop', 'fern'].includes(plantKind[p.species])
+export const hasPatchMesh = (name) =>
+  ['flower', 'crop', 'fern'].includes(plantKind[name]) || Object.hasOwn(colombiaGrass, name)
+export const isPatchMesh = (p) => p.detail === 'closeup' && hasPatchMesh(p.species)
 export const isTreeMesh = (p) => !p.asset && p.detail === 'closeup' && !plantKind[p.species]
 export const meshAtlas = (p) => isPatchMesh(p) || isTreeMesh(p)
 export const fruitShape = (s) => s === 'apple' || s === 'citrus'
@@ -210,6 +213,7 @@ function card(height, spread, leaf, tips, form, count, size, core) {
 }
 export const cover = {
   ...kutchGrasses,
+  ...colombiaGrass,
   ...cropCover,
   ...fernCover,
   ...floraCover,
@@ -330,6 +334,11 @@ function plantPreset([name], id) {
 export const plantPresets = Object.fromEntries(plantRows.map(plantPreset))
 export const bushPresets = Object.fromEntries(
   bushRows.map((row, i) => plantPreset(row, plantRows.length + i)),
+)
+export const colombiaPresets = Object.fromEntries(
+  colombiaRows.map((row, i) =>
+    plantPreset(row, plantRows.length + bushRows.length + kutchRows.length + i),
+  ),
 )
 export const kutchPresets = Object.fromEntries(
   kutchRows.map((row, i) => plantPreset(row, plantRows.length + bushRows.length + i)),

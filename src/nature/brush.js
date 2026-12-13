@@ -1,4 +1,5 @@
 import { Vector3, Color } from 'three'
+import { flutterGrid } from '../leaf-wind.js'
 import { frame } from '../plants/surfaces.js'
 export const pi = Math.PI,
   tau = pi * 2,
@@ -30,11 +31,12 @@ export function makeBrush(batch, p, m, rng) {
     cols,
     tile,
     sample,
-    { wrap = false, minRows = 1, minCols = 1, fine = false } = {},
+    { wrap = false, minRows = 1, minCols = 1, fine = false, flutter = false } = {},
   ) {
     const start = batch.count
     // Rows and columns use six bits each. Bits 12 and 13 mark fine details and closed cross sections.
-    grids.push(rows, cols, minRows * 64 + minCols + (fine ? 4096 : 0) + (wrap ? 8192 : 0))
+    const flags = (fine ? 4096 : 0) | (wrap ? 8192 : 0) | (flutter ? flutterGrid : 0)
+    grids.push(rows, cols, minRows * 64 + minCols + flags)
     for (let j = 0; j <= rows; j++) {
       const t = j / rows
       for (let i = 0; i <= cols; i++) {
@@ -181,7 +183,7 @@ export function makeBrush(batch, p, m, rng) {
         const col = shade(tint, (0.59 + 0.54 * sqrt(t)) * (1 - 0.095 * b + 0.05 * cos(7 * x + 6 * t)))
         return [pt, paint ? paint(t, x, col) : col]
       },
-      { minRows, minCols, fine },
+      { minRows, minCols, fine, flutter: opts.flutter },
     )
     return path(1)
   }

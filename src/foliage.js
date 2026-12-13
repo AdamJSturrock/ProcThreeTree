@@ -1,4 +1,5 @@
 import { bushLeaves } from './plants/bushes.js'
+import { colombiaLeaves } from './plants/colombia.js'
 import { kutchLeaves } from './plants/kutch.js'
 import { arboretumLeaves } from './plants/arboretum.js'
 import { specimenLeaves } from './plants/specimens.js'
@@ -13,6 +14,7 @@ import { spruceProfile } from './spruce.js'
 const fan = (width, fingers, split) => ({ width, fingers, split })
 export const foliageProfiles = {
   ...kutchLeaves,
+  ...colombiaLeaves,
   ...floraLeaves,
   ...bushLeaves,
   ...specimenLeaves,

@@ -1,3 +1,4 @@
+import { paintTussock } from './tussock.js'
 import { paintFern } from './fern-geometry.js'
 import { cropFinish } from './crop-surfaces.js'
 import { paintCrop } from './crop-geometry.js'
@@ -826,7 +827,8 @@ export function paintCover(p, field, tint, out) {
   const base = mix(rgb(p.leaf), [192, 139, 66], fade)
   const tip = mix(rgb(p.tips), [224, 191, 136], fade)
   const mesh = isPatchMesh(p)
-  if (plantKind[p.species] === 'crop') paintCrop(out, p, preset, random(p.seed), mesh ? 3 : 4)
+  if (preset.form === 'paramo') paintTussock(out, p, preset, random(p.seed), mesh ? 3 : 4)
+  else if (plantKind[p.species] === 'crop') paintCrop(out, p, preset, random(p.seed), mesh ? 3 : 4)
   else
     for (let id = 0; id < (mesh ? 3 : 4); id++) {
       const rng = random(p.seed + id * 19541)

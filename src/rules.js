@@ -15,6 +15,7 @@ import { growthSettings } from './growth-settings.js'
 import {
   bushPresets,
   kutchPresets,
+  colombiaPresets,
   plantPresets,
   plantKind,
   plantVariants,
@@ -58,8 +59,8 @@ const base = {
   resolution: 512,
   barkResolution: 0,
 }
-// Maintain thumbnail order across generators. Thor is part of the later Kutch set.
-const { Thor, ...originalNaturePresets } = naturePresets
+// Nature meshes in regional additions retain their place in release order.
+const { Thor, Frailejón, 'Páramo Bamboo': paramoBamboo, ...originalNaturePresets } = naturePresets
 export const presets = {
   'English Oak': {
     bark: '#796955',
@@ -2229,6 +2230,9 @@ export const presets = {
   ...bushPresets,
   ...kutchPresets,
   Thor,
+  ...colombiaPresets,
+  Frailejón,
+  'Páramo Bamboo': paramoBamboo,
 }
 const sources = []
 for (const [name, p] of Object.entries(presets)) {

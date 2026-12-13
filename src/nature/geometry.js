@@ -12,6 +12,8 @@ import { woodlandFungi } from './woodland-fungi.js'
 import { marshes } from './marsh.js'
 import { tideline } from './tideline.js'
 import { reef } from './reef.js'
+import { frailejon, paramoBamboo } from './paramo.js'
+const byForm = { espeletia: frailejon, chusquea: paramoBamboo }
 const special = { reef, tideline, marshes, woodlandFungi, carpets, epiphytes, berries, kitchen }
 const generators = {
   cactus,
@@ -34,7 +36,7 @@ const generators = {
 export function growNature(p, batch, rng) {
   const m = nature[p.species]
   const brush = makeBrush(batch, p, m, rng)
-  const generate = special[m.collection] ?? generators[m.kind]
+  const generate = byForm[m.form] ?? special[m.collection] ?? generators[m.kind]
   generate(brush)
   return brush.finish()
 }

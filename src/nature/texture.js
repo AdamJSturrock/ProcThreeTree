@@ -13,7 +13,7 @@ export function paintNature(p, { noise, cells }, _, { n, albedo, orm, height }) 
   const coral = kind === 'reef' && form !== 'bubble'
   const parallel =
     ['bamboo', 'marine', 'succulent', 'epiphyte', 'marsh'].includes(kind) ||
-    ['banana', 'ti', 'cane', 'tulip', 'cattail'].includes(form)
+    ['banana', 'ti', 'cane', 'tulip', 'cattail', 'espeletia'].includes(form)
   const ribs = 6 + (p.seed % 8)
   for (let y = 0, k = 0; y < n; y++)
     for (let x = 0; x < n; x++, k++) {

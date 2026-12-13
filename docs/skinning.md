@@ -18,7 +18,7 @@ Each file contains **one model** with embedded materials, joint hierarchy, inver
 
 The generator records the parent and attachment point as it grows each limb. The trunk and major branches get joints first. Smaller twigs inherit their parent’s weights. Branch collars blend into their parent, and foliage, fruit and blossoms follow their own shoots even where the crown overlaps. Base roots stay fixed. TreeGen builds the hierarchy before reducing mesh detail, so changing the export profile on the same tree preserves the joints.
 
-Other flexible plants use one six-bone stem for the plant or patch. Flat cards gain five vertical sections so their centres can bend. A clump shares one response across its stems. The current catalogue supports 877 of 987 models. The control is disabled for rigid assets such as rocks, debris, mosses and cacti.
+Other flexible plants use one six-bone stem for the plant or patch. Flat cards gain five vertical sections so their centres can bend. A clump shares one response across its stems. The current catalogue supports 883 of 993 models. The control is disabled for rigid assets such as rocks, debris, mosses and cacti.
 
 ## Instance an exported GLB with Three.js
 

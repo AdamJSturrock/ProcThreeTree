@@ -1,4 +1,5 @@
 import { bushRows } from './plants/bushes.js'
+import { colombiaRows, withColombia } from './plants/colombia.js'
 import { khejri, kutchRows } from './plants/kutch.js'
 import { arboretumRows } from './plants/arboretum.js'
 import { specimenRows } from './plants/specimens.js'
@@ -817,7 +818,7 @@ const freeze = Object.freeze
 const words = (s) => freeze(s.split(' '))
 function natureRecord(m) {
   const { id, name, latin: botanicalName, type, kind, height } = m
-  const regions = words(m.region),
+  const regions = words(withColombia(botanicalName, m.region)),
     habitats = words(m.habitat),
     traits = words(m.traits)
   const isTree = kind === 'tree'
@@ -865,14 +866,24 @@ const specimens = [...specimenRows, ...arboretumRows].map(
       height: rules({ species: name }).height,
     }),
 )
+// Keep the thumbnail IDs of the rock, nature and specimen blocks when
+// appending regional releases. Thor (986) precedes the Colombia rows.
+function plantId(index) {
+  if (index < rockCatalogStart) return index
+  if (index < rows.length) return index + 20
+  const offset = index - rows.length
+  const firstColombia = bushRows.length + kutchRows.length
+  return offset < firstColombia ? 935 + offset : 987 + offset - firstColombia
+}
+
 const added = [...natureRows.map(natureRecord), ...specimens]
 export const sceneryCatalog = freeze(added.filter((s) => isScenery(s.kind)))
 export const speciesCatalog = freeze(
   rows
-    .concat(bushRows, kutchRows)
+    .concat(bushRows, kutchRows, colombiaRows)
     .map(([name, botanicalName, type, locations, biomes, features], id) => {
       const { height, shape, barkType } = rules({ species: name })
-      const regions = words(locations),
+      const regions = words(withColombia(botanicalName, locations)),
         habitats = words(biomes),
         traits = words(foodPlants.has(name) ? features + ' edible' : features)
       const kind = nonTreeKind[name] ?? 'tree'
@@ -895,7 +906,7 @@ export const speciesCatalog = freeze(
         ]),
       ])
       return freeze({
-        id: id >= rows.length ? 935 + id - rows.length : id < rockCatalogStart ? id : id + 20,
+        id: plantId(id),
         name,
         ...(name === khejri.name && { alias: khejri.alias }),
         createdAt: modelDates[name]?.[0],

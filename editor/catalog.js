@@ -47,8 +47,17 @@ export const newCollections = Object.fromEntries(
 const matches = assetCatalog.map(({ name }) => [name, studyReference(name).match])
 const matched = (...types) =>
   byName(matches.filter(([, type]) => types.includes(type)).map(([name]) => name))
+const regional = (region, habitat) =>
+  byName(
+    assetCatalog
+      .filter((s) => s.regions.includes(region) && (!habitat || s.habitats.includes(habitat)))
+      .map((s) => s.name),
+  )
 export const collections = {
-  kutch: byName(assetCatalog.filter((s) => s.regions.includes('kutch')).map((s) => s.name)),
+  kutch: regional('kutch'),
+  colombia: regional('colombia'),
+  'colombia-forest': regional('colombia', 'mountain-forest'),
+  'colombia-paramo': regional('colombia', 'paramo'),
   studyTaxa: matched('taxon'),
   studyContext: matched('managed', 'size', 'context'),
   studyGaps: matched('none'),

@@ -53,6 +53,11 @@ function grids(tree, factor, emit) {
       ? shootAnchors(tree.children[0].geometry, crown)
       : null
   const step = Math.sqrt(factor)
+  const distant = factor < 0.03
+  // Two segments turn the crooked Polylepis forks into straight poles.
+  const forkRows = tree.recipe.species === 'Polylepis' ? 6 : distant ? 2 : 3
+  const minRows = [distant ? 5 : 9, forkRows]
+  const minSides = distant ? [5, 3] : [8, 5]
   let start = 0
   for (let i = 0; i < wood.length; i += 3) {
     const rows = wood[i],
@@ -60,10 +65,7 @@ function grids(tree, factor, emit) {
       level = wood[i + 2]
     // Fine shoots disappear first. Preserve the main branch skeleton and
     // continue walking the original grid offsets even for omitted twigs.
-    const distant = factor < 0.03
     if (!distant || level < 3) {
-      const minRows = distant ? [5, 2] : [9, 3]
-      const minSides = distant ? [5, 3] : [8, 5]
       // The six rock charts share edges even where a row meets a column.
       const stone = tree.recipe.asset === 'rock'
       const h = Math.min(rows, Math.max(stone ? 2 : (minRows[level] ?? 1), Math.round(rows * step)))
@@ -108,7 +110,10 @@ function grids(tree, factor, emit) {
     const cols = stride === 294 ? 48 : stride === 873 ? 96 : 2
     const rows = stride / (cols + 1) - 1
     const fan = cols > 2
-    const keep = fan ? 1 : Math.min(1, factor ** 0.65 * 1.3)
+    // A thin palm leaflet occupies a single rank along the frond. Keeping
+    // more pairs avoids compensating with oversized, isolated blades.
+    const paired = crown.userData.pairedLeaflets
+    const keep = fan ? 1 : Math.min(1, paired ? factor ** 0.27 * 1.65 : factor ** 0.65 * 1.3)
     const h = Math.max(1, Math.round(rows * step))
     const w = fan ? Math.max(6, Math.round(cols * step)) : factor > 0.35 ? 2 : 1
     // Compensate projected area as sprays are thinned. Limit enlargement
@@ -116,7 +121,8 @@ function grids(tree, factor, emit) {
     const scale = Math.min(2.52, keep ** -0.43)
     for (let i = 0; i < total; i++) {
       // Nested subsets preserve both seed layout and atlas quadrant choices.
-      if ((i * 0.61803398875) % 1 >= keep) continue
+      const sample = paired ? Math.floor(i / 2) : i
+      if ((sample * 0.61803398875) % 1 >= keep) continue
       grid(i * stride, rows, cols, h, w, scale, anchors?.at(i))
       leaves++
     }

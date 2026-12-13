@@ -2,7 +2,7 @@
 
 [Open all 50 species](https://samg-coder.github.io/ProcThreeTree/?collection=regions) · [Browse by date](https://samg-coder.github.io/ProcThreeTree/?collection=regions&library=details&sort=updated-desc)
 
-[Kutch](kutch.md) has a separate collection of 13 plants in the same menu.
+The same menu includes [Kutch](kutch.md) with 13 plants and [Colombia](colombia.md) with two three-species palettes for mountain forest and páramo. The Colombia country filter includes 46 more plants.
 
 Choose **All categories → Regional palettes** to compare the five plants in a row. Select a species below to inspect its model, or open the region to filter the library. In Forest, set the species limit to five to include all of them.
 

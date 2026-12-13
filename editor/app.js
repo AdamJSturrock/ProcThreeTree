@@ -37,7 +37,13 @@ import {
 } from './projects.js'
 import { projectsPanel } from './recovery.js'
 import { growthPanel, growthFromURL } from './growth.js'
-import { isPatchMesh, isTreeMesh, fruitShape, floweringShape } from '../src/plants/catalog.js'
+import {
+  hasPatchMesh,
+  isPatchMesh,
+  isTreeMesh,
+  fruitShape,
+  floweringShape,
+} from '../src/plants/catalog.js'
 import { forestController } from './forest/controller.js'
 import { section, slider, choice, cardOptions } from './controls.js'
 import '@fontsource/ibm-plex-mono/latin-400.css'
@@ -1606,8 +1612,8 @@ function inspector() {
       lod.profile === 'full' ? recipe.detail : lod.profile,
       [
         ...reducedProfiles,
-        ['balanced', ['flower', 'crop', 'fern'].includes(kind) ? 'Balanced · cards' : 'Balanced'],
-        ['closeup', ['flower', 'crop', 'fern', 'tree'].includes(kind) ? 'Close-up · 3D' : 'Close-up'],
+        ['balanced', hasPatchMesh(recipe.species) ? 'Balanced · cards' : 'Balanced'],
+        ['closeup', hasPatchMesh(recipe.species) || kind === 'tree' ? 'Close-up · 3D' : 'Close-up'],
       ],
       selectDetail,
     )
@@ -1752,7 +1758,9 @@ function inspector() {
           : kind === 'crop' && isPatchMesh(recipe)
             ? 'Crop and LOD cards'
             : isPatchMesh(recipe)
-              ? 'Petals and LOD cards'
+              ? kind === 'grass'
+                ? 'Blades and LOD cards'
+                : 'Petals and LOD cards'
               : 'Cutout atlas',
         'Leaf',
       )

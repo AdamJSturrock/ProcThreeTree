@@ -1,5 +1,25 @@
 // The editor works offline. Links are opened only when the reader requests a source.
 export const sources = {
+  waxPalm: [
+    'Kew · Ceroxylon quindiuense photos',
+    'https://powo.science.kew.org/taxon/urn%3Alsid%3Aipni.org%3Anames%3A665697-1/general-information',
+  ],
+  andeanOak: [
+    'iNaturalist · Quercus humboldtii photos',
+    'https://www.inaturalist.org/taxa/133176-Quercus-humboldtii',
+  ],
+  quadrijuga: [
+    'Caracol Radio · Polylepis quadrijuga gallery',
+    'https://caracol.com.co/radio/2021/07/31/album/1627699322_203673.html',
+  ],
+  frailejon: [
+    'Wikimedia Commons · Espeletia grandiflora photo',
+    'https://commons.wikimedia.org/wiki/File%3AFrailej%C3%B3n%28Espeletia_Grandiflora%29.jpg',
+  ],
+  paramo: [
+    'IGAC · David Rocha, field photos on p. 67',
+    'https://www.igac.gov.co/sites/default/files/transparencia/normograma/RESOLUCION%20963%202025.pdf#page=89',
+  ],
   wood: ['Fischer et al. · Global Wood Density Database 2.2', 'https://doi.org/10.5281/zenodo.18262736'],
   habitat: ['Tichý et al. · European indicator values 2.0', 'https://doi.org/10.5281/zenodo.7427088'],
   tallo: ['Jucker et al. · Tallo 1.0.0', 'https://doi.org/10.5281/zenodo.6637599'],
@@ -125,6 +145,30 @@ export function gardenReference(taxon) {
 // The measurements here describe particular structures, sites or ecological analogues.
 // A shell is not a bed. None of these entries may drive automatic changes to patch height.
 export const context = {
+  'Quindío Wax Palm': [
+    'waxPalm',
+    'Compare the size of the crown with the long ringed trunk. Young fronds point up and the outer fronds hang down.',
+  ],
+  'Andean Oak': [
+    'andeanOak',
+    'Compare the low boughs and rounded canopy with the open-grown trees in the photo gallery.',
+  ],
+  Polylepis: [
+    'quadrijuga',
+    'Look for the uneven forks and reddish peeling bark beneath the small clusters of compound leaves.',
+  ],
+  Frailejón: [
+    'frailejon',
+    'Compare the upright silver leaves, the skirt of old leaves around the stem and the flowering stalks above the rosette.',
+  ],
+  'Páramo Grass': [
+    'paramo',
+    'The lower centre photo shows the upright inner blades of a tussock. Older, straw-coloured blades arch over the base.',
+  ],
+  'Páramo Bamboo': [
+    'paramo',
+    'The lower left photo shows a thicket of slender canes with narrow leaves clustered along the upper shoots.',
+  ],
   'Bird’s Nest Fungus': [
     'fungus',
     'A mature cup can reach 10 mm across the rim. The mesh covers a group of cups.',
