@@ -1043,5 +1043,13 @@
   "Common Heath": {"triangles":47760,"leaves":9011,"game":9180,"mobile":3042},
   "Sunshine Wattle": {"triangles":67364,"leaves":13377,"game":12508,"mobile":4188},
   "Spiny Headed Mat Rush": {"triangles":17386,"leaves":267,"game":6,"mobile":4},
-  "Common Tussock Grass": {"triangles":23324,"leaves":590,"game":6,"mobile":4}
+  "Common Tussock Grass": {"triangles":23324,"leaves":590,"game":6,"mobile":4},
+  "Japanese Hemlock": {"triangles":198664,"leaves":24154,"game":35560,"mobile":9886},
+  "Japanese Fir": {"triangles":155360,"leaves":16584,"game":27768,"mobile":7468},
+  "Japanese Cherry": {"triangles":342964,"leaves":11710,"game":14758,"mobile":4194},
+  "Japanese Spicebush": {"triangles":55464,"leaves":10232,"game":10760,"mobile":3450},
+  "Japanese Rose": {"triangles":62222,"leaves":11559,"game":11906,"mobile":3864},
+  "Japanese Gentian": {"triangles":13048,"leaves":7,"game":6,"mobile":4},
+  "Japanese Primrose": {"triangles":30176,"leaves":4,"game":6,"mobile":4},
+  "Japanese Silver Sedge": {"triangles":8514,"leaves":270,"game":6,"mobile":4}
 }

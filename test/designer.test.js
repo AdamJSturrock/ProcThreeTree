@@ -129,7 +129,7 @@ test('custom organs use the selected leaf independently on cards and solid meshe
 
 test('every profile has a reference blade, new records are appended with distinct names and silhouettes', () => {
   const trees = assetCatalog.filter((item) => item.isTree)
-  assert.equal(trees.length, 524)
+  assert.equal(trees.length, 527)
   assert.equal(
     digest(JSON.stringify(assetCatalog.slice(0, 640).map((t) => t.name))),
     'f56d34808ee415f589f3f30c86ae4d40d8167326acf2d7dca7ff1623abc07c69',

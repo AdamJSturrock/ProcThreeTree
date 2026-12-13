@@ -755,4 +755,12 @@ export const ranges = {
   "Acacia terminalis": ["471643-1","australia"],
   "Lomandra longifolia": ["443678-1","australia"],
   "Poa labillardierei": ["417332-1","australia"],
+  "Tsuga sieboldii": ["264018-1","japan"],
+  "Abies firma": ["261525-1","japan"],
+  "Prunus jamasakura": ["1006782-1","japan"],
+  "Lindera obtusiloba": ["465417-1","japan china india"],
+  "Rosa rugosa": ["927373-1","japan china"],
+  "Gentiana scabra": ["368876-1","japan china"],
+  "Primula japonica": ["702109-1","japan"],
+  "Carex morrowii": ["301072-1","japan"],
 }

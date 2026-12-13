@@ -31,8 +31,8 @@ window.addEventListener('load', async () => {
   )
   check(repo.getBoundingClientRect().left > el('mode').getBoundingClientRect().right, 'Header overlap')
   await Promise.all(Array.from(document.images, (img) => img.decode()))
-  check(document.images.length === 1045, 'Missing thumbnails')
-  check(new Set(Array.from(document.images, (img) => img.src)).size === 1045, 'Duplicate thumbnails')
+  check(document.images.length === 1053, 'Missing thumbnails')
+  check(new Set(Array.from(document.images, (img) => img.src)).size === 1053, 'Duplicate thumbnails')
   const idle = async () => {
     while (!el('busy').hidden) await new Promise(requestAnimationFrame)
   }
@@ -94,7 +94,7 @@ window.addEventListener('load', async () => {
         Date.parse(t.dateTime),
       )
       check(
-        dates.length === 1045 &&
+        dates.length === 1053 &&
           dates.every(
             (n, i) => Number.isFinite(n) && (!i || (desc ? n <= dates[i - 1] : n >= dates[i - 1])),
           ) &&
@@ -121,7 +121,7 @@ window.addEventListener('load', async () => {
     Number(cell.textContent.replace(/\D/g, '')),
   )
   check(
-    mobileCounts.length === 1045 &&
+    mobileCounts.length === 1053 &&
       mobileCounts.every((n, i) => n > 0 && (!i || n >= mobileCounts[i - 1])),
     'Mobile stats',
   )
@@ -417,10 +417,10 @@ window.addEventListener('load', async () => {
   choose('addTag', 'australia')
   check(+el('count').textContent === 0, 'Conflicting tags should give an empty result')
   document.querySelector('#activeTags .clearFilters').click()
-  check(+el('count').textContent === 1045, 'Clear filters')
+  check(+el('count').textContent === 1053, 'Clear filters')
   choose('sortSpecies', 'default')
   el('specimenTags').firstElementChild.click()
-  check(+el('count').textContent < 1045, 'Specimen tags inactive')
+  check(+el('count').textContent < 1053, 'Specimen tags inactive')
   el('activeTags').firstElementChild.click()
   choose('category', 'colombia')
   check(+el('count').textContent === 55 && el('trees').innerText.includes('Red Mangrove'), 'Colombia')
@@ -455,7 +455,7 @@ window.addEventListener('load', async () => {
   choose('category', 'Fern')
   check(+el('count').textContent === 2, 'Tree fern category includes ground ferns')
   choose('plantKind', 'grass')
-  check(el('category').value === '' && +el('count').textContent === 65, 'Stale tree category')
+  check(el('category').value === '' && +el('count').textContent === 66, 'Stale tree category')
   choose('category', 'understorey')
   for (const kind of ['grass', 'flower', 'shrub']) {
     choose('plantKind', kind)
@@ -531,7 +531,7 @@ window.addEventListener('load', async () => {
   document.querySelector('#activeTags .clearFilters').click()
   choose('plantKind', 'flower')
   choose('plantVariant', 'peak')
-  check(+el('count').textContent === 72, 'Wildflower filter')
+  check(+el('count').textContent === 74, 'Wildflower filter')
   el('trees').firstElementChild.click()
   await idle()
   check(
@@ -568,7 +568,7 @@ window.addEventListener('load', async () => {
   choose('category', 'specimens')
   check(+el('count').textContent === 24, 'Bark and leaf studies')
   choose('category', 'expansion')
-  check(+el('count').textContent === 72, 'New collections')
+  check(+el('count').textContent === 74, 'New collections')
   for (const option of [...el('newOptions').children].slice(1)) {
     choose('category', option.value)
     check(+el('count').textContent === 8, option.value + ' collection')
@@ -602,7 +602,7 @@ window.addEventListener('load', async () => {
   document.querySelector('#activeTags .clearFilters').click()
   choose('plantKind', 'tree')
   choose('plantVariant', 'storm')
-  check(+el('count').textContent === 524, 'Tree conditions')
+  check(+el('count').textContent === 527, 'Tree conditions')
   el('trees').firstElementChild.click()
   await idle()
   el('save').click()

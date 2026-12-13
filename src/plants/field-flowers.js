@@ -8,6 +8,7 @@ const turn = PI * (3 - Math.sqrt(5))
 const petals = { panel: 1, ripple: 0.055, flare: 0.44, rows: 7, cols: 4 }
 const basal = new Set([
   'smoke',
+  'candelabra',
   'pasque',
   'snowdrop',
   'corona',
@@ -65,7 +66,7 @@ export function fieldLeaves({ blade, tube }, stem, { s, leaf, rng, form }, index
     return
   }
   const whorl = form === 'whorl'
-  const pairs = form === 'whorlTube' || form === 'lip'
+  const pairs = form === 'whorlTube' || form === 'lip' || form === 'gentian'
   const dissected = ['star', 'swan', 'flannel', 'hat', 'spur', 'pasque', 'smoke', 'anemone'].includes(
     form,
   )
@@ -384,7 +385,69 @@ function runner({ blade, tube }, stem, { leaf, rng }, index) {
       )
   }
 }
+// The branches of a Japanese primrose start together at each node.
+// The final whorl carries fewer, more upright flowers than the basal one.
+function candelabra({ tube, blade, bead }, base, out, r, colour, { leaf, core, s }) {
+  let last = base
+  for (let tier = 0; tier < 3; tier++) {
+    const node = offset(base, up, tier * 0.156)
+    if (tier) tube(last, node, 0.0059, 0.0041, leaf)
+    last = node
+    const count = 8 - tier
+    for (let i = 0; i < count; i++) {
+      const dir = out.clone().applyAxisAngle(up, turn * tier + (2 * PI * i) / count)
+      const axis = offset(dir, up, 0.32 + 0.48 * tier).normalize()
+      const bud = offset(node, axis, 0.097 - 0.017 * tier)
+      tube(node, bud, 0.0029, 0.0022, leaf, 4)
+      const centre = offset(bud, axis, r * 0.64)
+      tube(bud, centre, r * 0.081, r * 0.22, colour)
+      const around = frame(axis)
+      for (let k = 0; k < s.count; k++)
+        blade(centre, axis, around((2 * PI * k) / s.count), r, r * 0.53, r * 0.19, -r * 0.064, colour, {
+          ...petals,
+          notch: 0.12,
+        })
+      bead(centre, axis, r * 0.21, r * 0.154, core, 6, 3)
+    }
+  }
+}
+
+// Gentian buds share a short terminal shoot. The five lobes flare out of
+// the top of each folded corolla, with a lighter surface inside the tube.
+function gentian({ tube, blade, bead }, base, out, r, colour, { leaf, core, s }) {
+  for (let j = 0; j < 3; j++) {
+    const axis = out
+      .clone()
+      .applyAxisAngle(up, j * turn)
+      .multiplyScalar(j === 0 ? 0.12 : 0.72)
+      .add(up)
+      .normalize()
+    const foot = offset(base, axis, r * 0.35)
+    tube(base, foot, r * 0.12, r * 0.23, leaf)
+    const neck = offset(foot, axis, r * (j === 0 ? 1.68 : 1.22))
+    tube(foot, neck, r * 0.22, r * 0.49, colour, 10)
+    const around = frame(axis)
+    bead(neck, axis, r * 0.44, r * 0.081, core, 8, 3)
+    for (let i = 0; i < s.count; i++) {
+      const ray = around((2 * PI * i) / s.count)
+      blade(
+        offset(neck, ray, 0.115 * r),
+        axis,
+        ray,
+        r * 0.728,
+        r * 0.369,
+        r * 0.596,
+        r * 0.082,
+        colour,
+        { ...petals, shape: 0.88, flare: -0.26 },
+      )
+    }
+  }
+}
+
 export const fieldHeads = {
+  candelabra,
+  gentian,
   mayflower: raceme,
   twin: nodding,
   smoke: nodding,

@@ -3,8 +3,9 @@ import { usa } from './usa.js'
 import { canada } from './canada.js'
 import { mexico } from './mexico.js'
 import { australia } from './australia.js'
+import { japan } from './japan.js'
 
-const groups = { usa, canada, mexico, australia }
+const groups = { usa, canada, mexico, australia, japan }
 export const countryPlants = Object.entries(groups)
   .flatMap(([key, list]) => list.map((p) => ({ ...p, country: key })))
   .sort((a, b) => a.id - b.id)
@@ -39,7 +40,7 @@ const photos = {
 }
 export const countryPhotos = select(({ name, latin, note }) => {
   if (latin === 'Stipa grandis')
-    return ['iPlant', 'https://www.iplant.cn/info/Stipa%20grandis?t=p', note]
+    return ['IUCN · Marie Fischborn', 'https://www.flickr.com/photos/iucnweb/9469241399/', note]
   if (photos[name]) return ['Wikipedia', 'https://en.wikipedia.org/wiki/' + photos[name], note]
   return [
     'Wikimedia Commons',

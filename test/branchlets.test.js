@@ -14,6 +14,8 @@ const expected = {
   'Cedar of Lebanon': 'spur',
   'Deodar Cedar': 'spur',
   'Douglas Fir': 'fir',
+  'Japanese Hemlock': 'fir',
+  'Japanese Fir': 'fir',
   'Sacred Fir': 'fir',
   'Pacific Silver Fir': 'fir',
   'Eastern Redcedar': 'cypress',
