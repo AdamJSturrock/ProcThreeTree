@@ -1,3 +1,4 @@
+import { leafCoverage } from './leaf-opacity.js'
 const encodeNormal = `vec2 oct(vec3 n){
  n/=dot(abs(n),vec3(1));
  if(n.z<0.)n.xy=(1.-abs(n.yx))*mix(vec2(-1),vec2(1),step(vec2(0),n.xy));
@@ -20,7 +21,7 @@ void main(){
 export const captureFragment = `
 uniform sampler2D albedo,normals,orm;
 uniform bool leaf;
-uniform float captureCutoff,normalStrength,occlusion;
+uniform float captureCutoff,normalStrength,occlusion,leafOpacity;
 in vec2 tex;in vec3 N,tint,point;
 layout(location=0) out vec4 baseOut;
 layout(location=1) out vec4 dataOut;
@@ -37,6 +38,7 @@ void main(){
  float inv=inversesqrt(max(1e-9,max(dot(t,t),dot(b,b))));
  n=normalize(n*max(map.z,.01)+(t*map.x+b*map.y)*inv*normalStrength);
  if(leaf&&c.a<captureCutoff)discard;
+ if(leaf){ ${leafCoverage} }
  baseOut=vec4(sqrt(c.rgb*tint*mix(1.,prop.r,occlusion)),1.);
  dataOut=vec4(oct(n),gl_FragCoord.z,prop.g);
 }`

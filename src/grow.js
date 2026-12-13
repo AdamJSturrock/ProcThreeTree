@@ -657,7 +657,7 @@ export function grow(input = {}) {
     axis = new V(),
     across = new V()
   const profile = foliageProfile(p)
-  const conifer = profile.spruce ?? profile.pine
+  const conifer = profile.spruce ?? profile.pine ?? profile.branchlet
   const pineShoots = !!profile.pine
   const nativeBoughs = conifer && (p.leafSource === 'native' || p.leafSource === p.species)
   const sprig = conifer && p.arrangement === 'native' && shootLayout(p, profile, axis, across, j)
@@ -1138,7 +1138,8 @@ export function grow(input = {}) {
             )
             twig.y = h * (0.025 + 0.015 * r())
             const tip = limb(at(line, turn === 0 ? 1 : 0.7), twig, p.radius * 0.022, 3, 3, 3, -0.095)
-            scales(tip, 0.82 + 0.36 * f)
+            if (conifer) spray(tip, tip[0], 0.82 + 0.36 * f)
+            else scales(tip, 0.82 + 0.36 * f)
           }
         } else spray(line, origin, 0.78 + 0.32 * f, 1.15 - 0.4 * t)
       }

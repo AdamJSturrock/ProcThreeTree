@@ -2231,6 +2231,7 @@ for (const [name, p] of Object.entries(presets)) {
 }
 export const limits = {
   ...designerLimits,
+  leafOpacity: [0, 1],
   frondWidth: [0.4, 1.6],
   frondArch: [0.3, 1.5],
   unfurl: [0, 1],
@@ -2322,6 +2323,10 @@ export function rules(input = {}) {
   const species = Object.hasOwn(presets, input.species) ? input.species : 'English Oak'
   const woody = !presets[species].planes
   const r = { ...base, ...(woody ? designerDefaults : {}), ...presets[species], species }
+  // Apply the default to the tree, independent of the chosen leaf donor.
+  // The catalogue lists one Pinus species under its common name, Pinyon.
+  const pine = species.endsWith(' Pine') || species === 'Two-needle Pinyon'
+  if (woody && (!plantKind[species] || pine)) r.leafOpacity = pine ? 0.6 : 1
   // A sparse leafSource recipe gets the same blade as the inspector's source picker.
   if (woody && input.leafSource && sources.includes(input.leafSource)) {
     const donor = presets[input.leafSource]

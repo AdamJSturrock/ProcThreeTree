@@ -184,7 +184,7 @@ async function objMaterials(tree) {
 Kd 1 1 1
 map_Kd ${part}-albedo.png
 norm ${part}-normal.png
-${part === 'leaf' ? 'map_d leaf-opacity.png' : ''}
+${part === 'leaf' ? 'd ' + (tree.recipe.leafOpacity ?? 1) + '\nmap_d leaf-opacity.png' : ''}
 `,
       )
       .join('\n'),

@@ -188,6 +188,8 @@ The library contains **500 trees, 100 shrubs, 56 grasses, 58 wildflowers, 32 cro
 
 ### Trees
 
+Adjust **Leaf opacity** under **Shape → Foliage** or **Material → Foliage** on every tree. Pines start at 60%, all other trees at 100%. Try [Wollemi Pine](https://samg-coder.github.io/ProcThreeTree/?species=Wollemi%20Pine&focus=foliage) or [Japanese Umbrella Pine](https://samg-coder.github.io/ProcThreeTree/?species=Japanese%20Umbrella%20Pine&focus=foliage) to inspect their new shoots. [See the foliage and export settings](docs/spruce.md#foliage-opacity).
+
 The 10 spruces and 44 true pines now follow their supporting branches. Spruces carry individual needles. Pines carry bundles along shoots that grow from buds near the branch tips. [Inspect Blue Spruce](https://samg-coder.github.io/ProcThreeTree/?species=Blue%20Spruce&focus=foliage), [inspect Scots Pine](https://samg-coder.github.io/ProcThreeTree/?species=Scots%20Pine&focus=foliage) or [compare the branches in WebGL and Godot](docs/spruce.md).
 
 [![Procedural oak, spruce, acacia, ginkgo and palm foliage with cherry, magnolia, pōhutukawa, wattle and apple details](docs/shoots-highlights-preview.webp)](docs/shoots.md)

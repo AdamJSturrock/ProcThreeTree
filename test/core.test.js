@@ -155,10 +155,15 @@ test('worker transfers exactly match direct construction, including bare wood', 
     built.dispose()
   }
 })
-test('cache invalidation covers every recipe field', () => {
+test('each recipe field invalidates its generated parts or updates the material directly', () => {
   const spec = rules()
   for (const key of Object.keys(spec)) {
     const changed = parts.filter((p) => partKey(p, spec) !== partKey(p, { ...spec, [key]: 'altered' }))
+    if (key === 'leafOpacity') {
+      // syncRecipe sets opacity directly on the material, including shared LODs.
+      assert.deepEqual(changed, [])
+      continue
+    }
     assert.ok(changed.length, key)
     if (key === 'height' || key === 'density') assert.deepEqual(changed, ['geometry'])
     if (key === 'ridges') assert.deepEqual(changed, ['bark'])

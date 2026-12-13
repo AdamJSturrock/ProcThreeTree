@@ -1,3 +1,4 @@
+import { sortLeafDraw } from './leaf-opacity.js'
 import { leafWind } from './leaf-wind.js'
 import * as T from 'three'
 import { isPatchMesh, cardLayouts } from './plants/catalog.js'
@@ -203,6 +204,7 @@ export function createMeshLOD(tree, factor) {
   for (const [i, { g }] of [bark, leaf].entries()) {
     const copy = tree.children[i].clone(false)
     copy.geometry = g
+    if (i === 1) sortLeafDraw(copy)
     copy.customDepthMaterial = tree.children[i].customDepthMaterial
     copy.customDistanceMaterial = tree.children[i].customDistanceMaterial
     group.add(copy)

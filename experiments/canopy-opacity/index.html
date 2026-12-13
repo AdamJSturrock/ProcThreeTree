@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>TreeGen Studio · Canopy opacity</title>
+    <style>
+      /* CSS */
+    </style>
+  </head>
+  <body>
+    <header>
+      <svg aria-hidden="true" width="24" height="26" viewBox="0 0 24 26" fill="none">
+        <path fill="#b4f1d3" d="M12 1 2 19 12 14z" />
+        <path fill="#78cda9" d="m12 1 10 18-10-5z" />
+        <path fill="#489379" d="m12 15 10 5-10 5-10-5z" />
+      </svg>
+      <strong>TreeGen <span>Studio</span></strong>
+      <i></i>
+      <h1>Canopy opacity</h1>
+      <small>Experiment</small>
+    </header>
+    <main>
+      <section id="stage" aria-label="Interactive tree preview">
+        <canvas aria-label="Orbit with drag, zoom with the wheel, pan with right drag"></canvas>
+        <div id="baseline" class="tag">Original <b>100%</b></div>
+        <div id="test" class="tag">Foliage <b id="level">50%</b></div>
+        <div
+          id="handle"
+          role="slider"
+          tabindex="0"
+          aria-label="Comparison position"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="50"
+        >
+          <span>
+            <svg
+              width="21"
+              height="18"
+              viewBox="0 0 21 18"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M7 5 3 9l4 4m7-8 4 4-4 4" />
+            </svg>
+          </span>
+        </div>
+        <div class="floating" id="tools">
+          <button id="split" aria-pressed="true" title="Toggle split view">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.3"
+              aria-hidden="true"
+            >
+              <rect x="1.5" y="3" width="13" height="10" rx="2" />
+              <path d="M8 0v16" />
+            </svg>
+            Split
+          </button>
+          <i></i>
+          <button id="original" aria-pressed="false" title="Hold to see the original (B)">
+            Hold original
+          </button>
+          <i></i>
+          <button id="reset" aria-label="Reset view" title="Reset view (R)">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M2.5 7a5.5 5.5 0 1 1 .9 4.2M2.5 2.5V7H7" />
+            </svg>
+          </button>
+        </div>
+        <div id="busy" role="status">Building the tree…</div>
+      </section>
+      <aside>
+        <div class="group">
+          <label for="tree">Specimen</label>
+          <select id="tree"></select>
+          <p id="species"></p>
+          <div id="views" class="strip" role="group" aria-label="View">
+            <button value="whole">Full tree</button
+            ><button value="canopy" aria-pressed="true">Canopy</button
+            ><button value="close">Close-up</button>
+          </div>
+        </div>
+        <div class="group">
+          <label for="opacity">Leaf opacity <output for="opacity">50%</output></label>
+          <input type="range" id="opacity" min="0" max="100" step="1" value="50" />
+          <div class="strip" id="levels" role="group" aria-label="Opacity presets">
+            <button value="0">0%</button><button value="25">25%</button><button value="50">50%</button
+            ><button value="75">75%</button><button value="100">100%</button>
+          </div>
+          <p>Applies across the canopy. Bark and branches stay solid.</p>
+        </div>
+        <div class="group">
+          <label class="check"
+            ><input id="sort" type="checkbox" checked />Sort leaves back to front</label
+          >
+          <label class="check"
+            ><input id="mask" type="checkbox" checked />Keep needle and leaf outlines</label
+          >
+          <p id="method"></p>
+          <div class="tone">
+            Background
+            <div id="tones" role="group" aria-label="Background">
+              <button value="#19231f" aria-label="Dark"></button>
+              <button value="#465754" aria-label="Studio" aria-pressed="true"></button>
+              <button value="#b2cfe0" aria-label="Sky"></button>
+              <button value="#efede7" aria-label="White"></button>
+            </div>
+          </div>
+        </div>
+        <div class="group downloads">
+          <button id="export">Export GLB <span>50%</span></button>
+          <p id="export-note" role="status"></p>
+        </div>
+      </aside>
+    </main>
+    <footer>
+      <span id="stats"></span
+      ><span
+        >Drag to orbit &nbsp; · &nbsp; Scroll to zoom &nbsp; · &nbsp; Right drag to pan &nbsp; · &nbsp;
+        Hold B for original</span
+      >
+    </footer>
+    <script>
+      /* JS */
+    </script>
+  </body>
+</html>

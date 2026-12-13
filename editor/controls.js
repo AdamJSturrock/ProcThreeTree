@@ -6,20 +6,33 @@ export function section(parent, name, icon) {
   parent.append(box)
   return box
 }
-export function slider(parent, title, key, step, unit, source, bounds, change, begin, commit, fallback) {
+export function slider(
+  parent,
+  title,
+  key,
+  step,
+  unit,
+  source,
+  bounds,
+  change,
+  begin,
+  commit,
+  fallback,
+  scale = 1,
+) {
   const box = document.createElement('div')
   box.className = 'field'
-  const [min, max] = bounds
+  const [min, max] = bounds.map((bound) => bound * scale)
   box.innerHTML = `<label class="row">${title}<div><input type="number" min="${min}" max="${max}" step="${step}"><em>${unit}</em></div></label><input aria-label="${title}" type="range" min="${min}" max="${max}" step="${step}">`
   const [num, range] = box.querySelectorAll('input')
   const show = () => {
-    const value = source[key] ?? fallback
+    const value = (source[key] ?? fallback) * scale
     num.value = value.toFixed(step < 0.01 ? 3 : step < 0.1 ? 2 : step < 1 ? 1 : 0)
     range.value = value
     range.style.setProperty('--pct', (100 * (value - min)) / (max - min) + '%')
   }
   function set(v, done) {
-    change(Math.max(min, Math.min(max, Math.round(+v / step) * step)), done)
+    change(Math.max(min, Math.min(max, Math.round(+v / step) * step)) / scale, done)
     show()
   }
   range.onpointerdown = begin

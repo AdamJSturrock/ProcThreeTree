@@ -7,7 +7,7 @@ precision highp int;
 uniform sampler2D boxes,faces,attributes,barkColor,barkNormal,barkORM,leafColor,leafNormal,leafORM,panorama;
 uniform int nodeCount, bark, vertices, iteration, skyMode, floorMode, bounces;
 uniform float skyPower, sunPower, sunSize, skyRotation, groundPower, epsilon;
-uniform float transmission, indirect;
+uniform float transmission, indirect, leafOpacity;
 uniform vec3 sunDir;
 uniform vec2 resolution;
 uniform mat4 camWorld, invProj;
@@ -113,6 +113,8 @@ Hit intersectScene(vec3 o,vec3 d, bool shadow,out vec3 visibility){
         vec2 uv=attrib(2*int(a.w)).xy*weights.x+attrib(2*int(b.w)).xy*u+attrib(2*int(c.w)).xy*v;
         vec4 sampleLeaf=textureLod(leafColor,uv,0.);
         if(sampleLeaf.a<.43)continue;
+        // Stochastic coverage applies to primary, indirect and shadow rays.
+        if(leafOpacity<1. && randomFloat()>=leafOpacity)continue;
         // Multiply forward transmission along the sun connection. Products
         // commute, so no sorted hit list or repeated traversal is needed.
         if(shadow && transmission>0.){

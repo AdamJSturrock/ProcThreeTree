@@ -77,6 +77,7 @@ function captureMaterial(mesh, settings) {
       normals: { value: m.normalMap },
       orm: { value: m.aoMap },
       leaf: { value: mesh.name === 'leaf' },
+      leafOpacity: { value: m.opacity },
       captureCutoff: { value: settings.captureCutoff },
       normalStrength: { value: settings.normalStrength },
       occlusion: { value: settings.occlusion },

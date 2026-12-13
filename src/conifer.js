@@ -1,10 +1,12 @@
 import { Color, Vector3 } from 'three'
+import { branchletShoot } from './branchlet.js'
 import { spruceShoot } from './spruce.js'
 import { pineShoot } from './pine.js'
 
 const { min, max } = Math
 const point = (a, axis, distance) => a.clone().addScaledVector(axis, distance)
 export function coniferShoot(p, profile, tile) {
+  if (profile.branchlet) return branchletShoot(p, profile, tile)
   return profile.pine ? pineShoot(p, profile, tile) : spruceShoot(p, profile, tile)
 }
 
@@ -43,7 +45,7 @@ export function meshConifer(batch, brush, shoot, item) {
     v = new Vector3(),
     w = new Vector3()
   const tint = new Color()
-  for (const { a, mid, b, light } of shoot.needles) {
+  for (const { a, mid, b, light, radius, flat } of shoot.needles) {
     const root = world(a),
       tip = world(b)
     // Vary the length of the woody shoot without scaling each individual
@@ -53,13 +55,15 @@ export function meshConifer(batch, brush, shoot, item) {
       .multiplyScalar(shoot.needleScale / scale)
       .add(root)
     w.subVectors(tip, root).normalize()
-    u.crossVectors(w, Math.abs(w.dot(dir)) < 0.9 ? dir : side).normalize()
+    const ref = flat ? axis : dir
+    u.crossVectors(w, Math.abs(w.dot(ref)) < 0.9 ? ref : side).normalize()
     v.crossVectors(w, u)
     let first = batch.count
     tint.copy(green).multiplyScalar(0.58 + 0.67 * light)
     // A diamond section rooted inside the woody axis, tapering to a point.
     for (let i = 0; i < 4; i++) {
-      ring.copy(root).addScaledVector(i % 2 ? v : u, (i < 2 ? 1 : -1) * shoot.needleScale * 0.00108)
+      const r = radius ? radius * (flat ? (i % 2 ? 0.18 : 0.55) : 1) : 0.00108
+      ring.copy(root).addScaledVector(i % 2 ? v : u, (i < 2 ? 1 : -1) * shoot.needleScale * r)
       batch.vertex(ring, w, 0.525 + 0.06 * i, 0.535, tint)
     }
     if (mid) {
@@ -68,7 +72,8 @@ export function meshConifer(batch, brush, shoot, item) {
         .multiplyScalar(shoot.needleScale / scale)
         .add(root)
       for (let i = 0; i < 4; i++) {
-        ring.copy(joint).addScaledVector(i % 2 ? v : u, (i < 2 ? 1 : -1) * shoot.needleScale * 0.00078)
+        const r = radius ? radius * (flat && i % 2 ? 0.2 : 1) : 0.00078
+        ring.copy(joint).addScaledVector(i % 2 ? v : u, (i < 2 ? 1 : -1) * shoot.needleScale * r)
         batch.vertex(ring, w, 0.525 + 0.06 * i, 0.635, tint)
       }
       for (let i = 0; i < 4; i++) {
@@ -166,9 +171,9 @@ export function paintConifer(p, profile, tint, tip, { n, albedo, orm, height }, 
         }
     }
     for (const { a, b, radius } of stems) stroke(a, b, radius, 0.38, true)
-    for (const { a, mid, b, light } of needles) {
-      if (mid) stroke(a, mid, 0.00083, light - 0.09, false, false)
-      stroke(mid ?? a, b, 0.00083, light)
+    for (const { a, mid, b, light, radius = 0.00083 } of needles) {
+      if (mid) stroke(a, mid, radius, light - 0.09, false, false)
+      stroke(mid ?? a, b, radius, light)
     }
     for (const { b, dir, radius } of buds) stroke(b, point(b, dir, 2.2 * radius), radius, 0.74, true)
   }

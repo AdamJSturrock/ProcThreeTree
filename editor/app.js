@@ -1063,6 +1063,7 @@ function field(
     editing ? record : null,
     editing ? flush : null,
     fallback,
+    key === 'leafOpacity' ? 100 : 1,
   )
 }
 function tint(parent, title, key) {
@@ -1678,6 +1679,7 @@ function inspector() {
     field(branch, 'Irregularity', 'irregularity')
     const leaves = section(root, 'Foliage', 'Leaf')
     field(leaves, 'Density', 'density')
+    if (recipe.leafOpacity != null) field(leaves, 'Leaf opacity', 'leafOpacity', 1, '%')
     field(leaves, 'Leaf scale', 'leafSize', 0.01)
     field(leaves, 'Droop', 'droop')
   } else if (tab === 'mat') {

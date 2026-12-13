@@ -8,6 +8,7 @@ export function getForestBuffers(forest) {
       .map(({ name, geometry, material }) => ({
         name: tree.recipe.asset === 'rock' ? 'stone' : name,
         alphaTest: material.alphaTest,
+        opacity: material.opacity,
         attributes: Object.fromEntries(
           Object.entries(geometry.attributes).map(([key, a]) => [
             key,

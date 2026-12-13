@@ -144,10 +144,11 @@ export function materialDesigner(root, wood, p, { field, tint, commit }) {
           : 'New growth',
     'tips',
   )
+  if (p.leafOpacity != null) field(foliage, 'Leaf opacity', 'leafOpacity', 1, '%')
   field(foliage, 'Leaf roughness', 'leafRoughness')
   reset(foliage, 'Restore native leaf profile', () => commit(restore('native')))
   const shape = drawer(root, 'Leaf shape and edge')
-  const needle = ['needle', 'pine'].includes(p.shape),
+  const needle = !!profile.branchlet || ['needle', 'pine'].includes(p.shape),
     compound = p.shape === 'compound' || (!!profile.pairs && !needle)
   const simple =
     [
@@ -186,9 +187,18 @@ export function materialDesigner(root, wood, p, { field, tint, commit }) {
     slider(shape, 'Split tip', 'splitTip')
     slider(shape, 'Base notch', 'basalNotch')
   }
-  const conifer = profile.spruce || profile.pine
+  const conifer = profile.spruce || profile.pine || profile.branchlet
   if (needle || compound) {
-    if (profile.spruce) {
+    if (profile.branchlet) {
+      const notes = {
+        whorl: 'Long green blades radiate from nodes along the shoot.',
+        ranks: 'Mature shoots carry four ranks of flat leaves. Saplings have two.',
+        awl: 'Short, incurved leaves spiral around the branchlets.',
+        lance: 'Stiff, pointed leaves overlap around each shoot.',
+        spur: 'Cedar needles form rosettes on short spurs and grow singly at the tips.',
+      }
+      note(shape, notes[profile.branchlet.layout])
+    } else if (profile.spruce) {
       const { min, max } = profile.spruce
       note(
         shape,
@@ -209,14 +219,15 @@ export function materialDesigner(root, wood, p, { field, tint, commit }) {
       6,
     )
     if (needle) {
-      slider(shape, 'Bundle count', 'needleBundle', 1, 1)
+      if (!profile.branchlet || profile.branchlet.layout === 'spur')
+        slider(shape, profile.branchlet ? 'Rosette density' : 'Bundle count', 'needleBundle', 1, 1)
       slider(shape, 'Needle rise', 'needleRise', 0.01, 0.37)
     } else if (p.shape !== 'fern') {
       slider(shape, 'Pinnae', 'pinnae', 1, 0)
       menu(shape, 'Terminal leaflet', 'terminalLeaf')
     }
   }
-  if (profile.scales) {
+  if (profile.scales && !profile.branchlet) {
     slider(shape, 'Scale rows', 'scaleRows', 1, 7)
     slider(shape, 'Spray rise', 'needleRise', 0.01, 0.37)
   }
