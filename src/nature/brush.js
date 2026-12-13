@@ -131,7 +131,7 @@ export function makeBrush(batch, p, m, rng) {
           .addScaledVector(ring(angle + pi / 2), sin(a) * r * depth)
         return [pos, paint ? paint(t, a, c, pos) : shade(c, 0.79 + 0.31 * t)]
       },
-      { wrap: true, minRows: 2, minCols: 4, fine },
+      { wrap: true, minRows: opts.minRows ?? 2, minCols: opts.minCols ?? 4, fine },
     )
   }
   // The midvein is independent of the lamina. Positive arch curves a drooping blade

@@ -10,6 +10,7 @@ import { india } from './india.js'
 import { southafrica } from './south-africa.js'
 import { uk } from './uk.js'
 import { brazil, brazilPhotos } from './brazil/index.js'
+import { madagascar, madagascarPhotos } from './madagascar/index.js'
 
 const groups = {
   usa,
@@ -23,6 +24,7 @@ const groups = {
   'south-africa': southafrica,
   uk,
   brazil,
+  madagascar,
 }
 export const countryPlants = Object.entries(groups)
   .flatMap(([key, list]) => list.map((p) => ({ ...p, country: key })))
@@ -73,6 +75,7 @@ const photos = {
   'Chinese Quince': 'Pseudocydonia_sinensis',
 }
 export const countryPhotos = select(({ name, latin, note }) => {
+  if (madagascarPhotos[latin]) return [...madagascarPhotos[latin], note]
   if (brazilPhotos[latin]) return [...brazilPhotos[latin], note]
   if (latin === 'Stipa grandis')
     return ['IUCN · Marie Fischborn', 'https://www.flickr.com/photos/iucnweb/9469241399/', note]

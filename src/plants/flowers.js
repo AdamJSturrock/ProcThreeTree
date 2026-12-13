@@ -15,6 +15,7 @@ const turn = Math.PI * (3 - Math.sqrt(5))
 // Half-width, tip elevation and midrib arch in units of bloom radius.
 // Iris falls and pea-shaped lupine florets vary within a single whorl.
 const petalProfiles = {
+  periwinkle: [0.533, 0.081, -0.02],
   oxalis: [0.571, 0.241, -0.09],
   whorl: [0.44, 0.26, -0.13],
   bunchberry: [0.47, 0.184, -0.11],

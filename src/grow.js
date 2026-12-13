@@ -336,6 +336,9 @@ export function grow(input = {}) {
       if (!level && quiver) rad = radius * (1.18 - 0.62 * t + 0.23 * (1 - t) ** 5)
       if (!level && joshua) rad = radius * (1.02 - 0.58 * t + 0.18 * (1 - t) ** 5)
       if (!level && yew) rad = radius * (1.11 - 0.95 * t ** 0.81)
+      // Bottle trunks have their own radial profile, separate from the crown.
+      if (!level && crownForm?.bole)
+        rad = radius * branchReach({ widths: crownForm.bole }, t) * (1 - 0.98 * t ** 16)
       if (!level && grandidier) rad = radius * (1.58 - 0.34 * t) * (1 - 0.97 * t ** 18)
       if (!level && windmill) rad = radius * (0.76 + 0.29 * t + 0.04 * cos(76 * t))
       if (!level && p.species === 'Australian Boab')
@@ -587,12 +590,21 @@ export function grow(input = {}) {
   if (dragon) stemHeight = 0.53
   if (poinciana) stemHeight = 0.76
   if (coast) stemHeight = 0.9 - 0.29 * p.coastalExposure
-  if (bush) stemHeight = 0.028
+  if (bush) stemHeight = bush.caudex ?? 0.028
   if (!palm && p.habit === 'pollarded') stemHeight = 0.51
   if (p.habit === 'charred') stemHeight *= 0.85
   const leader = new V(h * p.lean * (bush ? 0.14 : 1), h * stemHeight, h * (p.leanZ ?? 0))
   if (coast) leader.addScaledVector(coast, h * 0.24 * p.coastalExposure)
-  const trunk = limb(new V(), leader, p.radius, 36, 32, 0, 0, p.habit === 'pollarded' ? 0.62 : 0)
+  const trunk = limb(
+    new V(),
+    leader,
+    p.radius,
+    36,
+    32,
+    0,
+    0,
+    p.habit === 'pollarded' ? 0.62 : bush?.caudex ? 0.42 : 0,
+  )
   if (p.habit === 'uprooted') {
     const rootRng = random(p.seed + 719)
     for (let i = 0; i < 17; i++) {
@@ -705,6 +717,14 @@ export function grow(input = {}) {
       const step = radial(a).multiplyScalar(h * p.spread * 0.45)
       step.y = h * (0.52 + 0.065 * r())
       leaders.push(limb(at(trunk, 0.115), step, p.radius * 0.71, 15, 12, 1, -0.12))
+    }
+  }
+  if (feather?.canes) {
+    // Stagger the heights of the young shoots in clumping palms.
+    for (let k = 1; k < feather.canes; k++) {
+      const step = radial(k * 2.4 + 0.2 * r()).multiplyScalar(h * p.spread * (0.29 + 0.24 * rng()))
+      step.y = h * stemHeight * (1 - (0.53 * k) / feather.canes)
+      leaders.push(limb(at(trunk, 0.01), step, p.radius * 0.84, 16, 9, 1, -0.11, 0.82))
     }
   }
   if (birch || snow || alder || acai || andean || mountainBirch) {
@@ -1620,7 +1640,7 @@ export function grow(input = {}) {
       continue
     }
     if (feather) {
-      const origin = at(trunk, 0.96 + 0.039 * u)
+      const origin = at(feather.canes ? leaders[i % leaders.length] : trunk, 0.96 + 0.039 * u)
       featherFrond(p, feather, origin, a, u, width, fern, { at, limb, blade, r, j })
       continue
     }
@@ -1658,7 +1678,9 @@ export function grow(input = {}) {
     const level = nativeBoughs ? u + (tier - u) * (tiers ? 0.2 : 0.26) : tier
     const t = grandidier
         ? 0.74 + 0.21 * p.start + u * (0.25 - 0.21 * p.start)
-        : p.start + (0.986 - p.start) * level,
+        : crownForm?.bole
+          ? p.start + (0.986 - p.start) * (0.33 + 0.67 * level)
+          : p.start + (0.986 - p.start) * level,
       base = at(leaders[i % leaders.length], t)
     let profile = spruce ? pow(1 - u, 0.82) : pow(1 - u, oak ? 0.3 : 0.47) * (0.84 + 0.27 * sin(u * PI))
     if (grandidier) profile = 1 - 0.57 * u
@@ -1785,7 +1807,7 @@ export function grow(input = {}) {
     const radius =
       p.radius *
       Math.sqrt(expansion) *
-      (grandidier ? 0.46 - 0.2 * u : 0.48 - 0.405 * u) *
+      (grandidier || crownForm?.bole ? 0.46 - 0.2 * u : 0.48 - 0.405 * u) *
       (spruce || redwood ? 0.44 : gum || oak ? 1.04 : 1)
     let arch
     if (silverBirch) arch = 0.13 + 0.16 * (1 - u) * p.droop

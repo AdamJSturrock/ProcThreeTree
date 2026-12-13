@@ -134,7 +134,11 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
     if (kerda) step.y *= 0.94
   }
   const radius = p.radius * ((gugal ? 0.72 : kerda ? 0.55 : 0.3) + 0.18 * r())
-  if (u > 0.24)
+  if (profile.caudex) {
+    // Cluster the canes on the shoulder of the swollen stem.
+    origin.copy(at(trunk, 0.98 - 0.38 * u))
+    step.y = Math.max(0.13 * h, step.y - origin.y)
+  } else if (u > 0.24)
     limb(at(trunk, 0.16), origin.clone().sub(at(trunk, 0.16)), radius * 1.3, 4, 5, 1, 0.03, 0.6)
   const archHeight = arch ? (pilu ? 0.36 : 0.48) : vase ? -0.22 : low ? 0.04 : -0.046
   const cane = limb(origin, step, radius, 10, 7, 1, archHeight)
@@ -584,6 +588,8 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
         single: 3,
         cluster: 5,
       }[kind]
+      const drop = profile.flowerDrop ?? 0
+      if (drop) blade(tip, up.clone().negate(), radial(a), scale * drop, tip, light, 0.036, true, 0)
       for (let f = 0; f < count; f++) {
         const t = (f + 0.5) / count,
           bearing = f * 2.4 + a + j() * 0.18
@@ -596,9 +602,9 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
           const y = 2 * t - 1
           direction.multiplyScalar(Math.sqrt(1 - y * y))
           direction.y = y
-          point.addScaledVector(up, 0.88 * scale)
+          point.addScaledVector(up, (drop ? -drop : 0.88) * scale)
           size = 1.12
-          width = 0.226
+          width = drop ? 0.499 : 0.226
         } else if (spike) {
           point.y += scale * t * (kind === 'candle' ? 3.3 : 2.1)
           size = kind === 'candle' ? 1.04 : kind === 'spire' ? 0.62 : 1.45 - 0.68 * t

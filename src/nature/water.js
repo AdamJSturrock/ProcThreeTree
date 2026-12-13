@@ -19,7 +19,9 @@ export function water(b) {
     m: { form: f, count, width: w },
   } = b
   if (f === 'waterLettuce') return tropical(b)
-  if (f === 'lily' || f === 'lotus' || f === 'duckweed') {
+  const starLily = f === 'nouchali',
+    whiteLily = f === 'whiteLotus'
+  if (starLily || whiteLily || f === 'lily' || f === 'lotus' || f === 'duckweed') {
     const floating = f !== 'lotus',
       tiny = f === 'duckweed'
     for (let i = 0; i < count; i++) {
@@ -27,33 +29,39 @@ export function water(b) {
         r = w * (0.78 + 0.29 * rng()),
         center = polar(
           a,
-          sqrt(i) * w * (tiny ? 1.21 : 1.44),
+          sqrt(i) * w * (tiny ? 1.21 : starLily || whiteLily ? 1.17 : 1.44),
           floating ? 0.024 * rng() : 0.29 + 0.43 * rng(),
         )
       const c = varied(base)
       if (!floating) stem(shift(center, up, -center.y), center, 0.008, 0.006, base)
       patch(
         tiny ? 4 : close ? 19 : 10,
-        tiny ? 12 : close ? 48 : 24,
+        tiny ? 12 : whiteLily ? 72 : close ? 48 : 24,
         1,
         (u, t) => {
           const theta = (tiny || !floating ? tau : tau - 0.365) * u + a
-          const pt = shift(center, polar(theta), r * (0.006 + 0.994 * t) * (1 + 0.033 * sin(8 * theta)))
+          const pt = shift(
+            center,
+            polar(theta),
+            r *
+              (0.006 + 0.994 * t) *
+              (1 + 0.033 * sin(8 * theta) + (whiteLily ? 0.033 * sin(19 * theta) : 0)),
+          )
           pt.y +=
             r *
             ((floating ? 0.073 : 0.34) * t ** 2 + (0.03 * sin(7 * theta) + 0.023 * sin(theta * 3)) * t)
           return [pt, shade(c, 0.87 + 0.23 * t + 0.09 * cos(18 * (theta - a)))]
         },
-        { wrap: tiny || !floating, minCols: tiny ? 5 : 12, minRows: 3 },
+        { wrap: tiny || !floating, minCols: tiny ? 5 : whiteLily || starLily ? 24 : 12, minRows: 3 },
       )
       if (tiny) bead(shift(center, polar(a), r * 0.78), r * 0.62, r * 0.12, accent, { rows: 3, cols: 6 })
     }
     if (!tiny) {
-      const at = shift(origin, up, floating ? 0.18 : 0.86)
+      const at = shift(origin, up, starLily ? 0.316 : whiteLily ? 0.114 : floating ? 0.18 : 0.86)
       stem(origin, at, w * 0.049, w * 0.026, base)
       bloom(at, w * 0.72, accent, 13, 3, 0.64, {
-        point: floating ? 0.84 : 0.57,
-        flutter: b.m.name === 'Nymphaea amazonum',
+        point: starLily ? 1.17 : whiteLily ? 0.64 : floating ? 0.84 : 0.57,
+        flutter: starLily || whiteLily || b.m.name === 'Nymphaea amazonum',
       })
       bead(shift(at, up, 0.24 * w), 0.132 * w, 0.159 * w, colour('#f9c631'))
     }

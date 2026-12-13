@@ -25,6 +25,20 @@ const basal = new Set([
 ])
 export const basalLeaves = (form) => basal.has(form)
 export function fieldLeaves({ blade, tube }, stem, { s, leaf, rng, form }, index) {
+  if (form === 'periwinkle') {
+    for (let i = 0; i < 6; i++) {
+      const at = stem(0.11 + i * 0.15)
+      for (const side of [0, PI]) {
+        const a = index * turn + (i * PI) / 2 + side + 0.11 * rng()
+        const ray = new Vector3(cos(a), 0, sin(a))
+        const len = s.bladeLength * (0.9 + 0.18 * rng())
+        blade(at, up, ray, len, s.bladeWidth, 0.052, 0.021, leaf, { shape: 0.7, flare: 0.27 })
+        const vein = offset(at, ray, len * 0.73).addScaledVector(up, 0.054)
+        tube(at, vein, 0.002, 0.001, leaf.clone().lerp(new Color('#ebeca9'), 0.64))
+      }
+    }
+    return
+  }
   if (form === 'oxalis') {
     for (let i = 0; i < 3; i++) {
       const a = index * turn + (i * 2 * PI) / 3

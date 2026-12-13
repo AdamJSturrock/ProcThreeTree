@@ -27,6 +27,7 @@ const areas = {
   'south-africa': 'CPP NAT OFS TVL',
   uk: 'GRB',
   brazil: 'BZN BZE BZC BZL BZS',
+  madagascar: 'MDG',
 }
 const country = new Map(Object.entries(areas).flatMap(([k, s]) => s.split(' ').map((a) => [a, k])))
 // Resolve synonym targets by name, never by an arbitrary homonym. Unplaced
@@ -78,16 +79,23 @@ for (const row of accepted.values()) {
 }
 for await (const line of lines('distribution')) {
   const v = line.split('|')
-  if (!byId.has(v[1]) || !country.has(v[6]) || v[8] !== '0' || v[9] !== '0' || v[10] !== '0') continue
-  byId.get(v[1]).tags.add(country.get(v[6]))
+  const row = byId.get(v[1])
+  if (!row || v[8] !== '0') continue
+  // Check every WCVP area, including countries without an editor collection.
+  // An uncertain or historical record elsewhere also rules out this narrower filter.
+  if (v[6] !== 'MDG') row.outsideMadagascar = true
+  if (country.has(v[6]) && v[9] === '0' && v[10] === '0') row.tags.add(country.get(v[6]))
 }
-const records = []
+const records = [],
+  onlyMadagascar = []
 for (const { botanicalName } of speciesCatalog) {
   const match = accepted.get(
     synonyms[botanicalName] ??
       (botanicalName === 'Andropogon gerardii' ? 'Andropogon gerardi' : botanicalName),
   )
   if (!match?.tags.size) continue
+  if (match.tags.has('madagascar') && !match.outsideMadagascar)
+    onlyMadagascar.push('  ' + JSON.stringify(botanicalName) + ',')
   const tags = Object.keys(countryPlans).filter((k) => match.tags.has(k))
   records.push(
     '  ' + JSON.stringify(botanicalName) + ': ' + JSON.stringify([match.powo, tags.join(' ')]) + ',',
@@ -96,7 +104,9 @@ for (const { botanicalName } of speciesCatalog) {
 const output =
   '// Derived from R. Govaerts, WCVP v16, Royal Botanic Gardens, Kew (2026).\n// https://doi.org/10.34885/egs6-cp24 · CC BY 3.0 https://creativecommons.org/licenses/by/3.0/\n// scripts/country-ranges.js selects species, resolves names and groups native areas.\n// Botanical name -> accepted POWO identifier and space-separated country tags.\n// prettier-ignore\nexport const ranges = {\n' +
   records.join('\n') +
-  '\n}\n'
+  '\n}\n\n// Species with a confirmed native record in MDG and no non-introduced record elsewhere.\n// prettier-ignore\nexport const madagascarOnly = [\n' +
+  onlyMadagascar.join('\n') +
+  '\n]\n'
 const file = 'src/plants/country-ranges.js'
 if (process.argv.includes('--check')) {
   if (readFileSync(file, 'utf8').replaceAll('\r\n', '\n') !== output)

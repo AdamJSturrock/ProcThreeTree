@@ -18,12 +18,14 @@ export function canopy(type, stem, leaves, bark, crown, profile, options = {}) {
 // Fan palms use pleated blades. A feather palm carries two ranks of
 // individual leaflets on each rachis, including the reduced meshes.
 export function palm(stem, leaves, bark, profile, angles) {
-  const [low, high, arch, start, pitch, scatter, stalk] = angles ?? []
+  const [low, high, arch, start, pitch, scatter, stalk, canes] = angles ?? []
   return {
     type: 'Palm',
     recipe: tree(0, stem, leaves, bark),
     profile: angles ? simple(profile, 'strap', 9, 0, 0.133) : profile,
-    frond: angles ? { low, high, arch, start, pitch, scatter, stalk } : undefined,
+    frond: angles
+      ? { low, high, arch, start, pitch, scatter, stalk, ...(canes ? { canes } : {}) }
+      : undefined,
   }
 }
 

@@ -1,3 +1,4 @@
+import { madagascarOnly } from './plants/country-ranges.js'
 import { brazilDomains } from './plants/brazil-domains.js'
 import { countryRegular, countryRows } from './plants/countries/index.js'
 import { countryPlans, countryRegions, nativeCountries } from './plants/countries.js'
@@ -944,6 +945,18 @@ export const countryCatalog = freeze(
     }),
   ),
 )
+
+// "Only" is checked against all WCVP geographical areas, including those
+// for which we don't yet offer a collection in the editor.
+const madagascarGroup = (label, include) =>
+  freeze({
+    label,
+    plants: freeze(countryCatalog.madagascar.native.filter((p) => include(p.botanicalName))),
+  })
+export const madagascarCollections = freeze({
+  'madagascar-only': madagascarGroup('Madagascar only (Kew)', (name) => madagascarOnly.includes(name)),
+  'madagascar-baobabs': madagascarGroup('Native baobabs', (name) => name.startsWith('Adansonia ')),
+})
 
 // Biome membership can overlap. Require a native national record in
 // addition to the Kew country filter, including for pre-existing models.

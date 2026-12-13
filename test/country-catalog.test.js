@@ -10,7 +10,7 @@ import {
 import { collections } from '../editor/catalog.js'
 
 test('country filters count plant presets once and keep native-range evidence separate from scene tags', () => {
-  assert.equal(Object.keys(countryCatalog).length, 11)
+  assert.equal(Object.keys(countryCatalog).length, 12)
   const names = (items) => items.map((x) => x.name)
   for (const [key, { plants, native, target }] of Object.entries(countryCatalog)) {
     assert.ok(Number.isInteger(target) && target > 0)

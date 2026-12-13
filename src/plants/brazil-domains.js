@@ -83,6 +83,7 @@ export const brazilDomains = {
   "Handroanthus ochraceus": [114091, "amazon atlantic-forest cerrado caatinga"],
   "Heliconia psittacorum": [7962, "amazon atlantic-forest cerrado caatinga pantanal"],
   "Heliconia stricta": [23286, "amazon"],
+  "Heteropogon contortus": [86843, "amazon cerrado caatinga"],
   "Hevea brasiliensis": [22704, "amazon"],
   "Hura crepitans": [22710, "amazon"],
   "Hydrocleys nymphoides": [102846, "amazon atlantic-forest cerrado caatinga pantanal pampa"],

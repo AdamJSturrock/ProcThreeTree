@@ -14,7 +14,19 @@ import { tideline } from './tideline.js'
 import { reef } from './reef.js'
 import { frailejon, paramoBamboo } from './paramo.js'
 import { brazilForms } from './brazil.js'
-const byForm = { ...brazilForms, espeletia: frailejon, chusquea: paramoBamboo }
+import { thicketForms } from './thicket.js'
+import { outcropForms } from './outcrops.js'
+import { flowerForms } from './madagascar-flowers.js'
+import { wetlandForms } from './madagascar-water.js'
+const byForm = {
+  ...wetlandForms,
+  ...flowerForms,
+  ...outcropForms,
+  ...thicketForms,
+  ...brazilForms,
+  espeletia: frailejon,
+  chusquea: paramoBamboo,
+}
 const special = { reef, tideline, marshes, woodlandFungi, carpets, epiphytes, berries, kitchen }
 const generators = {
   cactus,
