@@ -1133,7 +1133,9 @@ export function grow(input = {}) {
         blade(tip, dir, side.clone().applyAxisAngle(dir, (k * PI) / 2), size, cluster, tint, 0.29, true)
       return
     }
-    const count = Math.round(p.density * (p.shape === 'silk' ? 3 : 5))
+    const count = Math.round(
+      p.density * (p.shape === 'silk' ? 3 : p.species === 'Chinese Fringetree' ? 8 : 5),
+    )
     const phase = leafRand() * 2 * PI
     for (let k = 0; k < count; k++) {
       const a = phase + k * 2.4

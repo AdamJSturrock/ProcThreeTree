@@ -4,8 +4,9 @@ import { canada } from './canada.js'
 import { mexico } from './mexico.js'
 import { australia } from './australia.js'
 import { japan } from './japan.js'
+import { china } from './china.js'
 
-const groups = { usa, canada, mexico, australia, japan }
+const groups = { usa, canada, mexico, australia, japan, china }
 export const countryPlants = Object.entries(groups)
   .flatMap(([key, list]) => list.map((p) => ({ ...p, country: key })))
   .sort((a, b) => a.id - b.id)

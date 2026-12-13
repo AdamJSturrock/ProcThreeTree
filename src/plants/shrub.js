@@ -277,6 +277,34 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
         if (leafRand() < (sparse ? 0.26 : 0.64)) spray(shoot, base, light, 0.28)
         continue
       }
+      if (kind === 'forsythia' && p.shape === 'bloom') {
+        if (m === 0) spray(shoot, base, light, 0.24)
+        for (let node = 1; node <= 5; node++) {
+          if (leafRand() > p.density * (sparse ? 0.32 : 0.82)) continue
+          const joint = at(shoot, node / 5)
+          const bearing = angle + node * 2.4
+          const axis = radial(bearing)
+            .addScaledVector(up, 0.34 * j())
+            .normalize()
+          const side = radial(bearing + Math.PI / 2)
+          const size = h * p.leafSize * 0.095
+          for (let n = 0; n < 4; n++) {
+            const ray = side.clone().applyAxisAngle(axis, (n * Math.PI) / 2)
+            blade(
+              joint,
+              ray.addScaledVector(axis, 0.62).normalize(),
+              axis.clone().cross(ray).normalize(),
+              size,
+              joint,
+              light,
+              0.31,
+              true,
+              n % 2,
+            )
+          }
+        }
+        continue
+      }
       spray(
         shoot,
         base,
@@ -286,7 +314,7 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
       )
       if (m === 0) spray(fork, start, light, 0.97)
       const tip = shoot.at(-1)
-      const unit = h * p.leafSize * 0.1
+      const unit = h * p.leafSize * 0.1 * (profile.flowerScale ?? 1)
       if (kind === 'rings' || kind === 'cylinder') {
         // Always grow the flower stalk on the same shoots. Foliage edits
         // must not advance the wood RNG or move subsequent branches.

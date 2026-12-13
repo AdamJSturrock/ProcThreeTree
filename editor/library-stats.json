@@ -1051,5 +1051,13 @@
   "Japanese Rose": {"triangles":62222,"leaves":11559,"game":11906,"mobile":3864},
   "Japanese Gentian": {"triangles":13048,"leaves":7,"game":6,"mobile":4},
   "Japanese Primrose": {"triangles":30176,"leaves":4,"game":6,"mobile":4},
-  "Japanese Silver Sedge": {"triangles":8514,"leaves":270,"game":6,"mobile":4}
+  "Japanese Silver Sedge": {"triangles":8514,"leaves":270,"game":6,"mobile":4},
+  "Chinese Fringetree": {"triangles":489178,"leaves":19909,"game":20920,"mobile":6392},
+  "Chinese Wingnut": {"triangles":454516,"leaves":31631,"game":29442,"mobile":9500},
+  "Chinese Quince": {"triangles":70188,"leaves":9411,"game":12194,"mobile":3464},
+  "Chinese Snowball": {"triangles":74700,"leaves":14691,"game":13956,"mobile":4660},
+  "Chinese Meadow Rue": {"triangles":35268,"leaves":6,"game":6,"mobile":4},
+  "Chinese Pink": {"triangles":52056,"leaves":9,"game":6,"mobile":4},
+  "Golden Bell": {"triangles":53722,"leaves":8884,"game":10780,"mobile":3272},
+  "Chinese Feather Grass": {"triangles":29178,"leaves":385,"game":6,"mobile":4}
 }

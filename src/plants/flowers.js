@@ -19,6 +19,7 @@ const petalProfiles = {
   bunchberry: [0.47, 0.184, -0.11],
   pasque: [0.421, 0.726, -0.22],
   dahlia: [0.339, 0.017, 0.091],
+  dianthus: [0.516, 0.199, -0.065],
   swan: [0.133, 0.13, 0.037],
   rayBand: [0.173, -0.092, 0.122],
   hat: [0.239, -0.91, 0.043],
@@ -58,6 +59,7 @@ const centres = {
   cup: 0.15,
   lily: 0.15,
   eye: 0.31,
+  dianthus: 0.123,
   swan: 0.29,
   daisy: 0.31,
 }
@@ -143,7 +145,7 @@ function blossom(brush, base, axis, r, colour, plant, mini = false) {
       notch: wild && (form === 'daisy' || cone) ? 0.081 : 0,
       phase: a,
       rows: mini || layered ? 5 : 12,
-      cols: layered ? 3 : mini ? 4 : 8,
+      cols: form === 'dianthus' ? 16 : layered ? 3 : mini ? 4 : 8,
     }
     blade(base, axis, dir, length, width, rise + (0.13 * rng() - 0.06) * r, arch, shade, options)
     if (fringe)

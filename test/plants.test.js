@@ -21,10 +21,10 @@ import { partKey } from '../editor/parts.js'
 
 test('plant types combine with regions, traits and compatible variants', () => {
   for (const [kind, count] of Object.entries({
-    tree: 527,
-    shrub: 122,
-    grass: 66,
-    flower: 74,
+    tree: 530,
+    shrub: 124,
+    grass: 67,
+    flower: 76,
     crop: 32,
     fern: 16,
   })) {

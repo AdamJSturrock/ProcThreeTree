@@ -763,4 +763,12 @@ export const ranges = {
   "Gentiana scabra": ["368876-1","japan china"],
   "Primula japonica": ["702109-1","japan"],
   "Carex morrowii": ["301072-1","japan"],
+  "Chionanthus retusus": ["608796-1","japan china"],
+  "Pterocarya stenoptera": ["442489-1","china"],
+  "Pseudocydonia sinensis": ["730448-1","china"],
+  "Viburnum macrocephalum": ["149801-1","china"],
+  "Thalictrum delavayi": ["714372-1","china"],
+  "Dianthus chinensis": ["153215-1","china india"],
+  "Forsythia suspensa": ["608900-1","china"],
+  "Stipa grandis": ["423367-1","china"],
 }

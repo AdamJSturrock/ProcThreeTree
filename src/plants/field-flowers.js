@@ -66,10 +66,18 @@ export function fieldLeaves({ blade, tube }, stem, { s, leaf, rng, form }, index
     return
   }
   const whorl = form === 'whorl'
-  const pairs = form === 'whorlTube' || form === 'lip' || form === 'gentian'
-  const dissected = ['star', 'swan', 'flannel', 'hat', 'spur', 'pasque', 'smoke', 'anemone'].includes(
-    form,
-  )
+  const pairs = form === 'whorlTube' || form === 'lip' || form === 'gentian' || form === 'dianthus'
+  const dissected = [
+    'star',
+    'meadowRue',
+    'swan',
+    'flannel',
+    'hat',
+    'spur',
+    'pasque',
+    'smoke',
+    'anemone',
+  ].includes(form)
   const count = whorl ? 3 : form === 'snowdrop' ? 2 : basal ? 5 : pairs ? 10 : 7
   for (let i = 0; i < count; i++) {
     const a =
@@ -445,7 +453,35 @@ function gentian({ tube, blade, bead }, base, out, r, colour, { leaf, core, s })
   }
 }
 
+// Each airy panicle branches from the main axis before dividing into
+// short pedicels. Keep the four sepals and visible stamens individually.
+function meadowRue({ tube, bead, blade }, base, out, r, colour, { leaf, core, s }) {
+  const top = offset(base, up, 0.328)
+  tube(base, top, 0.0038, 0.0016, leaf)
+  for (let i = 0; i < 8; i++) {
+    const node = base.clone().lerp(top, i / 8)
+    const dir = out.clone().applyAxisAngle(up, i * turn)
+    const arm = offset(node, dir, 0.135 - i * 0.013).addScaledVector(up, 0.079)
+    tube(node, arm, 0.0017, 0.0011, leaf, 4)
+    for (let j = 0; j < 3; j++) {
+      const ray = dir.clone().applyAxisAngle(up, j * turn)
+      const centre = offset(arm, ray, 0.046).addScaledVector(up, 0.012 + 0.023 * j)
+      const axis = offset(ray, up, 0.18 + 0.29 * j).normalize()
+      tube(arm, centre, 0.0011, 0.00069, leaf, 4)
+      const around = frame(axis)
+      for (let k = 0; k < s.count; k++) {
+        const d = around((2 * PI * k) / s.count)
+        blade(centre, axis, d, r, r * 0.45, r * 0.31, -r * 0.16, colour, { ...petals, rows: 4, cols: 3 })
+        const end = offset(centre, axis, r * 0.63).addScaledVector(d, r * 0.28)
+        tube(centre, end, r * 0.042, r * 0.032, core, 3)
+        bead(end, axis, r * 0.084, r * 0.113, core, 4, 2)
+      }
+    }
+  }
+}
+
 export const fieldHeads = {
+  meadowRue,
   candelabra,
   gentian,
   mayflower: raceme,

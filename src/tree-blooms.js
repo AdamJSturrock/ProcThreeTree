@@ -107,6 +107,46 @@ export function treeBloom(
     }
     return
   }
+  if (form === 'brush' && p.species === 'Chinese Fringetree') {
+    for (let j = 0; j < 5; j++) {
+      const root = shift(start, around(phase + j * turn), len * 0.235).addScaledVector(
+        dir,
+        len * (0.25 + j * 0.055),
+      )
+      tube(start, root, len * 0.014, len * 0.009, green, 4)
+      for (let k = 0; k < 4; k++)
+        blade(
+          root,
+          dir,
+          around(phase + j * turn + (k * PI) / 2),
+          len * 0.364,
+          len * 0.041,
+          len * 0.215,
+          len * 0.094,
+          colour,
+          { rows: 5, cols: 2 },
+        )
+    }
+    return
+  }
+  if (form === 'raceme' && p.species === 'Chinese Wingnut') {
+    const seed = shift(start, dir, len * 0.24)
+    tube(start, seed, len * 0.021, len * 0.017, green, 4)
+    bead(seed, dir, len * 0.167, len * 0.171, colour, 6, 3)
+    for (let k = 0; k < 2; k++)
+      blade(
+        seed,
+        dir,
+        around(phase + k * PI),
+        len * 0.491,
+        len * 0.199,
+        len * 0.183,
+        -len * 0.095,
+        colour,
+        { rows: 4, cols: 3 },
+      )
+    return
+  }
   if (form === 'brush' || form === 'silk') {
     const silk = form === 'silk'
     for (let i = 0; i < 52; i++) {

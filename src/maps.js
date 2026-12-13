@@ -538,6 +538,9 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         const lip = 0.048 * cos(signed * PI * 2.6 + variant)
         alpha = v > 0 && v < 0.955 + lip && x < neck ? 1 : 0
         vein = 0.39 * rib + 0.17 * cos(signed * 11)
+      } else if (flower && organ === 'bloom' && shrubBloom === 'forsythia') {
+        alpha = v > 0 && v < 1 && x < 0.82 * pow(lobes, 0.69) ? 1 : 0
+        vein = rib
       } else if (flower && organ === 'bloom' && p.species === 'Sickle Bush') {
         alpha = v > 0 && v < 1 && x < 0.68 * pow(lobes, 0.54) + 0.12 * speck ? 1 : 0
         vein = 0.43 * rib
@@ -707,7 +710,7 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
           if (berry) colour = tip[c] * (variant === 2 ? 0.85 : 1.12)
           if (profile.bracts && Math.hypot(signed, (f - 0.5) * 1.74) < 0.166)
             colour = [0.76, 0.72, 0.18][c]
-          if (shrubBloom === 'bracts') colour = tip[c] * (0.85 + 0.28 * f)
+          if (shrubBloom === 'bracts' || shrubBloom === 'forsythia') colour = tip[c] * (0.85 + 0.28 * f)
           if (p.species === 'Sickle Bush') colour = variant === 3 ? [1, 0.73, 0.096][c] : tip[c]
           if (p.species === 'Kerda') colour = tip[c] * (0.88 + 0.42 * f)
           if (p.species === 'Aak') {

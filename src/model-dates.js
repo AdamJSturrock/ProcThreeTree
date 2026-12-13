@@ -1054,4 +1054,12 @@ export const modelDates = {
   "Japanese Gentian": ["2026-12-13T19:35:13Z","2026-12-13T19:35:13Z","7783fbe32aaf2f61996e"],
   "Japanese Primrose": ["2026-12-13T19:35:13Z","2026-12-13T19:35:13Z","d8447f0df697c2cb7821"],
   "Japanese Silver Sedge": ["2026-12-13T19:35:13Z","2026-12-13T19:35:13Z","84e7b9e73f0900c0f489"],
+  "Chinese Fringetree": ["2026-12-13T19:38:15Z","2026-12-13T19:39:20Z","b4b9caf8851eb0749bca"],
+  "Chinese Wingnut": ["2026-12-13T19:38:15Z","2026-12-13T19:38:15Z","b838fc073e069101dca5"],
+  "Chinese Quince": ["2026-12-13T19:38:15Z","2026-12-13T19:38:15Z","bdac6d44c1334b2fa5e6"],
+  "Chinese Snowball": ["2026-12-13T19:38:15Z","2026-12-13T19:39:20Z","bf8a8b87b012d91acd82"],
+  "Chinese Meadow Rue": ["2026-12-13T19:38:15Z","2026-12-13T19:38:15Z","6c4b909d7901dc2a360c"],
+  "Chinese Pink": ["2026-12-13T19:38:15Z","2026-12-13T19:38:15Z","6a1c5689fc3d51da506e"],
+  "Golden Bell": ["2026-12-13T19:38:15Z","2026-12-13T19:38:15Z","1ea4226aa52000127297"],
+  "Chinese Feather Grass": ["2026-12-13T19:38:15Z","2026-12-13T19:38:15Z","4de0aead60e45fd939c8"],
 }

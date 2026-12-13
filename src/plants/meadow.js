@@ -118,6 +118,29 @@ export function drawMeadow(batch, p, s, rng) {
     const at = (t) => offset(base, axis, length * t)
     const radius = form === 'cloud' || form === 'silk' ? 0.0011 : 0.0023
     tube(foot, base, radius * 1.2, radius, stem, 4)
+    if (form === 'featherAwn') {
+      tube(base, at(1), 0.0023, 0.0008, c, 4)
+      const pale = c.clone().lerp(new Color('#fff7e8'), 0.64)
+      // Each awn coils back towards the ripe spike rather than sharing
+      // a flat plume with the rest of the stem.
+      for (let k = 0; k < 7; k++) {
+        const node = at(0.125 * k)
+        const ray = around(turn * k)
+        const root = offset(node, ray, 0.016).addScaledVector(axis, 0.056)
+        tube(node, root, 0.0039, 0.00094, c, 4)
+        let last = root
+        for (let j = 1; j <= 15; j++) {
+          const t = j / 15
+          const angle = 3 * Math.PI * t
+          const tip = offset(root, ray, 0.069 * t + 0.012 * Math.sin(angle))
+            .addScaledVector(axis, 0.099 * t * (1 - 1.4 * t) + 0.014 * (1 - Math.cos(angle)))
+            .addScaledVector(around(turn * k + Math.PI / 2), 0.009 * Math.sin(angle))
+          tube(last, tip, 0.00104 - 0.00058 * t, 0.00093 - 0.00058 * t, pale, 3)
+          last = tip
+        }
+      }
+      continue
+    }
     if (form === 'matRush') {
       // Small clusters at spaced nodes, each subtended by a pointed bract.
       tube(base, at(1), 0.0034, 0.0012, stem, 5)

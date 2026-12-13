@@ -105,10 +105,14 @@ export function surfaces(batch, p) {
           axis,
           half * (lift + x * sin(twist)),
         )
+        if (panel === 1 && p.species === 'Chinese Pink' && i % 2)
+          pos.addScaledVector(dir, -length * 0.112 * t ** 6)
         if (notch) pos.addScaledVector(dir, -length * notch * t ** 6 * (1 - x * x))
         const light =
           (0.65 + 0.48 * Math.sqrt(t)) * (1 - 0.11 * abs(x) + 0.045 * sin(x * 12 + phase + t * 6))
         const shade = tint(colour, light)
+        if (panel === 1 && p.species === 'Chinese Pink' && t > 0.19 && t < 0.39 + 0.038 * cos(x * 12))
+          shade.multiplyScalar(0.32)
         if (panel === 1 && p.species === 'Silk Floss Tree') {
           shade.lerp(new Color('#ffeab0'), Math.max(0, 1 - 1.76 * t))
           if (t < 0.45 && sin(57 * x + cos(19 * t)) > 0.75 && cos(48 * t + phase) > 0.35)
