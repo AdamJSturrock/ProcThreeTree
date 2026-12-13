@@ -9,6 +9,7 @@ const petals = { panel: 1, ripple: 0.055, flare: 0.44, rows: 7, cols: 4 }
 const basal = new Set([
   'smoke',
   'candelabra',
+  'primrose',
   'pasque',
   'snowdrop',
   'corona',
@@ -65,6 +66,22 @@ export function fieldLeaves({ blade, tube }, stem, { s, leaf, rng, form }, index
     }
     return
   }
+  if (s.form === 'starGlobe' && s.stems && s.bladeWidth > 0.1) {
+    // Paired basal blades with a short petiole on the woodland allium.
+    for (let i = 0; i < 2; i++) {
+      const a = index * turn + i * PI
+      const dir = new Vector3(cos(a), 0, sin(a))
+      const root = stem(0.021)
+      const foot = offset(root, dir, 0.088).addScaledVector(up, 0.132)
+      tube(root, foot, 0.007, 0.0044, leaf)
+      blade(foot, up, dir, s.bladeLength * (0.69 + 0.29 * rng()), s.bladeWidth, 0.221, 0.142, leaf, {
+        rows: 9,
+        cols: 5,
+        fold: 0.341,
+      })
+    }
+    return
+  }
   const whorl = form === 'whorl'
   const pairs =
     form === 'whorlTube' ||
@@ -75,6 +92,7 @@ export function fieldLeaves({ blade, tube }, stem, { s, leaf, rng, form }, index
   const dissected = [
     'star',
     'meadowRue',
+    'buttercup',
     'swan',
     'flannel',
     'hat',
@@ -124,7 +142,9 @@ export function fieldLeaves({ blade, tube }, stem, { s, leaf, rng, form }, index
         {
           fold: strap ? 0.53 : 0.21,
           shape: strap ? 0.36 : 0.75,
-          flare: form === 'ball' ? 0.75 : 0,
+          flare: form === 'ball' || form === 'primrose' ? 0.75 : 0,
+          teeth: form === 'primrose' ? 9 : 0,
+          rows: form === 'primrose' ? 25 : 8,
           ripple: 0.048,
           phase: a,
         },

@@ -17,6 +17,7 @@ const turn = Math.PI * (3 - Math.sqrt(5))
 const petalProfiles = {
   whorl: [0.44, 0.26, -0.13],
   bunchberry: [0.47, 0.184, -0.11],
+  buttercup: [0.567, 0.498, -0.145],
   pasque: [0.421, 0.726, -0.22],
   dahlia: [0.339, 0.017, 0.091],
   dianthus: [0.516, 0.199, -0.065],
@@ -61,6 +62,7 @@ const centres = {
   lily: 0.15,
   eye: 0.31,
   dianthus: 0.123,
+  buttercup: 0.241,
   felicia: 0.298,
   swan: 0.29,
   daisy: 0.31,
@@ -213,7 +215,8 @@ function blossom(brush, base, axis, r, colour, plant, mini = false) {
     }
     return
   }
-  const filaments = lily || poppy || cup || ['marsh', 'pasque', 'anemone', 'fiveSpot'].includes(form)
+  const filaments =
+    lily || poppy || cup || ['marsh', 'pasque', 'anemone', 'fiveSpot', 'buttercup'].includes(form)
   const count = lily ? 6 : filaments ? 27 : cone || susan ? 117 : 94
   for (let k = 0; k < count; k++) {
     const dir = direction(k * turn + 0.075 * sin(k * 7.3))

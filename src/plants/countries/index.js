@@ -8,6 +8,7 @@ import { china } from './china.js'
 import { colombia } from './colombia.js'
 import { india } from './india.js'
 import { southafrica } from './south-africa.js'
+import { uk } from './uk.js'
 
 const groups = {
   usa,
@@ -19,6 +20,7 @@ const groups = {
   colombia,
   india,
   'south-africa': southafrica,
+  uk,
 }
 export const countryPlants = Object.entries(groups)
   .flatMap(([key, list]) => list.map((p) => ({ ...p, country: key })))

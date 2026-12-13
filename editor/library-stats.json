@@ -1083,5 +1083,13 @@
   "Tree Wisteria": {"triangles":369328,"leaves":23960,"game":22784,"mobile":7310},
   "White Stinkwood": {"triangles":120816,"leaves":18572,"game":21294,"mobile":6240},
   "Common Bristle Grass": {"triangles":34344,"leaves":292,"game":6,"mobile":4},
-  "Blue Felicia": {"triangles":111384,"leaves":17,"game":6,"mobile":4}
+  "Blue Felicia": {"triangles":111384,"leaves":17,"game":6,"mobile":4},
+  "Bay Willow": {"triangles":103668,"leaves":15781,"game":18194,"mobile":5340},
+  "Guelder Rose": {"triangles":81918,"leaves":16168,"game":15274,"mobile":5078},
+  "Ramsons": {"triangles":17136,"leaves":7,"game":6,"mobile":4},
+  "Primrose": {"triangles":46656,"leaves":9,"game":6,"mobile":4},
+  "Bell Heather": {"triangles":91642,"leaves":17774,"game":17232,"mobile":5654},
+  "Common Rock Rose": {"triangles":44644,"leaves":8107,"game":8586,"mobile":2810},
+  "Meadow Buttercup": {"triangles":41280,"leaves":12,"game":6,"mobile":4},
+  "Sweet Vernal Grass": {"triangles":12186,"leaves":310,"game":6,"mobile":4}
 }

@@ -795,4 +795,12 @@ export const ranges = {
   "Celtis africana": ["850978-1","south-africa"],
   "Setaria sphacelata": ["421814-1","south-africa"],
   "Felicia amelloides": ["207656-1","south-africa"],
+  "Salix pentandra": ["312506-2","china uk"],
+  "Viburnum opulus": ["326268-2","uk"],
+  "Allium ursinum": ["529088-1","uk"],
+  "Primula vulgaris": ["702779-1","uk"],
+  "Erica cinerea": ["328424-1","uk"],
+  "Helianthemum nummularium": ["169032-1","uk"],
+  "Ranunculus acris": ["712125-1","usa uk"],
+  "Anthoxanthum odoratum": ["389034-1","uk"],
 }

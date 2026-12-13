@@ -531,7 +531,7 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         flower &&
         organ === 'bloom' &&
         variant === 3 &&
-        (shrubBloom === 'bells' || p.species === 'Brittlebush')
+        (shrubBloom === 'bells' || shrubBloom === 'lacecap' || p.species === 'Brittlebush')
       ) {
         alpha = v > 0 && v < 1 && x < 0.47 - 0.21 * f ? 1 : 0
         vein = rib
@@ -727,7 +727,7 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
               sat((radius - 0.38) * 3.4 + 0.87 * exp(-radius * 10)),
             )
           }
-          if (shrubBloom === 'bells' && variant === 3) colour = tint[c]
+          if ((shrubBloom === 'bells' || shrubBloom === 'lacecap') && variant === 3) colour = tint[c]
           if (p.species === 'Brittlebush') {
             if (variant === 3) colour = tint[c]
             else if (Math.hypot(signed, (f - 0.5) * 1.74) < 0.235) colour = [0.66, 0.32, 0.042][c]

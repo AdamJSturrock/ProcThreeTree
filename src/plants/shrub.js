@@ -6,7 +6,7 @@ const up = new Vector3(0, 1, 0)
 
 // Hang bells from one arching spray or spread long trumpets from a
 // common terminal bud. Each tube has two intersecting silhouettes.
-function floweringSpray(kind, tip, a, scale, light, blade, j) {
+function floweringSpray(kind, tip, a, scale, light, blade, j, spike) {
   const bells = kind === 'bells'
   const count = bells ? 10 : 6
   const outward = radial(a)
@@ -17,13 +17,18 @@ function floweringSpray(kind, tip, a, scale, light, blade, j) {
     const point = tip.clone()
     const dir = radial(bearing)
     if (bells) {
-      point.addScaledVector(outward, scale * 1.8 * t)
-      point.y += scale * (0.48 * Math.sin(Math.PI * t) - 0.98 * t * t)
+      if (spike) {
+        point.addScaledVector(outward, scale * 0.48 * t)
+        point.y += scale * 2.6 * t
+      } else {
+        point.addScaledVector(outward, scale * 1.8 * t)
+        point.y += scale * (0.48 * Math.sin(Math.PI * t) - 0.98 * t * t)
+      }
       const stalk = point.clone().sub(last)
       const length = stalk.length()
       blade(last, stalk.normalize(), radial(a + Math.PI / 2), length * 1.1, tip, light, 0.086, true, 1)
       last = point
-      dir.y = -1.8
+      dir.y = spike ? -0.52 : -1.8
     } else {
       dir.y = 0.2 + 0.93 * t
       dir.addScaledVector(outward, 0.65)
@@ -352,6 +357,24 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
         continue
       }
       if (!kind || p.shape !== 'bloom' || !p.density) continue
+      if (kind === 'lacecap') {
+        if (m < 3 || leafRand() > 0.41 * p.density * (sparse ? 0.5 : 1)) continue
+        // Guelder rose has a flat head with much larger marginal florets.
+        for (let n = 0; n < 24; n++) {
+          const rim = n >= 16
+          const a = angle + (rim ? (n * Math.PI) / 4 : n * 2.4)
+          const point = tip
+            .clone()
+            .addScaledVector(radial(a), unit * (rim ? 1.29 : 0.98 * Math.sqrt(n / 16)))
+          point.y += (rim ? 0.48 : 0.82 - n * 0.016) * unit
+          const reach = point.clone().sub(tip)
+          const side = radial(a + Math.PI / 2)
+          const length = reach.length()
+          blade(tip, reach.normalize(), side, length * 1.04, tip, light, 0.037, true, 1)
+          blade(point, up, side, unit * (rim ? 1.45 : 0.71), tip, light * 1.31, 0.52, true, 0)
+        }
+        continue
+      }
       if (kind === 'pincushion') {
         if (m < 4 || leafRand() > 0.64 * p.density * (sparse ? 0.46 : 1)) continue
         // Long curved styles carry a small contrasting tip. Two segments
@@ -430,7 +453,16 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
       }
       if (kind === 'bells' || kind === 'trumpets') {
         if (m >= 3 && leafRand() < 0.48 * p.density * (sparse ? 0.48 : 1))
-          floweringSpray(kind, tip, angle, unit * (profile.bellScale ?? 1), light, blade, j)
+          floweringSpray(
+            kind,
+            tip,
+            angle,
+            unit * (profile.bellScale ?? 1),
+            light,
+            blade,
+            j,
+            profile.bellSpike,
+          )
         continue
       }
       if (kind === 'lantern') {
