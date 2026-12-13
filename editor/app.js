@@ -10,6 +10,7 @@ import { setupPickers } from './picker.js'
 import { treeGroups } from '../src/plants/tree-records.js'
 import { materialDesigner } from './designer.js'
 import { organShape } from '../src/designer.js'
+import { supportsSurfaceRoots } from '../src/surface-roots.js'
 import { inspectAtlas } from './atlas-inspector.js'
 import { impostorPanel, systemNames } from './impostors.js'
 import { impostorSettings, impostorDefaults } from '../src/impostor-settings.js'
@@ -130,8 +131,7 @@ controls.maxPolarAngle = Math.PI * 0.504
 const studio = studioLights(scene),
   ground = floor(scene, studio.sun, renderer)
 const params = new URLSearchParams(location.search)
-let forkView = params.get('view') === 'join'
-const startOnBark = params.get('view') === 'bark' || forkView
+const startOnBark = ['bark', 'join'].includes(params.get('view'))
 const initialLight = { angle: -48, elevation: startOnBark ? 17 : 48, power: 3.55, sky: 1.59 }
 const light = { ...initialLight, sky: 1.88, rimPower: 1.05, bounce: 0.86 }
 const traceLight = { ...initialLight }
@@ -490,10 +490,18 @@ function barkButton() {
   const fork = $('inspectFork')
   if (fork) {
     fork.hidden = !tree?.children[0].geometry.userData.forkFocus
-    fork.innerHTML = svg('GitFork') + (forkView && barkView ? 'Frame tree' : 'Inspect join')
+    fork.innerHTML = svg('GitFork') + (barkView === 'join' ? 'Frame tree' : 'Inspect join')
   }
   const button = $('inspectBark')
-  if (button) button.innerHTML = svg('Focus') + (barkView && !forkView ? 'Frame tree' : 'Inspect bark')
+  if (button) button.innerHTML = svg('Focus') + (barkView === 'bark' ? 'Frame tree' : 'Inspect bark')
+  const roots = $('inspectRoots')
+  if (roots) roots.innerHTML = svg('Focus') + (barkView === 'roots' ? 'Frame tree' : 'Inspect roots')
+}
+function inspectWood(mode) {
+  if (mode === 'roots') $('inspector').classList.remove('open')
+  if (barkView === mode) return resetView()
+  barkView = mode
+  focusBark()
 }
 function focusBark() {
   pair.close()
@@ -501,15 +509,25 @@ function focusBark() {
   if (atlasView || baking || preview) meshMode()
   const { barkFocus, forkFocus } = tree.children[0].geometry.userData
   if (!barkFocus) return resetView()
-  if (!forkFocus) forkView = false
-  const focus = forkView ? forkFocus : barkFocus
+  if (barkView === 'join' && !forkFocus) barkView = 'bark'
+  const focus = barkView === 'join' ? forkFocus : barkFocus
   const view = new T.Vector3(0.24, 0.07, 1)
-  if (forkView) {
+  if (barkView === 'join') {
     view.fromArray(focus, 4).applyAxisAngle(new T.Vector3(0, 1, 0), -1.08)
     view.y = 0.08
   }
-  const r = focus[3]
+  let r = focus[3]
   controls.target.fromArray(focus)
+  if (barkView === 'roots') {
+    if (!supportsSurfaceRoots(recipe.species, recipe.habit)) return resetView()
+    const scale = recipe.habit === 'old' ? 1.43 : recipe.habit === 'sapling' ? 0.38 : 1
+    // Keep the same frame as the slider extends the roots. A wide viewport
+    // can move closer, but leave the front tips clear of the toolbar.
+    const radius = tree.parameters.radius * scale
+    r = (radius * 5.5) / T.MathUtils.clamp(camera.aspect, 1, 1.3)
+    controls.target.set(0, radius * 0.86, 0)
+    view.set(0.86, 0.55, 1)
+  }
   camera.position
     .copy(controls.target)
     .addScaledVector(view.normalize(), r * (1 + 3.9 / Math.min(1, camera.aspect)))
@@ -522,10 +540,9 @@ function focusBark() {
   plantFocus = false
   renderer.shadowMap.needsUpdate = true
   plantButtons()
-  barkView = true
-  rememberView(forkView ? 'join' : 'bark')
+  rememberView(barkView)
   barkButton()
-  $('perspective').querySelector('span').textContent = forkView ? 'Join' : 'Bark'
+  $('perspective').querySelector('span').textContent = barkView[0].toUpperCase() + barkView.slice(1)
   dirty = true
 }
 function focusName(key) {
@@ -570,7 +587,6 @@ function inspection(parent, keys) {
       if (!recipe.density) return notify('Increase density to inspect this plant.')
       if (path.active) meshMode()
       barkView = false
-      forkView = false
       plantFocus = key
       if (recipe.detail !== 'closeup' || lod.profile !== 'full') {
         record()
@@ -683,7 +699,6 @@ function resetView(span) {
   plantFocus = false
   renderer.shadowMap.needsUpdate = true
   plantButtons()
-  forkView = false
   barkButton()
   const aspect = host.clientWidth / host.clientHeight
   if (timeline?.playing) {
@@ -749,7 +764,7 @@ function rebuild(fit = false) {
         const focus = tree.getObjectByName('bark').geometry.userData.barkFocus
         if (
           fitRequested ||
-          (forkView && result.changed.includes('geometry')) ||
+          (barkView === 'join' && result.changed.includes('geometry')) ||
           focus.some((v, i) => v !== previousFocus?.[i])
         )
           focusBark()
@@ -1724,6 +1739,15 @@ function inspector() {
     field(trunk, 'Bend', 'bend')
     field(trunk, 'Lean', 'lean')
     field(trunk, 'Root flare', 'flare')
+    if (kind === 'tree' && supportsSurfaceRoots(recipe.species, recipe.habit)) {
+      field(trunk, 'Surface roots', 'surfaceRoots')
+      trunk.insertAdjacentHTML(
+        'beforeend',
+        '<div class="inspection"><button id="inspectRoots"></button></div>',
+      )
+      $('inspectRoots').onclick = () => inspectWood('roots')
+      barkButton()
+    }
     const branch = section(root, 'Branches', 'GitFork')
     field(branch, 'Branches', 'branches', 1)
     field(branch, 'Forks per branch', 'forks', 1)
@@ -1804,16 +1828,8 @@ function inspector() {
       '<div class="inspection"><button id="inspectBark"></button><button id="inspectFork"></button></div>',
     )
     barkButton()
-    $('inspectBark').onclick = () => {
-      if (barkView && !forkView) return resetView()
-      forkView = false
-      focusBark()
-    }
-    $('inspectFork').onclick = () => {
-      if (barkView && forkView) return resetView()
-      forkView = true
-      focusBark()
-    }
+    $('inspectBark').onclick = () => inspectWood('bark')
+    $('inspectFork').onclick = () => inspectWood('join')
     materialDesigner(root, wood, recipe, {
       field,
       tint,
@@ -2009,7 +2025,7 @@ for (const [name, dir] of [
   btn.textContent = name
   btn.onclick = () => {
     if (name === 'Inspect bark') {
-      forkView = false
+      barkView = 'bark'
       focusBark()
     } else resetView()
     $('viewMenu').hidden = true
@@ -2337,8 +2353,16 @@ if (assetKind[recipe.species] === 'tree' && lod.profile === 'full' && !startOnBa
 }
 if (startOnBark && !recipe.planes && !recipe.asset) {
   tab = 'mat'
-  barkView = true
+  barkView = params.get('view')
   recipe = rules({ ...recipe, detail: 'closeup', barkResolution: 1024 })
+}
+if (
+  params.get('view') === 'roots' &&
+  assetKind[recipe.species] === 'tree' &&
+  supportsSurfaceRoots(recipe.species, recipe.habit)
+) {
+  barkView = 'roots'
+  recipe = rules({ ...recipe, surfaceRoots: 0.8 })
 }
 resize()
 rebuild(true)

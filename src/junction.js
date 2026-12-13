@@ -73,7 +73,7 @@ export function junction(parent, t, points, radius) {
 
 // Sample the same two triangles as the trunk mesh. Unwrap before interpolation
 // so a socket crossing the cylindrical UV seam doesn't smear the grain.
-function surface({ wood, sides, loops }, row, col, uvOnly = false) {
+export function surface({ wood, sides, loops }, row, col, uvOnly = false) {
   const turn = Math.floor(col / sides)
   col -= sides * turn
   const a = Math.floor(row) * (sides + 1) + Math.floor(col)

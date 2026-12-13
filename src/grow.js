@@ -22,6 +22,7 @@ import { montereyBranch } from './monterey.js'
 import { fitJunction, junction } from './junction.js'
 import { noiseSource } from './noise.js'
 import { barkField } from './bark.js'
+import { surfaceRoots } from './surface-roots.js'
 import { foliageProfile } from './foliage.js'
 import { branchTiers, shootLayout, shootLength } from './shoot-layout.js'
 import { random, rules } from './rules.js'
@@ -205,7 +206,18 @@ export function grow(input = {}) {
   let leaves = 0,
     barkFocus
   // Transport the radial frame along each limb, including through vertical bends.
-  function limb(origin, delta, radius, segments, sides, level, arch = 0, endRatio = 0, ivory = false) {
+  function limb(
+    origin,
+    delta,
+    radius,
+    segments,
+    sides,
+    level,
+    arch = 0,
+    endRatio = 0,
+    ivory = false,
+    root,
+  ) {
     const points = [origin],
       rough = p.twist * (level === 0 ? 0.017 : 0.075)
     const length = delta.length(),
@@ -241,6 +253,7 @@ export function grow(input = {}) {
       if (level === 3 && willow) pt.x += sin(t * 10 + phase) * length * 0.015
       points.push(pt)
     }
+    if (root) return root(points)
     // Smooth the control polygon without moving either attachment.
     if (level < 3) {
       const previous = points.map((q) => q.clone())
@@ -613,6 +626,7 @@ export function grow(input = {}) {
       }
     }
   }
+  const roots = surfaceRoots(p, parent, grids, branches, joints)
   for (let a = 0; a < (palm ? 5 : 9); a++) {
     const d = ((a + 0.16 * r()) * PI * 2) / (palm ? 5 : 9)
     // Spread anchoring roots against the prevailing load on exposed sites.
@@ -627,6 +641,9 @@ export function grow(input = {}) {
       10,
       1,
       -0.06,
+      0,
+      false,
+      roots,
     )
   }
   // Avicennia sends pencil roots up from buried lateral roots. Their

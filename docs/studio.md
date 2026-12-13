@@ -70,6 +70,12 @@ Open **LODs → Collision** on an individual tree. Choose **Trunk** for ground m
 
 [Open the age controls](https://samg-coder.github.io/ProcThreeTree/?age=12). Turn on **Shape → Tree growth**, select a site and press **Grow**. Pause to edit or export a particular year. Switch growth off to return to your original settings. [See the controls, site comparisons and limits](growth.md).
 
+## Surface roots
+
+Open **Shape → Trunk** on an English Oak and choose **Inspect roots**. Set **Surface roots** to 0.8 to see the roots spread and fork at ground level. The seed picks which roots run nearly flush with the ground between taller ridges. Increase the setting to extend their reach, or set it to zero for the original roots. **Frame tree** returns to the full tree.
+
+The setting is saved in the recipe. The roots share the bark mesh, stay fixed under wind in the rig and carry through to mesh LODs and model exports. They follow a flat ground plane. Palms, tree ferns, mangroves and uprooted trees keep their own forms.
+
 ## Browser agents and searchable controls
 
 Open **Workspace → WebMCP tools** or **Projects → WebMCP** to inspect the [17 browser commands](webmcp.md). Open a dropdown and type part of a label or group name. Use the arrow keys and Enter, or tap a result. Escape dismisses the picker. The phone layout fits the space above the on-screen keyboard.
