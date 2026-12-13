@@ -6,7 +6,10 @@ export function exportCases(shard = '1/1') {
   if (!/^[1-9]\d*\/[1-9]\d*$/.test(shard)) throw Error('Invalid export shard')
   const [batch, count] = shard.split('/').map(Number)
   const plants = [
-    ...findSpecies({ kind: 'flower' }).map((s) => s.name),
+    // Later additions already appear in the final block in ID order.
+    ...findSpecies({ kind: 'flower' })
+      .filter((s) => s.id < 993)
+      .map((s) => s.name),
     'Apple Tree',
     'Sweet Orange',
     'Cherry Bloom',

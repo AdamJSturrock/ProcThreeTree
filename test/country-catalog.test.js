@@ -14,6 +14,12 @@ test('country filters count plant presets once and keep native-range evidence se
   const names = (items) => items.map((x) => x.name)
   for (const [key, { plants, native, target }] of Object.entries(countryCatalog)) {
     assert.ok(Number.isInteger(target) && target > 0)
+    assert.ok(plants.length >= target, key + ' below country target')
+    for (const kind of ['tree', 'shrub', 'flower', 'grass'])
+      assert.ok(
+        native.some((plant) => plant.kind === kind),
+        key + ' lacks native ' + kind,
+      )
     assert.deepEqual(plants, findSpecies({ tags: [key] }), key)
     assert.deepEqual(names(plants), Object.keys(collections[key]))
     assert.deepEqual(names(native), Object.keys(collections[key + '-native']))
@@ -25,6 +31,10 @@ test('country filters count plant presets once and keep native-range evidence se
     }
   }
   for (const s of speciesCatalog) assert.equal(new Set(s.regions).size, s.regions.length, s.name)
+  for (const name of ['unknown', 'constructor', '__proto__', 'toString']) {
+    assert.deepEqual(nativeCountries(name), [])
+    assert.equal(countrySource(name), undefined)
+  }
   assert.ok(collections.usa['Apple Tree'])
   assert.ok(!collections['usa-native']['Apple Tree'])
   assert.ok(!collections.australia['Eucalypt Bark Ribbons'])

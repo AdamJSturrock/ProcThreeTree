@@ -26,7 +26,7 @@ export const uk = [
   plant(1089, 'Bell Heather', 'Erica cinerea', 'Heath and meadow',
     'heath moorland dry scrub', 'evergreen magenta bells',
     'Trace the short upright purple flower clusters interspersed with narrow dark leaves over a spreading woody base.',
-    bush([.477,.679,17, .258,'#424f2b','#ba3486','bloom','bells',.656],simple(.091,'strap',3),{forks:6,start:.113,bellScale:1.746,bellSpike:true,bark:'#714932',barkType:'fine',twist:.573})),
+    bush([.477,.679,17,.258,'#424f2b','#ba3486','bloom','bells',.656],simple(.091,'strap',3),{forks:6,start:.113,bellScale:1.746,bellSpike:true,bark:'#714932',barkType:'fine',twist:.573})),
   plant(1090, 'Common Rock Rose', 'Helianthemum nummularium', 'Heath and meadow',
     'limestone grassland rocky scrub', 'evergreen yellow flowering creeping',
     'Compare the prostrate stems, small paired oval leaves and open five-petalled yellow flowers.',

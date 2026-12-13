@@ -48,16 +48,16 @@ test('every model has a collection and the original 568 IDs retain their names',
 })
 
 test('search combines words from tags and names, and botanical and scenery filters stay separate', () => {
-  for (const [search, match] of [
+  for (const [search, ...matches] of [
     ['red fan', 'Red Sea Fan'],
-    ['Australia orchid', 'Cooktown Orchid'],
+    ['Australia orchid', 'White Moth Orchid', 'Cooktown Orchid'],
     ['lions mane', 'Lion’s Mane'],
     ['purple kitchen', 'Chives'],
     ['amabilis orchid', 'White Moth Orchid'],
   ])
     assert.deepEqual(
       findAssets({ search }).map((s) => s.name),
-      [match],
+      matches,
     )
   for (const kind of ['reef', 'shore', 'lichen', 'fungus']) assert.equal(findSpecies({ kind }).length, 0)
   assert.equal(findAssets({ kind: 'reef' }).length, 8)

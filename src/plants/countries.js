@@ -14,8 +14,10 @@ export const countryPlans = {
   uk: ['United Kingdom', 'europe', 105],
 }
 
+const lookup = (name) => (Object.hasOwn(ranges, name) ? ranges[name] : undefined)
+
 export function countryRegions(botanicalName, locations) {
-  const record = ranges[botanicalName]
+  const record = lookup(botanicalName)
   if (!record) return locations
   const tags = new Set(locations.split(' '))
   for (const key of record[1].split(' ')) {
@@ -26,10 +28,10 @@ export function countryRegions(botanicalName, locations) {
 }
 
 export function nativeCountries(botanicalName) {
-  return ranges[botanicalName]?.[1].split(' ') ?? []
+  return lookup(botanicalName)?.[1].split(' ') ?? []
 }
 
 export function countrySource(botanicalName) {
-  const id = ranges[botanicalName]?.[0]
+  const id = lookup(botanicalName)?.[0]
   return id ? 'https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:' + id : undefined
 }

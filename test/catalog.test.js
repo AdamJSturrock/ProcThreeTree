@@ -38,6 +38,7 @@ test('species queries combine required, optional and excluded tags with stable s
       'Western Hemlock',
       'Lodgepole Pine',
       'Red Pine',
+      'Alaska Yellow Cedar',
       'White Spruce',
       'Balsam Fir',
       'Bishop Pine',

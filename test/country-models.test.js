@@ -21,8 +21,13 @@ test('new country collections append unique presets and retain the original 993 
     '5cc032c2e566970ccc41b0059392dca777f311efeae8339aa7d711803d112351',
   )
   assert.equal(assetCatalog.length, 993 + countryPlants.length)
+  assert.equal(countryPlants.length, 100)
+  assert.equal(Object.keys(countryPalettes).length, 28)
+  const names = new Set(assetCatalog.slice(0, 993).map((s) => s.botanicalName))
   for (const [i, p] of countryPlants.entries()) {
     assert.equal(p.id, 993 + i)
+    assert.ok(!names.has(p.latin), p.latin)
+    names.add(p.latin)
     const s = assetCatalog[p.id]
     assert.equal(s.id, p.id)
     assert.equal(s.name, p.name)
@@ -66,6 +71,11 @@ test('country presets retain finite geometry, materials and occupied textures in
         assert.ok(mesh.geometry.index.count > 0, name)
         assert.ok(mesh.geometry.attributes.position.array.every(Number.isFinite), name)
         assert.ok(mesh.geometry.attributes.normal.array.every(Number.isFinite), name)
+        const weights = mesh.geometry.attributes.wind.array
+        assert.ok(
+          weights.some((w, i) => i % 4 === 0 && w > 0 && weights[i + 3] > 0),
+          name + ' wind',
+        )
         assert.ok(mesh.material.map, name)
       }
       lod.dispose()

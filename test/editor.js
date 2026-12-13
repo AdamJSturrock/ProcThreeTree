@@ -342,7 +342,7 @@ window.addEventListener('load', async () => {
   check(el('viewScale').value === '0', 'Plant auto fit')
   choose('addTag', 'edible')
   check(
-    +el('count').textContent === 106 && el('trees').innerText.includes('Apple Tree'),
+    +el('count').textContent === 109 && el('trees').innerText.includes('Apple Tree'),
     'Edible filter',
   )
   choose('plantKind', 'crop')
@@ -422,10 +422,28 @@ window.addEventListener('load', async () => {
   el('specimenTags').firstElementChild.click()
   check(+el('count').textContent < 1093, 'Specimen tags inactive')
   el('activeTags').firstElementChild.click()
+  for (const [id, total] of [
+    ['countryOptions', 10],
+    ['nativeOptions', 10],
+    ['countryPaletteOptions', 28],
+  ]) {
+    const options = Array.from(el(id).children)
+    check(options.length === total, id)
+    for (const option of options) {
+      choose('category', option.value)
+      check(+el('count').textContent === Number(option.label.split(' · ').at(-1)), option.value)
+    }
+  }
+  choose('category', 'usa-native')
+  check(!el('trees').innerText.includes('Apple Tree'), 'Native filter includes cultivated apple')
   choose('category', 'colombia')
   check(+el('count').textContent === 63 && el('trees').innerText.includes('Red Mangrove'), 'Colombia')
   for (const [group, names] of [
     ['colombia-forest', ['Quindío Wax Palm', 'Andean Oak', 'Polylepis']],
+    [
+      'japan-woodland-edge',
+      ['Japanese Rose', 'Japanese Gentian', 'Japanese Primrose', 'Japanese Silver Sedge'],
+    ],
     ['colombia-paramo', ['Frailejón', 'Páramo Grass', 'Páramo Bamboo']],
   ]) {
     choose('category', group)
@@ -451,7 +469,7 @@ window.addEventListener('load', async () => {
   check(el('trees').innerText.includes('Ginkgo'), 'Missing ginkgo')
   el('category').value = 'Conifer'
   el('category').onchange()
-  check(+el('count').textContent === 101, 'Conifer filter')
+  check(+el('count').textContent === 109, 'Conifer filter')
   choose('category', 'Fern')
   check(+el('count').textContent === 2, 'Tree fern category includes ground ferns')
   choose('plantKind', 'grass')
@@ -521,7 +539,7 @@ window.addEventListener('load', async () => {
   choose('addTag', 'australia')
   choose('plantVariant', 'hedge')
   check(
-    +el('count').textContent === 14 && el('trees').innerText.includes('Sweet Bursaria'),
+    +el('count').textContent === 17 && el('trees').innerText.includes('Sweet Bursaria'),
     'Missing Australian bushes',
   )
   el('trees').firstElementChild.click()
@@ -568,7 +586,7 @@ window.addEventListener('load', async () => {
   choose('category', 'specimens')
   check(+el('count').textContent === 24, 'Bark and leaf studies')
   choose('category', 'expansion')
-  check(+el('count').textContent === 82, 'New collections')
+  check(+el('count').textContent === 72, 'New collections')
   for (const option of [...el('newOptions').children].slice(1)) {
     choose('category', option.value)
     check(+el('count').textContent === 8, option.value + ' collection')

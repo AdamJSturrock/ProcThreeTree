@@ -5,7 +5,7 @@ import { assetCatalog, createTree, createMeshLOD, rules } from '../src/index.js'
 import { partKey } from '../editor/parts.js'
 import { plantProject, readProject } from '../editor/projects.js'
 
-test('all trees including the 49 pine presets default to cutout with adjustable opacity', () => {
+test('all trees including the 50 pine presets default to cutout with adjustable opacity', () => {
   let trees = 0,
     pineCount = 0
   for (const { name: species, isTree, botanicalName } of assetCatalog) {
@@ -29,7 +29,7 @@ test('all trees including the 49 pine presets default to cutout with adjustable 
     if (pine) pineCount++
   }
   assert.equal(trees, 541)
-  assert.equal(pineCount, 49)
+  assert.equal(pineCount, 50)
   assert.equal(rules({ species: 'Blue Spruce', leafSource: 'Scots Pine' }).leafOpacity, 1)
   assert.equal(rules({ species: 'Scots Pine', leafSource: 'English Oak' }).leafOpacity, 1)
   assert.throws(() => rules({ leafOpacity: NaN }), /Invalid leafOpacity/)
