@@ -8,6 +8,7 @@ import { createGrassTile } from '../src/grass.js'
 import { slider, choice, section } from './controls.js'
 import { canvasFrom, download, png } from './export.js'
 import { lights } from './studio.js'
+import { createFrameLoop } from './frame-loop.js'
 import { svg } from './icons.js'
 import './grass.css'
 
@@ -92,16 +93,20 @@ export function grassDesigner() {
   let renderer,
     controls,
     tile,
-    frame,
     timer,
     apply,
     output = 512,
     view = 'mesh',
     repeat = false,
     saving = false,
-    needsPaint
+    needsPaint = false
   const copies = []
   let started
+  const frameLoop = createFrameLoop(loop)
+  function invalidate() {
+    needsPaint = true
+    frameLoop.invalidate()
+  }
   function frameTile() {
     const r = p.size * (repeat ? 2.75 : 1) * Math.max(1, 1.35 / camera.aspect)
     controls.target.set(0, p.height * 0.33, 0)
@@ -109,14 +114,14 @@ export function grassDesigner() {
     controls.minDistance = p.size * 0.08
     controls.maxDistance = 18 * p.size
     controls.update()
-    needsPaint = true
+    invalidate()
   }
   const resize = new ResizeObserver(() => {
     if (!popup.open || !renderer || !host.clientHeight) return
     camera.aspect = host.clientWidth / host.clientHeight
     camera.updateProjectionMatrix()
     renderer.setSize(host.clientWidth, host.clientHeight, false)
-    needsPaint = true
+    invalidate()
   })
   function clearCopies() {
     for (const mesh of copies) {
@@ -138,7 +143,7 @@ export function grassDesigner() {
         scene.add(batch)
         copies.push(batch)
       }
-    needsPaint = true
+    invalidate()
   }
   function display() {
     for (const btn of popup.querySelectorAll('[data-map]'))
@@ -163,7 +168,7 @@ export function grassDesigner() {
       info.textContent =
         p.size + ' m · ' + blades.toLocaleString() + ' blades · ' + triangles.toLocaleString() + ' tris'
     }
-    needsPaint = true
+    invalidate()
   }
   function build() {
     clearTimeout(timer)
@@ -202,12 +207,11 @@ export function grassDesigner() {
     display()
   }
   function loop() {
-    if (!popup.open) return
-    frame = requestAnimationFrame(loop)
-    if (view !== 'mesh' || (!p.wind && !needsPaint)) return
+    if (!popup.open || view !== 'mesh' || (!p.wind && !needsPaint)) return false
     tile.updateWind((performance.now() - started) / 1000, p.wind)
     renderer.render(scene, camera)
     needsPaint = false
+    return p.wind !== 0 && tile.stats.blades > 0
   }
   function change(key, value, done = true) {
     if (key === 'preset') {
@@ -216,7 +220,7 @@ export function grassDesigner() {
     } else p[key] = value
     if (key === 'wind') {
       tile.userData.treegenGround.wind = value
-      needsPaint = true
+      invalidate()
       return
     }
     clearTimeout(timer)
@@ -379,7 +383,7 @@ export function grassDesigner() {
   function releasePreview() {
     if (!renderer) return
     clearTimeout(timer)
-    cancelAnimationFrame(frame)
+    frameLoop.pause()
     resize.disconnect()
     clearCopies()
     scene.remove(tile)
@@ -414,16 +418,16 @@ export function grassDesigner() {
         host.append(renderer.domElement)
         controls = new OrbitControls(camera, renderer.domElement)
         controls.maxPolarAngle = Math.PI * 0.492
-        controls.addEventListener('change', () => (needsPaint = true))
+        controls.addEventListener('change', invalidate)
         camera.aspect = host.clientWidth / host.clientHeight
         camera.updateProjectionMatrix()
         renderer.setSize(host.clientWidth, host.clientHeight, false)
         resize.observe(host)
         started = performance.now()
+        frameLoop.resume()
         panel.scrollTop = 0
         fields()
         build()
-        loop()
       } else {
         fields()
         build()

@@ -37,6 +37,15 @@ export function forestNavigation(camera, orbit, canvas, redraw) {
     focusDistance = orbit.getDistance()
     stop()
   }
+  function moving() {
+    const axis = (a, b) => Number(keys.has(a)) - Number(keys.has(b))
+    return (
+      axis('KeyW', 'KeyS') !== 0 ||
+      axis('KeyD', 'KeyA') !== 0 ||
+      axis('KeyE', 'KeyQ') !== 0 ||
+      (!!thumb && (strafe !== 0 || thrust !== 0))
+    )
+  }
   function setMode(fly) {
     if (fly === flying) return
     flying = fly
@@ -92,9 +101,20 @@ export function forestNavigation(camera, orbit, canvas, redraw) {
     if (!flying || !site || e.ctrlKey || e.metaKey || e.altKey || !bindings.has(e.code)) return
     if (e.target.closest?.('input,select,textarea,[contenteditable]')) return
     if (!e.code.startsWith('Shift')) e.preventDefault()
-    keys.add(e.code)
+    if (!keys.has(e.code)) {
+      const wasMoving = moving()
+      keys.add(e.code)
+      if (!wasMoving && moving()) lastTime = performance.now()
+      redraw()
+    }
   })
-  window.addEventListener('keyup', (e) => keys.delete(e.code))
+  window.addEventListener('keyup', (e) => {
+    const wasMoving = moving()
+    if (keys.delete(e.code)) {
+      if (!wasMoving && moving()) lastTime = performance.now()
+      redraw()
+    }
+  })
   window.addEventListener('blur', stop)
   document.addEventListener('visibilitychange', stop)
   document.addEventListener('focusin', (e) => {
@@ -141,12 +161,15 @@ export function forestNavigation(camera, orbit, canvas, redraw) {
   }
   stick.onpointermove = (e) => {
     if (thumb?.id !== e.pointerId) return
+    const wasMoving = moving()
     const dx = e.clientX - thumb.x,
       dy = e.clientY - thumb.y
     const scale = Math.max(26, Math.hypot(dx, dy))
     strafe = dx / scale
     thrust = -dy / scale
     stick.firstElementChild.style.transform = 'translate(' + strafe * 26 + 'px,' + -thrust * 26 + 'px)'
+    if (!wasMoving && moving()) lastTime = performance.now()
+    redraw()
   }
   stick.onlostpointercapture = centreStick
 
@@ -179,6 +202,9 @@ export function forestNavigation(camera, orbit, canvas, redraw) {
       orbit.maxPolarAngle = polarLimit
       $('frame').title = 'Frame asset (F)'
       if (orbit.autoRotate) $('spin').click()
+    },
+    get moving() {
+      return moving()
     },
   }
 }
