@@ -346,7 +346,12 @@ function spray({ tube, blade, bead }, p, profile, { base, dir, side, axis, len, 
   for (let i = 0; i < pairs; i++)
     for (const sign of [-1, 1]) {
       const f = pairs === 1 ? 0.4 : i / (pairs - 1),
-        t = (pairs === 1 ? 0.34 : 0.115 + (end - 0.128) * f) + 0.009 * sign
+        t =
+          (pairs === 1 ? 0.34 : 0.115 + (end - 0.128) * f) +
+          (profile.blade
+            ? ((profile.stagger ?? 0) * 0.5 * (end - 0.128)) / Math.max(1, pairs - 1)
+            : 0.009) *
+            sign
       const root = offset(base, dir, t * len)
       const span = width * (1 - 0.32 * f * f) * (0.92 + 0.05 * sin(i * 33 + phase))
       const radial = side.clone().multiplyScalar(sign)
@@ -413,7 +418,8 @@ function spray({ tube, blade, bead }, p, profile, { base, dir, side, axis, len, 
             ? (len * 0.35) / pairs
             : Math.min(0.103 * len, (len * (profile.leafletWidth ?? 0.32)) / pairs)
         blade(root, axis, ray, length, half, span * 0.14 * sin(i + phase), 0.08 * span, green, {
-          rows: fern ? 6 : 9,
+          rows: profile.tooth && profile.blade ? 24 : fern ? 6 : 9,
+          teeth: profile.tooth && profile.blade ? 8 : 0,
           cols: 4,
           phase: i,
           ripple: fern ? 0.13 : 0.046,

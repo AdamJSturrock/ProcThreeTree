@@ -8,6 +8,7 @@ import { growTussock } from './plants/tussock.js'
 import { growCrop } from './plants/crop-geometry.js'
 import { rockGeometry } from './rocks/geometry.js'
 import { growthParameters } from './growth.js'
+import { broadleaves } from './plants/broadleaves.js'
 import { branchReach, woodlandCrowns } from './plants/woodlands.js'
 import { detailCanopy } from './canopy.js'
 import { growFlowers } from './plants/flowers.js'
@@ -154,6 +155,7 @@ export function grow(input = {}) {
     wood = new Batch(32768),
     foliage = new Batch(Math.max(512, Math.ceil(p.branches * p.forks * p.density * 600))),
     crownForm = woodlandCrowns[p.species],
+    broadleaf = broadleaves[p.species]?.crown,
     spruce =
       crownForm?.spire ||
       [
@@ -1621,6 +1623,7 @@ export function grow(input = {}) {
     if (p.species === 'Tawa') profile = 0.37 + 0.67 * pow(sin(PI * (0.1 + 0.89 * u)), 0.68)
     if (crownForm) profile = branchReach(crownForm, u)
     if (riverBirch) profile *= 0.76
+    if (broadleaf) profile *= broadleaf.lower + (broadleaf.upper - broadleaf.lower) * u
     const reach = h * p.spread * profile * (0.87 + (0.11 + 0.28 * p.irregularity) * r())
     let rise =
       spruce || cedar
@@ -1647,6 +1650,10 @@ export function grow(input = {}) {
       rise = (h * ((banyan ? 0.44 : 0.62) + u * 0.29) - base.y) * (0.47 + p.lift + 0.09 * r())
     if (redwood || bald) rise = h * (0.021 + (p.lift - 0.23) * 0.19 + 0.02 * r() + 0.038 * u ** 18)
     if (fig || marula || cork || floss) rise = (h - base.y) * (p.lift * (0.52 + 0.72 * u) + 0.17 * r())
+    if (cork || olive || palo || argan) {
+      // Smaller trees fill the space above the first low fork unevenly.
+      rise += (h - base.y) * (0.125 * (1 - u) + 0.068 * sin(a * 3.0))
+    }
     if (layered && (whitePine || blackPine || deodar))
       rise = h * (0.026 + 0.18 * (p.lift - 0.31) + 0.043 * r())
     if (stone) rise = (h * (0.77 + u * 0.15) - base.y) * (p.lift + 0.46)
@@ -1774,6 +1781,7 @@ export function grow(input = {}) {
       const forkDir = radial(phi).multiplyScalar(extension * (spruce ? 1 : p.spread < 0.2 ? 0.42 : 0.87))
       forkDir.y = extension * (spruce ? 0.1 + r() * 0.18 : 0.47 + p.lift * 0.55 + r() * 0.52)
       if (crownForm) forkDir.y *= crownForm.forkLift
+      if (broadleaf) forkDir.y *= broadleaf.fork + (1 - broadleaf.fork) * u * v
       if (silverBirch) forkDir.y *= 0.89 - 0.81 * v * p.droop
       if (aspen || birch) forkDir.y *= 0.69
       if (mountainBirch) {
@@ -1885,6 +1893,7 @@ export function grow(input = {}) {
           step.x += len * 0.38
           step.y += len * 0.47 * q
         }
+        if (broadleaf) step.y += len * broadleaf.tip * (0.38 + 0.62 * v) * (1 - 0.63 * u)
         if (chain) step.y -= 0.3 * len
         if (bald || redwood) step.y -= len * (0.31 - 0.21 * q)
         if (dawn) step.y = len * (0.56 * q - 0.9 * p.droop + 0.17 * u + 0.68 * r())

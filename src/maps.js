@@ -229,7 +229,7 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         outline = Math.min(0.94 - bend * sin(PI * f), outline + tooth + 0.004 * (speck - 0.5))
         lateral = f - x * (0.22 + 0.075 * variant) - 0.086 * x * x + 0.012 * side
       }
-      if (p.shape === 'oak') {
+      if (p.shape === 'oak' && !profile.oak) {
         const scallop = cos(
           (f - 0.115 * x) * PI * ((profile.lobes ? 2 * profile.lobes : 9.4) + variant * 0.59) +
             0.53 * side +
@@ -310,9 +310,15 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
       if (p.shape === 'tulip') {
         // A shallow notch separates the two upper lobes. The lower pair
         // project sideways from the petiole.
-        const top = 0.79 + 0.19 * x + 0.017 * sin(5 * x + variant)
+        const top =
+          profile.blade === 'American Tulip Tree'
+            ? 0.837 + 0.15 * x + 0.011 * sin(9 * x + variant)
+            : 0.79 + 0.19 * x + 0.017 * sin(5 * x + variant)
         const base = 0.02 + 0.32 * x * x
-        const waist = 0.92 - 0.43 * exp(-((f - 0.56) ** 2) * 86) - 0.42 * f * f * f
+        const waist =
+          profile.blade === 'American Tulip Tree'
+            ? 0.97 - 0.34 * exp(-((f - 0.53) ** 2) * 136) - 0.14 * f
+            : 0.92 - 0.43 * exp(-((f - 0.56) ** 2) * 86) - 0.42 * f * f * f
         alpha = stem || (f > base && f < top && x < waist + serration * 0.3) ? 1 : 0
       }
       if (p.shape === 'pleated') {
@@ -390,7 +396,12 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
       if (form === 'cordate' || (!flower && p.shape === 'redbud')) {
         const a = Math.atan2(signed, (f - 0.24) * 1.27)
         const rad = Math.hypot(signed, (f - 0.24) * 1.27)
-        const margin = form === 'cordate' ? 0.024 * sin(a * teeth * 2) : 0
+        const margin =
+          form === 'cordate'
+            ? profile.blade && p.margin !== 'native'
+              ? edgeOffset(p.margin, (a * teeth) / PI, p.toothDepth)
+              : 0.024 * sin(a * teeth * 2)
+            : 0
         const rim = 0.68 + 0.38 * cos(a) - 0.19 * cos(3 * a) + 0.077 * exp(-x * 16) + margin
         const sinus = 0.035 + 0.203 * exp(-x * 6)
         alpha = stem || (f > sinus && f < 1 && rad < rim) ? 1 : 0
@@ -404,7 +415,13 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         const along = (radius * cos(d)) / (1.24 - 0.27 * abs(finger))
         const across = radius * abs(sin(d))
         alpha =
-          stem || (across < 0.31 * pow(sin(PI * sat(along)), 0.71) && along > 0 && along < 1) ? 1 : 0
+          stem ||
+          (across <
+            (profile.blade === 'Golden Chain Tree' ? 0.244 : 0.31) * pow(sin(PI * sat(along)), 0.71) &&
+            along > 0 &&
+            along < 1)
+            ? 1
+            : 0
         vein = exp(-across * 82) + 0.49 * exp(-abs(sin(21 * along - 9 * across)) * 8)
       }
       if (organ === 'cone' && flower) {
@@ -531,15 +548,45 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         const a = angle * count + 0.081 * sin(3 * angle + variant)
         const sector = abs(a / (2 * PI) - Math.round(a / (2 * PI))) * 2
         const wave = 1 - sector
-        const tip = 1 - depth + depth * pow(wave, star ? 1.65 : 1.19)
+        const style = profile.palm
+        const tip = 1 - depth + depth * pow(wave, style === 'star' ? 1.21 : star ? 1.65 : 1.19)
         const heel = star
           ? 0.87 + 0.08 * cos(angle)
           : 0.81 + 0.148 * cos(angle) - 0.16 * pow(Math.max(0, -cos(angle)), 4)
         const lobule = star ? 0 : (0.119 * cos(3 * a) + 0.035 * cos(6 * a)) * wave * (1 - wave) * 3.65
         const tooth =
           (profile.tooth ?? 0.023) * (sin(45 * angle + variant) + 0.48 * sin(91 * angle + side))
+        // Shorter basal lobes and broader outer shoulders distinguish
+        // the plane tree and maples from a radial star.
+        let bladeEdge = (tip + lobule) * heel
+        if (style) {
+          const basal = sat((-cos(angle) - 0.1) * 1.32)
+          const broad = style === 'broad',
+            sugar = style === 'sugar',
+            fine = style === 'fine'
+          const web = sin(wave * PI)
+          const shoulder = broad
+            ? 0.105
+            : sugar
+              ? 0.09
+              : style === 'silver'
+                ? 0.043
+                : fine
+                  ? -0.051
+                  : 0.032
+          const lobule = style === 'star' ? 0 : fine ? 0.037 : sugar ? 0.156 : 0.123
+          const lobe =
+            pow(wave, style === 'star' ? 1.49 : fine ? 1.13 : 1) +
+            web * (shoulder + lobule * cos(3.8 * a + side * 0.28))
+          const cut =
+            style === 'red' ? 0.55 : sugar ? 0.39 : broad ? 0.38 : style === 'star' ? 0.15 : 0.28
+          const reach = (0.972 - 0.09 * abs(sin(angle))) * (1 - basal * cut)
+          const sinus = broad ? depth * 1.23 : depth
+          bladeEdge = reach * (1 - sinus + sinus * lobe) + 0.023 * sin(3 * a + variant) * web
+          bladeEdge *= 0.994 + 0.033 * sin(3 * angle + variant) + 0.028 * sin(8 * angle)
+        }
         const edge =
-          (tip + lobule) * heel +
+          bladeEdge +
           (p.margin === 'native'
             ? tooth
             : edgeOffset(p.margin, (angle * (teeth || 12)) / PI, p.toothDepth))
@@ -547,6 +594,9 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         const line = abs(sin(a * 0.5)) * radial
         const branch = abs(sin(radial * 26 - 6 * line))
         vein = 0.89 * exp(-line * 32) + 0.46 * exp(-branch * 11) + 0.17 * exp(-network * 8)
+        if (style)
+          vein +=
+            0.43 * exp(-abs(sin((radial - 0.31 * line) * 42 + 0.35 * variant)) * 12) * sat(radial * 2)
       }
       if (
         !flower &&

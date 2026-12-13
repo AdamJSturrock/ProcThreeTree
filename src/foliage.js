@@ -1,3 +1,4 @@
+import { broadleaves } from './plants/broadleaves.js'
 import { bushLeaves } from './plants/bushes.js'
 import { colombiaLeaves } from './plants/colombia.js'
 import { kutchLeaves } from './plants/kutch.js'
@@ -283,6 +284,11 @@ export function foliageProfile(p) {
         : familySources[shape]
   const profile = { ...foliageProfiles[donor] }
   const native = donor === species || p.leafSource === donor
+  if (native && broadleaves[donor] && (!p.leafForm || p.leafForm === 'native')) {
+    Object.assign(profile, broadleaves[donor].blade)
+    profile.blade = donor
+    if (p.margin === 'entire') profile.tooth = 0
+  }
   if (native && petioles[donor] && (!p.leafForm || p.leafForm === 'native')) {
     profile.blade = donor
     profile.petiole = petioles[donor]
@@ -332,9 +338,53 @@ export function foliageProfile(p) {
 const { abs, cos, exp, max, min, PI, pow, round, sin } = Math
 const clamp = (x) => max(0, min(1, x))
 
+// A compound leaf has a central rachis. A bipinnate leaf repeats that
+// structure on every side branch. Work in row coordinates to keep each
+// vein attached when the number of pairs changes.
+function broadleafSpray(profile, x, v, side, variant, out) {
+  const { pairs, terminal = true, pinnae = 0, stagger = 0, tooth = 0, butterfly } = profile
+  const start = pairs === 1 ? 0.334 : 0.117
+  const end = pairs === 1 ? start : terminal ? 0.671 : 0.799
+  const pitch = pairs === 1 ? 0.45 : (end - start) / (pairs - 1)
+  const rise = profile.rise ?? 0.145
+  const along =
+    (v - start - rise * x - 0.023 * x * x - 0.011 * x * sin(12 * v + variant + 2.4 * side)) / pitch -
+    stagger * side * 0.5
+  const i = min(pairs - 1, max(0, round(along)))
+  const age = i / max(1, pairs - 1)
+  const reach = (0.936 - 0.257 * age * age) * (0.976 + 0.024 * sin(4.8 * i + variant + side))
+  const t = x / reach
+  const d = abs(along - i)
+  const axis = x < 0.024 && v > 0.003 && v < end + (terminal ? 0.15 : 0.023 + pitch * stagger * 0.5)
+  const apex = clamp((v - end - 0.014) / (0.975 - end - 0.014))
+  const edge = 1 - tooth * (1 - ((8 * t + 0.22 * variant) % 1))
+  const terminalWidth = (pairs === 1 ? 0.309 : 0.176) * pow(sin(PI * apex), 0.64) * (0.87 + 0.24 * apex)
+  const tip = terminal && x < terminalWidth * (1 - tooth * (1 - ((8 * apex) % 1)))
+  let lateral = false,
+    vein = 0
+  if (t < 1 && d < 0.69) {
+    if (pinnae) {
+      // Narrow axes and separated leaflets replace a continuous sawtooth edge.
+      const cell = t * (pinnae + 0.42) - 0.72 * d - 0.27
+      const distance = abs(cell - round(cell))
+      const fraction = d / (0.451 - 0.167 * t * t)
+      const w = (0.35 + 0.042 * sin(4 * cell + i + variant)) * pow(sin(PI * clamp(fraction)), 0.53)
+      lateral = d < 0.048 || (cell > -0.48 && cell < pinnae - 0.5 && fraction < 1 && distance < w)
+      vein = 0.71 * exp(-d * 26) + 0.52 * exp(-distance * 19)
+    } else {
+      const width = (butterfly ? 0.62 : 0.427) * pow(sin(PI * t), butterfly ? 0.37 : 0.68)
+      lateral = d < width * edge
+      vein = 0.91 * exp(-d * 31) + 0.37 * exp(-abs(sin(22 * t - 6 * d + 0.3 * side)) * 9)
+    }
+  }
+  out.alpha = axis || tip || lateral
+  out.vein = axis || tip ? exp(-x * 54) + 0.32 * exp(-abs(sin(23 * apex - 13 * x)) * 9) : vein
+}
+
 // The paired leaflet and needle functions operate in card space. Test the
 // closest row on the central rachis, then resolve the veins within it.
 export function leaflet(profile, x, v, side, variant, out) {
+  if (profile.blade && profile.pairs) return broadleafSpray(profile, x, v, side, variant, out)
   const { pairs = 6, pinnae = 0, terminal = true } = profile
   const last = terminal ? 0.69 : 0.745
   const start = pairs === 1 ? 0.37 : 0.13

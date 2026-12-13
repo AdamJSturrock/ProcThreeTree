@@ -96,7 +96,9 @@ test('a leaf donor carries its petiole and blade while manual leaf forms take pr
     const donor = foliageProfile(rules({ species: 'English Oak', leafSource: species }))
     assert.equal(donor.blade, species)
     assert.equal(foliageProfile({ ...p, leafForm: 'spoon' }).blade, undefined)
-    assert.equal(foliageProfile({ ...p, leafSource: 'English Oak' }).petiole, undefined)
+    const oak = foliageProfile({ ...p, leafSource: 'English Oak' })
+    assert.equal(oak.blade, 'English Oak')
+    assert.equal(oak.petiole, foliageProfile(rules({ species: 'English Oak' })).petiole)
   }
   assert.equal(foliageProfile(rules({ species: 'English Oak', shape: 'round' })).blade, undefined)
 })

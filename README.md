@@ -83,7 +83,7 @@ node scripts/bridge.js
 
 Use **Shape → Field references** to inspect measurements and sources for a model. Edit a model to see it beside the original preset with the same seed, lighting and scale. Filter the catalogue by available evidence, review wood density and habitat indicators, or download the measurements as JSON. [How to read the comparisons](docs/studies.md) · [Optional shader flutter rate](docs/skinning.md#shader-wind)
 
-[Compare the 32 revised grasses, wildflowers and trees](docs/plant-comparisons.md). The gallery pairs the previous models with current renders, bark and foliage maps, and links to field photographs.
+Compare [78 broadleaf trees and four shrubs](docs/broadleaf-comparisons.md) and [32 grasses, wildflowers and trees](docs/plant-comparisons.md). The galleries show previous and revised models, bark and foliage samples, links to photographs, and triangle counts for Full, Game and Mobile.
 
 ## Browser tools and grass tiles
 

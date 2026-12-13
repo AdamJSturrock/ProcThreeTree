@@ -1,3 +1,4 @@
+import { broadleaves } from './plants/broadleaves.js'
 import { arboretumPresets } from './plants/arboretum.js'
 import {
   bladeDefaults,
@@ -2243,6 +2244,7 @@ for (const [name, p] of Object.entries(presets)) {
     ...finish(name, p, plantKind[name] === 'shrub'),
     ...specimenPresets[name],
     ...arboretumPresets[name],
+    ...broadleaves[name]?.defaults,
   }
 }
 export const limits = {

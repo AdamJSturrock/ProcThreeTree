@@ -206,6 +206,14 @@ export function paintBark(p, field, tint, { albedo, orm, height, n }) {
           layerTint = [0.95 - 0.09 * underLayer, 1.18 - 0.38 * underLayer, 1.43 - 0.61 * underLayer]
         if (type === 'lace' || type === 'spotted')
           layerTint = [0.98 + 0.13 * underLayer, 1, 0.98 - 0.22 * underLayer]
+        if (type === 'lace' && p.species === 'American Sycamore')
+          layerTint = [1, 0.96 + 0.071 * underLayer, 0.86 + 0.29 * underLayer]
+        if (type === 'spotted' && ['Snow Gum', 'River Red Gum', 'Spotted Gum'].includes(p.species))
+          layerTint = [1.06 - 0.142 * underLayer, 0.92 + 0.128 * underLayer, 0.92 + 0.218 * underLayer]
+        if (type === 'satin' && p.species === 'Tibetan Cherry')
+          layerTint = [1, 0.92 + 0.75 * underLayer, 0.89 + 0.93 * underLayer]
+        if (type === 'scroll' && ['Paperbark Maple', 'Andean Polylepis'].includes(p.species))
+          layerTint = [0.94 + 0.092 * underLayer, 0.81 + 0.36 * underLayer, 0.78 + 0.48 * underLayer]
       } else if (type === 'paper') {
         // Dark horizontal lenticels and torn edges in overlapping pale sheets.
         const yy = v + 0.022 * drift + 0.008 * grain + 0.002 * grit

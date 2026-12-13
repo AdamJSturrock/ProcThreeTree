@@ -1,3 +1,5 @@
+import { broadleafPhotos } from './broadleaf-photos.js'
+
 // The editor works offline. Links are opened only when the reader requests a source.
 export const sources = {
   blueFescuePhoto: [
@@ -470,5 +472,11 @@ for (const name of ['Fallen Oak Log', 'Hollow Log', 'Mossy Fallen Timber', 'Scat
     'The US forest inventory uses a 76.2 mm diameter threshold where the survey line crosses the wood. The model bounds include side branches.',
   ]
 }
+for (const [name, [site, address, note]] of Object.entries(broadleafPhotos)) {
+  const key = 'photo-' + name
+  sources[key] = [site + ' · ' + name + ' photo', address]
+  context[name] = [key, note]
+}
+
 export const waterCapacity = { sand: [25, 100], loam: [100, 175], clay: [175, 250] }
 export const grassReferences = { lawn: [0.1, 0.1, 'Turf'], pasture: [0.15, 0.3, 'Rotational grazing'] }

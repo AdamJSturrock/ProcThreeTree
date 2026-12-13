@@ -96,6 +96,29 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
     step.multiplyScalar(1.12)
     step.y = h * (0.71 - 0.17 * Math.floor(3 * u) + 0.04 * r())
   }
+  // Retain the user's trained hedge and explicit habit overrides.
+  if (habit === profile.architecture && !hedge) {
+    switch (p.species) {
+      case 'Common Box':
+        step.y = h * (0.73 - 0.21 * u * u + 0.055 * r()) - origin.y
+        break
+      case 'Rosemary':
+        step.x *= 1.22
+        step.z *= 1.22
+        step.y = h * (0.86 - 0.36 * u + 0.128 * r()) - origin.y
+        break
+      case 'Big Sagebrush':
+        step.x *= 1.18
+        step.z *= 1.18
+        step.y = h * (0.74 - 0.32 * u + 0.19 * r()) - origin.y
+        break
+      case 'Dwarf Birch':
+        step.x *= 1.19
+        step.z *= 1.19
+        step.y = h * (0.39 - 0.28 * u + 0.083 * r()) - origin.y
+        break
+    }
+  }
   if (ber && habit === 'cushion') {
     step.x *= 1.58
     step.z *= 1.58

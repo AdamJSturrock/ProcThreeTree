@@ -1,5 +1,7 @@
 # Leaf shapes and botanical references
 
+The [broadleaf gallery](broadleaf-comparisons.md) compares the crowns, bark and leaves of 78 trees and four shrubs. The first foliage tile is shown at its model proportions.
+
 The [plant comparison gallery](plant-comparisons.md) shows the revised bark, leaf and shoot maps for five birches, Quaking Aspen, Ginkgo and seven conifers.
 
 The [spruce gallery](spruce.md) shows the current branching shoots for all ten spruces and supersedes their samples in the original chart below.

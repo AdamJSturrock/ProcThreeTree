@@ -1,3 +1,5 @@
+import { broadleaves } from './plants/broadleaves.js'
+
 // The same low-frequency height field drives the mesh and the PBR maps.
 // Integer periods and a sinusoidal bias keep both axes seamless.
 const { abs, sin, cos, PI, round, max, min, floor } = Math
@@ -11,6 +13,48 @@ const shelled = new Set(['spotted', 'lace', 'scribbly', 'scroll', 'ribbon'])
 // Only use a species treatment while its native bark is selected. A change
 // in the designer to a different bark family always uses that family's field.
 const nativeBark = {
+  'European Beech': 'smooth',
+  'American Beech': 'smooth',
+  'European Hornbeam': 'smooth',
+  'African Baobab': 'smooth',
+  'Grandidier’s Baobab': 'smooth',
+  'Indian Banyan': 'smooth',
+  'Moreton Bay Fig': 'smooth',
+  'Sacred Fig': 'smooth',
+  'Silk Floss Tree': 'smooth',
+  'Blue Palo Verde': 'smooth',
+  'Fever Tree': 'smooth',
+  'Common Box': 'smooth',
+  'Sugar Maple': 'shaggy',
+  'Silver Maple': 'shaggy',
+  'Red Maple': 'lenticel',
+  'Japanese Maple': 'lenticel',
+  'Tibetan Cherry': 'satin',
+  'Paperbark Maple': 'scroll',
+  'Andean Polylepis': 'scroll',
+  'Sweet Chestnut': 'reticulate',
+  'American Elm': 'reticulate',
+  'Black Walnut': 'reticulate',
+  'Northern Red Oak': 'reticulate',
+  'Weeping Willow': 'reticulate',
+  'Eastern Cottonwood': 'diamond',
+  'Small-leaved Lime': 'diamond',
+  'Golden Ash': 'diamond',
+  'American Sycamore': 'lace',
+  'River Red Gum': 'spotted',
+  'Snow Gum': 'spotted',
+  'Spotted Gum': 'spotted',
+  'Scribbly Gum': 'scribbly',
+  'Fiddle-leaf Fig': 'fine',
+  Lancewood: 'fine',
+  'Lilly Pilly': 'fine',
+  'Sweet Orange': 'fine',
+  Tawa: 'fine',
+  'Chilean Firebush': 'fine',
+  'Golden Wattle': 'fine',
+  'Golden Chain Tree': 'fine',
+  'Persian Silk Tree': 'fine',
+  Tualang: 'fine',
   'Silver Birch': 'paper',
   'Paper Birch': 'paper',
   'River Birch': 'paper',
@@ -27,8 +71,22 @@ const nativeBark = {
   'Giant Sequoia': 'fibrous',
 }
 
+const nativeFinish = {
+  smooth: 'fluted',
+  lenticel: 'banded',
+  satin: 'banded',
+  scroll: 'curled',
+  lace: 'patchy',
+  spotted: 'patchy',
+  scribbly: 'patchy',
+  shaggy: 'ridged',
+  reticulate: 'ridged',
+  diamond: 'ridged',
+  fine: 'fine-grain',
+}
 export function structure(type, field, settings) {
   const pattern = nativeBark[settings.species] === type ? settings.species : type
+  const treatment = pattern !== type && broadleaves[pattern] ? nativeFinish[type] : pattern
   const { noise, cells } = field
   const scale = settings.grooveScale ?? 1
   const depth = settings.grooveDepth ?? 1
@@ -44,7 +102,118 @@ export function structure(type, field, settings) {
       stain = 0,
       fleck = 0
     // Directional cracks, cross fractures and their raised shoulders.
-    switch (pattern) {
+    switch (treatment) {
+      case 'fluted': {
+        // Shallow vertical folds appear under a smooth outer skin.
+        const horn = pattern === 'European Hornbeam'
+        const flutes = noise(x, y, period(horn ? 13 : 8), period(horn ? 2 : 3))
+        const wrinkle = noise(s, t + 0.012 * drift + 0.004 * grain, period(13), period(85))
+        const fold = cut(flutes - 0.23, 0.22)
+        const line = clamp((wrinkle + 0.065 * grit - 0.76) * 7)
+        const mottling = noise(x, y, period(13), period(16))
+        channel = 0.18 * line + (horn ? 0.28 : 0.104) * fold
+        lift = (horn ? 0.39 : 0.14) * (flutes - 0.5) + 0.039 * wrinkle
+        stain = 0.24 * (flutes - 0.5) + 0.153 * (mottling - 0.5) - 0.117 * line
+        if (pattern === 'Fever Tree' || pattern === 'Blue Palo Verde')
+          stain += 0.12 * cut(mottling - 0.68, 0.19)
+        break
+      }
+      case 'banded': {
+        const satin = pattern === 'Tibetan Cherry'
+        const yy = t + 0.016 * drift + 0.006 * grain + 0.002 * grit
+        const mark = noise(s, yy, period(satin ? 8 : 21), period(satin ? 73 : 109))
+        const dash = clamp((mark + 0.039 * grit - 0.703) * 9)
+        const lip = cut(mark - 0.694, 0.091)
+        const stripe = noise(s, yy, period(3), period(31))
+        const crack =
+          pattern === 'Red Maple'
+            ? cut(cells(x, y, period(15), period(4)), 0.25) * clamp(0.37 - 1.45 * drift)
+            : 0
+        channel = 0.38 * dash + crack
+        lift = 0.13 * lip + 0.12 * (stripe - 0.5) + 0.06 * grain
+        stain = (satin ? 0.55 : 0.136) * (stripe - 0.5) + lip * (satin ? 0.4 : 0.17) - 0.26 * dash
+        fleck = lip
+        break
+      }
+      case 'curled': {
+        const maple = pattern === 'Paperbark Maple'
+        const layer =
+          noise(x, y, period(maple ? 11 : 18), period(maple ? 9 : 13)) + 0.17 * chip + 0.074 * grit
+        const phase = layer * 2.92
+        const seam = cut(ridge(phase), 0.26)
+        const flap = cut(ridge(phase - 0.105), 0.21)
+        channel = 0.61 * seam
+        lift = 0.24 * (phase - floor(phase)) + 0.122 * flap
+        stain = 0.63 * (layer - 0.5) + 0.21 * flap - 0.19 * seam
+        fleck = clamp(1.6 * layer - 0.32)
+        break
+      }
+      case 'patchy': {
+        // Overlapping islands of shed bark. Use a separate low-frequency
+        // field for the age of the exposed skin, so spots have several tones.
+        const plane = pattern === 'American Sycamore',
+          spotted = pattern === 'Spotted Gum'
+        const track = pattern === 'Scribbly Gum'
+        const patch =
+          noise(x, y, period(plane ? 8 : spotted ? 15 : 9), period(plane || spotted ? 11 : 5)) +
+          0.119 * chip +
+          0.042 * grit
+        const stage = clamp(patch) * 3.99
+        const lip = cut(ridge(stage), 0.22)
+        const tone = floor(stage) / 3
+        channel = 0.133 * lip
+        lift = 0.129 * tone + 0.065 * lip
+        stain = (tone - 0.5) * (track ? 0.29 : plane ? 0.64 : 0.57) + 0.12 * drift
+        fleck = tone
+        if (track) {
+          // Sinuous, interrupted galleries wander across pale inner bark.
+          const path =
+            s * period(5) +
+            0.42 * sin(12 * PI * t + 1.4 * drift) +
+            0.128 * sin(36 * PI * t) +
+            0.28 * grain
+          const ink = cut(ridge(path), 0.095) * clamp((noise(s, t, period(9), period(7)) - 0.45) * 9)
+          stain -= 0.68 * ink
+          channel += 0.31 * ink
+        }
+        break
+      }
+      case 'ridged': {
+        const shag = type === 'shaggy',
+          oak = pattern === 'Northern Red Oak',
+          diamond = pattern === 'Golden Ash'
+        const seam = cells(
+          x + 0.011 * chip,
+          y,
+          period(oak ? 14 : shag ? 20 : 17),
+          period(shag ? 4 : diamond ? 9 : 5),
+        )
+        const cutout = noise(x, y, period(37), period(7)) + 0.11 * grit
+        const stripe = clamp((cutout - 0.69) * 7)
+        const rim = cut(seam - 0.26, 0.23)
+        channel = clamp(0.89 * cut(seam, shag ? 0.24 : 0.32) + 0.26 * stripe)
+        lift = 0.177 * rim + 0.15 * grain + 0.1 * (cutout - 0.5)
+        stain = (oak ? 0.37 : 0.18) * (cutout - 0.45) + 0.15 * grain
+        if (shag) {
+          const split =
+            cut(ridge(t * period(9) + 0.67 * grain + 0.14 * chip), 0.31) * clamp(1.18 * cutout)
+          channel += 0.53 * split
+          lift += 0.16 * split
+        }
+        // Interrupted pale ridges on Northern Red Oak.
+        if (oak) stain += 0.24 * rim * clamp(1.3 * cutout)
+        if (diamond) channel = max(channel, 0.41 * cut(ridge(u + 0.73 * grain + v), 0.26))
+        break
+      }
+      case 'fine-grain': {
+        const crack = cells(x, y, period(28), period(9))
+        const slit = noise(s, t + 0.01 * grain, period(28), period(118))
+        const dash = clamp((slit - 0.78) * 8)
+        channel = 0.39 * cut(crack, 0.16) * clamp(0.58 + 0.93 * drift) + 0.19 * dash
+        lift = 0.09 * grain + 0.051 * chip
+        stain = -0.2 * dash + 0.12 * grain + 0.19 * (face - 0.5)
+        break
+      }
       case 'Silver Birch':
       case 'Paper Birch':
       case 'River Birch':

@@ -1,5 +1,7 @@
 # Plant comparisons
 
+[View the second pass covering 78 broadleaf trees and four shrubs](broadleaf-comparisons.md)
+
 [Grasses](#grasses) · [Wildflowers](#wildflowers) · [Broadleaf trees](#broadleaf-trees) · [Conifers](#conifers)
 
 Each pair shows the [previous preset](https://github.com/SamG-Coder/ProcThreeTree/tree/b50623b) on the left and the revision on the right. Studio uses the default seed, the same lighting and a camera fitted to each model. The tree images include the bark colour map and the first square tile of the foliage texture. The mesh sets the final width and tilt of each leaf or shoot.
