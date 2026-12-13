@@ -1,6 +1,6 @@
-body:not(.forest) :is(#forestPanel, #forestBuffers),
+body:not(.forest) :is(#forestPanel, #forestBuffers, #forestGLB),
 body.forest #inspector > :not(#forestPanel, .panelBar, .resizeGrip),
-body.forest #exportMenu button:not(#snap, #forestBuffers),
+body.forest #exportMenu button:not(#snap, #forestBuffers, #forestGLB),
 body.forest #exportMisc,
 body.forest :is(.history, #perspective, #grid, #wire, #light) {
   display: none;

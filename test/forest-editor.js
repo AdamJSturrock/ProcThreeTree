@@ -124,15 +124,37 @@ window.addEventListener('load', async () => {
     return create.call(URL, b)
   }
   HTMLAnchorElement.prototype.click = () => {}
+  const downloadFrom = async (button, label) => {
+    blob = null
+    button.click()
+    const deadline = Date.now() + 120000
+    while (!blob && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 16))
+    check(blob, label)
+    return blob
+  }
   el('forestBuffers').click()
   check(new DataView(await blob.arrayBuffer()).getUint16(0, true) === 0x4b50, 'Meshlet ZIP')
+  const forestFile = await downloadFrom(el('forestGLB'), 'Missing Forest GLB')
+  const bytes = new Uint8Array(await forestFile.arrayBuffer())
+  const data = new DataView(bytes.buffer)
+  check(data.getUint32(0, true) === 0x46546c67, 'Invalid Forest GLB')
+  const json = JSON.parse(new TextDecoder().decode(bytes.subarray(20, 20 + data.getUint32(12, true))))
+  check(json.extensionsRequired?.includes('EXT_mesh_gpu_instancing'), 'Missing instancing')
+  check(
+    json.nodes.some((node) => node.name === 'Ground'),
+    'Missing forest terrain',
+  )
+  check(!document.body.inert && !el('forestGLB').disabled, 'Export left the editor locked')
+  const viewport = await downloadFrom(el('snap'), 'Missing Forest viewport PNG')
+  const png = new Uint8Array(await viewport.arrayBuffer())
+  check(png[0] === 137 && png[1] === 80 && png[2] === 78 && png[3] === 71, 'Invalid Forest viewport PNG')
   el('save').click()
   const recipe = blob
   check(JSON.parse(await recipe.text()).config.seed === 735, 'Forest save')
   tag('tropical')
   await idle()
   check(
-    !el('mix').children.length && el('forestBuffers').disabled,
+    !el('mix').children.length && el('forestBuffers').disabled && el('forestGLB').disabled,
     'Stale result after conflicting tags',
   )
   await el('file').onchange({ target: { files: [recipe] } })

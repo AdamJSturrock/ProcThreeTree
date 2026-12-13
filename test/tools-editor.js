@@ -27,10 +27,10 @@ window.addEventListener('load', async () => {
   const call = async (short, input = {}) => {
     const name = 'treegen_' + short
     if (!nativeTools) return registry.call(name, input)
-    const result = await ctx.executeTool(
-      nativeTools.find((t) => t.name === name),
-      input,
-    )
+    const tool = nativeTools.find((t) => t.name === name)
+    // Registries exposing a JSON string schema expect serialised arguments too.
+    const args = typeof tool.inputSchema === 'string' ? JSON.stringify(input) : input
+    const result = await ctx.executeTool(tool, args)
     return typeof result === 'string' ? JSON.parse(result) : result
   }
   $('openTools').click()
@@ -121,6 +121,9 @@ window.addEventListener('load', async () => {
   await call('preview', { view: 'mesh' })
   await call('forest', { kind: 'shrub', count: 6, speciesLimit: 1, variants: 1, seed: 18 })
   await idle()
+  const scene = await call('export', { format: 'forestGLB' })
+  check(scene.awaitingUser && document.activeElement === $('forestGLB'), 'Forest GLB export focus')
+  $('export').click()
   await call('grass', { applyToForest: true, preset: 'woodland', soil: 'clay', seed: 999999 })
   check((await call('project')).project.ground.soil === 'clay', 'Forest ground recipe')
   await call('preview', { view: 'mesh' })
