@@ -36,6 +36,7 @@
         <a href="#detail">Compare LODs</a>
         <a href="#formats">Export formats</a>
         <h2>Engine tutorials</h2>
+        <a href="#videos">Editor videos</a>
         <a href="#engines">Install the plugins</a>
         <a href="#unity">Unity</a>
         <a href="#unreal">Unreal &amp; Nanite</a>
@@ -254,6 +255,65 @@
             >
           </p>
         </section>
+        <section id="videos">
+          <p class="kicker">Editor recordings · 1080p · 24 fps</p>
+          <h2>Place 100 trees in four editors</h2>
+          <p>
+            The recordings use 14 oaks, 21 birches, 13 maples and 52 spruces. The plugins import the tree
+            assets. A placement script in each editor reads the same transforms from
+            <code>Planting.csv</code>. Cameras and lighting differ between editors.
+          </p>
+          <a class="video-preview" href="https://youtu.be/YPlR0Tr0738">
+            <img
+              src="screens/grove.png"
+              alt="The Unity, Unreal Engine, Godot and Blender viewports showing the same grove"
+              loading="lazy"
+              width="1280"
+              height="720"
+            />
+            <span>▶ Watch the comparison on YouTube <b>1:24</b></span>
+          </a>
+          <div class="recordings">
+            <a href="https://youtu.be/30V00_FTOcY"
+              ><strong>Unity 6.6</strong> <span>LOD Group and Wind Zone</span><small>0:40 ↗</small></a
+            >
+            <a href="https://youtu.be/COUlEY3nes8"
+              ><strong>Unreal Engine 5.9</strong> <span>Nanite Triangles and wind speed</span
+              ><small>0:40 ↗</small></a
+            >
+            <a href="https://youtu.be/A_GRCrj6N7k"
+              ><strong>Godot 4.8</strong> <span>PackedScene and Area3D wind</span
+              ><small>0:40 ↗</small></a
+            >
+            <a href="https://youtu.be/q_VGgTOiThQ"
+              ><strong>Blender 5.2</strong> <span>Linked meshes and wind shape keys</span
+              ><small>0:40 ↗</small></a
+            >
+          </div>
+          <p>
+            <a
+              href="https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.7.0/TreeGen-Grove.zip"
+              >Download TreeGen-Grove.zip (163 MiB)</a
+            >. The archive contains four editable Studio projects, Game and Nanite sources, ground
+            geometry, the placement and camera files, and <code>Autumn-Grove.blend</code>.
+          </p>
+          <p>
+            <strong>Reproduce the first row.</strong> Import the Game assets or use the Nanite sources in
+            Unreal. Place the meadow at the origin. Set the first oak’s uniform scale to 1.08 and convert
+            its position and yaw for your editor.
+          </p>
+          <ul>
+            <li><a href="#unity">Unity</a> — (−4.8, 0.0916, 0.4) m, Y rotation 9.167°.</li>
+            <li><a href="#unreal">Unreal</a> — (−480, −40, 9.16) cm, Z rotation 9.167°.</li>
+            <li><a href="#godot">Godot</a> — (−4.8, 0.0916, −0.4) m, Y rotation −0.16 rad.</li>
+            <li><a href="#blender">Blender</a> — (−4.8, 0.4, 0.0916) m, Z rotation −0.16 rad.</li>
+          </ul>
+          <p>
+            The archive’s README gives the conversions for all 100 rows. In Blender, open the supplied
+            scene and play frames 1–480. Its animated shape keys use the imported
+            <code>Tree wind</code> attribute. The add-on imports the weights and editable meshes.
+          </p>
+        </section>
         <section id="engines">
           <p class="kicker">Engine tutorials</p>
           <h2>Install the plugins</h2>
@@ -276,6 +336,9 @@
         <section id="unity" class="engine">
           <p class="kicker">6000.6.7f1 · Built-in, URP and HDRP</p>
           <h2>Unity</h2>
+          <p class="watch">
+            <a href="https://youtu.be/30V00_FTOcY">Watch the Unity recording (0:40) ↗</a>
+          </p>
           <div class="pair">
             <div>
               <ol>
@@ -317,6 +380,9 @@
         <section id="unreal" class="engine">
           <p class="kicker">5.9 · DX12 and Shader Model 6</p>
           <h2>Unreal Engine &amp; Nanite</h2>
+          <p class="watch">
+            <a href="https://youtu.be/COUlEY3nes8">Watch the Unreal recording (0:40) ↗</a>
+          </p>
           <div class="pair">
             <div>
               <ol>
@@ -360,6 +426,9 @@
         <section id="godot" class="engine">
           <p class="kicker">4.8 · Forward+</p>
           <h2>Godot</h2>
+          <p class="watch">
+            <a href="https://youtu.be/A_GRCrj6N7k">Watch the Godot recording (0:40) ↗</a>
+          </p>
           <div class="pair">
             <div>
               <ol>
@@ -401,6 +470,9 @@
         <section id="blender" class="engine">
           <p class="kicker">5.2.1 · Editable meshes</p>
           <h2>Blender</h2>
+          <p class="watch">
+            <a href="https://youtu.be/q_VGgTOiThQ">Watch the Blender recording (0:40) ↗</a>
+          </p>
           <div class="pair">
             <div>
               <ol>

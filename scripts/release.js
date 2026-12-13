@@ -158,9 +158,13 @@ const links = [
   ...guide['docs/index.html'].toString().matchAll(/releases\/download\/v([^/]+)\/([^"]+)"/g),
 ]
 const assets = [...downloads, info.filename]
+// The recorded grove is a separate release asset, independent of the Studio build.
+const grove = '2.7.0/TreeGen-Grove.zip'
 if (
   !links.length ||
-  links.some(([, tag, file]) => tag !== version || !assets.includes(file)) ||
+  links.some(
+    ([, tag, file]) => tag + '/' + file !== grove && (tag !== version || !assets.includes(file)),
+  ) ||
   assets.some((file) => !links.some((m) => m[2] === file))
 )
   throw Error('Guide downloads do not match the release')

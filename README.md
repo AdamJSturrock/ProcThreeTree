@@ -1,10 +1,11 @@
 <div align="center">
   <img src="docs/treegen.svg" width="54" alt="">
   <h1>TreeGen Studio</h1>
-  <p>Grow a tree in your browser and bring it into Unity, Unreal Engine, Godot, Blender or Three.js.</p>
+  <p>Generate tree meshes, LODs and wind data for Unity, Unreal Engine, Godot, Blender and Three.js.</p>
   <p>
     <a href="https://samg-coder.github.io/ProcThreeTree/"><strong>Open Studio</strong></a> &nbsp; · &nbsp;
     <a href="https://samg-coder.github.io/ProcThreeTree/docs/"><strong>Tutorials &amp; downloads</strong></a> &nbsp; · &nbsp;
+    <a href="https://samg-coder.github.io/ProcThreeTree/docs/#videos"><strong>Editor videos</strong></a> &nbsp; · &nbsp;
     <a href="https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.7.0/TreeGen-Engines.zip">Engine kit</a> &nbsp; · &nbsp;
     <a href="https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.7.0/TreeGen.zip">Offline Studio</a> &nbsp; · &nbsp;
     <a href="https://github.com/SamG-Coder/ProcThreeTree/releases/tag/v2.7.0">v2.7.0 release</a>
@@ -15,6 +16,21 @@
 [![TreeGen Studio 2.7.0 with an English Oak and the new Export menu](docs/screens/export.png)](https://samg-coder.github.io/ProcThreeTree/docs/#start)
 
 Choose from [896 plant presets](docs/studio.md#species-library), [54 scenery assets](docs/collections.md) and [25 rocks and formations](docs/rocks.md). Studio generates the geometry and textures locally in a WebGL2 browser. For offline use, extract [TreeGen.zip](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.7.0/TreeGen.zip) and open `TreeGen.html`.
+
+## Video tutorials · Place 100 trees in four editors
+
+[![Compare the same tree positions in the Unity Scene view, Unreal Level Editor, Godot 3D editor and Blender viewport](docs/screens/grove.png)](https://youtu.be/YPlR0Tr0738)
+
+**[Watch the four-editor comparison (1:24)](https://youtu.be/YPlR0Tr0738)** · [Download the grove files (163 MiB)](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.7.0/TreeGen-Grove.zip)
+
+The recordings use four source trees and 100 positions from `Planting.csv`. The plugins import the assets. Scripts place the instances for the comparison. Each editor uses its own camera and lighting.
+
+| Editor recording | Controls shown | Comparison chapter |
+| --- | --- | --- |
+| [Unity 6.6 (0:40)](https://youtu.be/30V00_FTOcY) | Inspect three mesh levels in LOD Group and adjust Wind Zone → Main. | [0:12](https://youtu.be/YPlR0Tr0738?t=12) |
+| [Unreal Engine 5.9 (0:40)](https://youtu.be/COUlEY3nes8) | Check Nanite Triangles and set Wind Directional Source → Speed. | [0:28](https://youtu.be/YPlR0Tr0738?t=28) |
+| [Godot 4.8 (0:40)](https://youtu.be/A_GRCrj6N7k) | Assign a shared Area3D to Wind Area and set Force Magnitude. | [0:44](https://youtu.be/YPlR0Tr0738?t=44) |
+| [Blender 5.2 (0:40)](https://youtu.be/q_VGgTOiThQ) | Link mesh data and animate the example scene’s wind shape keys. | [1:00](https://youtu.be/YPlR0Tr0738?t=60) |
 
 ## Tutorial 1 · Export an English Oak
 

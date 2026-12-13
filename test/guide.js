@@ -11,6 +11,7 @@ const executablePath = isAbsolute(path)
       .map((dir) => join(dir, path))
       .find(existsSync)
 const { version } = JSON.parse(readFileSync('package.json', 'utf8'))
+const readme = readFileSync('README.md', 'utf8')
 const root = process.env.GUIDE_URL || pathToFileURL('dist/site/docs/index.html').href
 const dest = process.env.GUIDE_SHOTS || 'dist/guide-check'
 mkdirSync(dest, { recursive: true })
@@ -50,6 +51,7 @@ try {
     for (const anchor of [
       'detail',
       'formats',
+      'videos',
       'engines',
       'unity',
       'unreal',
@@ -65,6 +67,32 @@ try {
       const section = page.locator(target)
       const bounds = await section.boundingBox()
       assert.ok(bounds.y >= 0 && bounds.y < 240, 'unreachable ' + anchor + ' ' + bounds.y)
+      if (anchor === 'videos') {
+        await section.locator('img').evaluate((img) => img.decode())
+        const videos = await section
+          .locator('a[href^="https://youtu.be/"]')
+          .evaluateAll((nodes) => nodes.map((node) => node.href))
+        assert.equal(videos.length, 5)
+        assert.equal(new Set(videos).size, 5)
+        for (const url of videos) {
+          assert.match(url, /^https:\/\/youtu\.be\/[\w-]{11}$/)
+          assert.ok(readme.includes(url))
+        }
+        for (const [i, editor] of ['unity', 'unreal', 'godot', 'blender'].entries()) {
+          const link = await page.locator('#' + editor + ' .watch a').getAttribute('href')
+          assert.equal(link, videos[i + 1])
+        }
+        const grove = await section.locator('a[href$="/TreeGen-Grove.zip"]').getAttribute('href')
+        assert.ok(readme.includes(grove))
+        const time = section.locator('.video-preview b')
+        assert.equal(
+          await time.evaluate(
+            (el) => el.scrollHeight <= parseFloat(getComputedStyle(el).lineHeight) + 1,
+          ),
+          true,
+        )
+        await page.screenshot({ path: join(dest, 'videos-' + width + '.png') })
+      }
       if (anchor === 'detail') {
         await page.getByRole('slider').press('End')
         assert.equal(
