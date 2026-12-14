@@ -30,7 +30,7 @@ Select a name to open the preset. The last two columns give triangle counts for 
 
 ## Use the collection in Three.js
 
-Use the [current package build](https://samg-coder.github.io/ProcThreeTree/threejs-tree-gen-2.8.0.tgz) or build from the main branch. The Kutch collection was added after the v2.8.0 release.
+Use the [current package build](https://samg-coder.github.io/ProcThreeTree/threejs-tree-gen-2.9.0.tgz) or build from the main branch. The Kutch collection is available from v2.8.0 onwards.
 
 ```js
 import { createTree, findSpecies, planForest } from 'threejs-tree-gen'

@@ -1,3 +1,23 @@
+# TreeGen Studio 2.9.0
+
+[Open Studio](https://samg-coder.github.io/ProcThreeTree/) · [Offline editor](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.9.0/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.9.0/TreeGen-Engines.zip) · [Plugin downloads and tutorials](https://samg-coder.github.io/ProcThreeTree/docs/#downloads)
+
+## Asset library and editor
+
+- Search, sorting and favourites reuse the existing cards and statistics across 1,441 assets. Studio loads thumbnails as they approach the visible area.
+- On small screens, remove individual filters while the filter panel is collapsed. The Export menu groups models, rigging, engine formats and textures. Use the arrow keys to move through the options and Escape to close the menu.
+- The preview stops requesting frames when idle. Wind, camera movement and other active previews resume drawing on demand. Leaf rim lighting preserves more of the foliage colour.
+
+## Trees and forests
+
+- On [English Oak](https://samg-coder.github.io/ProcThreeTree/?species=English+Oak&seed=413), adjust **Material → Foliage → Autumn progress** and **Late colour**. The change follows the seed and exports through the leaf texture and vertex colours.
+- [Inspect surface roots](https://samg-coder.github.io/ProcThreeTree/?view=roots&species=English+Oak&seed=413) and adjust **Shape → Trunk → Surface roots**. The roots share the bark mesh and carry through the LODs.
+- Open a [boreal forest](https://samg-coder.github.io/ProcThreeTree/?view=forest&tags=boreal&seed=734&count=100) and choose **Export → Forest scene** to save the full stand and a separate ground mesh in one GLB. The importer must support `EXT_mesh_gpu_instancing`. [Forest export details](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.9.0/docs/forest.md).
+
+Thanks to [maxliebscher](https://github.com/maxliebscher) for the autumn foliage, surface roots, forest export, idle rendering and leaf lighting contributions.
+
+[Full changes since 2.8.0](https://github.com/SamG-Coder/ProcThreeTree/compare/v2.8.0...v2.9.0) · [Archive checksums](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.9.0/SHA256SUMS)
+
 # TreeGen Studio 2.8.0
 
 [Open Studio](https://samg-coder.github.io/ProcThreeTree/) · [Offline editor](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.8.0/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.8.0/TreeGen-Engines.zip) · [Installation and downloads](https://samg-coder.github.io/ProcThreeTree/docs/#downloads)

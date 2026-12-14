@@ -94,6 +94,8 @@ The editor remembers the choice in your browser when local storage is available.
 
 ## Species library
 
+When the filter panel is collapsed, the active filters appear below Search. Select the × on a filter to remove just that condition, or choose **Clear filters** to reset the search and all filters. Favourites stay saved when you clear the filter.
+
 Use [country collections](countries.md) to narrow the library. **All categories → Countries** shows every tagged plant, including crops. **Native range · Kew** shows plants with a native record for that country. **Country additions** shows one of 67 groups from 448 new models. **Ecuador** has [mainland and Galápagos filters](ecuador.md). Select a tree and open **Shape → Epiphytes** to [attach plants to its branches](ecuador.md#attach-plants-to-a-tree). **Madagascar** has [separate filters](madagascar.md) for the six native baobabs and for species recorded as native only in Madagascar. **Brazil biomes** filters [Brazil](brazil.md) by six recorded phytogeographic domains. The number beside each menu item is the unfiltered count. Search and tags can reduce it further.
 
 Under **All categories → Regional palettes**, choose [Colombian mountain forest](https://samg-coder.github.io/ProcThreeTree/?collection=colombia-forest&species=Quind%C3%ADo+Wax+Palm) or [Colombian páramo](https://samg-coder.github.io/ProcThreeTree/?collection=colombia-paramo&species=Frailej%C3%B3n) to browse three mountain forest presets or eight páramo presets. Choose [Colombia](https://samg-coder.github.io/ProcThreeTree/?collection=colombia&species=Red+Mangrove) to see all 194 presets. [Compare the original six additions with the field photos](colombia.md).
@@ -409,7 +411,7 @@ Effects run on real-time meshes, LOD previews and lit impostors. Forest, Compare
 
 ## Preview and export
 
-For wind and interaction, choose [**Export → Skeletal mesh**](https://samg-coder.github.io/ProcThreeTree/?view=rig&species=English+Oak&profile=game&v=2.8.0). Switch to three instances, push one branch and compare it with the others. The download contains one skinned model and an optional wind clip. [Read the skeletal mesh guide](skinning.md).
+For wind and interaction, choose [**Export → Skeletal mesh**](https://samg-coder.github.io/ProcThreeTree/?view=rig&species=English+Oak&profile=game&v=2.9.0). Switch to three instances, push one branch and compare it with the others. The download contains one skinned model and an optional wind clip. [Read the skeletal mesh guide](skinning.md).
 
 Use [**Export → Roblox Studio**](https://samg-coder.github.io/ProcThreeTree/?view=roblox&species=English+Oak) for an individual model. Choose a textured GLB or a blocky RBXMX with editable parts, then check the size in studs in the preview. [See both import workflows](exports.md#roblox-studio).
 
@@ -427,9 +429,11 @@ Open **Lighting** and try Daylight, Sunset or Dark. Change the sun angle and sky
 
 ### Export a single asset
 
+Focus **Export** and press the down arrow to open the menu. Use the up and down arrows to move between actions, Enter to select one and Escape to return to **Export**. Expand **Misc** for the additional file formats.
+
 **Export → Misc → Leaf transforms** downloads a JSON file of the current tree’s attachment IDs and transforms for each mesh LOD. **Shape → Custom leaves** previews a drawn blade or an imported GLB or OBJ. [Read the custom leaves guide](custom-leaves.md) for coordinates, sizing and GLB export.
 
-**Export → Wavefront mesh** writes a single OBJ with normals, UVs and vertex colours. **Model + materials** writes an OBJ ZIP with an MTL, colour and normal textures, leaf opacity and PBR maps. Keep the unzipped files together. OBJ support for vertex colours and transparency varies by importer. **3D model** writes a binary GLB or self-contained glTF. FBX and the **Misc** formats USDZ, PLY and STL also use the selected profile’s LOD 0. Use **Export → Viewport** in mesh mode for a transparent PNG.
+**Export → Wavefront mesh** writes a single OBJ with normals, UVs and vertex colours. **Model + materials** writes an OBJ ZIP with an MTL, colour and normal textures, leaf opacity and PBR maps. Keep the unzipped files together. OBJ support for vertex colours and transparency varies by importer. **3D model · Binary** writes a GLB and **3D model · JSON** writes a self-contained glTF. FBX and the **Misc** formats USDZ, PLY and STL also use the selected profile’s LOD 0. Use **Export → Viewport** in mesh mode for a transparent PNG.
 
 For an animated tree in Unity, Unreal or Godot, choose **Engine plugins**. For a full source mesh with Nanite enabled on import, choose **Unreal Nanite**. Both actions write `.treegen` files. The Blender add-on also accepts the **Misc → BlenderCLI** `.ptt` format. See [engine setup, wind controls and format limits](engines.md).
 
