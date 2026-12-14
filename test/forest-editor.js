@@ -67,7 +67,28 @@ window.addEventListener('load', async () => {
   slider('Variants each', 1)
   await idle()
   check(el('mix').children.length === 2 && models === 2, 'Incorrect forest palette ' + models)
-  const tick = () => new Promise(requestAnimationFrame)
+  const selected = Array.from(el('trees').querySelectorAll('[aria-pressed=true]'))
+  const mixNames = Array.from(el('mix').querySelectorAll('span'), (span) => span.textContent)
+  check(
+    selected.length === 2 &&
+      selected.every((card) => mixNames.includes(card.querySelector('span').firstChild.textContent)),
+    'Library selection does not match the forest',
+  )
+  el('export').click()
+  check(
+    Array.from(el('exportMenu').querySelectorAll('button'))
+      .filter((button) => button.offsetWidth)
+      .map((button) => button.id)
+      .join(',') === 'forestGLB,forestBuffers,snap',
+    'Unexpected forest export options',
+  )
+  el('export').click()
+  // Give the capped editor a full frame even on high refresh displays.
+  // Three.js skips the uniform upload when the camera stays still.
+  const tick = async () => {
+    const until = performance.now() + 1000 / 60
+    while ((await new Promise(requestAnimationFrame)) < until) {}
+  }
   await tick()
   check(el('flyMode').getAttribute('aria-pressed') === 'true', 'Fly default')
   const key = (type, code, target = document.body) =>
@@ -117,6 +138,10 @@ window.addEventListener('load', async () => {
   el('related').click()
   await idle()
   check(el('mix').textContent === mix && models === 2, 'Lost related-seed cache')
+  check(
+    selected.every((card) => card.isConnected && card.ariaPressed === 'true'),
+    'Lost forest selection',
+  )
   let blob
   const create = URL.createObjectURL
   URL.createObjectURL = (b) => {

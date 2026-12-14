@@ -1,0 +1,105 @@
+#exportMenu {
+  right: 14px;
+  top: calc(100% - 6px);
+  width: min(536px, 100vw - 28px);
+  max-height: calc(100dvh - 72px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 8px;
+  font-size: 12px;
+}
+#exportMenu .exportColumns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 16px;
+}
+#exportMenu h3 {
+  color: var(--muted);
+  text-transform: uppercase;
+  font-size: 10.5px;
+  font-weight: 620;
+  letter-spacing: 0.055em;
+  margin: 0 10px;
+  padding: 9px 0 6px;
+}
+#exportMenu button + h3 {
+  margin-top: 5px;
+  border-top: 1px solid var(--line);
+}
+#exportMenu :is(button, summary) {
+  min-height: 35px;
+  padding-inline: 10px;
+}
+#exportMenu button > svg {
+  color: var(--muted);
+  width: 16px;
+  height: 16px;
+}
+#exportMenu button:hover:not(:disabled) {
+  color: var(--accent);
+  background: var(--soft);
+}
+#exportMenu :is(button, summary):focus-visible,
+#exportMenu button:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+#exportMisc {
+  margin-top: 4px;
+  border-top: 1px solid var(--line);
+  border-bottom: 0;
+  padding: 4px 0 0;
+}
+#exportMisc summary {
+  gap: 8px;
+  height: 34px;
+  padding: 0 10px;
+  cursor: pointer;
+  border-radius: 7px;
+  font-weight: 600;
+}
+#exportMisc summary:hover,
+#exportMisc[open] summary {
+  color: var(--accent);
+  background: var(--well);
+}
+
+#exportMenu .exportLinks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 3px;
+  border-top: 1px solid var(--line);
+  padding-top: 4px;
+  margin-top: 4px;
+}
+#exportMenu .exportLinks > * {
+  width: auto;
+  border-top: 0;
+  gap: 8px;
+}
+body.forest #exportMenu {
+  width: min(266px, 100vw - 28px);
+}
+body.forest #exportMenu .exportColumns {
+  display: block;
+}
+@media (max-width: 590px) {
+  #exportMenu {
+    width: min(322px, 100vw - 16px);
+    right: 8px;
+    top: calc(100% - 2px);
+    max-height: calc(100dvh - 60px);
+  }
+  #exportMenu .exportColumns {
+    display: block;
+  }
+  #exportMenu .exportColumns > div + div h3:first-child {
+    border-top: 1px solid var(--line);
+    margin-top: 5px;
+  }
+  #exportMenu :is(button, summary, a) {
+    min-height: 42px;
+    font-size: 13px;
+  }
+}

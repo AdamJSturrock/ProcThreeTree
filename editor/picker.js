@@ -7,6 +7,16 @@ const titleFor = (s) =>
   s.closest('label')?.firstChild?.textContent.trim() ||
   'Choose an option'
 
+// Changing a select's value from code does not dispatch a change event.
+export function syncPicker(s) {
+  if (!s) return
+  const box = s.parentElement
+  if (!box?.classList.contains('choiceFace')) return
+  box.tabIndex = s.disabled ? -1 : 0
+  box.setAttribute('aria-disabled', String(s.disabled))
+  box.setAttribute('aria-label', titleFor(s) + ' · ' + (s.selectedOptions[0]?.label ?? ''))
+}
+
 // Keep a single source of truth for changes made by undo, imported recipes,
 // dynamically added options and the inspector. Native pickers stay inert.
 export function setupPickers() {
@@ -22,14 +32,6 @@ export function setupPickers() {
     list = popup.querySelector('#choiceList'),
     count = popup.querySelector('small')
   let current, options, rows, highlight, trigger
-  const sync = (s) => {
-    if (!s) return
-    const box = s.parentElement
-    if (!box?.classList.contains('choiceFace')) return
-    box.tabIndex = s.disabled ? -1 : 0
-    box.setAttribute('aria-disabled', String(s.disabled))
-    box.setAttribute('aria-label', titleFor(s) + ' · ' + (s.selectedOptions[0]?.label ?? ''))
-  }
   function position() {
     if (!current || !popup.open) return
     const vp = window.visualViewport
@@ -131,7 +133,7 @@ export function setupPickers() {
     s.selectedIndex = index
     s.dispatchEvent(new Event('input', { bubbles: true }))
     s.dispatchEvent(new Event('change', { bubbles: true }))
-    sync(s)
+    syncPicker(s)
     if (!s.isConnected) {
       const next = [...document.querySelectorAll('select')].find((el) => titleFor(el) === titleFor(s))
       queueMicrotask(() => next?.parentElement?.focus({ preventScroll: true }))
@@ -139,7 +141,7 @@ export function setupPickers() {
   }
   function show(s, initial = '') {
     if (s.disabled || popup.open) return
-    sync(s)
+    syncPicker(s)
     current = s
     trigger = s.parentElement
     trigger.setAttribute('aria-expanded', 'true')
@@ -214,8 +216,8 @@ export function setupPickers() {
     s.before(box)
     s.inert = true
     box.append(s)
-    sync(s)
-    box.onfocus = () => sync(s)
+    syncPicker(s)
+    box.onfocus = () => syncPicker(s)
     box.onclick = (e) => {
       e.preventDefault()
       show(s)
@@ -236,12 +238,16 @@ export function setupPickers() {
   }
   scan(document.body)
   new MutationObserver((changes) => {
+    const changed = new Set()
     for (const change of changes) {
       if (popup.contains(change.target)) continue
-      if (change.target.matches?.('select')) sync(change.target)
-      if (change.target.matches?.('option,optgroup')) sync(change.target.closest('select'))
+      if (change.target.matches?.('select,option,optgroup')) {
+        changed.add(change.target.closest('select'))
+        continue
+      }
       for (const child of change.addedNodes) scan(child)
     }
+    for (const select of changed) syncPicker(select)
     if (current && (!current.isConnected || current.disabled)) close()
   }).observe(document.body, {
     subtree: true,

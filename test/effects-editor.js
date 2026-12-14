@@ -20,9 +20,22 @@ window.addEventListener('load', async () => {
   const image = document.createElement('canvas')
   image.width = image.height = 128
   const ctx = image.getContext('2d', { willReadFrequently: true })
-  // Sample inside the draw frame, before the browser discards the back buffer.
+  // A high refresh display can deliver several callbacks between the editor's
+  // capped frames. Read the back buffer in the callback that actually drew it.
+  const gl = canvas.getContext('webgl2')
   const pixels = async () => {
-    await frame()
+    const draw = gl.drawElements
+    let drawn = false
+    gl.drawElements = function (...args) {
+      drawn = true
+      return draw.apply(this, args)
+    }
+    try {
+      for (let i = 0; i < 12 && !drawn; i++) await frame()
+      check(drawn, 'Effect change did not draw a frame')
+    } finally {
+      gl.drawElements = draw
+    }
     ctx.clearRect(0, 0, 128, 128)
     ctx.drawImage(canvas, 0, 0, 128, 128)
     const result = ctx.getImageData(0, 0, 128, 128).data

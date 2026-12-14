@@ -1049,6 +1049,21 @@ const orders = {
 }
 export const speciesSorts = freeze(Object.keys(orders))
 
+// Catalogue records are immutable and shared by the plant, rock and asset
+// lists. Only index records that are actually searched, once per session.
+const searchIndex = new WeakMap()
+function searchFields(item) {
+  let fields = searchIndex.get(item)
+  if (!fields) {
+    const name = normalise(item.name)
+    const latin = normalise(item.botanicalName)
+    const alias = item.alias ? normalise(item.alias) : ''
+    fields = { name, latin, alias }
+    searchIndex.set(item, fields)
+  }
+  return fields
+}
+
 // Return metadata only. No meshes, textures or Three.js context are needed.
 function searchRecords(records, query = {}) {
   if (typeof query === 'string' || Array.isArray(query)) query = { tags: query }
@@ -1058,14 +1073,14 @@ function searchRecords(records, query = {}) {
     any = asTags(anyTags),
     excluded = asTags(excludeTags)
   const text = normalise(search)
+  const assetType = kind && normalise(kind)
   // Search combinations of common names, scientific names and tags. Single
   // terms still support infixes, including unaccented and hyphenated names.
   const terms = text.split('-').filter(Boolean)
   function matchesText(item) {
     if (!text) return true
-    const name = normalise(item.name)
-    const latin = normalise(item.botanicalName)
-    const alias = item.alias ? normalise(item.alias) : ''
+    const fields = searchFields(item)
+    const { name, latin, alias } = fields
     if (
       name.includes(text) ||
       alias.includes(text) ||
@@ -1074,13 +1089,13 @@ function searchRecords(records, query = {}) {
     )
       return true
     if (terms.length < 2) return false
-    const words = [name, alias, latin, ...item.tags].join('-').split('-')
-    return terms.every((term) => words.some((word) => word.startsWith(term)))
+    fields.words ??= [name, alias, latin, ...item.tags].join('-').split('-')
+    return terms.every((term) => fields.words.some((word) => word.startsWith(term)))
   }
   const matches = records.filter((item) => {
     const has = (tag) => item.tags.includes(tag)
     return (
-      (!kind || item.kind === normalise(kind) || (kind === 'bush' && item.kind === 'shrub')) &&
+      (!kind || item.kind === assetType || (kind === 'bush' && item.kind === 'shrub')) &&
       (!variant || item.variants.includes(variant)) &&
       required.every(has) &&
       (!any.length || any.some(has)) &&

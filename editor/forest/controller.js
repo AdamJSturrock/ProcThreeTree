@@ -11,6 +11,7 @@ import { forestNavigation } from './navigation.js'
 import { modelCache } from './cache.js'
 import { forestGLB, meshletBundle } from './export.js'
 import { download } from '../export.js'
+import { closeExportMenu } from '../export-menu.js'
 import { section, slider, choice, cardOptions } from '../controls.js'
 import { svg } from '../icons.js'
 import './style.css'
@@ -54,7 +55,7 @@ export function forestController({
   filters,
   onBuilt,
   setTags,
-  list,
+  syncLibrary,
   notify,
   busy,
   redraw,
@@ -224,7 +225,7 @@ export function forestController({
         notify(error.message)
       } finally {
         if (id === revision) {
-          list()
+          syncLibrary()
           renderer.shadowMap.needsUpdate = true
           busy(false)
           redraw()
@@ -336,7 +337,7 @@ export function forestController({
   for (const btn of document.querySelectorAll('[data-biome]'))
     btn.onclick = () => setTags(btn.dataset.biome ? [btn.dataset.biome] : [])
   $('forestBuffers').onclick = () => {
-    $('exportMenu').hidden = true
+    closeExportMenu()
     try {
       download(meshletBundle(forest), 'forest-' + config.seed + '-meshlets.zip')
     } catch (error) {
@@ -344,7 +345,7 @@ export function forestController({
     }
   }
   $('forestGLB').onclick = async () => {
-    $('exportMenu').hidden = true
+    closeExportMenu()
     if (!forest || $('forestGLB').disabled || document.body.inert) return
     $('forestGLB').disabled = true
     document.body.inert = true
@@ -468,7 +469,7 @@ export function forestController({
       $('timing').title = ''
       busy(false)
       camera.fov = 28
-      list()
+      syncLibrary()
     },
   }
 }

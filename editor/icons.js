@@ -157,4 +157,9 @@ const icons = {
   Focus,
   Boxes,
 }
-export const svg = (name) => createElement(icons[name]).outerHTML
+// Each Lucide icon has fixed markup. Reuse the string across panels and cards.
+const markup = new Map()
+export function svg(name) {
+  if (!markup.has(name)) markup.set(name, createElement(icons[name]).outerHTML)
+  return markup.get(name)
+}

@@ -135,10 +135,6 @@
   color: var(--base);
   background: var(--accent);
 }
-#exportMenu button:focus {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
 .grassLaunch {
   width: 100%;
   margin-bottom: 12px;

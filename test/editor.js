@@ -30,7 +30,15 @@ window.addEventListener('load', async () => {
     'Repository link',
   )
   check(repo.getBoundingClientRect().left > el('mode').getBoundingClientRect().right, 'Header overlap')
-  await Promise.all(Array.from(document.images, (img) => img.decode()))
+  const thumbnails = Array.from(document.images)
+  const last = thumbnails.at(-1)
+  check(last.loading === 'lazy', 'Offscreen thumbnails should be deferred')
+  last.scrollIntoView({ block: 'nearest' })
+  await last.decode()
+  el('trees').scrollTop = 0
+  // Request the rest explicitly so we still validate every embedded WebP.
+  for (const img of thumbnails) img.loading = 'eager'
+  await Promise.all(thumbnails.map((img) => img.decode()))
   check(document.images.length === 1441, 'Missing thumbnails')
   check(new Set(Array.from(document.images, (img) => img.src)).size === 1441, 'Duplicate thumbnails')
   const idle = async () => {
@@ -65,7 +73,35 @@ window.addEventListener('load', async () => {
   ])
   const [first, , third] = el('trees').children
   check(first.getBoundingClientRect().bottom <= third.getBoundingClientRect().top, 'Overlapping cards')
+  el('star').click()
+  check(
+    el('trees').firstChild === first && first.querySelector('img') === thumbnails[0],
+    'Rebuilt cards on star',
+  )
+  el('favourites').click()
+  check(el('trees').children.length === 1 && el('trees').firstChild === first, 'Favourite filter')
+  el('star').click()
+  check(+el('count').textContent === 0 && el('trees').querySelector('.empty'), 'Empty favourites')
+  el('favourites').click()
+  check(el('trees').children[2] === third, 'Filtered card was regenerated')
   const rect = (id) => el(id).getBoundingClientRect()
+  const exportButton = el('export')
+  const arrow = (button, key) =>
+    button.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
+  arrow(exportButton, 'ArrowDown')
+  check(
+    document.activeElement === el('glb') && exportButton.ariaExpanded === 'true',
+    'Export keyboard open',
+  )
+  arrow(el('glb'), 'ArrowDown')
+  check(document.activeElement === el('gltf'), 'Export navigation')
+  arrow(el('gltf'), 'Escape')
+  check(
+    el('exportMenu').hidden &&
+      document.activeElement === exportButton &&
+      exportButton.ariaExpanded === 'false',
+    'Export dismissal',
+  )
   check(rect('plantKind').top - rect('search').bottom >= 10, 'Plant type crowded under search')
   for (const [a, b] of [
     ['plantKind', 'plantVariant'],
@@ -87,6 +123,7 @@ window.addEventListener('load', async () => {
   const sorted = (key) => el('detailHead').querySelector('[data-key="' + key + '"]')
   el('detailView').click()
   check(el('trees').firstChild.innerText.includes('216,196'), 'Missing preset geometry')
+  const stamp = first.querySelector('time')
   for (const key of ['created', 'updated']) {
     for (const desc of [false, true]) {
       sorted(key).click()
@@ -104,7 +141,12 @@ window.addEventListener('load', async () => {
     }
   }
   sorted('type').click()
-  check(el('sortSpecies').value === 'type', 'Category sort')
+  check(first.isConnected && first.querySelector('time') === stamp, 'Rebuilt statistics on sort')
+  check(
+    el('sortSpecies').value === 'type' &&
+      el('sortSpecies').parentElement.ariaLabel.endsWith('Category ↑'),
+    'Category sort',
+  )
   sorted('triangles').click()
   const firstTris = () => Number(el('trees').querySelector('.triangles').textContent.replace(/\D/g, ''))
   const low = firstTris()
@@ -265,13 +307,28 @@ window.addEventListener('load', async () => {
   el('mesh').click()
   el('trees').children[2].click()
   check(el('name').textContent === 'Red Maple', 'Selection failed')
+  check(
+    third.isConnected && third.ariaPressed === 'true' && first.ariaPressed === 'false',
+    'Selection replaced cards',
+  )
   el('undo').click()
-  check(el('name').textContent === 'English Oak', 'Undo failed')
+  check(
+    el('name').textContent === 'English Oak' &&
+      first.ariaPressed === 'true' &&
+      third.ariaPressed === 'false',
+    'Undo failed',
+  )
   await idle()
   const choose = (id, v) => {
     el(id).value = v
     el(id).onchange()
   }
+  // innerText skips offscreen cards with deferred layout. Compare the
+  // displayed name only, excluding scientific names and hidden stats.
+  const hasAsset = (name) =>
+    Array.from(el('trees').querySelectorAll('.tree > span')).some(
+      (span) => span.firstChild.textContent === name,
+    )
   choose('category', 'canopy')
   check(+el('count').textContent === 10, 'Missing canopy species')
   choose('category', 'regions')
@@ -341,10 +398,7 @@ window.addEventListener('load', async () => {
   choose('viewScale', '0')
   check(el('viewScale').value === '0', 'Plant auto fit')
   choose('addTag', 'edible')
-  check(
-    +el('count').textContent === 109 && el('trees').innerText.includes('Apple Tree'),
-    'Edible filter',
-  )
+  check(+el('count').textContent === 109 && hasAsset('Apple Tree'), 'Edible filter')
   choose('plantKind', 'crop')
   check(+el('count').textContent === 32, 'Crop type')
   choose('category', 'grains')
@@ -438,9 +492,9 @@ window.addEventListener('load', async () => {
     }
   }
   choose('category', 'usa-native')
-  check(!el('trees').innerText.includes('Apple Tree'), 'Native filter includes cultivated apple')
+  check(!hasAsset('Apple Tree'), 'Native filter includes cultivated apple')
   choose('category', 'colombia')
-  check(+el('count').textContent === 194 && el('trees').innerText.includes('Red Mangrove'), 'Colombia')
+  check(+el('count').textContent === 194 && hasAsset('Red Mangrove'), 'Colombia')
   for (const [group, names, total = names.length] of [
     ['ecuador-mainland-native', ['Cattleya maxima', 'Black Mangrove'], 177],
     ['ecuador-galapagos-native', ['Galápagos Tree Daisy', 'Lava Cactus'], 34],
@@ -459,7 +513,7 @@ window.addEventListener('load', async () => {
   ]) {
     choose('category', group)
     check(+el('count').textContent === total, group)
-    for (const name of names) check(el('trees').innerText.includes(name), 'Missing ' + name)
+    for (const name of names) check(hasAsset(name), 'Missing ' + name)
   }
   choose('category', 'ecuador-high-altitude-woodland')
   el('trees').firstElementChild.click()
@@ -480,12 +534,9 @@ window.addEventListener('load', async () => {
   choose('category', 'kutch')
   check(+el('count').textContent === 13, 'Kutch collection')
   for (const name of ['Khejri', 'Ber Tree', 'Dhaman Grass', 'Grey Mangrove', 'Thor'])
-    check(el('trees').innerText.includes(name), 'Missing ' + name)
+    check(hasAsset(name), 'Missing ' + name)
   choose('category', 'woodlands')
-  check(
-    +el('count').textContent === 15 && el('trees').innerText.includes('Jarrah'),
-    'Woodland collection',
-  )
+  check(+el('count').textContent === 15 && hasAsset('Jarrah'), 'Woodland collection')
   el('category').value = 'latest'
   el('category').onchange()
   check(+el('count').textContent === 10, 'New collection missing')

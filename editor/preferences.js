@@ -1,4 +1,5 @@
 import { pinePreset } from '../src/rules.js'
+import { closeExportMenu } from './export-menu.js'
 
 const key = 'treegen-foliage-v1'
 const defaults = { pine: 100, tree: 100, cutout: false }
@@ -46,7 +47,7 @@ export function setupPreferences(notify) {
     }
   }
   el('openSettings').onclick = el('exportSettings').onclick = () => {
-    el('exportMenu').hidden = true
+    closeExportMenu()
     fill(current)
     dialog.showModal()
   }

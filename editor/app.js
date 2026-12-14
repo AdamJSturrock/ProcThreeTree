@@ -7,25 +7,24 @@ import { groundControls, groundSettings } from '../src/ground.js'
 import { shaderBundle } from './shader-export.js'
 import { connectStudio } from './tools.js'
 import { setupPickers } from './picker.js'
-import { treeGroups } from '../src/plants/tree-records.js'
 import { materialDesigner } from './designer.js'
 import { organShape } from '../src/designer.js'
 import { supportsSurfaceRoots } from '../src/surface-roots.js'
 import { inspectAtlas } from './atlas-inspector.js'
 import { impostorPanel, systemNames } from './impostors.js'
 import { impostorSettings, impostorDefaults } from '../src/impostor-settings.js'
-import { natureKinds, newGroups, isRigid } from '../src/nature/catalog.js'
+import { isRigid } from '../src/nature/catalog.js'
 import { formations } from '../src/rocks/catalog.js'
-import { natureCollections, countryPalettes } from './catalog.js'
 import { comparison } from './compare.js'
-import { palettes } from '../src/plants/field.js'
-import { regions } from '../src/plants/regions.js'
 import { resolveSpecies } from '../src/plants/kutch.js'
 import { referenceFrame, relativePose, restorePose } from './framing.js'
 import './theme.css'
 import { setupThemes } from './themes.js'
 import { modelEffects } from './effects.js'
 import { setupLibrary } from './library.js'
+import { closeExportMenu, setupExportMenu } from './export-menu.js'
+import './export-menu.css'
+import { conditionLabels, titleCase } from './library-filters.js'
 import { setupWorkspace } from './workspace.js'
 import { presetOpacity, setupPreferences } from './preferences.js'
 import './preferences.css'
@@ -56,13 +55,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import {
   options,
   findAssets,
-  assetTagGroups,
   assetCatalog,
-  countryCatalog,
-  brazilBiomes,
-  madagascarCollections,
-  ecuadorCollections,
-  assetTags,
   rules,
   assetKind,
   assetVariants,
@@ -81,7 +74,6 @@ import {
 import { pathPreview } from './trace/preview.js'
 import { skyNames, groundNames } from './trace/renderer.js'
 import { generator } from './generate.js'
-import { catalog, collections } from './catalog.js'
 import { studioLights, frame, floor, axes } from './studio.js'
 import { foliagePass } from './foliage-pass.js'
 import { svg } from './icons.js'
@@ -823,7 +815,7 @@ function rebuild(fit = false) {
         notify('Generation failed. ' + e.message)
         if (tree) {
           recipe = { ...tree.recipe }
-          list()
+          syncLibrary()
           inspector()
         }
       }
@@ -855,7 +847,7 @@ function apply(next, save = true) {
   if (save) record()
   recipe = clean
   rebuild(true)
-  list()
+  syncLibrary()
   inspector()
   history()
 }
@@ -881,230 +873,35 @@ $('mesh').onclick = () => {
 $('bill').onclick = billboard
 $('shuffle').onclick = () => apply({ ...recipe, seed: Math.floor(Math.random() * 1000000) })
 $('seed').onchange = (e) => apply({ ...recipe, seed: +e.target.value })
-let favourites = new Set()
-try {
-  favourites = new Set(JSON.parse(localStorage.getItem('tree-favourites') || '[]'))
-} catch {}
-$('star').onclick = () => {
-  const name = recipe.species
-  if (favourites.has(name)) favourites.delete(name)
-  else favourites.add(name)
-  try {
-    localStorage.setItem('tree-favourites', JSON.stringify([...favourites]))
-  } catch {}
-  list()
-}
-const activeTags = new Set()
-const titleCase = (tag) =>
-  tag === 'usa' ? 'USA' : tag.replaceAll('-', ' ').replace(/\b\w/g, (c) => c.toUpperCase())
-for (const [label, values] of Object.entries(assetTagGroups)) {
-  const group = document.createElement('optgroup')
-  group.label = label
-  for (const value of values) group.append(new Option(titleCase(value), value))
-  $('addTag').append(group)
-}
-function filterChanged() {
-  woods.filtersChanged()
-  $('trees').scrollTop = 0
-  list()
-}
-function clearFilters() {
-  setTags([])
-}
-const conditionLabels = {
-  old: 'Old growth',
-  winter: 'Winter · leafless',
-  dead: 'Dead and decaying',
-  charred: 'Fire damaged',
-  lightning: 'Lightning struck',
-  storm: 'Storm damaged',
-  snow: 'Snow covered',
-  moss: 'Moss covered',
-  pollarded: 'Pollarded',
-  pruned: 'Pruned',
-  uprooted: 'Uprooted',
-}
-function syncVariants(value = $('plantVariant').value) {
-  const kind = $('plantKind').value
-  const category = $('category')
-  for (const option of category.options) {
-    const group = collections[option.value]
-    const supported =
-      !option.value ||
-      !kind ||
-      (group ? Object.keys(group).some((name) => assetKind[name] === kind) : kind === 'tree')
-    option.disabled = !supported
-    if (!supported && option.selected) category.value = ''
-  }
-  const choices = assetVariants[kind] ?? [...new Set(Object.values(assetVariants).flat())]
-  $('plantVariant').replaceChildren(
-    new Option('All variants', ''),
-    ...choices.map((v) => new Option(conditionLabels[v] ?? titleCase(v), v)),
-  )
-  if (choices.includes(value)) $('plantVariant').value = value
-}
-$('plantKind').onchange = () => {
-  syncVariants()
-  filterChanged()
-}
-$('plantVariant').onchange = filterChanged
-function setTags(tags, variant = '', kind = '') {
-  $('plantKind').value = Object.hasOwn(assetVariants, kind) ? kind : ''
-  syncVariants(variant)
-  activeTags.clear()
-  for (const tag of tags) activeTags.add(tag)
-  $('category').value = ''
-  $('search').value = ''
-  $('favourites').classList.remove('selected')
-  filterChanged()
-}
-$('category').onchange = filterChanged
-$('addTag').onchange = () => {
-  if ($('addTag').value) activeTags.add($('addTag').value)
-  $('addTag').value = ''
-  filterChanged()
-}
-function tagChip(tag, removable = false) {
-  const btn = document.createElement('button')
-  btn.textContent = titleCase(tag)
-  const selected = activeTags.has(tag)
-  btn.setAttribute('aria-pressed', String(selected))
-  btn.title = (selected ? 'Remove tag ' : 'Filter by ') + btn.textContent
-  if (removable) btn.insertAdjacentHTML('beforeend', svg('X'))
-  btn.onclick = () => {
-    if (selected) activeTags.delete(tag)
-    else activeTags.add(tag)
-    filterChanged()
-  }
-  return btn
-}
-function matchedSpecies() {
-  const filter = $('category').value
-  const collection = Object.hasOwn(collections, filter) ? collections[filter] : null
-  const starred = $('favourites').classList.contains('selected')
-  return library.sort(
-    findAssets({
-      kind: $('plantKind').value,
-      variant: $('plantVariant').value,
-      tags: [...activeTags],
-      search: $('search').value,
-    }).filter(
-      ({ name, type, isTree }) =>
-        (!starred || favourites.has(name)) &&
-        (collection ? Object.hasOwn(collection, name) : !filter || (isTree && type === filter)),
-    ),
-  )
-}
-$('favourites').onclick = () => {
-  $('favourites').classList.toggle('selected')
-  filterChanged()
-}
-const library = setupLibrary(list, params.get('sort'), params.get('library'))
+const library = setupLibrary(params, openAsset, () => woods.filtersChanged())
 setupWorkspace(main, library)
 setupPreferences(notify)
-function speciesLabel({ name, alias }) {
-  if (
-    alias &&
-    ($('category').value === 'kutch' ||
-      activeTags.has('kutch') ||
-      $('search').value.toLowerCase().includes(alias.toLowerCase()) ||
-      params.get('species') === alias)
-  )
-    return alias
-  return name
-}
-function list() {
-  const currentSpecies = assetCatalog.find((s) => s.name === recipe.species)
-  $('name').textContent = speciesLabel(currentSpecies)
-  $('latin').textContent = catalog[recipe.species][0]
-  $('star').classList.toggle('selected', favourites.has(recipe.species))
-  $('star').setAttribute('aria-pressed', String(favourites.has(recipe.species)))
 
-  $('seed').value = recipe.seed
-  const box = $('trees')
-  const visibleTags = [
-    ...new Set([
-      currentSpecies.kind,
-      currentSpecies.type.toLowerCase(),
-      currentSpecies.regions[0],
-      currentSpecies.tags.includes('edible') ? 'edible' : currentSpecies.habitats[0],
-    ]),
-  ]
-  const extraTags = currentSpecies.tags.filter((t) => !visibleTags.includes(t))
-  const container = $('specimenTags')
-  container.replaceChildren(...visibleTags.map((t) => tagChip(t)))
-  const more = document.createElement('button')
-  more.textContent = '+' + extraTags.length
-  more.title = 'Show all tags'
-  more.onclick = () => {
-    container.replaceChildren(...currentSpecies.tags.map((t) => tagChip(t)))
-    const less = document.createElement('button')
-    less.textContent = 'Less'
-    less.onclick = list
-    container.append(less)
-  }
-  container.append(more)
-  $('activeTags').replaceChildren(...Array.from(activeTags, (t) => tagChip(t, true)))
-  if (
-    activeTags.size ||
-    $('plantKind').value ||
-    $('plantVariant').value ||
-    $('category').value ||
-    $('search').value ||
-    $('favourites').classList.contains('selected')
-  ) {
-    const clear = document.createElement('button')
-    clear.textContent = 'Clear filters'
-    clear.className = 'clearFilters'
-    clear.onclick = clearFilters
-    $('activeTags').append(clear)
-  }
-  box.replaceChildren()
-  for (const item of matchedSpecies()) {
-    const { name, botanicalName: latin, id: i, tags, height } = item
-    const btn = document.createElement('button')
-    const label = speciesLabel(item)
-    btn.title = label + ' · ' + height + ' m\n' + tags.map(titleCase).join(' · ')
-    const selected = woods.active
-      ? woods.forest?.plan.models.some((m) => m.species === name)
-      : recipe.species === name
-    btn.className = 'tree' + (selected ? ' selected' : '')
-    if (woods.active) btn.title += '\nOpen individual asset'
-    const url = new URL(`./images/${i}.webp`, import.meta.url).href
-    btn.innerHTML = `<img draggable="false" alt="" src="${url}"><span>${label}<em>${latin}</em></span>${svg('Check')}`
-    btn.setAttribute('aria-pressed', String(!!selected))
-    library.decorate(btn, item, label)
-    btn.onclick = () => {
-      apply({
-        species: name,
-        ...presetOpacity(name),
-        ...(item.isTree && recipe.epiphytes && { epiphytes: recipe.epiphytes }),
-        ...(item.isTree && recipe.growth && { growth: recipe.growth }),
-        ...variantRecipe(item, $('plantVariant').value),
-        ...(isCard(name) && { planes: recipe.planes ?? initialPlanes }),
-        detail: specimenDetail(name),
-        ...(item.kind === 'tree' && plantFocus && isTreeMesh(recipe) && { detail: 'closeup' }),
-        ...(barkView &&
-          !isCard(name) && {
-            ...(recipe.detail === 'closeup' && { detail: 'closeup' }),
-            barkResolution: recipe.barkResolution,
-            resolution: recipe.resolution,
-          }),
-      })
-      $('library').classList.remove('open')
-    }
-    box.append(btn)
-  }
-  $('count').textContent = box.children.length
-  if (!box.children.length)
-    box.innerHTML =
-      '<p class="empty">' +
-      ($('favourites').classList.contains('selected')
-        ? 'Star an asset to keep it here.'
-        : 'No matching species.') +
-      '</p>'
+function syncLibrary() {
+  library.select(recipe, woods.active ? (woods.forest?.plan.models ?? []) : null)
 }
-$('search').oninput = filterChanged
+
+function openAsset(item) {
+  const { name } = item
+  apply({
+    species: name,
+    ...presetOpacity(name),
+    ...(item.isTree && recipe.epiphytes && { epiphytes: recipe.epiphytes }),
+    ...(item.isTree && recipe.growth && { growth: recipe.growth }),
+    ...variantRecipe(item, $('plantVariant').value),
+    ...(isCard(name) && { planes: recipe.planes ?? initialPlanes }),
+    detail: specimenDetail(name),
+    ...(item.kind === 'tree' && plantFocus && isTreeMesh(recipe) && { detail: 'closeup' }),
+    ...(barkView &&
+      !isCard(name) && {
+        ...(recipe.detail === 'closeup' && { detail: 'closeup' }),
+        barkResolution: recipe.barkResolution,
+        resolution: recipe.resolution,
+      }),
+  })
+  $('library').classList.remove('open')
+}
+
 function field(
   parent,
   title,
@@ -2003,11 +1800,8 @@ $('full').onclick = () => {
   if (!woods.active && fitOnResize)
     requestAnimationFrame(barkView ? focusBark : plantFocus ? focusPlant : () => resetView())
 }
-$('exportMisc').ontoggle = () => {
-  if ($('exportMisc').open) $('exportMisc').scrollIntoView({ block: 'nearest' })
-}
+setupExportMenu()
 for (const [id, menu] of [
-  ['export', 'exportMenu'],
   ['perspective', 'viewMenu'],
   ['light', 'lightPanel'],
   ['showTrees', 'library'],
@@ -2033,13 +1827,7 @@ for (const [id, menu] of [
     if (side) {
       main.classList.remove('clean')
       target.classList.toggle('open')
-    } else {
-      target.hidden = !target.hidden
-      if (id === 'export' && !target.hidden) {
-        $('exportMisc').open = false
-        target.scrollTop = 0
-      }
-    }
+    } else target.hidden = !target.hidden
   }
   document.addEventListener('pointerdown', (e) => {
     if (!target.contains(e.target) && !btn.contains(e.target)) close()
@@ -2089,18 +1877,13 @@ const woods = forestController({
   camera,
   controls,
   renderer,
-  setTags,
-  list,
+  setTags: library.setTags,
+  syncLibrary,
   busy,
   notify,
   redraw: invalidate,
   onBuilt: () => projects.remember(),
-  filters: () => ({
-    kind: $('plantKind').value,
-    variant: $('plantVariant').value,
-    tags: [...activeTags],
-    species: matchedSpecies().map((item) => item.name),
-  }),
+  filters: library.forestFilters,
 })
 async function enterForest(file, initialSeed, initialCount) {
   if (!(await ready())) return
@@ -2153,7 +1936,7 @@ $('file').onchange = async (e) => {
 }
 const exportRig = rigPanel(notify)
 $('rig').onclick = async () => {
-  $('exportMenu').hidden = true
+  closeExportMenu()
   if (!(await ready()) || document.body.inert || woods.active) return
   if (isRigid(tree.recipe)) return notify('Choose a tree or flexible plant for a skeleton')
   exportRig(tree, lod, filename())
@@ -2166,7 +1949,7 @@ async function openLeaves() {
   customLeaves(tree, settings(), filename())
 }
 $('roblox').onclick = async () => {
-  $('exportMenu').hidden = true
+  closeExportMenu()
   if (!(await ready()) || document.body.inert || woods.active) return
   exportRoblox(tree, lod.profile, filename())
 }
@@ -2182,7 +1965,7 @@ for (const action of [
   'snap',
 ])
   $(action).onclick = async () => {
-    $('exportMenu').hidden = true
+    closeExportMenu()
     if (!(await ready()) || document.body.inert || (woods.active && (action !== 'snap' || !woods.scene)))
       return
     if (action === 'snap' && path.active && dirty) {
@@ -2314,46 +2097,11 @@ controls.addEventListener('start', () => {
   fitOnResize = false
   $('perspective').querySelector('span').textContent = 'Perspective'
 })
-for (const [key, label] of Object.entries(natureKinds)) $('plantKind').append(new Option(label, key))
-for (const [key, [label, , count]] of Object.entries(treeGroups))
-  $('treeOptions').append(new Option(label + ' · ' + count, key))
-for (const [key, { label, names }] of Object.entries(newGroups))
-  $('newOptions').append(new Option(label + ' · ' + names.length, key))
-for (const [key, { label, names }] of Object.entries(natureCollections).sort((a, b) =>
-  a[1].label.localeCompare(b[1].label),
-))
-  $('natureOptions').append(new Option(label + ' · ' + names.length, key))
-for (const [key, label] of palettes) $('fieldOptions').append(new Option(label, key))
-for (const [key, label] of regions) $('regionOptions').append(new Option(label, key))
-for (const [key, { label, plants }] of Object.entries(brazilBiomes))
-  $('brazilBiomeOptions').append(new Option(label + ' · ' + plants.length, key))
-for (const [key, { label, plants }] of Object.entries(ecuadorCollections))
-  $('ecuadorOptions').append(new Option(label + ' · ' + plants.length, key))
-for (const [key, { label, plants }] of Object.entries(madagascarCollections))
-  $('madagascarOptions').append(new Option(label + ' · ' + plants.length, key))
-for (const [key, { label, names }] of Object.entries(countryPalettes))
-  $('countryPaletteOptions').append(new Option(label + ' · ' + names.length, key))
-for (const [key, { label, plants, native }] of Object.entries(countryCatalog).sort((a, b) =>
-  a[1].label.localeCompare(b[1].label),
-)) {
-  $('countryOptions').append(new Option(label + ' · ' + plants.length, key))
-  $('nativeOptions').append(new Option(label + ' · ' + native.length, key + '-native'))
-}
 const selected = resolveSpecies(params.get('species'))
 const collectionKey = params.get('collection')
-if (Object.hasOwn(collections, collectionKey)) $('category').value = collectionKey
-for (const value of (params.get('tags') || '').split(',')) {
-  const tag = value
-    .trim()
-    .toLowerCase()
-    .replace(/[\s_]+/g, '-')
-  if (assetTags.includes(tag)) activeTags.add(tag)
-}
-if (Object.hasOwn(assetVariants, params.get('kind'))) $('plantKind').value = params.get('kind')
-syncVariants(params.get('variant'))
 const initialPlanes = Object.hasOwn(cardLayouts, params.get('planes')) ? params.get('planes') : undefined
 if (['mobile', 'game'].includes(params.get('profile'))) lod.profile = params.get('profile')
-const initial = matchedSpecies()
+const initial = library.items
 const preferred = selected || (collectionKey === 'global' ? 'Ginkgo' : null)
 const initialItem = initial.find((item) => item.name === preferred) ?? initial[0]
 const requestedSeed = params.get('seed')
@@ -2415,7 +2163,7 @@ if (
 }
 resize()
 rebuild(true)
-list()
+syncLibrary()
 inspector()
 history()
 // Restrict the viewport for one draw only. Exports, impostor capture and

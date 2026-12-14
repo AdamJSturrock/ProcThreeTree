@@ -9,6 +9,15 @@ window.addEventListener('load', async () => {
   while (!el('busy').hidden) await new Promise(requestAnimationFrame)
   check(innerWidth <= 880 && el('showTrees').offsetWidth, 'Missing mobile controls')
   el('export').click()
+  const menu = el('exportMenu')
+  check(menu.scrollWidth <= menu.clientWidth, 'Export menu overflow')
+  menu.scrollTop = menu.scrollHeight
+  const link = menu.querySelector('a')
+  const bottom = link.getBoundingClientRect()
+  check(
+    link.contains(document.elementFromPoint(bottom.left + 12, bottom.bottom - 4)),
+    'Export actions behind footer',
+  )
   el('exportSettings').click()
   check(
     el('preferences').open && el('preferences').scrollWidth <= el('preferences').clientWidth,
@@ -100,6 +109,17 @@ window.addEventListener('load', async () => {
   check(
     el('trees').children.length === 6 && el('trees').scrollWidth <= el('trees').clientWidth,
     'Mobile landscapes',
+  )
+  el('filterToggle').click()
+  const chips = el('activeTags').querySelectorAll('.filterSummary')
+  check(chips.length === 2 && chips[1].offsetWidth, 'Hidden active mobile filters')
+  chips[1].click()
+  check(
+    el('category').value === '' &&
+      el('category').parentElement.ariaLabel.endsWith('All categories') &&
+      el('plantKind').value === 'flower' &&
+      el('trees').children.length === 92,
+    'Removing the collection should keep the other filters',
   )
   el('libraryClose').click()
   el('showControls').click()

@@ -20,6 +20,13 @@
   flex: 1;
   min-width: 0;
   margin: 0;
+  padding-right: 8px;
+}
+.librarySearch .search:focus-within {
+  box-shadow: 0 0 0 2px var(--soft);
+}
+.librarySearch #search:focus-visible {
+  outline: none;
 }
 #filterToggle {
   width: 37px;
@@ -32,12 +39,105 @@
   color: var(--accent);
   border-color: transparent;
 }
+.picker {
+  grid-template-columns: minmax(0, 1fr);
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  position: relative;
+  font-size: 11px;
+  font-weight: 550;
+  color: var(--muted);
+}
+.picker select {
+  appearance: none;
+  height: 35px;
+  width: 100%;
+  padding: 0 23px 0 9px;
+  font-size: 11.5px;
+  font-weight: 480;
+  text-overflow: ellipsis;
+}
+.picker > svg {
+  position: absolute;
+  right: 7px;
+  bottom: 11px;
+  width: 13px;
+  height: 13px;
+  pointer-events: none;
+}
+.picker select:hover,
+.picker select:focus-visible {
+  border-color: var(--accent);
+}
+#groups {
+  display: flex;
+  align-items: center;
+  align-self: end;
+  grid-column: 1/-1;
+  gap: 10px;
+}
+#groups .picker {
+  flex: 1;
+}
+#groups button {
+  padding: 0;
+  color: var(--muted);
+  height: 35px;
+  width: 35px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+#groups .selected,
+#star.selected {
+  color: #b77911;
+}
+#star.selected svg,
+#favourites.selected svg {
+  fill: #f2bc4f;
+}
 #filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  flex: none;
   margin: 12px var(--pad);
   gap: 9px 10px;
 }
 #library.foldFilters #filters > :nth-child(-n + 3) {
   display: none;
+}
+#library:not(.foldFilters) .filterSummary {
+  display: none;
+}
+#activeTags button:not(.clearFilters) {
+  color: var(--accent);
+  background: var(--soft);
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#activeTags .clearFilters {
+  margin-left: auto;
+}
+#library:not(.foldFilters) #activeTags[data-results]::before,
+#library.foldFilters #activeTags[data-results]:has(.clearFilters:only-child)::before {
+  content: attr(data-results);
+  align-self: center;
+  font-size: 11.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+#trees .empty {
+  grid-column: 1/-1;
+  background: var(--control);
+  padding: 24px;
+  text-align: center;
+  border-radius: 10px;
+  margin: 4px 0;
+  line-height: 1.5;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: normal;
 }
 #libraryViews {
   display: flex;
@@ -66,6 +166,87 @@
   width: 14px;
   height: 14px;
 }
+#trees {
+  display: grid;
+  min-height: 108px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  align-content: start;
+  grid-auto-rows: max-content;
+  padding: 1px calc(var(--pad) - 3px) 18px var(--pad);
+  margin-right: 3px;
+  flex: 1;
+}
+.tree {
+  border: 1px solid var(--line);
+  background: linear-gradient(155deg, var(--control), var(--well));
+  padding: 4px 0 11px;
+  gap: 0;
+  flex-direction: column;
+  font-weight: 540;
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  align-self: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.tree span {
+  line-height: 1.2;
+  min-width: 0;
+}
+#trees:not(.compact, .details) .tree span {
+  text-wrap: balance;
+  padding: 0 4px;
+}
+.tree img {
+  object-fit: contain;
+  min-height: 0;
+  width: 100%;
+  flex: 1;
+  filter: drop-shadow(0 3px 2px #132d1b22);
+  transform: scale(1.08);
+  transition: transform 0.25s;
+}
+.tree:hover:not(:disabled) {
+  border-color: var(--outline);
+  background: var(--hover-accent);
+}
+.tree:hover img {
+  transform: scale(1.15);
+}
+.tree.selected,
+.tree.selected:hover {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 0.6px var(--accent);
+  background: var(--soft);
+  color: var(--accent);
+}
+.tree svg {
+  position: absolute;
+  right: 7px;
+  top: 7px;
+  color: var(--base);
+  stroke-width: 3;
+  background: var(--accent);
+  border-radius: 50%;
+  width: 16px;
+  height: 16px;
+  padding: 3px;
+}
+.tree em {
+  display: none;
+  font:
+    italic 11px 'Inter Variable',
+    sans-serif;
+  margin-top: 5px;
+}
+.dark .tree img {
+  filter: drop-shadow(0 3px 3px #0004) brightness(1.26);
+}
+#trees:not(.details) .tree :is(div, small) {
+  display: none;
+}
 #trees:not(.compact, .details) {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, max(111px, 30cqw)), 1fr));
   gap: 9px;
@@ -75,21 +256,28 @@
   font-size: clamp(11px, 4.1cqw, 13px);
   border-radius: 8px;
 }
+#trees.compact {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
 #trees.compact .tree {
-  height: auto;
+  flex-direction: row;
+  justify-content: start;
+  text-align: left;
+  gap: 10px;
+  padding: 5px 22px 5px 6px;
+  font-size: 12px;
   min-height: 62px;
-  padding-right: 22px;
 }
 #trees.compact .tree img {
+  flex: none;
   width: 48px;
   height: 52px;
 }
 #trees.compact .tree em {
+  display: block;
   font-size: 11px;
   color: var(--muted);
-}
-#trees .tree.selected svg {
-  color: var(--base);
 }
 #detailHead,
 #trees.details .tree {
@@ -288,6 +476,10 @@
   }
 }
 @media (max-width: 880px) {
+  #activeTags button {
+    min-height: 34px;
+    font-size: 12px;
+  }
   #libraryViews button,
   #detailHead button {
     min-height: 38px;
@@ -363,7 +555,7 @@
 #trees.details .stamp {
   grid-column: span 2;
   font-size: 11px;
-  color: var(--text);
+  color: var(--label);
   font-variant-numeric: tabular-nums;
 }
 #trees.details .stamp small {
@@ -403,10 +595,9 @@
 @container library (min-width:870px) {
   #detailHead,
   #trees.details .tree {
-    grid-template-columns: 42px minmax(126px, 1.6fr) minmax(
-        98px,
-        1.15fr
-      ) 0.76fr 0.79fr 0.78fr 0.78fr 94px 102px;
+    grid-template-columns:
+      42px minmax(126px, 1.6fr) minmax(98px, 1.15fr)
+      0.76fr 0.79fr 0.78fr 0.78fr 94px 102px;
   }
   #trees.details .tree .stamp,
   #detailHead button:is([data-key='created'], [data-key='updated']) {

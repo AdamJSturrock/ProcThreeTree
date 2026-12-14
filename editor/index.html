@@ -70,35 +70,51 @@
         <input id="file" type="file" hidden accept=".json" /><button id="open" title="Open recipe">
           @FolderOpen <span>Open</span></button
         ><button id="save" title="Save recipe">@Save <span>Save</span></button
-        ><button id="export" class="primary">@Download Export @ChevronDown</button>
+        ><button id="export" class="primary" aria-expanded="false" aria-controls="exportMenu">@Download Export @ChevronDown</button>
       </div>
-      <div id="exportMenu" class="popover" hidden>
-        <a class="tutorialLink" href="https://samg-coder.github.io/ProcThreeTree/docs/#engines" target="_blank" rel="noopener">Engine plugins &amp; tutorials <span aria-hidden="true">↗</span></a>
-        <button id="exportSettings" aria-haspopup="dialog">@Settings Foliage settings</button>
-        <button id="forestGLB">@Box Forest scene <em>GLB</em></button
-        ><button id="forestBuffers">@Boxes Forest meshlets <em>ZIP</em></button
-        ><button id="bundle">@Layers2 LOD bundle <em>ZIP</em></button
-        ><button id="objFile">@Box Wavefront mesh <em>.obj</em></button
-        ><button id="obj">@Box Model + materials <em>OBJ ZIP</em></button
-        ><button id="engine" title="Mesh LODs, materials, wind and collision for Unity, Unreal and Godot">@Boxes Engine plugins <em>.treegen</em></button
-        ><button id="nanite" title="Full mesh with wind and collision. Import in Unreal with the TreeGen plugin to build a Nanite Static Mesh.">@Layers2 Unreal Nanite <em>.treegen</em></button
-        ><button id="fbx">@Box Autodesk FBX <em>.fbx</em></button
-        ><button id="glb">@Box 3D model <em>GLB</em></button
-        ><button id="gltf">@Box 3D model <em>glTF</em></button
-        ><button id="shaderWind">@Wind Shader wind <em>GLB + JS</em></button
-        ><button id="rig" aria-haspopup="dialog">@Waypoints Skeletal mesh <em>GLB / glTF</em></button
-        ><button id="roblox" aria-haspopup="dialog">@Boxes Roblox Studio <em>GLB / RBXMX</em></button
-        ><button id="maps">@Images PBR textures <em>ZIP</em></button
-        ><button id="atlas">@Layers2 Impostor atlas <em>ZIP</em></button
-        ><button id="snap">@Camera Viewport <em>PNG</em></button>
-        <details id="exportMisc">
+      <div id="exportMenu" class="popover" role="group" aria-label="Export options" hidden>
+        <div class="exportColumns">
+          <div class="assetOnly">
+            <h3>3D models</h3>
+            <button id="glb">@Box 3D model · Binary <em>GLB</em></button>
+            <button id="gltf">@Box 3D model · JSON <em>glTF</em></button>
+            <button id="fbx">@Box Autodesk FBX <em>.fbx</em></button>
+            <button id="objFile" title="Single OBJ file without textures">@Box Wavefront mesh <em>.obj</em></button>
+            <button id="obj" title="OBJ, MTL, textures and leaf mask">@Box Model + materials <em>OBJ ZIP</em></button>
+            <h3>Rigging &amp; LODs</h3>
+            <button id="rig" aria-haspopup="dialog">@Waypoints Skeletal mesh <em>GLB / glTF</em></button>
+            <button id="bundle">@Layers2 LOD bundle <em>ZIP</em></button>
+          </div>
+          <div>
+            <div class="assetOnly">
+              <h3>Game engines</h3>
+              <button id="engine" title="Mesh LODs, materials, wind and collision for Unity, Unreal and Godot">@Boxes Engine plugins <em>.treegen</em></button>
+              <button id="nanite" title="Full mesh with wind and collision. Import in Unreal with the TreeGen plugin to build a Nanite Static Mesh.">@Layers2 Unreal Nanite <em>.treegen</em></button>
+              <button id="roblox" aria-haspopup="dialog">@Boxes Roblox Studio <em>GLB / RBXMX</em></button>
+              <button id="shaderWind">@Wind Shader wind <em>GLB + JS</em></button>
+              <h3>Textures &amp; images</h3>
+              <button id="maps">@Images PBR textures <em>ZIP</em></button>
+              <button id="atlas">@Layers2 Impostor atlas <em>ZIP</em></button>
+            </div>
+            <button id="forestGLB">@Box Forest scene <em>GLB</em></button>
+            <button id="forestBuffers">@Boxes Forest meshlets <em>ZIP</em></button>
+            <button id="snap">@Camera Viewport <em>PNG</em></button>
+          </div>
+        </div>
+        <details id="exportMisc" class="assetOnly">
           <summary>@Boxes Misc @ChevronDown</summary>
-          <button id="leafTransforms" title="Tree-local leaf transforms and IDs across mesh LODs">@Leaf Leaf transforms <em>JSON</em></button>
-          <button id="ptt">@TreePalm BlenderCLI <em>.ptt</em></button>
-          <button id="usdz">@Box USD package <em>.usdz</em></button>
-          <button id="ply">@Box Vertex colours <em>.ply</em></button>
-          <button id="stl">@Box Triangle mesh <em>.stl</em></button>
+          <div class="exportColumns">
+            <button id="leafTransforms" title="Tree-local leaf transforms and IDs across mesh LODs">@Leaf Leaf transforms <em>JSON</em></button>
+            <button id="ptt">@TreePalm BlenderCLI <em>.ptt</em></button>
+            <button id="usdz">@Box USD package <em>.usdz</em></button>
+            <button id="ply">@Box Vertex colours <em>.ply</em></button>
+            <button id="stl">@Box Triangle mesh <em>.stl</em></button>
+          </div>
         </details>
+        <div class="exportLinks">
+          <button id="exportSettings" class="assetOnly" aria-haspopup="dialog">@Settings Foliage settings</button>
+          <a class="tutorialLink" href="https://samg-coder.github.io/ProcThreeTree/docs/#engines" target="_blank" rel="noopener">Engine plugins &amp; tutorials <span aria-hidden="true">↗</span></a>
+        </div>
       </div>
     </header>
     <div id="themePicker" popover="auto" role="group" aria-labelledby="themeTitle">
@@ -139,15 +155,18 @@
     </dialog>
     <main>
       <aside id="library">
-        <h2 class="panelBar">@GripVertical Asset library <small id="count">…</small></h2>
+        <h2 class="panelBar">@GripVertical Asset library <small id="count" aria-live="polite" aria-atomic="true">…</small></h2>
         <div class="libraryBody">
         <div class="librarySearch">
         <div class="search">
           @Search<input
             type="search"
             id="search"
-            placeholder="Search assets…"
+            placeholder="Search names or tags…"
             aria-label="Search assets"
+            aria-controls="trees"
+            autocomplete="off"
+            spellcheck="false"
           />
         </div>
           <button id="filterToggle" title="Show or hide filters" aria-label="Filters" aria-expanded="true" aria-controls="filters">@Funnel</button>
@@ -276,7 +295,7 @@
           >
           <label class="picker"
             ><select id="sortSpecies" aria-label="Sort assets">
-              <option value="default">Sort by…</option></select
+              <option value="default">Library order</option></select
             >@ChevronDown</label
           >
         </div>
