@@ -576,24 +576,57 @@ function lakeRadiusTSL(x, z) {
   return sqrt(lx.mul(lx).add(lz.mul(lz))).add(lWarp)
 }
 
+// ── Domain-Warped 5-Octave Ridged Multifractal Alpine Mountains (Shared JS & TSL!) ─
+// Produces sharp Matterhorn/Banff arêtes, glacial cirques, gullies & jagged peaks (zero smooth sine domes!)
+function mountainProfileJS(x, z) {
+  // Tectonic domain warp breaks up grid alignment into organic sweeping alpine ranges
+  const wx = x + Math.sin(z * 0.00075 + 0.4) * 340 + Math.cos((x - z) * 0.0011) * 140
+  const wz = z + Math.cos(x * 0.00072 - 0.6) * 340 + Math.sin((x + z) * 0.00105) * 140
+  // 5 rotated ridged octaves with billow-to-knife-edge sharpening (1 - |sin|)^2.2
+  const a1 = 1 - Math.abs(Math.sin(wx * 0.00062 + wz * 0.00024 + 0.5))
+  const b1 = 1 - Math.abs(Math.cos(wz * 0.00058 - wx * 0.00029 - 0.3))
+  const o1 = Math.pow(a1 * 0.62 + b1 * 0.38, 2.35)
+  const o2 = Math.pow(1 - Math.abs(Math.sin(wx * 0.00145 - wz * 0.00118 + 1.2)), 2.2)
+  const o3 = Math.pow(1 - Math.abs(Math.cos(wx * 0.00295 + wz * 0.00255 - 0.7)), 2.0)
+  const o4 = Math.pow(1 - Math.abs(Math.sin(wx * 0.0059 - wz * 0.0051 + 2.1)), 1.8)
+  const o5 = Math.pow(1 - Math.abs(Math.cos(wx * 0.0115 + wz * 0.0098 - 1.4)), 1.6)
+  // Multifractal weighting: upper ridges get sharper, craggier secondary spines & gullies!
+  const spineWeight = 0.35 + 0.65 * o1
+  return o1 * 275 + o2 * spineWeight * 115 + o3 * spineWeight * 48 + o4 * spineWeight * 19 + o5 * 6.5
+}
+
+function mountainProfileTSL(x, z) {
+  const wx = x.add(sin(z.mul(0.00075).add(0.4)).mul(340)).add(cos(x.sub(z).mul(0.0011)).mul(140))
+  const wz = z.add(cos(x.mul(0.00072).sub(0.6)).mul(340)).add(sin(x.add(z).mul(0.00105)).mul(140))
+  const a1 = float(1).sub(sin(wx.mul(0.00062).add(wz.mul(0.00024)).add(0.5)).abs())
+  const b1 = float(1).sub(cos(wz.mul(0.00058).sub(wx.mul(0.00029)).sub(0.3)).abs())
+  const o1 = a1.mul(0.62).add(b1.mul(0.38)).pow(2.35)
+  const o2 = float(1).sub(sin(wx.mul(0.00145).sub(wz.mul(0.00118)).add(1.2)).abs()).pow(2.2)
+  const o3 = float(1).sub(cos(wx.mul(0.00295).add(wz.mul(0.00255)).sub(0.7)).abs()).pow(2.0)
+  const o4 = float(1).sub(sin(wx.mul(0.0059).sub(wz.mul(0.0051)).add(2.1)).abs()).pow(1.8)
+  const o5 = float(1).sub(cos(wx.mul(0.0115).add(wz.mul(0.0098)).sub(1.4)).abs()).pow(1.6)
+  const spineWeight = float(0.35).add(o1.mul(0.65))
+  return o1
+    .mul(275)
+    .add(o2.mul(spineWeight).mul(115))
+    .add(o3.mul(spineWeight).mul(48))
+    .add(o4.mul(spineWeight).mul(19))
+    .add(o5.mul(6.5))
+}
+
 function terrainHeightJS(x, z) {
   const hills =
     Math.sin(x * 0.0019 + 0.4) * Math.cos(z * 0.0018 - 0.3) * 50 +
     Math.sin(x * 0.0048 - z * 0.0041) * 18 +
     Math.cos(x * 0.0105 + z * 0.0092) * 5.5
   const d0 = Math.hypot(x, z)
-  // Sculpted 3-octave ridged multifractal mountain peaks (natural alpine pass carved smoothly along river valley!)
-  const r1 = 1 - Math.abs(Math.sin(x * 0.00068 + z * 0.00028 + 0.5) * Math.cos(z * 0.00064 - x * 0.00025 - 0.3))
-  const r2 = 1 - Math.abs(Math.sin(x * 0.00162 - z * 0.00138 + 1.2))
-  const r3 = 1 - Math.abs(Math.cos(x * 0.0033 + z * 0.0028 - 0.7))
-  const r4 = 1 - Math.abs(Math.sin(x * 0.0072 - z * 0.0064 + 0.4))
-  const ridgeRaw = r1 * r1 * 215 + r2 * r2 * 82 + r3 * r3 * 28 + r4 * r4 * 9
-  const mDist = ssJS(260, 1180, d0)
-  const northBoost = 0.46 + 0.92 * ssJS(-160, 1280, -z)
-  // Broad U-shaped glacial pass (320m wide) so the river winds naturally BETWEEN twin peaks, never cutting a sheer vertical slot!
+  const ridgeRaw = mountainProfileJS(x, z)
+  const mDist = ssJS(260, 1150, d0)
+  const northBoost = 0.48 + 0.98 * ssJS(-140, 1250, -z)
+  // Broad U-shaped glacial pass (360m wide) so the river winds naturally BETWEEN towering twin peaks!
   const rx = riverCenterXJS(z)
   const rDist = Math.abs(x - rx)
-  const passMask = z < -150 ? ssJS(80, 420, rDist) * 0.76 + 0.24 : 1.0
+  const passMask = z < -150 ? ssJS(85, 440, rDist) * 0.78 + 0.22 : 1.0
   const mountains = ridgeRaw * mDist * northBoost * passMask
 
   // Sweeping coastline & ocean seabed plunging below SEA_LEVEL = 0m
@@ -630,19 +663,11 @@ function terrainHeightTSL(x, z) {
     .add(sin(x.mul(0.0048).sub(z.mul(0.0041))).mul(18))
     .add(cos(x.mul(0.0105).add(z.mul(0.0092))).mul(5.5))
   const d0 = sqrt(x.mul(x).add(z.mul(z)))
-  const r1 = float(1).sub(
-    sin(x.mul(0.00068).add(z.mul(0.00028)).add(0.5))
-      .mul(cos(z.mul(0.00064).sub(x.mul(0.00025)).sub(0.3)))
-      .abs(),
-  )
-  const r2 = float(1).sub(sin(x.mul(0.00162).sub(z.mul(0.00138)).add(1.2)).abs())
-  const r3 = float(1).sub(cos(x.mul(0.0033).add(z.mul(0.0028)).sub(0.7)).abs())
-  const r4 = float(1).sub(sin(x.mul(0.0072).sub(z.mul(0.0064)).add(0.4)).abs())
-  const ridgeRaw = r1.mul(r1).mul(215).add(r2.mul(r2).mul(82)).add(r3.mul(r3).mul(28)).add(r4.mul(r4).mul(9))
-  const mDist = ssTSL(260, 1180, d0)
-  const northBoost = float(0.46).add(ssTSL(-160, 1280, z.negate()).mul(0.92))
+  const ridgeRaw = mountainProfileTSL(x, z)
+  const mDist = ssTSL(260, 1150, d0)
+  const northBoost = float(0.48).add(ssTSL(-140, 1250, z.negate()).mul(0.98))
   const rDist = x.sub(riverCenterXTSL(z)).abs()
-  const passMask = select(z.lessThan(-150), ssTSL(80, 420, rDist).mul(0.76).add(0.24), float(1.0))
+  const passMask = select(z.lessThan(-150), ssTSL(85, 440, rDist).mul(0.78).add(0.22), float(1.0))
   const mountains = ridgeRaw.mul(mDist).mul(northBoost).mul(passMask)
 
   const seaDist = z.sub(coastZTSL(x))
@@ -1722,23 +1747,38 @@ async function main() {
           const bedMask = ssTSL(-0.6, 1.1, wDepth).mul(u.waterEnabled)
           soil.assign(mix(soil, sandGrain, max(beachMask, bedMask.mul(0.85))))
 
-          // Steep rocky cliff granite/basalt faces + rugged alpine rock outcrops above timberline
-          const rockN1 = vNoise2(wp.xz.mul(1 / 11.0))
-          const rockN2 = vNoise2(wp.xz.mul(1 / 42.0))
-          const rockNoise = rockN1.mul(0.36).add(rockN2.mul(0.34)).add(0.55)
-          const alpineRockBoost = ssTSL(175, 255, wp.y).mul(0.14)
-          const cliffT = clamp(float(0.84).add(alpineRockBoost).sub(nBase.y).div(0.2), 0, 1)
+          // AAA Alpine Mountain Geology: Fractured Sedimentary Cliff Strata, Talus Scree, Crevasse Snow & Fragment-Space Crag Normals!
+          const rockN1 = vNoise2(wp.xz.mul(1 / 12.0))
+          const rockN2 = vNoise2(wp.xz.mul(1 / 44.0))
+          const rockN3 = vNoise2(wp.xz.mul(1 / 135.0))
+          // Tilted geological rock strata bands carved across cliff faces
+          const strataPhase = wp.y.mul(0.22).add(rockN2.mul(5.5)).add(wp.x.mul(0.014)).sub(wp.z.mul(0.011))
+          const strata = sin(strataPhase).mul(0.5).add(0.5)
+          const strataRidge = strata.mul(strata)
+          // High-elevation talus scree & lichen-rock band bridging dark pine timberline into stark alpine peaks
+          const alpineZone = ssTSL(145, 235, wp.y)
+          const alpineRockBoost = alpineZone.mul(0.16)
+          const cliffT = clamp(float(0.86).add(alpineRockBoost).sub(nBase.y).div(0.22), 0, 1)
           const cliffMask = cliffT.mul(cliffT).mul(float(3).sub(cliffT.mul(2)))
-          const rockAlb = u.rockCol.mul(rockNoise)
+          // Dark weathered granite fissures + sunlit pale strata ledges + scree boulders
+          const rockDark = u.rockCol.mul(0.52)
+          const rockLight = u.rockCol.mul(1.38)
+          const strataAlb = mix(rockDark, rockLight, strataRidge.mul(0.65).add(rockN1.mul(0.35)))
+          const rockAlb = strataAlb.mul(rockN3.mul(0.35).add(0.75))
+          const screeMask = ssTSL(155, 225, wp.y).mul(float(0.55).add(rockN2.mul(0.45))).mul(float(1).sub(cliffMask))
+          soil.assign(mix(soil, u.rockCol.mul(rockN1.mul(0.35).add(0.72)), screeMask.mul(0.72)))
           soil.assign(mix(soil, rockAlb, cliffMask))
 
-          // Rugged textured snow-capped alpine peaks (wind-scoured granite crags poke naturally through the snow!)
-          const peakJitter = rockN2.mul(52.0).add(rockN1.mul(22.0)).sub(34.0)
-          const snowHeight = clamp(wp.y.add(peakJitter).sub(u.peakStart).div(46.0), 0, 1)
-          const snowSlope = ssTSL(0.76, 0.93, nBase.y.add(rockN1.sub(0.5).mul(0.12)))
+          // Wind-sculpted snowpack: collects on ledges, gullies & upper plateaus while jagged dark granite arêtes poke right through!
+          const gullyCatch = float(1.0).sub(strataRidge.mul(0.45))
+          const peakJitter = rockN3.mul(68.0).add(rockN2.mul(28.0)).sub(46.0)
+          const snowHeight = clamp(wp.y.add(peakJitter).sub(u.peakStart).div(52.0), 0, 1)
+          // Steep granite ribs (nBase.y < 0.78) shed snow dramatically -> Matterhorn / Dolomites streaked peak look!
+          const snowSlope = ssTSL(0.73, 0.91, nBase.y.add(rockN1.sub(0.5).mul(0.14)).add(gullyCatch.mul(0.06)))
           const peakMask = snowHeight.mul(snowSlope)
-          const snowTex = u.peakCol.mul(rockN2.mul(0.18).add(0.82))
-          soil.assign(mix(soil, snowTex, peakMask))
+          // Subtle sunlit snow vs cool glacial-blue crevice depth (never flat white frosting!)
+          const snowCrevice = mix(vec3(0.64, 0.76, 0.9), u.peakCol, strataRidge.mul(0.45).add(rockN2.mul(0.55)))
+          soil.assign(mix(soil, snowCrevice, peakMask))
 
           // Wet darkened shoreline rim + animated underwater sunlit caustics on shallow seabed/lakebed/riverbed!
           const wetBand = ssTSL(-1.8, -0.05, wDepth).mul(float(1).sub(ssTSL(0.3, 1.5, wDepth))).mul(u.waterEnabled)
@@ -1754,18 +1794,23 @@ async function main() {
 
           // Distant Procedural Forested-Canopy Mountain Carpet (1.1km -> 14.5km, strictly below timberline & dry land!):
           const dryForestZone = float(1)
-            .sub(max(peakMask, max(cliffMask.mul(0.85), max(beachMask, bedMask))))
+            .sub(max(peakMask, max(cliffMask.mul(0.92), max(screeMask.mul(0.75), max(beachMask, bedMask)))))
             .mul(float(1).sub(clearing.mul(0.85)))
           const vistaW = clamp(dist.sub(1100.0).div(1450.0), 0, 1).mul(dryForestZone)
           const dappleAtten = float(1).sub(clamp(dist.sub(3200.0).div(5800.0), 0, 0.88))
           const dapple1 = vNoise2(wp.xz.mul(1 / 28.0))
           const dapple2 = vNoise2(wp.xz.mul(1 / 95.0).add(vec2(7.3, 13.1)))
           const dapple = mix(float(0.5), dapple1.mul(0.55).add(dapple2.mul(0.45)), dappleAtten)
-          // Match shaded canopy undergrowth luminance so distant vista trees NEVER look like dark spots on pale ground!
           const canopyCarpet = u.canopyAvgCol.mul(dapple.mul(0.48).add(0.46))
           const finalAlb = mix(soil, canopyCarpet, vistaW)
-          const bumpX = dapple1.sub(0.5).mul(0.32).mul(vistaW).mul(dappleAtten)
-          const bumpZ = dapple2.sub(0.5).mul(0.32).mul(vistaW).mul(dappleAtten)
+
+          // Fragment-space craggy granite & strata normal perturbation (creates crisp sunlit rock faces & shadowed alpine ridges!)
+          const cragAtten = float(1).sub(clamp(dist.sub(4500.0).div(8500.0), 0, 0.72))
+          const cragWeight = max(cliffMask, alpineZone.mul(0.72)).mul(cragAtten)
+          const cragX = cos(strataPhase).mul(0.32).add(rockN1.sub(0.5).mul(0.55)).add(rockN2.sub(0.5).mul(0.45)).mul(cragWeight)
+          const cragZ = sin(strataPhase.mul(1.3)).mul(0.28).add(rockN2.sub(0.5).mul(0.55)).sub(rockN1.sub(0.5).mul(0.45)).mul(cragWeight)
+          const bumpX = dapple1.sub(0.5).mul(0.32).mul(vistaW).mul(dappleAtten).add(cragX)
+          const bumpZ = dapple2.sub(0.5).mul(0.32).mul(vistaW).mul(dappleAtten).add(cragZ)
           const nWorld = normalize(
             vec3(nBase.x.add(nMap.x.mul(nStrength)).add(bumpX), nBase.y, nBase.z.add(nMap.y.mul(nStrength)).add(bumpZ)),
           )
@@ -2401,12 +2446,12 @@ async function main() {
       })().compute(1)
 
       // 4-Tier Wide Overlap-Solid IGN Cross-Fade Thresholds (silky smooth transitions + locked 60 FPS in dense canopy!)
-      const HERO_LO = 395.0
-      const HERO_MID = 435.0
-      const HERO_HI = 475.0
-      const NEAR_LO = 152.0
-      const NEAR_MID = 175.0
-      const NEAR_HI = 198.0
+      const HERO_LO = 430.0
+      const HERO_MID = 468.0
+      const HERO_HI = 506.0
+      const NEAR_LO = 160.0
+      const NEAR_MID = 182.0
+      const NEAR_HI = 204.0
       const FAR_LO = 5.5
       const FAR_MID = 8.5
       const FAR_HI = 11.5
