@@ -35,6 +35,7 @@ import {
   sqrt,
   storage,
   texture,
+  texture3D,
   uint,
   uniform,
   uniformArray,
@@ -263,6 +264,191 @@ const HZB_LEVELS = []
   }
 }
 const HZB_TOTAL = HZB_LEVELS[HZB_LEVELS.length - 1].off + 1
+
+// ── 3D Perlin-Worley Volumetric Cloud Volumes (ported from clouds-lab!) ──────
+// Baked once per session (~85ms) into a seamless 64^3 3D Worley billow texture
+// + 128^2 seeded discrete cumulus-tower weather map for crisp sculpted clouds!
+let cachedCloudVolumes = null
+function buildCloudVolumes() {
+  if (cachedCloudVolumes) return cachedCloudVolumes
+  const N = 64
+  const wrap = (i, m) => ((i % m) + m) % m
+  const h3 = (x, y, z, s) => {
+    let n = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(z, 2147483647) ^ Math.imul(s, 1274126177)
+    n = Math.imul(n ^ (n >>> 13), 1274126177)
+    return ((n ^ (n >>> 16)) >>> 0) / 4294967296
+  }
+  const smooth = (t) => t * t * (3 - 2 * t)
+  const val3 = (px, py, pz, freq, salt) => {
+    const qx = px * freq,
+      qy = py * freq,
+      qz = pz * freq
+    const ix = Math.floor(qx),
+      iy = Math.floor(qy),
+      iz = Math.floor(qz)
+    const fx = smooth(qx - ix),
+      fy = smooth(qy - iy),
+      fz = smooth(qz - iz)
+    const x0 = wrap(ix, freq),
+      x1 = wrap(ix + 1, freq)
+    const y0 = wrap(iy, freq),
+      y1 = wrap(iy + 1, freq)
+    const z0 = wrap(iz, freq),
+      z1 = wrap(iz + 1, freq)
+    const c000 = h3(x0, y0, z0, salt),
+      c100 = h3(x1, y0, z0, salt)
+    const c010 = h3(x0, y1, z0, salt),
+      c110 = h3(x1, y1, z0, salt)
+    const c001 = h3(x0, y0, z1, salt),
+      c101 = h3(x1, y0, z1, salt)
+    const c011 = h3(x0, y1, z1, salt),
+      c111 = h3(x1, y1, z1, salt)
+    const c00 = c000 + (c100 - c000) * fx
+    const c10 = c010 + (c110 - c010) * fx
+    const c01 = c001 + (c101 - c001) * fx
+    const c11 = c011 + (c111 - c011) * fx
+    const c0 = c00 + (c10 - c00) * fy
+    const c1 = c01 + (c11 - c01) * fy
+    return c0 + (c1 - c0) * fz
+  }
+  // Precompute Worley cell points for fast 3D cauliflower billow evaluation
+  const makeBillow = (freq, salt) => {
+    const pts = new Float32Array(freq * freq * freq * 3)
+    for (let z = 0; z < freq; z++)
+      for (let y = 0; y < freq; y++)
+        for (let x = 0; x < freq; x++) {
+          const o = ((z * freq + y) * freq + x) * 3
+          pts[o] = h3(x, y, z, salt)
+          pts[o + 1] = h3(x, y, z, salt + 19)
+          pts[o + 2] = h3(x, y, z, salt + 41)
+        }
+    return (px, py, pz) => {
+      const qx = px * freq,
+        qy = py * freq,
+        qz = pz * freq
+      const ix = Math.floor(qx),
+        iy = Math.floor(qy),
+        iz = Math.floor(qz)
+      let best = 9.0
+      for (let dz = -1; dz <= 1; dz++) {
+        const cz = wrap(iz + dz, freq)
+        for (let dy = -1; dy <= 1; dy++) {
+          const cy = wrap(iy + dy, freq)
+          for (let dx = -1; dx <= 1; dx++) {
+            const cx = wrap(ix + dx, freq)
+            const o = ((cz * freq + cy) * freq + cx) * 3
+            const rx = ix + dx + pts[o] - qx
+            const ry = iy + dy + pts[o + 1] - qy
+            const rz = iz + dz + pts[o + 2] - qz
+            const d2 = rx * rx + ry * ry + rz * rz
+            if (d2 < best) best = d2
+          }
+        }
+      }
+      return Math.max(0, 1 - Math.sqrt(best))
+    }
+  }
+  const b4 = makeBillow(4, 3)
+  const b8 = makeBillow(8, 17)
+  const b12 = makeBillow(12, 41)
+
+  const vol = new Uint8Array(N * N * N * 4)
+  for (let z = 0; z < N; z++) {
+    const pz = (z + 0.5) / N
+    for (let y = 0; y < N; y++) {
+      const py = (y + 0.5) / N
+      for (let x = 0; x < N; x++) {
+        const px = (x + 0.5) / N
+        const o = ((z * N + y) * N + x) * 4
+        const sm = 0.62 * val3(px, py, pz, 4, 101) + 0.38 * val3(px, py, pz, 8, 137)
+        const broad = 0.64 * b4(px, py, pz) + 0.36 * b8(px, py, pz)
+        const fine = 0.55 * b8(px, py, pz) + 0.45 * b12(px, py, pz)
+        const warp = val3(px, py, pz, 6, 211)
+        vol[o] = Math.round(sm * 255)
+        vol[o + 1] = Math.round(broad * 255)
+        vol[o + 2] = Math.round(fine * 255)
+        vol[o + 3] = Math.round(warp * 255)
+      }
+    }
+  }
+  const noiseTex = new T.Data3DTexture(vol, N, N, N)
+  noiseTex.wrapS = noiseTex.wrapT = noiseTex.wrapR = T.RepeatWrapping
+  noiseTex.minFilter = T.LinearFilter
+  noiseTex.magFilter = T.LinearFilter
+  noiseTex.needsUpdate = true
+
+  // 128x128 tileable discrete cumulus cloud cluster weather map (Bouthors & Neyret sphere-tree style!)
+  // R = cloud footprint coverage, G = cloud tower height (low puffs -> tall sculpted cumulus anvils), B = storm density
+  const W = 128
+  const wData = new Uint8Array(W * W * 4)
+  // Seed 26 distinct cumulus cloud complexes with clear blue sky channels between them!
+  const puffs = []
+  let rng = 13371337
+  const rnd = () => {
+    rng = (Math.imul(rng, 1664525) + 1013904223) >>> 0
+    return rng / 4294967296
+  }
+  for (let c = 0; c < 24; c++) {
+    const cx = rnd(),
+      cy = rnd()
+    const isTower = c < 7
+    const isMedium = c >= 7 && c < 17
+    const subs = isTower ? 6 : isMedium ? 4 : 2
+    const baseR = isTower ? 0.068 + rnd() * 0.036 : isMedium ? 0.044 + rnd() * 0.025 : 0.028 + rnd() * 0.016
+    const hgt = isTower ? 0.8 + rnd() * 0.2 : isMedium ? 0.48 + rnd() * 0.24 : 0.28 + rnd() * 0.16
+    const storm = isTower ? 0.45 + rnd() * 0.4 : 0.1 + rnd() * 0.2
+    for (let k = 0; k < subs; k++) {
+      const ang = rnd() * Math.PI * 2
+      const dist = k === 0 ? 0 : baseR * (0.45 + rnd() * 0.75)
+      puffs.push({
+        x: (cx + Math.cos(ang) * dist + 1) % 1,
+        y: (cy + Math.sin(ang) * dist + 1) % 1,
+        r: baseR * (k === 0 ? 1.0 : 0.55 + rnd() * 0.45),
+        h: hgt * (k === 0 ? 1.0 : 0.65 + rnd() * 0.3),
+        s: storm,
+      })
+    }
+  }
+  for (let y = 0; y < W; y++) {
+    const vy = (y + 0.5) / W
+    for (let x = 0; x < W; x++) {
+      const vx = (x + 0.5) / W
+      let cov = 0,
+        hgt = 0.25,
+        stm = 0
+      for (const pf of puffs) {
+        let dx = Math.abs(vx - pf.x)
+        let dy = Math.abs(vy - pf.y)
+        if (dx > 0.5) dx = 1 - dx
+        if (dy > 0.5) dy = 1 - dy
+        const d = Math.hypot(dx, dy) / pf.r
+        if (d < 1.0) {
+          const w = (1 - d * d) * (1 - d * d)
+          if (w > cov) {
+            cov = Math.min(1, cov + w * 0.72)
+            hgt = Math.max(hgt, pf.h * (0.65 + 0.35 * (1 - d)))
+            stm = Math.max(stm, pf.s * w)
+          } else {
+            cov = Math.min(1, cov + w * 0.35)
+          }
+        }
+      }
+      const o = (y * W + x) * 4
+      wData[o] = Math.round(Math.min(1, cov) * 255)
+      wData[o + 1] = Math.round(Math.min(1, hgt) * 255)
+      wData[o + 2] = Math.round(Math.min(1, stm) * 255)
+      wData[o + 3] = 255
+    }
+  }
+  const weatherTex = new T.DataTexture(wData, W, W)
+  weatherTex.wrapS = weatherTex.wrapT = T.RepeatWrapping
+  weatherTex.minFilter = T.LinearFilter
+  weatherTex.magFilter = T.LinearFilter
+  weatherTex.needsUpdate = true
+
+  cachedCloudVolumes = { noiseTex, weatherTex }
+  return cachedCloudVolumes
+}
 
 // ── Organic rolling hills & sunlit wildflower clearings ──────────────────────
 function terrainHeightJS(x, z) {
@@ -574,7 +760,7 @@ async function main() {
   const hasTimestamps = renderer.backend.hasFeature?.('timestamp-query') ?? false
   const hasBC = renderer.backend.hasFeature?.('texture-compression-bc') ?? false
 
-  const camera = new T.PerspectiveCamera(50, innerWidth / innerHeight, 0.35, 7800)
+  const camera = new T.PerspectiveCamera(50, innerWidth / innerHeight, 0.35, 16500)
   camera.rotation.order = 'YXZ'
   const canvas = renderer.domElement
   canvas.style.cursor = 'grab'
@@ -876,22 +1062,24 @@ async function main() {
         return n1.mul(0.55).add(n2.mul(0.3)).add(n3.mul(0.15))
       }
 
-      // Live rolling cloud shadow factor on the ground & canopy (matches volumetric sky clouds!)
+      const { noiseTex: cloudNoiseTex, weatherTex: cloudWeatherTex } = buildCloudVolumes()
+
+      // Live rolling cloud shadow factor matching the discrete volumetric cumulus towers overhead!
       const cloudShadowAt = (wx, wz) => {
-        const ly = max(u.lightDir.y, float(0.22))
-        const hitX = wx.add(u.lightDir.x.div(ly).mul(920.0))
-        const hitZ = wz.add(u.lightDir.z.div(ly).mul(920.0))
-        const drift = u.time.mul(0.012)
-        const uvC = vec2(hitX.mul(0.00062).add(drift), hitZ.mul(0.00062).add(drift.mul(0.55)))
-        const n1 = vNoise2(uvC)
-        const n2 = vNoise2(uvC.mul(2.1).add(vec2(3.7, -2.1)))
-        const dens = clamp(n1.mul(0.65).add(n2.mul(0.35)).sub(float(1.06).sub(u.cloudCover)).mul(3.2), 0, 1)
-        return mix(float(1), float(0.46), dens.mul(u.cloudsEnabled))
+        const ly = max(u.lightDir.y, float(0.24))
+        const hitX = wx.add(u.lightDir.x.div(ly).mul(1150.0))
+        const hitZ = wz.add(u.lightDir.z.div(ly).mul(1150.0))
+        const drift = u.time.mul(0.0022)
+        const uvW = vec2(hitX.mul(1 / 9500.0).add(drift), hitZ.mul(1 / 9500.0).add(drift.mul(0.45)))
+        const wSample = texture(cloudWeatherTex, uvW)
+        const cov = clamp(wSample.r.sub(float(0.66).sub(u.cloudCover.mul(0.65))).mul(2.4), 0, 1)
+        return mix(float(1), float(0.42), cov.mul(u.cloudsEnabled))
       }
 
       // 4-tap PCF Directional Shadow Lookup (16-bit RG-packed linear ortho depth!)
-      const sampleTreeShadow = (wp, nl) => {
-        const sc = u.shadowProjView.mul(vec4(wp, 1))
+      const sampleTreeShadow = (wp, nl, shadowShift) => {
+        const wpSh = wp.add(u.lightDir.mul(shadowShift))
+        const sc = u.shadowProjView.mul(vec4(wpSh, 1))
         const su = sc.x.mul(0.5).add(0.5)
         const sv = float(0.5).sub(sc.y.mul(0.5))
         const curZ = sc.z
@@ -902,7 +1090,7 @@ async function main() {
           .and(sv.lessThan(0.99))
           .and(curZ.greaterThan(0.0))
           .and(curZ.lessThan(0.995))
-        const bias = mix(float(0.0042), float(0.0018), clamp(nl, 0, 1))
+        const bias = mix(float(0.0046), float(0.0022), clamp(nl, 0, 1))
         const texel = 1.25 / SHADOW_SIZE
         const tap = (ox, oy) => {
           const s = texture(shadowRT.texture, clamp(vec2(su.add(ox), sv.add(oy)), vec2(0.001), vec2(0.999)))
@@ -914,7 +1102,6 @@ async function main() {
           .add(tap(-texel, texel))
           .add(tap(texel, texel))
           .mul(0.25)
-        // Smooth edge fadeout so the 230m shadow frustum border is completely invisible!
         const edgeD = max(su.sub(0.5).abs(), sv.sub(0.5).abs())
         const edgeFade = float(1).sub(clamp(edgeD.sub(0.38).div(0.11), 0, 1))
         const rawSh = select(inBounds, mix(float(1), pcf, edgeFade), float(1))
@@ -923,23 +1110,21 @@ async function main() {
 
       // ── Unified Global Illumination + Directional & Cloud Shadows + Atmospheric Fog ─
       // IDENTICAL across Terrain, Hero HD, Near 3D, Mid BC3 Impostors, Far BC3 & Meadow Flora!
-      const shadeCanopy = (linearAlb, nWorld, wp, dist, isFoliage = true) => {
+      // Optional `shadowPos` lets Hero HD, Near 3D, and Mid BC3 sample the exact same tree-center shadow (ZERO tier seam!)
+      const shadeCanopy = (linearAlb, nWorld, wp, dist, isFoliage = true, shadowPos = null, shadowMin = 0.0) => {
         const nl = max(float(0), dot(nWorld, u.lightDir))
         const back = max(float(0), dot(nWorld, u.lightDir).negate()).mul(0.22)
-        const treeSh = sampleTreeShadow(wp, nl)
+        const rawTreeSh = sampleTreeShadow(shadowPos || wp, nl, float(0))
+        const treeSh = shadowMin > 0 ? mix(float(shadowMin), float(1), rawTreeSh) : rawTreeSh
         const cloudSh = cloudShadowAt(wp.x, wp.z)
         const visLight = treeSh.mul(cloudSh)
 
-        // Canopy Sky-Occlusion GI: clearings receive full open-sky GI, deep forest under-canopy stays moody & rich
         const clear = clearingMaskTSL(wp.x, wp.z)
         const skyOcc = mix(float(0.76), float(1.0), clear)
         const skyGI = mix(u.groundCol, u.skyCol, nWorld.y.mul(0.5).add(0.5)).mul(skyOcc)
-        // Warm Sunlit Ground-Bounce GI (light bouncing upward off sunlit grass/leaves onto branch undersides!)
         const downFactor = clamp(nWorld.y.negate().mul(0.5).add(0.5), 0, 1)
         const bounceGI = u.bounceCol.mul(downFactor).mul(cloudSh.mul(0.65).add(0.35))
-        // Direct sunlight/moonlight modulated by real tree shadows + rolling volumetric cloud shadows
         const directL = u.sunCol.mul(nl.mul(0.86).add(0.06).add(back)).mul(visLight)
-        // Back-lit subsurface foliage glow (leaves blaze golden at sunrise/sunset!)
         let totalL = skyGI.add(bounceGI).add(directL)
         if (isFoliage) {
           const viewD = normalize(wp.sub(u.camPos))
@@ -949,9 +1134,8 @@ async function main() {
         const lit = linearAlb.mul(totalL).mul(0.31831)
         const f = u.fogDensity.mul(dist)
         const fogFactor = float(1).sub(f.mul(f).negate().exp())
-        // Sun-side warm atmospheric in-scattering haze!
         const viewDir = normalize(wp.sub(u.camPos))
-        const inScat = max(float(0), dot(viewDir, u.sunDir)).pow(6.0).mul(0.22)
+        const inScat = max(float(0), dot(viewDir, u.sunDir)).pow(6.0).mul(0.18)
         const fogColLit = u.fogCol.add(u.sunGlowCol.mul(inScat))
         return mix(lit, fogColLit, clamp(fogFactor, 0, 1))
       }
@@ -964,30 +1148,37 @@ async function main() {
         return vec3(h1.mul(0.72).add(0.22), h2.mul(0.72).add(0.22), h3.mul(0.72).add(0.22))
       }
 
-      // ── Epic Volumetric Raymarched Cloud Skybox + Day/Night Atmosphere + Stars + Sun & Moon ─
+      // ── clouds-lab 3D Perlin-Worley Multi-Scattering Volumetric Cloud Skybox ──
+      // Discrete sculpted cumulus towers + 3D Worley cauliflower erosion + 3-step sun-march +
+      // 4-order Oz multi-scattering (cool sky-blue shadow bellies, glowing golden/white crowns) + cirrus wisps!
       let skyDome
       {
-        const skyGeo = new T.SphereGeometry(6200, 40, 24)
+        const skyGeo = new T.SphereGeometry(14800, 40, 24)
         const skyMat = new T.MeshBasicNodeMaterial({ side: T.BackSide, depthWrite: false, fog: false })
         const dir = varying(normalize(positionGeometry))
+        const hgPhase = (c, g) => {
+          const g2 = g * g
+          const k = float(1 + g2).sub(c.mul(2 * g))
+          return float(1 - g2).div(k.mul(sqrt(max(k, float(0.001)))).mul(4.0))
+        }
         skyMat.colorNode = Fn(() => {
           const d = normalize(dir)
-          const tSky = clamp(d.y, 0, 1).pow(0.52)
+          const tSky = clamp(d.y, 0, 1).pow(0.5)
           const sky = mix(u.skyHorCol, u.skyTopCol, tSky).toVar()
 
-          // Sun disc + Rayleigh/Mie forward-scattering golden halo (clamped cleanly to avoid horizon band blow-out)
+          // Sun disc + Rayleigh/Mie halo
           const sDot = max(float(0), dot(d, u.sunDir))
           const sunUp = clamp(u.sunDir.y.add(0.06).div(0.2), 0, 1)
-          const sunHalo = min(sDot.pow(12).mul(0.28).add(sDot.pow(120).mul(0.65)).add(sDot.pow(1800).mul(3.8)), float(3.2))
+          const sunHalo = min(sDot.pow(12).mul(0.26).add(sDot.pow(120).mul(0.6)).add(sDot.pow(1800).mul(3.6)), float(3.0))
           sky.addAssign(u.sunGlowCol.mul(sunHalo).mul(sunUp))
 
-          // Glowing Silver Moon opposite the sun at twilight/night
+          // Glowing Silver Moon opposite sun at twilight/night
           const mDot = max(float(0), dot(d, u.moonDir))
           const moonUp = clamp(u.moonDir.y.add(0.05).div(0.25), 0, 1)
           const moonGlow = mDot.pow(40).mul(0.16).add(mDot.pow(1800).mul(3.2))
           sky.addAssign(vec3(0.75, 0.86, 1.0).mul(moonGlow).mul(moonUp).mul(u.starVis))
 
-          // Razor-sharp 3D spherical pinpoint twinkling stars (zero horizon stretching!)
+          // Razor-sharp 3D spherical pinpoint twinkling stars
           If(u.starVis.greaterThan(0.01).and(d.y.greaterThan(0.02)), () => {
             const sp = d.mul(190.0)
             const sc = floor(sp)
@@ -1000,69 +1191,102 @@ async function main() {
             sky.addAssign(vec3(0.85, 0.92, 1.0).mul(isStar).mul(twinkle).mul(u.starVis).mul(starFade).mul(2.2))
           })
 
-          // 3D Raymarched Volumetric Cumulus Cloud Deck + Beer-Powder + Silver Lining + Cirrus Wisps
-          If(u.cloudsEnabled.greaterThan(0.5).and(d.y.greaterThan(0.015)), () => {
-            const baseH = float(720.0)
-            const topH = float(1420.0)
+          // 3D Perlin-Worley Raymarched Volumetric Cumulus Towers (26 jittered steps, hardware 3D texture!)
+          If(u.cloudsEnabled.greaterThan(0.5).and(d.y.greaterThan(0.02)), () => {
+            const baseH = float(850.0)
+            const topH = float(2350.0)
+            const layerH = topH.sub(baseH)
             const t0 = baseH.div(d.y)
-            const t1 = min(topH.div(d.y), float(16000.0))
-            const stepDt = t1.sub(t0).div(12.0)
+            const t1 = min(topH.div(d.y), float(18000.0))
+            const stepDt = t1.sub(t0).div(44.0)
             const jit = fract(float(52.9829189).mul(fract(dot(floor(screenCoordinate.xy), vec2(0.06711056, 0.00583715)))))
-            const drift = u.time.mul(0.012)
+            const drift = u.time.mul(0.0022)
+            const roll3 = vec3(u.time.mul(0.004), u.time.mul(-0.0018), u.time.mul(0.0025))
             const cosL = dot(d, u.lightDir)
-            const hg = float(0.28).div(float(1.52).sub(cosL.mul(1.38)).pow(1.5))
+
+            // Sample sculpted 3D Worley cumulus density at world position p (domain-warped cauliflower billows!)
+            const sampleCloud = (p) => {
+              const h = clamp(p.y.sub(baseH).div(layerH), 0, 1)
+              const leanX = h.mul(u.cloudLean).mul(240.0)
+              const leanZ = h.mul(u.cloudLean).mul(110.0)
+              const px = p.x.sub(leanX)
+              const pz = p.z.sub(leanZ)
+              const uvwBroad = vec3(px, p.y, pz).mul(1 / 1950.0).add(roll3)
+              const nBroad = texture3D(cloudNoiseTex, uvwBroad)
+              // Domain-warp the weather footprint with 3D smooth noise so clouds are organic, never smooth circles!
+              const wOffX = nBroad.r.sub(0.5).mul(0.085)
+              const wOffZ = nBroad.a.sub(0.5).mul(0.085)
+              const uvW = vec2(px.mul(1 / 9500.0).add(drift).add(wOffX), pz.mul(1 / 9500.0).add(drift.mul(0.45)).add(wOffZ))
+              const w = texture(cloudWeatherTex, uvW)
+              const cov = clamp(w.r.sub(float(0.64).sub(u.cloudCover.mul(0.62))).mul(2.2), 0, 1)
+              const maxH = max(float(0.24), w.g)
+              const hNorm = clamp(h.div(maxH), 0, 1)
+              const hProf = clamp(hNorm.div(0.14), 0, 1).mul(clamp(float(1).sub(hNorm).div(0.36), 0, 1))
+              // Multi-scale 3D Worley cauliflower carving (crisp puffy cumulus crowns, wispy ragged bottoms!)
+              const uvwFine = vec3(px, p.y, pz).add(vec3(nBroad.a, nBroad.r, nBroad.g).sub(0.5).mul(180.0)).mul(1 / 620.0).add(roll3.mul(2.1))
+              const nFine = texture3D(cloudNoiseTex, uvwFine)
+              const baseShape = cov.mul(hProf)
+              const billow = nBroad.g.mul(0.65).add(nBroad.r.mul(0.35))
+              const erode = nFine.b.mul(0.68).add(nFine.g.mul(0.32))
+              const carved = baseShape
+                .mul(billow.mul(1.05).add(0.32))
+                .sub(float(1).sub(erode).mul(0.56).mul(float(1).sub(baseShape.mul(0.38))))
+              return max(float(0), carved).mul(2.15)
+            }
+
+            // 4-order Oz multi-scattering tints (deep shadows stay cool sky-blue, sunlit tops glow white/gold!)
+            const deepTint = mix(u.cloudLitCol, u.skyCol.mul(0.52), float(0.42))
+            const ph0 = mix(hgPhase(cosL, 0.74), hgPhase(cosL, -0.22), 0.42)
+            const ph1 = mix(hgPhase(cosL, 0.37), hgPhase(cosL, -0.11), 0.42)
+            const ph2 = mix(hgPhase(cosL, 0.18), hgPhase(cosL, -0.05), 0.42)
+            const ph3 = float(0.25)
 
             const sumCol = vec3(0).toVar()
             const trans = float(1).toVar()
             const curT = t0.add(stepDt.mul(jit)).toVar()
 
-            Loop(12, () => {
-              If(trans.greaterThan(0.03), () => {
+            Loop(44, () => {
+              If(trans.greaterThan(0.02), () => {
                 const p = u.camPos.add(d.mul(curT))
-                const h = clamp(p.y.sub(baseH).div(topH.sub(baseH)), 0, 1)
-                const hMask = clamp(h.div(0.2), 0, 1).mul(clamp(float(1).sub(h).div(0.5), 0, 1))
-                const lean = h.mul(u.cloudLean).mul(0.14)
-                const uvC = vec2(p.x.mul(0.00062).add(drift).add(lean), p.z.mul(0.00062).add(drift.mul(0.55)).add(lean.mul(0.5)))
-                const fbm = cloudFbm2(uvC)
-                // Crisp sculptural cumulus towers with open blue sky rifts between them
-                const thresh = float(1.06).sub(u.cloudCover)
-                const dens = max(float(0), fbm.sub(thresh)).mul(hMask).mul(3.4)
+                const dens = sampleCloud(p)
+                If(dens.greaterThan(0.004), () => {
+                  const d1 = sampleCloud(p.add(u.lightDir.mul(65.0)))
+                  const d2 = sampleCloud(p.add(u.lightDir.mul(190.0)))
+                  const d3 = sampleCloud(p.add(u.lightDir.mul(420.0)))
+                  const tau = d1.mul(0.95).add(d2.mul(1.55)).add(d3.mul(2.15))
 
-                If(dens.greaterThan(0.006), () => {
-                  const pSun = p.add(u.lightDir.mul(190.0))
-                  const hSun = clamp(pSun.y.sub(baseH).div(topH.sub(baseH)), 0, 1)
-                  const lSun = hSun.mul(u.cloudLean).mul(0.14)
-                  const uvS = vec2(
-                    pSun.x.mul(0.00062).add(drift).add(lSun),
-                    pSun.z.mul(0.00062).add(drift.mul(0.55)).add(lSun.mul(0.5)),
-                  )
-                  const dSun = max(float(0), cloudFbm2(uvS).sub(thresh)).mul(3.0)
-                  const beer = dSun.mul(-2.8).exp()
-                  const powder = float(1).sub(dens.mul(-3.6).exp().mul(0.5))
-                  const lightEnergy = clamp(beer.mul(powder).mul(float(0.68).add(hg.mul(0.7))), 0, 1.85)
-                  const stepCol = mix(u.cloudDarkCol, u.cloudLitCol, clamp(lightEnergy, 0, 1)).add(
-                    u.sunGlowCol.mul(max(float(0), lightEnergy.sub(0.85)).mul(0.5)),
-                  )
-                  const alphaStep = float(1).sub(dens.mul(stepDt).mul(-0.0028).exp())
-                  sumCol.addAssign(stepCol.mul(alphaStep).mul(trans))
-                  trans.mulAssign(float(1).sub(alphaStep))
+                  const ms0 = u.cloudLitCol.mul(ph0.mul(tau.mul(-1.0).exp()))
+                  const ms1 = mix(u.cloudLitCol, deepTint, 0.33).mul(ph1.mul(0.5).mul(tau.mul(-0.32).exp()))
+                  const ms2 = mix(u.cloudLitCol, deepTint, 0.66).mul(ph2.mul(0.25).mul(tau.mul(-0.1).exp()))
+                  const ms3 = deepTint.mul(ph3.mul(0.14).mul(tau.mul(-0.03).exp()))
+                  const sunScat = ms0.add(ms1).add(ms2).add(ms3).mul(1.35)
+
+                  const h = clamp(p.y.sub(baseH).div(layerH), 0, 1)
+                  const powder = float(1).sub(dens.mul(-3.2).exp().mul(0.42).mul(float(0.5).sub(cosL.mul(0.5))))
+                  const amb = mix(u.cloudDarkCol, u.cloudLitCol.mul(0.52), clamp(h.mul(1.25), 0, 1))
+                  const stepCol = sunScat.add(amb).mul(powder)
+
+                  const stepTrans = dens.mul(stepDt).mul(-0.0042).exp()
+                  sumCol.addAssign(stepCol.mul(float(1).sub(stepTrans)).mul(trans))
+                  trans.mulAssign(stepTrans)
                 })
                 curT.addAssign(stepDt)
               })
             })
 
-            // High-altitude streaked cirrus wisps above the cumulus layer
-            const cDist = float(3200.0).div(max(d.y, float(0.08)))
+            // High-altitude streaked cirrus wisps far above the cumulus towers
+            const cDist = float(4200.0).div(max(d.y, float(0.08)))
             const cPos = u.camPos.xz.add(d.xz.mul(cDist))
-            const cUv = vec2(cPos.x.mul(0.00018).add(drift.mul(1.8)), cPos.y.mul(0.00055).add(drift.mul(0.4)))
-            const cirrus = clamp(cloudFbm2(cUv).sub(0.62).mul(2.8), 0, 1).mul(0.32).mul(trans)
+            const cUv = vec2(cPos.x.mul(0.00014).add(drift.mul(3.5)), cPos.y.mul(0.00048).add(drift.mul(0.6)))
+            const cirrus = clamp(cloudFbm2(cUv).sub(0.64).mul(2.8), 0, 1).mul(0.24).mul(trans)
             sumCol.addAssign(u.cloudLitCol.mul(cirrus))
             trans.mulAssign(float(1).sub(cirrus))
 
-            // Melt distant horizon clouds smoothly into atmospheric horizon haze
-            const horizFade = clamp(d.y.sub(0.015).div(0.14), 0, 1)
-            const finalCloudA = float(1).sub(trans).mul(horizFade)
-            sky.assign(mix(sky, sumCol.div(max(float(1).sub(trans), float(0.001))), finalCloudA))
+            // Melt distant horizon clouds smoothly into atmospheric horizon haze (zero bright horizon sliver!)
+            const horizFade = clamp(d.y.sub(0.045).div(0.13), 0, 1)
+            const cloudOpacity = float(1).sub(trans).mul(horizFade)
+            const cloudCol = sumCol.div(max(float(1).sub(trans), float(0.001)))
+            sky.assign(mix(sky, cloudCol, cloudOpacity))
           })
 
           return vec4(sky, 1)
@@ -1076,13 +1300,25 @@ async function main() {
         })
       }
 
-      // ── Organic Rolling Terrain (ProcThreeTree 512px PBR Ground Maps + Shadows + GI!) ─
+      // ── Infinite-Horizon Rolling Terrain (fine 15m core + sweeping mountains out to +-14km!) ─
       {
         const segs = 380
-        const geo = new T.PlaneGeometry(WORLD_HALF * 2.35, WORLD_HALF * 2.35, segs, segs)
+        const geo = new T.PlaneGeometry(2, 2, segs, segs)
         geo.rotateX(-Math.PI / 2)
         const pos = geo.attributes.position
-        for (let i = 0; i < pos.count; i++) pos.setY(i, terrainHeightJS(pos.getX(i), pos.getZ(i)))
+        // Map [-1..1] non-linearly: inner 86% covers the 4.9km forest at ~15m detail; outer 14% sweeps out to +-14km horizon!
+        const mapCoord = (v) => {
+          const a = Math.abs(v)
+          const s = Math.sign(v)
+          if (a <= 0.86) return s * (a / 0.86) * (WORLD_HALF + 120)
+          const t = (a - 0.86) / 0.14
+          return s * (WORLD_HALF + 120 + t * t * 11600)
+        }
+        for (let i = 0; i < pos.count; i++) {
+          const x = mapCoord(pos.getX(i))
+          const z = mapCoord(pos.getZ(i))
+          pos.setXYZ(i, x, terrainHeightJS(x, z), z)
+        }
         geo.computeVertexNormals()
         const mat = new T.MeshBasicNodeMaterial({ fog: false })
         const wp = varying(positionGeometry)
@@ -1393,13 +1629,16 @@ async function main() {
         for (let i = 0; i < COUNTER_COUNT; i++) atomicStore(counters.element(uint(i)), uint(0))
       })().compute(1)
 
-      // 4-Tier Complementary IGN Cross-Fade Thresholds (army.mjs style: incoming dither < t, outgoing dither >= t!)
-      const HERO_LO = 355.0
-      const HERO_HI = 395.0
-      const NEAR_LO = 156.0
-      const NEAR_HI = 178.0
+      // 4-Tier Overlap-Solid IGN Cross-Fade Thresholds (zero checkerboard sky holes, brisk subtle transitions!)
+      const HERO_LO = 350.0
+      const HERO_MID = 372.0
+      const HERO_HI = 394.0
+      const NEAR_LO = 155.0
+      const NEAR_MID = 168.0
+      const NEAR_HI = 181.0
       const FAR_LO = 6.5
-      const FAR_HI = 9.5
+      const FAR_MID = 8.2
+      const FAR_HI = 9.9
 
       // ── Main 1,000,000-Tree GPU Sort + Frustum + HZB Occlusion Pass ───────
       // Uses ONLY 6 storage buffers regardless of species count!
@@ -1633,14 +1872,17 @@ async function main() {
         const makeTierMask = (vPx, keepSolidVar) => {
           const d = dither()
           if (g.isHero) {
-            const tH = clamp(vPx.sub(HERO_LO).div(HERO_HI - HERO_LO), 0, 1)
-            return tH.greaterThanEqual(0.999).or(d.lessThan(tH))
+            const fIn = clamp(vPx.sub(HERO_LO).div(HERO_MID - HERO_LO), 0, 1)
+            return fIn.greaterThanEqual(0.999).or(d.lessThan(fIn))
           }
-          const tN = clamp(vPx.sub(NEAR_LO).div(NEAR_HI - NEAR_LO), 0, 1)
-          const tH = clamp(vPx.sub(HERO_LO).div(HERO_HI - HERO_LO), 0, 1)
-          const passLower = tN.greaterThanEqual(0.999).or(d.lessThan(tN))
-          const passUpper = keepSolidVar.greaterThan(0.5).or(tH.lessThanEqual(0.001)).or(d.greaterThanEqual(tH))
-          return passLower.and(passUpper)
+          const fIn = clamp(vPx.sub(NEAR_LO).div(NEAR_MID - NEAR_LO), 0, 1)
+          const fOut = select(
+            keepSolidVar.greaterThan(0.5),
+            float(1),
+            float(1).sub(clamp(vPx.sub(HERO_MID).div(HERO_HI - HERO_MID), 0, 1)),
+          )
+          const fade = fIn.mul(fOut)
+          return fade.greaterThanEqual(0.999).or(d.lessThan(fade))
         }
 
         // 1) GPU 64-Triangle Meshlet Path (7 storage buffers < 8 limit!)
@@ -1743,6 +1985,8 @@ async function main() {
           )
           const vWp = varying(wpExpr)
           const vWpDist = varying(wpExpr.sub(u.camPos).length())
+          const spRadM = spRadii.element(uint(g.s)).mul(max(p.scaleXZ, p.scaleY))
+          const vTreeShPosM = varying(center.add(u.lightDir.mul(spRadM.mul(0.65)))).setInterpolation('flat', 'either')
           const vPx = varying(pxH).setInterpolation('flat', 'either')
           const vKeepSolid = varying(keepSolid).setInterpolation('flat', 'either')
           const clusterKey = mIdx.add(treeId.mul(uint(37))).add(uint(gi * 131))
@@ -1752,7 +1996,7 @@ async function main() {
             const tex = texture(albTex, vUv)
             const ao = ormTex ? mix(float(1), texture(ormTex, vUv).r, 0.55) : float(1)
             const nW = normalize(vWorldN)
-            const lit = shadeCanopy(tex.rgb.mul(vCol).mul(ao).mul(vTint), nW, vWp, vDist, isLeaf)
+            const lit = shadeCanopy(tex.rgb.mul(vCol).mul(ao).mul(vTint), nW, vWp, vDist, isLeaf, vTreeShPosM, 0.35)
             const cShade = max(float(0), dot(nW, u.lightDir)).mul(0.55).add(0.45)
             // When Show Tiers is ON: show tier hue modulated subtly by meshlet cluster so you see BOTH tiers & clusters!
             const tierClusterCol = tierCol.mul(vCluster.mul(0.45).add(0.68)).mul(cShade)
@@ -1832,13 +2076,15 @@ async function main() {
           )
           const vWpW = varying(wpExprW)
           const vWpDistW = varying(wpExprW.sub(u.camPos).length())
+          const spRadW = spRadii.element(uint(g.s)).mul(max(p.scaleXZ, p.scaleY))
+          const vTreeShPosW = varying(center.add(u.lightDir.mul(spRadW.mul(0.65)))).setInterpolation('flat', 'either')
           const vPxW = varying(pxH).setInterpolation('flat', 'either')
           const vKeepSolidW = varying(keepSolidW).setInterpolation('flat', 'either')
 
           mat.colorNode = Fn(() => {
             const tex = texture(albTex, vUv)
             const ao = ormTex ? mix(float(1), texture(ormTex, vUv).r, 0.55) : float(1)
-            const lit = shadeCanopy(tex.rgb.mul(vCol).mul(ao).mul(vTint), normalize(vWorldN), vWpW, vDist, isLeaf)
+            const lit = shadeCanopy(tex.rgb.mul(vCol).mul(ao).mul(vTint), normalize(vWorldN), vWpW, vDist, isLeaf, vTreeShPosW, 0.35)
             const cov = isLeaf
               ? clamp(tex.a.sub(0.42).div(max(fwidth(tex.a), 0.001)).add(0.5), 0, 1)
               : float(1)
@@ -1935,6 +2181,7 @@ async function main() {
         const vDist = varying(dist)
         const vMidPx = varying(pxH).setInterpolation('flat', 'either')
         const vMidKeepSolid = varying(midKeepSolid).setInterpolation('flat', 'either')
+        const vMidShPos = varying(center.add(u.lightDir.mul(max(radXZ, radY).mul(0.65)))).setInterpolation('flat', 'either')
 
         // Pure 3D octahedral frame reprojection (no noisy 8-bit parallax swimming -> rock-solid silhouettes!)
         const sampleTile = (tileId, mip, pad) => {
@@ -1991,7 +2238,8 @@ async function main() {
             vec3(nLoc.x.mul(cY).add(nLoc.z.mul(sY)), nLoc.y, nLoc.z.mul(cY).sub(nLoc.x.mul(sY))),
           )
 
-          const lit = shadeCanopy(linearAlb, nWorld, vWpMid, vDist, true)
+          // Identical tree-center shadow lookup as Hero HD & Near 3D -> ZERO shadow brightness seam on tier swap!
+          const lit = shadeCanopy(linearAlb, nWorld, vWpMid, vDist, true, vMidShPos, 0.35)
           const tierCol = vec3(0.96, 0.76, 0.27)
           const raised = alpha.mul(mip.mul(0.22).add(1.0))
           const sharp = clamp(raised.sub(0.38).div(max(fwidth(raised), 0.06)).add(0.5), 0, 1)
@@ -1999,17 +2247,16 @@ async function main() {
           return vec4(mix(lit, tierCol, u.showTiers.mul(0.75)), cov)
         })()
 
-        // Complementary cross-fade: dither < tMid against Far, dither >= tNear against Near 3D (zero billboard slicing!)
+        // Overlap-solid cross-fade: Mid fades IN [FAR_LO..FAR_MID] while Far stays solid; fades OUT [NEAR_MID..NEAR_HI] while Near is solid!
         {
-          const dM = dither()
-          const tMid = clamp(vMidPx.sub(FAR_LO).div(FAR_HI - FAR_LO), 0, 1)
-          const tNear = clamp(vMidPx.sub(NEAR_LO).div(NEAR_HI - NEAR_LO), 0, 1)
-          const passMidLow = tMid.greaterThanEqual(0.999).or(dM.lessThan(tMid))
-          const passMidHigh = vMidKeepSolid
-            .greaterThan(0.5)
-            .or(tNear.lessThanEqual(0.001))
-            .or(dM.greaterThanEqual(tNear))
-          mat.maskNode = passMidLow.and(passMidHigh)
+          const fIn = clamp(vMidPx.sub(FAR_LO).div(FAR_MID - FAR_LO), 0, 1)
+          const fOut = select(
+            vMidKeepSolid.greaterThan(0.5),
+            float(1),
+            float(1).sub(clamp(vMidPx.sub(NEAR_MID).div(NEAR_HI - NEAR_MID), 0, 1)),
+          )
+          const mFade = fIn.mul(fOut)
+          mat.maskNode = mFade.greaterThanEqual(0.999).or(dither().lessThan(mFade))
         }
 
         const mesh = new T.Mesh(geo, mat)
@@ -2098,7 +2345,9 @@ async function main() {
             vec2(0),
             vec2(IMPOSTOR_GRID - 1),
           )
+          // Push shadow caster plane slightly behind center (-0.45*rad along lightDir) so trees NEVER self-shadow their own canopy!
           const sWp = sCenter
+            .sub(toL.mul(max(sRadXZ, sRadY).mul(0.45)))
             .add(lRight.mul(positionGeometry.x.mul(sRadXZ)))
             .add(lUp.mul(positionGeometry.y.mul(sRadY)))
           sMat.positionNode = sWp
@@ -2192,8 +2441,8 @@ async function main() {
           return vec4(mix(lit, tierCol, u.showTiers.mul(0.75)), cov)
         })()
         {
-          const tMidF = clamp(vFarPx.sub(FAR_LO).div(FAR_HI - FAR_LO), 0, 1)
-          mat.maskNode = tMidF.lessThanEqual(0.001).or(dither().greaterThanEqual(tMidF))
+          const farFade = float(1).sub(clamp(vFarPx.sub(FAR_MID).div(FAR_HI - FAR_MID), 0, 1))
+          mat.maskNode = farFade.greaterThanEqual(0.999).or(dither().lessThan(farFade))
         }
 
         const mesh = new T.Mesh(geo, mat)
