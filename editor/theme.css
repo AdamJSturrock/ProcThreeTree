@@ -960,6 +960,9 @@ input[type='color']::-webkit-color-swatch {
   color: var(--accent);
   border: 1px solid currentColor;
 }
+#inspectRoots {
+  margin: 12px 0 0;
+}
 .tiles canvas {
   display: block;
   max-width: 100%;
