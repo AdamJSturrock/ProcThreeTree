@@ -10,6 +10,8 @@ Worker.prototype.postMessage = function (job, ...rest) {
   return send.call(this, job, ...rest)
 }
 window.addEventListener('load', async () => {
+  const progress = (stage) =>
+    report('progress', 'Editor ' + Math.round(performance.now()) + ' ms · ' + stage)
   const el = (id) => document.getElementById(id)
   const check = (ok, msg) => {
     if (!ok) throw Error(msg)
@@ -30,10 +32,13 @@ window.addEventListener('load', async () => {
     'Repository link',
   )
   check(repo.getBoundingClientRect().left > el('mode').getBoundingClientRect().right, 'Header overlap')
+  progress('Library thumbnails')
+  await document.fonts.ready
   const thumbnails = Array.from(document.images)
   const last = thumbnails.at(-1)
   check(last.loading === 'lazy', 'Offscreen thumbnails should be deferred')
   last.scrollIntoView({ block: 'nearest' })
+  await new Promise(requestAnimationFrame)
   await last.decode()
   el('trees').scrollTop = 0
   // Request the rest explicitly so we still validate every embedded WebP.
@@ -45,6 +50,7 @@ window.addEventListener('load', async () => {
     while (!el('busy').hidden) await new Promise(requestAnimationFrame)
   }
   await idle()
+  progress('Preferences, favourites and library layout')
   const timing = [el('timing').textContent]
   check(requests.length === 3, 'Worker requests ' + requests)
   el('workspaceButton').click()
@@ -189,6 +195,7 @@ window.addEventListener('load', async () => {
     requests.length === 3 && el('trees').firstChild.innerText.includes('English Oak'),
     'Layout regenerated plant',
   )
+  progress('Viewport, GLB and texture exports')
   const old = URL.createObjectURL
   let blob
   URL.createObjectURL = (b) => {
@@ -216,6 +223,7 @@ window.addEventListener('load', async () => {
   check(new DataView(await blob.arrayBuffer()).getUint32(0, true) === 0x46546c67, 'Invalid GLB')
   await el('maps').onclick()
   check(new DataView(await blob.arrayBuffer()).getUint16(0, true) === 0x4b50, 'Invalid maps')
+  progress('Mesh edits, material inspection and LODs')
   const height = document.querySelector('input[aria-label="Height"]')
   const start = performance.now()
   for (let i = 1; i <= 30; i++) {
@@ -319,12 +327,12 @@ window.addEventListener('load', async () => {
     'Undo failed',
   )
   await idle()
+  progress('Collections, asset selection and comparison')
   const choose = (id, v) => {
     el(id).value = v
     el(id).onchange()
   }
-  // innerText skips offscreen cards with deferred layout. Compare the
-  // displayed name only, excluding scientific names and hidden stats.
+  // Compare the displayed name only, excluding scientific names and hidden stats.
   const hasAsset = (name) =>
     Array.from(el('trees').querySelectorAll('.tree > span')).some(
       (span) => span.firstChild.textContent === name,
@@ -515,6 +523,7 @@ window.addEventListener('load', async () => {
     check(+el('count').textContent === total, group)
     for (const name of names) check(hasAsset(name), 'Missing ' + name)
   }
+  progress('Epiphytes and specimen details')
   choose('category', 'ecuador-high-altitude-woodland')
   el('trees').firstElementChild.click()
   await idle()
@@ -669,6 +678,7 @@ window.addEventListener('load', async () => {
     choose('category', option.value)
     check(+el('count').textContent === 8, option.value + ' collection')
   }
+  progress('Scenery and foliage exports')
   choose('category', 'reef')
   el('search').value = 'red fan'
   el('search').oninput()
