@@ -306,3 +306,95 @@ test('mixed wetland stands switch tree LODs without baking or dropping reed card
   forest.dispose()
   models.forEach((model) => model.dispose())
 })
+
+test('adaptive forests share near matrices, preserve zero-green tints, coalesce ranges and prewarm cleanly', () => {
+  const plan = planForest('boreal', { count: 1024, speciesLimit: 1, variants: 1, spacing: 0.7 })
+  for (const item of plan.instances) item.tint = [1, 0, 0]
+  const model = createForestModel(plan.models[0], { resolution: 128, detail: 0.023 })
+  const atlas = {
+    center: model.bounds.getCenter(new T.Vector3()),
+    radius: 15,
+    grid: 5,
+    tile: 96,
+    system: 'nearest',
+    target: { textures: [null, null] },
+  }
+  const forest = assembleForest(plan, [model], [atlas], { nearBudget: 16 })
+  const batch = forest.batches[0]
+  assert.ok(batch.spatial && batch.spatial.cells.length > 1)
+  assert.equal(batch.near.length, 2)
+  assert.equal(batch.near[0].instanceMatrix, batch.near[1].instanceMatrix)
+
+  // Every inactive red tree keeps tint.r === 1 (never mistaken for hidden).
+  for (let i = 0; i < batch.far.count; i++) {
+    assert.equal(batch.far.instanceColor.getX(i), 1)
+    assert.equal(batch.far.instanceColor.getY(i), 0)
+  }
+
+  // prewarm reveals near meshes during compile and restores hidden state even on throw.
+  let seenVisible = 0
+  forest.prewarm(
+    {
+      compile() {
+        for (const m of batch.near) if (m.visible && m.count === 1) seenVisible++
+      },
+    },
+    new T.PerspectiveCamera(),
+  )
+  assert.equal(seenVisible, batch.near.length)
+  for (const m of batch.near) assert.equal(m.visible, false)
+  assert.throws(() =>
+    forest.prewarm(
+      {
+        compile() {
+          throw Error('boom')
+        },
+      },
+      new T.PerspectiveCamera(),
+    ),
+  )
+  for (const m of batch.near) {
+    assert.equal(m.visible, false)
+    assert.equal(m.count, 0)
+  }
+
+  const camera = new T.PerspectiveCamera(60, 1, 0.1, 1000)
+  camera.position.set(0, 10, 0)
+  camera.lookAt(0, 10, -40)
+  forest.updateLOD(camera)
+  assert.ok(batch.active.length > 0 && batch.active.length <= 16)
+  assert.equal(batch.near[0].instanceMatrix.updateRanges.length, 1)
+  assert.deepEqual(batch.near[0].instanceMatrix.updateRanges[0], {
+    start: 0,
+    count: batch.active.length * 16,
+  })
+  for (const id of batch.active) assert.equal(batch.far.instanceColor.getX(id), -1)
+
+  // Moving camera multiple times without rendering clears stale updateRanges rather than accumulating.
+  camera.position.set(15, 10, 0)
+  camera.lookAt(15, 10, -40)
+  forest.updateLOD(camera)
+  const rangesAfterMove = batch.far.instanceColor.updateRanges.length
+  assert.ok(rangesAfterMove > 0 && rangesAfterMove <= 16)
+
+  // Moving away restores the original [1, 0, 0] tint.
+  camera.position.set(0, 600, 0)
+  camera.lookAt(0, 0, 0)
+  forest.updateLOD(camera)
+  assert.equal(batch.active.length, 0)
+  for (let i = 0; i < batch.far.count; i++) assert.equal(batch.far.instanceColor.getX(i), 1)
+
+  assert.throws(() => assembleForest(plan, [model], [atlas], { nearBudget: -1 }))
+  forest.dispose()
+  model.dispose()
+})
+
+test('wind shader projects world breeze through modelMatrix with safe tilt guard', () => {
+  const tree = createTree({ species: 'English Oak', resolution: 128, branches: 4, forks: 2 })
+  const shader = { uniforms: {}, vertexShader: '#include <begin_vertex>', fragmentShader: '' }
+  tree.children[0].material.onBeforeCompile(shader, {})
+  assert.match(shader.vertexShader, /mat4 tgMat=modelMatrix;/)
+  assert.match(shader.vertexShader, /tgXL>1e-5/)
+  assert.match(shader.vertexShader, /tgZL>1e-5/)
+  tree.dispose()
+})

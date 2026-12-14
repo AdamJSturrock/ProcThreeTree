@@ -85,7 +85,7 @@ void main(){
  #if defined(USE_INSTANCING_COLOR) && !defined(DEPTH_ONLY)
  tint=instanceColor;
  // A near tree is rendered as a mesh, retaining the atlas for its shadow.
- if(tint.g==0.){gl_Position=vec4(2.,2.,2.,1.);return;}
+ if(tint.r<0.){gl_Position=vec4(2.,2.,2.,1.);return;}
  #endif
  mat4 mv=modelViewMatrix;
  #ifdef USE_INSTANCING
