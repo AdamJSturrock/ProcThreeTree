@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ProcThreeTree — WebGPU Meshlets & Forest Showcase</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #14181e;
+        color: #ebe7de;
+        font: 13px/1.45 system-ui, -apple-system, sans-serif;
+        overflow: hidden;
+      }
+      canvas {
+        display: block;
+      }
+      #hud {
+        position: fixed;
+        top: 12px;
+        left: 12px;
+        width: 370px;
+        background: rgba(16, 20, 26, 0.88);
+        border: 1px solid #353c48;
+        border-radius: 10px;
+        padding: 12px 14px;
+        backdrop-filter: blur(8px);
+      }
+      #hud h1 {
+        font-size: 14px;
+        margin: 0 0 8px;
+        letter-spacing: 0.01em;
+      }
+      .row {
+        display: flex;
+        gap: 5px;
+        flex-wrap: wrap;
+        margin: 5px 0;
+        align-items: center;
+      }
+      .row > span {
+        width: 68px;
+        color: #9ba3b0;
+      }
+      button {
+        background: #252b35;
+        color: #ebe7de;
+        border: 1px solid #414a59;
+        border-radius: 5px;
+        padding: 4px 8px;
+        cursor: pointer;
+        font: inherit;
+      }
+      button.on {
+        background: #4ea86d;
+        color: #0b1610;
+        border-color: #4ea86d;
+        font-weight: 600;
+      }
+      #stats {
+        font: 12px/1.55 ui-monospace, SFMono-Regular, monospace;
+        margin-top: 8px;
+        white-space: pre;
+        color: #d6dde8;
+      }
+      #status {
+        color: #e8be5a;
+        margin-top: 6px;
+        min-height: 18px;
+      }
+      #benchOut {
+        position: fixed;
+        top: 12px;
+        right: 12px;
+        max-width: 660px;
+        background: rgba(16, 20, 26, 0.92);
+        border: 1px solid #353c48;
+        border-radius: 10px;
+        padding: 10px 12px;
+        font: 12px/1.5 ui-monospace, SFMono-Regular, monospace;
+        white-space: pre;
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="hud">
+      <h1>ProcThreeTree — WebGPU Meshlets &amp; Forest Showcase</h1>
+      <div class="row">
+        <span>Pipeline</span>
+        <button data-k="mode" data-v="meshlet">WebGPU Meshlets</button>
+        <button data-k="mode" data-v="webgpu">WebGPU Standard</button>
+      </div>
+      <div class="row">
+        <span>Trees</span>
+        <button data-k="count" data-v="500">500</button>
+        <button data-k="count" data-v="2000">2k</button>
+        <button data-k="count" data-v="5000">5k</button>
+        <button data-k="count" data-v="15000">15k</button>
+      </div>
+      <div class="row">
+        <span>Options</span>
+        <button data-k="shadows" data-v="toggle">Shadows</button>
+        <button data-k="wind" data-v="toggle">Wind</button>
+        <button data-k="debug" data-v="toggle">Cluster LODs</button>
+        <button data-k="fly" data-v="toggle">Fly</button>
+      </div>
+      <div class="row"><span></span><button id="runBench">Run side-by-side benchmark</button></div>
+      <div id="status">Initialising WebGPU…</div>
+      <div id="stats"></div>
+    </div>
+    <div id="benchOut"></div>
+    <script type="module" src="./showcase.js"></script>
+  </body>
+</html>
