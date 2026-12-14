@@ -208,7 +208,7 @@
     </div>
     <div id="hud">
       <h1>1,000,000 Procedural Trees</h1>
-      <div class="sub">ProcThreeTree + Three.js r187 WebGPU · Meshlets, HZB, Shadows, GI &amp; Volumetric Clouds</div>
+      <div class="sub">ProcThreeTree + Three.js r187 WebGPU · Meshlets, HZB, Water, Clouds &amp; GI</div>
       <div class="hero-metrics">
         <div class="metric">
           <div class="val" id="mFps">--</div>
@@ -248,6 +248,8 @@
         <span>Camera</span>
         <button data-k="view" data-v="closeup">Close-Up</button>
         <button data-k="view" data-v="meadow">Meadow</button>
+        <button data-k="view" data-v="lake">Lake &amp; River</button>
+        <button data-k="view" data-v="coast">Coastline</button>
         <button data-k="view" data-v="valley">Valley</button>
         <button data-k="view" data-v="canopy">Canopy</button>
         <button data-k="view" data-v="vista">1M Vista</button>
@@ -264,8 +266,8 @@
         <button data-k="tod" data-v="day">Day</button>
         <button data-k="tod" data-v="sunset">Sunset</button>
         <button data-k="tod" data-v="night">Night</button>
-        <button data-k="cycle" data-v="toggle">Cycle</button>
-        <span id="clockTxt" style="width:auto;margin-left:auto;font:600 11px ui-monospace,monospace;color:#cdd6e4">09:30</span>
+        <button id="btnCycle" data-k="cycle" data-v="toggle">▶ Play</button>
+        <span id="clockTxt" style="width:auto;margin-left:auto;font:600 11px ui-monospace,monospace;color:#cdd6e4">09:45</span>
       </div>
       <div class="row">
         <span>Tech</span>
@@ -273,6 +275,7 @@
         <button data-k="hzb" data-v="toggle">HZB</button>
         <button data-k="shadows" data-v="toggle">Shadows</button>
         <button data-k="clouds" data-v="toggle">Clouds</button>
+        <button data-k="water" data-v="toggle">Water</button>
         <button data-k="wind" data-v="toggle">Wind</button>
       </div>
       <div class="row">
