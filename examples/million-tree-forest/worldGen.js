@@ -179,11 +179,21 @@ export function buildWorldTerrain(seed = 4281) {
   const lakeRadZ = 140 + rnd() * 65
   const coastBias = 680 + (rnd() - 0.5) * 180
 
+  // C1-smooth coordinate ease near +/-MAP_HALF so dh/dn = 0 across MirroredRepeatWrapping seams (zero ridge/seam!)
+  const mirrorEase = (w) => {
+    const W = 220.0
+    const inner = MAP_HALF - W
+    const aw = Math.abs(w)
+    if (aw <= inner) return w
+    const t = Math.min(1, (aw - inner) / W)
+    return Math.sign(w) * (inner + W * (t - (t * t * t) / 3))
+  }
+
   // ── Stage 1: Seeded Non-Repeating Alpine Mountain Ranges + Central Valley + Sweeping Coastline ─
   for (let iz = 0; iz < N; iz++) {
-    const wz = (iz + 0.5) * MAP_STEP - MAP_HALF
+    const wz = mirrorEase((iz + 0.5) * MAP_STEP - MAP_HALF)
     for (let ix = 0; ix < N; ix++) {
-      const wx = (ix + 0.5) * MAP_STEP - MAP_HALF
+      const wx = mirrorEase((ix + 0.5) * MAP_STEP - MAP_HALF)
       const idx = iz * N + ix
 
       // Sweeping curved coastline along the south (non-repeating FBM coves & headlands!)
@@ -222,13 +232,6 @@ export function buildWorldTerrain(seed = 4281) {
       if (lDist < 1.55) {
         const bowl = ss(1.5, 0.22, lDist)
         elev -= bowl * 36
-      }
-
-      // Softly feather map borders so MirroredRepeatWrapping never has sharp border cliffs
-      const edgeT = Math.max(Math.abs(wx), Math.abs(wz))
-      if (edgeT > MAP_HALF - 260) {
-        const ef = ss(MAP_HALF - 260, MAP_HALF, edgeT)
-        elev = elev * (1 - ef * 0.25)
       }
       h[idx] = elev
     }
@@ -360,8 +363,10 @@ export function buildWorldTerrain(seed = 4281) {
       if (visited[ni]) continue
       visited[ni] = 1
       downstream[ni] = c
-      // Tiny epsilon guarantees monotonic downhill drainage even across flat lake surfaces
-      filled[ni] = Math.max(h[ni], ch + 0.0025)
+      // True Euclidean cardinal/diagonal distance + subtle meander jitter kills 45-deg staircase bias!
+      const stepDist = k < 4 ? 1.0 : Math.SQRT2
+      const mJit = 1.0 + 0.18 * noise.grad2(nx * 0.09 + 3.1, nz * 0.09 - 1.7)
+      filled[ni] = Math.max(h[ni], ch + 0.0025 * stepDist * mJit)
       heap.push(filled[ni], ni)
     }
   }
@@ -392,66 +397,113 @@ export function buildWorldTerrain(seed = 4281) {
     }
   }
 
-  // 2) Realistic Dendritic Feeder Streams (flowAcc >= 165) -> Winding Creeks (600+) -> Main Valley Rivers (2000+)!
-  // Emerge naturally below the glacial snowline (h < 185m) so water NEVER paints over high snow cliffs!
+  // 2) Chaikin-Smoothed Continuous Meandering Rivers & Mountain Feeder Streams!
+  // Eliminates 45-deg staircases, pinched diagonal beads, terraced bumps & grey high-altitude D8 spiderweb!
+  const FA_MIN = 520
+  const isChan = new Uint8Array(total)
+  const hasUpChan = new Uint8Array(total)
   for (let i = 0; i < total; i++) {
-    const fa = flowAcc[i]
-    if (fa < 165 || h[i] <= SEA_LEVEL || h[i] > 185) continue
-    const cx = i % N
-    const cz = (i - cx) / N
+    if (flowAcc[i] >= FA_MIN && h[i] > SEA_LEVEL && h[i] < 158) isChan[i] = 1
+  }
+  for (let i = 0; i < total; i++) {
+    if (!isChan[i]) continue
     const dn = downstream[i]
-    let fvx = 0,
-      fvz = 1
-    if (dn >= 0) {
-      const dnx = dn % N
-      const dnz = (dn - dnx) / N
-      const dl = Math.hypot(dnx - cx, dnz - cz) || 1
-      fvx = (dnx - cx) / dl
-      fvz = (dnz - cz) / dl
-    }
-    const flux = Math.min(1.0, Math.log2(fa / 120) / 7.5)
-    // Natural realistic widths: narrow 15m mountain feeder streams -> 30m creeks -> 55m meandering valley rivers!
-    const rad = fa > 2400 ? 2 : 1
-    const bankW = fa > 2400 ? 2.15 : fa > 650 ? 1.45 : 0.95
-    const maxCarve = Math.min(4.8, 0.75 + Math.pow(fa / 160, 0.36) * 1.35)
-    const surfY = filled[i] - 0.55
+    if (dn >= 0 && isChan[dn]) hasUpChan[dn] = 1
+  }
 
-    for (let oz = -rad; oz <= rad; oz++) {
-      const nz = cz + oz
-      if (nz < 1 || nz >= N - 1) continue
-      for (let ox = -rad; ox <= rad; ox++) {
-        const nx = cx + ox
-        if (nx < 1 || nx >= N - 1) continue
-        const distT = Math.hypot(ox, oz)
-        if (distT > bankW) continue
-        const ni = nz * N + nx
-        const t = 1 - distT / bankW
-        const prof = t * t * (3 - 2 * t)
-        const targetBed = surfY - maxCarve * prof
-        if (targetBed < bedH[ni]) {
-          bedH[ni] = targetBed
-        }
-        const dHere = surfY - bedH[ni]
-        if (dHere > 0.08 && dHere > waterDepth[ni]) {
-          waterDepth[ni] = dHere
-        }
-        if (dHere > 0.08 && flux * prof > streamFlux[ni]) {
-          streamFlux[ni] = flux * prof
-          flowX[ni] = fvx
-          flowZ[ni] = fvz
+  const traced = new Uint8Array(total)
+  const bestDist = new Float32Array(total).fill(1e9)
+  const waterSurfY = new Float32Array(total).fill(-1e9)
+
+  for (let start = 0; start < total; start++) {
+    if (!isChan[start] || hasUpChan[start]) continue
+    const pts = []
+    let cur = start
+    let guard = 0
+    while (cur >= 0 && guard++ < N * 3) {
+      const cx = cur % N
+      const cz = (cur - cx) / N
+      const ySurf = filled[cur] - 0.55
+      const prevY = pts.length ? pts[pts.length - 1].y : ySurf
+      pts.push({ x: cx, z: cz, fa: flowAcc[cur], y: Math.min(prevY, ySurf) })
+      if (traced[cur] || h[cur] <= SEA_LEVEL) break
+      traced[cur] = 1
+      cur = downstream[cur]
+    }
+    if (pts.length < 2) continue
+
+    // 3 passes of organic Laplacian curve smoothing (stronger meander smoothing on flat valley floodplains!)
+    for (let pass = 0; pass < 3; pass++) {
+      for (let k = 1; k < pts.length - 1; k++) {
+        const w = 0.34
+        pts[k].x = pts[k].x * (1 - 2 * w) + (pts[k - 1].x + pts[k + 1].x) * w
+        pts[k].z = pts[k].z * (1 - 2 * w) + (pts[k - 1].z + pts[k + 1].z) * w
+      }
+    }
+
+    // Rasterize each smoothed river segment via exact point-to-segment distance + continuous Leopold-Maddock width!
+    for (let k = 0; k < pts.length - 1; k++) {
+      const p0 = pts[k],
+        p1 = pts[k + 1]
+      const segDx = p1.x - p0.x,
+        segDz = p1.z - p0.z
+      const segLen2 = segDx * segDx + segDz * segDz
+      const segLen = Math.sqrt(segLen2) || 1
+      const fvx = segDx / segLen,
+        fvz = segDz / segLen
+      const faMid = 0.5 * (p0.fa + p1.fa)
+      const faEff = Math.max(0, faMid - (FA_MIN - 60))
+      const taper = ss(FA_MIN - 60, FA_MIN + 780, faMid)
+      const bankW = (0.85 + Math.min(2.65, Math.pow(faEff / 1350, 0.42) * 1.18)) * (0.48 + 0.52 * taper)
+      const maxCarve = Math.min(5.2, (0.9 + Math.pow(faMid / 850, 0.36) * 1.45) * taper)
+      const flux = Math.min(1.0, Math.log2(Math.max(1.1, faMid / 240)) / 6.2) * taper
+      const rad = Math.ceil(bankW) + 1
+      const minX = Math.max(0, Math.floor(Math.min(p0.x, p1.x)) - rad)
+      const maxX = Math.min(N - 1, Math.ceil(Math.max(p0.x, p1.x)) + rad)
+      const minZ = Math.max(0, Math.floor(Math.min(p0.z, p1.z)) - rad)
+      const maxZ = Math.min(N - 1, Math.ceil(Math.max(p0.z, p1.z)) + rad)
+
+      for (let nz = minZ; nz <= maxZ; nz++) {
+        for (let nx = minX; nx <= maxX; nx++) {
+          const tSeg = segLen2 > 1e-6 ? Math.max(0, Math.min(1, ((nx - p0.x) * segDx + (nz - p0.z) * segDz) / segLen2)) : 0
+          const projX = p0.x + tSeg * segDx
+          const projZ = p0.z + tSeg * segDz
+          const dSeg = Math.hypot(nx - projX, nz - projZ)
+          if (dSeg > bankW) continue
+          const ni = nz * N + nx
+          const u = 1 - dSeg / bankW
+          const prof = u * u * (3 - 2 * u)
+          const sY = p0.y + (p1.y - p0.y) * tSeg
+          const targetBed = sY - maxCarve * prof
+          if (targetBed < bedH[ni]) bedH[ni] = targetBed
+          if (dSeg < bestDist[ni]) {
+            bestDist[ni] = dSeg
+            waterSurfY[ni] = sY
+          }
+          const dHere = waterSurfY[ni] - bedH[ni]
+          if (dHere > 0.08 && dHere > waterDepth[ni]) waterDepth[ni] = dHere
+          if (dHere > 0.08 && flux * prof > streamFlux[ni]) {
+            streamFlux[ni] = flux * prof
+            flowX[ni] = fvx
+            flowZ[ni] = fvz
+          }
         }
       }
     }
   }
 
-  // 3) Smooth riverbed & flow directions gently (1 pass) so stream banks & rapids look silky natural
+  // 3) Smooth flow directions & fill Ocean depth across ALL 0..N-1 texels (including borders -> ZERO + ocean seam!)
   const flowXSm = new Float32Array(total)
   const flowZSm = new Float32Array(total)
-  for (let iz = 1; iz < N - 1; iz++) {
-    for (let ix = 1; ix < N - 1; ix++) {
+  for (let iz = 0; iz < N; iz++) {
+    const zm = Math.max(0, iz - 1)
+    const zp = Math.min(N - 1, iz + 1)
+    for (let ix = 0; ix < N; ix++) {
+      const xm = Math.max(0, ix - 1)
+      const xp = Math.min(N - 1, ix + 1)
       const i = iz * N + ix
-      const sx = flowX[i] * 2 + flowX[i - 1] + flowX[i + 1] + flowX[i - N] + flowX[i + N]
-      const sz = flowZ[i] * 2 + flowZ[i - 1] + flowZ[i + 1] + flowZ[i - N] + flowZ[i + N]
+      const sx = flowX[i] * 2 + flowX[iz * N + xm] + flowX[iz * N + xp] + flowX[zm * N + ix] + flowX[zp * N + ix]
+      const sz = flowZ[i] * 2 + flowZ[iz * N + xm] + flowZ[iz * N + xp] + flowZ[zm * N + ix] + flowZ[zp * N + ix]
       const sl = Math.hypot(sx, sz)
       if (sl > 0.01) {
         flowXSm[i] = sx / sl
@@ -460,7 +512,7 @@ export function buildWorldTerrain(seed = 4281) {
         flowXSm[i] = 0.25
         flowZSm[i] = 0.968
       }
-      // Ocean depth below SEA_LEVEL = 0.0m
+      // Ocean depth below SEA_LEVEL = 0.0m across full 0..N-1 grid (kills MirroredRepeatWrapping + crosshair!)
       if (bedH[i] < SEA_LEVEL) {
         const od = SEA_LEVEL - bedH[i]
         if (od > waterDepth[i]) waterDepth[i] = od
@@ -486,6 +538,13 @@ export function buildWorldTerrain(seed = 4281) {
   let riverMidX = -60,
     riverMidZ = 220,
     riverMidScore = -1
+  // 5) Steep rushing whitewater mountain river gorge
+  let gorgeX = -60,
+    gorgeZ = 220,
+    gorgeY = 45,
+    gorgeFx = 0,
+    gorgeFz = 1,
+    gorgeScore = -1
 
   for (let iz = 24; iz < N - 24; iz += 2) {
     const wz = (iz + 0.5) * MAP_STEP - MAP_HALF
@@ -524,6 +583,22 @@ export function buildWorldTerrain(seed = 4281) {
           riverMidScore = sc
           riverMidX = wx
           riverMidZ = wz
+        }
+      }
+      // Steep rushing whitewater mountain gorge cell
+      if (y > 24 && y < 145 && streamFlux[i] > 0.22 && flowAcc[i] > 520 && Math.abs(wx) < 1600 && Math.abs(wz) < 1600) {
+        const slp = Math.hypot(
+          (bedH[i + 1] - bedH[i - 1]) / (2 * MAP_STEP),
+          (bedH[i + N] - bedH[i - N]) / (2 * MAP_STEP),
+        )
+        const sc = slp * 800 + Math.min(flowAcc[i], 1400) * 0.25 + streamFlux[i] * 120
+        if (sc > gorgeScore) {
+          gorgeScore = sc
+          gorgeX = wx
+          gorgeZ = wz
+          gorgeY = y + waterDepth[i]
+          gorgeFx = flowXSm[i]
+          gorgeFz = flowZSm[i]
         }
       }
     }
@@ -611,6 +686,7 @@ export function buildWorldTerrain(seed = 4281) {
       lake: { x: lakeBestX, y: lakeBestY, z: lakeBestZ },
       coast: { x: coastBestX, z: coastBestZ },
       riverMid: { x: riverMidX, z: riverMidZ },
+      gorge: { x: gorgeX, y: gorgeY, z: gorgeZ, fx: gorgeFx, fz: gorgeFz },
     },
     dispose() {
       worldMapTex.dispose()
