@@ -181,7 +181,7 @@ const state = {
   world: WORLDS[q.get('world')] ? q.get('world') : 'alpine',
   count: Number(q.get('trees') || 1000000),
   variants: qVar === 3 || qVar === 9 ? qVar : 6,
-  view: q.get('view') || 'valley',
+  view: q.get('view') || 'canopy',
   nav: q.get('nav') === 'walk' ? 'walk' : 'fly',
   meshlets: q.get('meshlets') !== '0',
   hzb: q.get('hzb') !== '0',
@@ -408,8 +408,17 @@ async function buildWorldAssets(worldDef, variantCount = 6) {
     )
     await nextFrame()
 
-    const nearTree = createForestModel(treeSpecs[s], { detail: 0.045, resolution: 128, meshlets: false })
+    // Fuller Near 3D (detail: 0.09) + reuse Hero HD's 256px bark/leaf textures so Hero <-> Near <-> BC3 match 1:1!
     const heroTree = createForestModel(treeSpecs[s], { detail: 0.42, resolution: 256, meshlets: false })
+    const nearTree = createForestModel(treeSpecs[s], { detail: 0.09, resolution: 128, meshlets: false })
+    for (const np of nearTree.children) {
+      if (!np.isMesh) continue
+      const hp = heroTree.children.find((c) => c.isMesh && c.name === np.name)
+      if (hp?.material) {
+        if (hp.material.map) np.material.map = hp.material.map
+        if (hp.material.aoMap) np.material.aoMap = hp.material.aoMap
+      }
+    }
 
     // Bake the 64-angle BC3 impostor from the high-res Hero model for crispest silhouettes & branch detail!
     const atlas = bakeImpostor(offscreen, heroTree, {
@@ -1103,16 +1112,14 @@ async function main() {
         for (let i = 0; i < COUNTER_COUNT; i++) atomicStore(counters.element(uint(i)), uint(0))
       })().compute(1)
 
-      // 4-Tier Overlap-Solid IGN Cross-Fade Thresholds (all 3 boundaries: incoming 0->1 while outgoing stays 1, then outgoing 1->0 while incoming stays 1!)
-      const HERO_LO = 340.0
-      const HERO_MID = 385.0
-      const HERO_HI = 430.0
-      const NEAR_LO = 152.0
-      const NEAR_MID = 170.0
-      const NEAR_HI = 188.0
-      const FAR_LO = 7.5
-      const FAR_MID = 9.5
-      const FAR_HI = 11.5
+      // 4-Tier Complementary IGN Cross-Fade Thresholds (army.mjs style: incoming dither < t, outgoing dither >= t!)
+      // Tight brisk bands + complementary pixels = ZERO billboard-slicing through 3D trees & ZERO sky holes!
+      const HERO_LO = 355.0
+      const HERO_HI = 395.0
+      const NEAR_LO = 156.0
+      const NEAR_HI = 178.0
+      const FAR_LO = 7.8
+      const FAR_HI = 10.2
 
       // ── Main 1,000,000-Tree GPU Sort + Frustum + HZB Occlusion Pass ───────
       // Uses ONLY 6 storage buffers regardless of species count!
@@ -1341,15 +1348,17 @@ async function main() {
         const ormTex = srcMat.aoMap
         const tierCol = g.isHero ? vec3(0.87, 0.36, 1.0) : vec3(0.23, 0.89, 0.49)
 
-        const computeFade = (pxH, keepSolid) => {
-          if (g.isHero) return clamp(pxH.sub(HERO_LO).div(HERO_MID - HERO_LO), 0, 1)
-          const fIn = clamp(pxH.sub(NEAR_LO).div(NEAR_MID - NEAR_LO), 0, 1)
-          const fOut = select(
-            keepSolid.greaterThan(0.5),
-            float(1),
-            float(1).sub(clamp(pxH.sub(HERO_MID).div(HERO_HI - HERO_MID), 0, 1)),
-          )
-          return fIn.mul(fOut)
+        const makeTierMask = (vPx, keepSolidVar) => {
+          const d = dither()
+          if (g.isHero) {
+            const tH = clamp(vPx.sub(HERO_LO).div(HERO_HI - HERO_LO), 0, 1)
+            return tH.greaterThanEqual(0.999).or(d.lessThan(tH))
+          }
+          const tN = clamp(vPx.sub(NEAR_LO).div(NEAR_HI - NEAR_LO), 0, 1)
+          const tH = clamp(vPx.sub(HERO_LO).div(HERO_HI - HERO_LO), 0, 1)
+          const passLower = tN.greaterThanEqual(0.999).or(d.lessThan(tN))
+          const passUpper = keepSolidVar.greaterThan(0.5).or(tH.lessThanEqual(0.001)).or(d.greaterThanEqual(tH))
+          return passLower.and(passUpper)
         }
 
         // 1) GPU 64-Triangle Meshlet Path (7 storage buffers < 8 limit!)
@@ -1417,7 +1426,6 @@ async function main() {
           const center = vec3(p.x, p.y.add(spC.y.mul(p.scaleY)), p.z)
           const dist = max(float(1), center.sub(u.camPos).length())
           const pxH = float(sp.height).mul(p.scaleY).mul(u.focal).div(dist).mul(p.lodJit)
-          const fade = computeFade(pxH, keepSolid)
 
           mat.positionNode = Fn(() => {
             const lp = pu.xyz
@@ -1455,7 +1463,8 @@ async function main() {
               .sub(u.camPos)
               .length(),
           )
-          const vFade = varying(fade).setInterpolation('flat', 'either')
+          const vPx = varying(pxH).setInterpolation('flat', 'either')
+          const vKeepSolid = varying(keepSolid).setInterpolation('flat', 'either')
           const clusterKey = mIdx.add(treeId.mul(uint(37))).add(uint(gi * 131))
           const vCluster = varying(clusterRgb(clusterKey)).setInterpolation('flat', 'either')
 
@@ -1475,10 +1484,10 @@ async function main() {
               : float(1)
             return vec4(finalCol, cov)
           })()
-          // Smooth camera-lens proximity dissolve (0.55m..1.65m) eliminates harsh near-plane clipping inside foliage!
+          // Complementary tier cross-fade + smooth camera-lens proximity dissolve (0.55m..1.65m)
           const camFadeM = clamp(vWpDist.sub(0.55).div(1.1), 0, 1)
-          const totalFadeM = vFade.mul(camFadeM)
-          mat.maskNode = totalFadeM.greaterThanEqual(0.999).or(dither().lessThan(totalFadeM))
+          const passCamM = camFadeM.greaterThanEqual(0.999).or(dither().lessThan(camFadeM))
+          mat.maskNode = makeTierMask(vPx, vKeepSolid).and(passCamM)
 
           const mesh = new T.Mesh(geo, mat)
           mesh.visible = state.meshlets
@@ -1508,7 +1517,6 @@ async function main() {
           const center = vec3(p.x, p.y.add(spC.y.mul(p.scaleY)), p.z)
           const dist = max(float(1), center.sub(u.camPos).length())
           const pxH = float(sp.height).mul(p.scaleY).mul(u.focal).div(dist).mul(p.lodJit)
-          const fade = computeFade(pxH, keepSolidW)
 
           mat.positionNode = Fn(() => {
             const lp = positionGeometry
@@ -1546,7 +1554,8 @@ async function main() {
               .sub(u.camPos)
               .length(),
           )
-          const vFade = varying(fade).setInterpolation('flat', 'either')
+          const vPxW = varying(pxH).setInterpolation('flat', 'either')
+          const vKeepSolidW = varying(keepSolidW).setInterpolation('flat', 'either')
 
           mat.colorNode = Fn(() => {
             const tex = texture(albTex, vUv)
@@ -1558,8 +1567,8 @@ async function main() {
             return vec4(mix(lit, tierCol, u.showTiers.mul(0.75)), cov)
           })()
           const camFadeW = clamp(vWpDistW.sub(0.55).div(1.1), 0, 1)
-          const totalFadeW = vFade.mul(camFadeW)
-          mat.maskNode = totalFadeW.greaterThanEqual(0.999).or(dither().lessThan(totalFadeW))
+          const passCamW = camFadeW.greaterThanEqual(0.999).or(dither().lessThan(camFadeW))
+          mat.maskNode = makeTierMask(vPxW, vKeepSolidW).and(passCamW)
 
           const mesh = new T.Mesh(geo, mat)
           mesh.visible = !state.meshlets
@@ -1620,25 +1629,20 @@ async function main() {
         const baseTile = floor(gridPos)
         const fracTile = fract(gridPos)
 
-        const windShift = select(
+        // Exact world-space wind sway matching Hero/Near 3D bit-for-bit during cross-fade
+        const windH = positionGeometry.y.mul(0.5).add(0.5)
+        const windSway = select(
           u.windStrength.greaterThan(0),
           u.windStrength
-            .mul(sin(u.time.mul(1.8).add(dot(vec2(p.x, p.z), vec2(0.17, 0.23)))).mul(0.1).add(0.06))
-            .mul(positionGeometry.y.mul(0.5).add(0.5)),
+            .mul(windH)
+            .mul(windH)
+            .mul(sin(u.time.mul(1.8).add(dot(vec2(p.x, p.z), vec2(0.17, 0.23)))).mul(0.24).add(0.14)),
           float(0),
         )
         mat.positionNode = center
-          .add(right.mul(positionGeometry.x.mul(radXZ).add(windShift)))
+          .add(right.mul(positionGeometry.x.mul(radXZ)))
           .add(up.mul(positionGeometry.y.mul(radY)))
-
-        // Mid dissolves in across [FAR_LO..FAR_MID] while Far stays solid; dissolves out [NEAR_MID..NEAR_HI] while Near is solid!
-        const fadeIn = clamp(pxH.sub(FAR_LO).div(FAR_MID - FAR_LO), 0, 1)
-        const fadeOut = select(
-          midKeepSolid.greaterThan(0.5),
-          float(1),
-          float(1).sub(clamp(pxH.sub(NEAR_MID).div(NEAR_HI - NEAR_MID), 0, 1)),
-        )
-        const midFade = fadeIn.mul(fadeOut)
+          .add(vec3(windSway, 0, windSway.mul(0.45)))
 
         const vUv = varying(uv())
         const vPoint = varying(localPoint)
@@ -1649,9 +1653,11 @@ async function main() {
         const vYaw = varying(p.yaw).setInterpolation('flat', 'either')
         const vTint = varying(p.tint).setInterpolation('flat', 'either')
         const vDist = varying(dist)
-        const vFade = varying(midFade).setInterpolation('flat', 'either')
+        const vMidPx = varying(pxH).setInterpolation('flat', 'either')
+        const vMidKeepSolid = varying(midKeepSolid).setInterpolation('flat', 'either')
 
-        const sampleTile = (tileId, mip, pad, doParallax) => {
+        // Pure 3D octahedral frame reprojection (no noisy 8-bit parallax swimming -> rock-solid silhouettes!)
+        const sampleTile = (tileId, mip, pad) => {
           const k = tileId.div(IMPOSTOR_GRID - 1)
           const hx = k.x.add(k.y).sub(1)
           const hz = k.x.sub(k.y)
@@ -1659,25 +1665,13 @@ async function main() {
           const d = normalize(vec3(hx, hy, hz))
           const rD = select(d.y.abs().greaterThan(0.9999), vec3(1, 0, 0), normalize(cross(vec3(0, 1, 0), d)))
           const uD = cross(d, rD)
-          const q = vec3(dot(rD, vPoint), dot(uD, vPoint), dot(d, vPoint))
-          const uvBase = clamp(q.xy.mul(0.5).add(0.5), vec2(pad), vec2(float(1).sub(pad)))
+          const qXY = vec2(dot(rD, vPoint), dot(uD, vPoint))
+          const uvBase = clamp(qXY.mul(0.5).add(0.5), vec2(pad), vec2(float(1).sub(pad)))
           const texUv = uvBase.add(tileId).div(IMPOSTOR_GRID)
-          const c0 = texture(colourArrayTex, texUv).depth(vSpecies).level(mip).toVar()
-          const s0 = texture(surfaceArrayTex, texUv).depth(vSpecies).level(mip).toVar()
-          if (doParallax) {
-            const v = vec3(dot(rD, vLocalRay), dot(uD, vLocalRay), dot(d, vLocalRay))
-            const denom = max(float(0.35), v.z)
-            const z = select(c0.a.greaterThan(0.06), float(1).sub(s0.b.mul(2).div(c0.a)), float(0))
-            const pXY = q.xy.add(v.xy.mul(z.sub(q.z).div(denom)))
-            const uvP = clamp(pXY.mul(0.5).add(0.5), vec2(pad), vec2(float(1).sub(pad))).add(tileId).div(IMPOSTOR_GRID)
-            const cc = texture(colourArrayTex, uvP).depth(vSpecies).level(mip)
-            const ss = texture(surfaceArrayTex, uvP).depth(vSpecies).level(mip)
-            If(cc.a.greaterThan(0.05), () => {
-              c0.assign(cc)
-              s0.assign(ss)
-            })
+          return {
+            c: texture(colourArrayTex, texUv).depth(vSpecies).level(mip),
+            s: texture(surfaceArrayTex, texUv).depth(vSpecies).level(mip),
           }
-          return { c: c0, s: s0 }
         }
 
         mat.colorNode = Fn(() => {
@@ -1687,26 +1681,18 @@ async function main() {
           const mip = clamp(log2(max(rho2, 1e-6)).mul(0.5), 0, MAX_SAFE_MIP)
           const pad = float(0.5).mul(float(2).pow(mip)).div(IMPOSTOR_TILE)
 
-          const cMix = vec4(0).toVar()
-          const sMix = vec4(0).toVar()
-          If(mip.lessThan(2.0), () => {
-            const fx = vFrac.x
-            const fy = vFrac.y
-            const w0 = float(1).sub(max(fx, fy))
-            const w1 = fx.sub(fy).abs()
-            const w2 = min(fx, fy)
-            const off1 = select(fx.greaterThan(fy), vec2(1, 0), vec2(0, 1))
-            const t0 = sampleTile(vBase, mip, pad, true)
-            const t1 = sampleTile(vBase.add(off1), mip, pad, true)
-            const t2 = sampleTile(vBase.add(vec2(1, 1)), mip, pad, true)
-            cMix.assign(t0.c.mul(w0).add(t1.c.mul(w1)).add(t2.c.mul(w2)))
-            sMix.assign(t0.s.mul(w0).add(t1.s.mul(w1)).add(t2.s.mul(w2)))
-          }).Else(() => {
-            const nearTile = clamp(floor(vBase.add(vFrac).add(0.5)), vec2(0), vec2(IMPOSTOR_GRID - 1))
-            const tn = sampleTile(nearTile, mip, pad, false)
-            cMix.assign(tn.c)
-            sMix.assign(tn.s)
-          })
+          // Always-on smooth 3-tap octahedral triangle blend across ALL distances (zero mip=2 pop & zero 22-deg angle snapping!)
+          const fx = vFrac.x
+          const fy = vFrac.y
+          const w0 = float(1).sub(max(fx, fy))
+          const w1 = fx.sub(fy).abs()
+          const w2 = min(fx, fy)
+          const off1 = select(fx.greaterThan(fy), vec2(1, 0), vec2(0, 1))
+          const t0 = sampleTile(vBase, mip, pad)
+          const t1 = sampleTile(vBase.add(off1), mip, pad)
+          const t2 = sampleTile(vBase.add(vec2(1, 1)), mip, pad)
+          const cMix = t0.c.mul(w0).add(t1.c.mul(w1)).add(t2.c.mul(w2))
+          const sMix = t0.s.mul(w0).add(t1.s.mul(w1)).add(t2.s.mul(w2))
 
           const alpha = cMix.a
           const safeA = max(alpha, 0.004)
@@ -1728,12 +1714,23 @@ async function main() {
           const lit = shadeCanopy(linearAlb, nWorld, vDist)
           const tierCol = vec3(0.96, 0.76, 0.27)
           const raised = alpha.mul(mip.mul(0.22).add(1.0))
-          const sharp = clamp(raised.sub(0.38).div(max(fwidth(raised), 0.001)).add(0.5), 0, 1)
+          const sharp = clamp(raised.sub(0.38).div(max(fwidth(raised), 0.06)).add(0.5), 0, 1)
           const cov = mix(sharp, clamp(raised.mul(1.35), 0, 1), clamp(mip.sub(1.5).mul(0.45), 0, 1))
           return vec4(mix(lit, tierCol, u.showTiers.mul(0.75)), cov)
         })()
 
-        mat.maskNode = vFade.greaterThanEqual(0.999).or(dither().lessThan(vFade))
+        // Complementary cross-fade: dither < tMid against Far, dither >= tNear against Near 3D (zero billboard slicing!)
+        {
+          const dM = dither()
+          const tMid = clamp(vMidPx.sub(FAR_LO).div(FAR_HI - FAR_LO), 0, 1)
+          const tNear = clamp(vMidPx.sub(NEAR_LO).div(NEAR_HI - NEAR_LO), 0, 1)
+          const passMidLow = tMid.greaterThanEqual(0.999).or(dM.lessThan(tMid))
+          const passMidHigh = vMidKeepSolid
+            .greaterThan(0.5)
+            .or(tNear.lessThanEqual(0.001))
+            .or(dM.greaterThanEqual(tNear))
+          mat.maskNode = passMidLow.and(passMidHigh)
+        }
 
         const mesh = new T.Mesh(geo, mat)
         midDrawIdx = registerIndirect(mesh, MID_C, MID_CAP)
@@ -1810,8 +1807,6 @@ async function main() {
         const center = vec3(p.x, p.y.add(spC.y.mul(p.scaleY)), p.z)
         const dist = max(float(1), center.sub(u.camPos).length())
         const pxH = spHeights.element(p.sp).mul(p.scaleY).mul(u.focal).div(dist).mul(p.lodJit)
-        // Far stays 100% solid until FAR_MID (once Mid is solid), then dissolves out [FAR_MID..FAR_HI] -> ZERO sky holes!
-        const farFade = float(1).sub(clamp(pxH.sub(FAR_MID).div(FAR_HI - FAR_MID), 0, 1))
 
         // Exact tree silhouette scale (never oversized polka dots!)
         const minWorld = dist.mul(0.8).div(u.focal)
@@ -1849,7 +1844,7 @@ async function main() {
         const vSp = varying(p.sp).setInterpolation('flat', 'either')
         const vTint = varying(p.tint).setInterpolation('flat', 'either')
         const vDist = varying(dist)
-        const vFade = varying(farFade).setInterpolation('flat', 'either')
+        const vFarPx = varying(pxH).setInterpolation('flat', 'either')
 
         mat.colorNode = Fn(() => {
           // Single L1-cached mip-4 BC3 fetch = authentic tree silhouette at horizon distance!
@@ -1864,7 +1859,10 @@ async function main() {
           const cov = clamp(c.a.mul(1.85), 0, 1)
           return vec4(mix(lit, tierCol, u.showTiers.mul(0.75)), cov)
         })()
-        mat.maskNode = vFade.greaterThanEqual(0.999).or(dither().lessThan(vFade))
+        {
+          const tMidF = clamp(vFarPx.sub(FAR_LO).div(FAR_HI - FAR_LO), 0, 1)
+          mat.maskNode = tMidF.lessThanEqual(0.001).or(dither().greaterThanEqual(tMidF))
+        }
 
         const mesh = new T.Mesh(geo, mat)
         registerIndirect(mesh, FAR_C, FAR_CAP)
