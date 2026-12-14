@@ -15,6 +15,7 @@ import { evergreenPresets } from './plants/evergreens.js'
 import { broadleaves } from './plants/broadleaves.js'
 import { branchReach, woodlandCrowns } from './plants/woodlands.js'
 import { detailCanopy } from './canopy.js'
+import { autumnLeaves } from './autumn.js'
 import { growFlowers } from './plants/flowers.js'
 import { growCards, emptyBark } from './plants/cards.js'
 import { plantKind, shrubs, isCard, isPatchMesh, isTreeMesh } from './plants/catalog.js'
@@ -24,6 +25,7 @@ import { montereyBranch } from './monterey.js'
 import { fitJunction, junction } from './junction.js'
 import { noiseSource } from './noise.js'
 import { barkField } from './bark.js'
+import { surfaceRoots } from './surface-roots.js'
 import { foliageProfile } from './foliage.js'
 import { branchTiers, shootLayout, shootLength } from './shoot-layout.js'
 import { random, rules } from './rules.js'
@@ -207,7 +209,18 @@ export function grow(input = {}) {
   let leaves = 0,
     barkFocus
   // Transport the radial frame along each limb, including through vertical bends.
-  function limb(origin, delta, radius, segments, sides, level, arch = 0, endRatio = 0, ivory = false) {
+  function limb(
+    origin,
+    delta,
+    radius,
+    segments,
+    sides,
+    level,
+    arch = 0,
+    endRatio = 0,
+    ivory = false,
+    root,
+  ) {
     const points = [origin],
       rough = p.twist * (level === 0 ? 0.017 : 0.075)
     const length = delta.length(),
@@ -243,6 +256,7 @@ export function grow(input = {}) {
       if (level === 3 && willow) pt.x += sin(t * 10 + phase) * length * 0.015
       points.push(pt)
     }
+    if (root) return root(points)
     // Smooth the control polygon without moving either attachment.
     if (level < 3) {
       const previous = points.map((q) => q.clone())
@@ -633,8 +647,11 @@ export function grow(input = {}) {
       }
     }
   }
-  for (let a = 0; a < (palm ? 5 : 9); a++) {
-    const d = ((a + 0.16 * r()) * PI * 2) / (palm ? 5 : 9)
+  const roots = surfaceRoots(p, parent, grids, branches, joints)
+  const rootCount = palm ? 5 : 9
+  const rootStart = grids.length
+  for (let a = 0; a < rootCount; a++) {
+    const d = ((a + 0.16 * r()) * PI * 2) / rootCount
     // Spread anchoring roots against the prevailing load on exposed sites.
     const anchor = p.growth ? 1 + 0.52 * p.exposure * max(0, -cos(d)) : 1
     limb(
@@ -647,8 +664,13 @@ export function grow(input = {}) {
       10,
       1,
       -0.06,
+      0,
+      false,
+      roots,
     )
   }
+  // Root forks occupy extra mesh grids. Keep crown seeds independent of those grids.
+  const rootForks = (grids.length - rootStart) / 3 - rootCount
   // Avicennia sends pencil roots up from buried lateral roots. Their
   // bases belong to the pinned root system, independent of crown motion.
   const greyMangrove = p.species === 'Grey Mangrove' || p.species === 'Black Mangrove'
@@ -922,6 +944,7 @@ export function grow(input = {}) {
   const bloom = p.organ === 'native' && p.shape === 'bloom'
   const flowerShape = ['flame', 'magnolia', 'floss'].includes(p.shape)
   const organAtlas = mixedFlowers || plumes || bloom || flowerShape
+  const turn = autumnLeaves(p, surfaceNoise.noise, organAtlas && !extra)
   const organRand = random(p.seed + 4127)
   function blade(
     base,
@@ -999,6 +1022,7 @@ export function grow(input = {}) {
     if (detail && variant === 3) variant = 2
 
     const organTile = variant >= 2 && organAtlas && p.organ === 'native'
+    if (turn && !blossom && !organTile) turn(base, roll, color, shade)
     placements.add(
       base,
       dir,
@@ -2156,7 +2180,7 @@ export function grow(input = {}) {
   if (strips) trunkMesh.userData.peelStrips = strips
   trunkMesh.userData.barkFocus = barkFocus
   if (forkFocus) trunkMesh.userData.forkFocus = forkFocus
-  const attached = p.epiphytes ? attachPlants(p, trunkMesh, foliage, Batch) : null
+  const attached = p.epiphytes ? attachPlants(p, trunkMesh, foliage, Batch, rootForks) : null
   const crown = foliage.geometry()
   crown.leafFrames = placements.finish()
   crown.rigLinks = Float32Array.from(blades)

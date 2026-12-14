@@ -70,6 +70,12 @@ Open **LODs → Collision** on an individual tree. Choose **Trunk** for ground m
 
 [Open the age controls](https://samg-coder.github.io/ProcThreeTree/?age=12). Turn on **Shape → Tree growth**, select a site and press **Grow**. Pause to edit or export a particular year. Switch growth off to return to your original settings. [See the controls, site comparisons and limits](growth.md).
 
+## Surface roots
+
+Open **Shape → Trunk** on an English Oak and choose **Inspect roots**. Set **Surface roots** to 0.8 to see the roots spread and fork at ground level. The seed picks which roots run nearly flush with the ground between taller ridges. Increase the setting to extend their reach, or set it to zero for the original roots. **Frame tree** returns to the full tree.
+
+The setting is saved in the recipe. The roots share the bark mesh, stay fixed under wind in the rig and carry through to mesh LODs and model exports. They follow a flat ground plane. Palms, tree ferns, mangroves and uprooted trees keep their own forms.
+
 ## Browser agents and searchable controls
 
 Open **Workspace → WebMCP tools** or **Projects → WebMCP** to inspect the [17 browser commands](webmcp.md). Open a dropdown and type part of a label or group name. Use the arrow keys and Enter, or tap a result. Escape dismisses the picker. The phone layout fits the space above the on-screen keyboard.
@@ -336,6 +342,10 @@ The furrowed and plate finishes use the same seeded ridges for trunk displacemen
 Open **Material → Bark structure** to adjust the controls supported by the selected surface. **Restore species bark** keeps your leaf edits. For an example with raised strips, inspect [Paperbark Maple](https://samg-coder.github.io/ProcThreeTree/?view=bark&species=Paperbark+Maple).
 
 ### Leaf designer
+
+For autumn foliage, open **Material → Foliage** on an English Oak and set **Autumn progress** to 60%. The upper and outer leaves turn gold in patches before taking on the **Late colour**. Lower it to 0% to restore the original leaves. The same seed keeps the branches, leaf positions and wind unchanged.
+
+These controls are available on broadleaf profiles. Save a recipe or export a GLB to keep the result. The leaf texture gets paler as the colour moves into the mesh, so import both the texture and vertex colours. An OBJ reader that ignores vertex colours will miss the patchwork. The seasonal preview under **Effects** stays temporary.
 
 Open [Workspace → Settings](https://samg-coder.github.io/ProcThreeTree/?view=settings) or **Export → Foliage settings** to store default opacity for pines and other trees. Both start at 100%. For existing projects with blended leaves, turn on **Always export leaves at 100% (MASK)** to force cutout foliage in GLB, glTF and engine plugin files. [Foliage settings and Godot import results](spruce.md#foliage-opacity)
 

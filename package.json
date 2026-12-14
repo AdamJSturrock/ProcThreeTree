@@ -22,7 +22,7 @@
     "test:studies": "node test/gpu.js --editor --studies && node test/gpu.js --editor --studies --mobile",
     "test:gpu": "node test/gpu.js && node test/gpu.js --lods && node test/gpu.js --conditions && node test/gpu.js --advanced",
     "test:trace": "node test/gpu.js --trace && node test/gpu.js --editor --preview",
-    "test:forest": "node test/gpu.js --editor --forest && node test/gpu.js --editor --tools",
+    "test:forest": "node test/gpu.js --forest-export && node test/gpu.js --editor --forest && node test/gpu.js --editor --tools",
     "test:exports": "npm run test:formats && npm run test:models-1 && npm run test:models-2 && npm run test:models-3",
     "test:formats": "node test/gpu.js --roundtrip && node test/gpu.js --rig && node test/gpu.js --editor --rig --mobile && node test/gpu.js --editor --roblox --mobile",
     "test:models-1": "node test/gpu.js --whole-plants --shard=1/3",

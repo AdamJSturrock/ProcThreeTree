@@ -45,7 +45,7 @@ export function download(data, file) {
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 30000)
 }
-function exportGroup(tree, collision, canvasTextures = true, cutout = false) {
+export function exportGroup(tree, collision, canvasTextures = true, cutout = false) {
   // Use ordinary canvas textures for the exporter's channel repacking.
   // A scene keeps skinned meshes and their root bone as siblings.
   const group = tree.skeleton ? new T.Scene() : new T.Group()

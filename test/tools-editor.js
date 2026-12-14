@@ -27,10 +27,10 @@ window.addEventListener('load', async () => {
   const call = async (short, input = {}) => {
     const name = 'treegen_' + short
     if (!nativeTools) return registry.call(name, input)
-    const result = await ctx.executeTool(
-      nativeTools.find((t) => t.name === name),
-      input,
-    )
+    const tool = nativeTools.find((t) => t.name === name)
+    // Registries exposing a JSON string schema expect serialised arguments too.
+    const args = typeof tool.inputSchema === 'string' ? JSON.stringify(input) : input
+    const result = await ctx.executeTool(tool, args)
     return typeof result === 'string' ? JSON.parse(result) : result
   }
   $('openTools').click()
@@ -110,6 +110,27 @@ window.addEventListener('load', async () => {
   check(!$('leafStudio'), 'Release the custom leaf preview')
   await call('wind', { flutter: 0.25 })
   check($('wind').classList.contains('lit'), 'Wind preview')
+  // Updating an enabled but stationary preview must wake rendering without
+  // an extra camera movement or an off/on toggle.
+  const gl = document.querySelector('#viewport canvas').getContext('webgl2')
+  const draw = gl.drawElements
+  let draws = 0
+  gl.drawElements = function (...args) {
+    draws++
+    return draw.apply(this, args)
+  }
+  try {
+    for (const key of ['strength', 'speed']) {
+      await call('wind', { [key]: 0 })
+      for (let i = 0; i < 6; i++) await new Promise(requestAnimationFrame)
+      draws = 0
+      await call('wind', { [key]: 1 })
+      for (let i = 0; i < 6 && !draws; i++) await new Promise(requestAnimationFrame)
+      check(draws > 0, 'Wind did not wake after a zero ' + key)
+    }
+  } finally {
+    gl.drawElements = draw
+  }
   await call('wind', { enabled: false })
   await call('impostor', { system: 'ring', grid: 4, tile: 64, supersample: 1 })
   check($('bill').dataset.capture === 'ring', 'Agent impostor')
@@ -121,6 +142,9 @@ window.addEventListener('load', async () => {
   await call('preview', { view: 'mesh' })
   await call('forest', { kind: 'shrub', count: 6, speciesLimit: 1, variants: 1, seed: 18 })
   await idle()
+  const scene = await call('export', { format: 'forestGLB' })
+  check(scene.awaitingUser && document.activeElement === $('forestGLB'), 'Forest GLB export focus')
+  $('export').click()
   await call('grass', { applyToForest: true, preset: 'woodland', soil: 'clay', seed: 999999 })
   check((await call('project')).project.ground.soil === 'clay', 'Forest ground recipe')
   await call('preview', { view: 'mesh' })

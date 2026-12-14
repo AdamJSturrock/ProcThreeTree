@@ -10,6 +10,7 @@ import { setupPickers } from './picker.js'
 import { treeGroups } from '../src/plants/tree-records.js'
 import { materialDesigner } from './designer.js'
 import { organShape } from '../src/designer.js'
+import { supportsSurfaceRoots } from '../src/surface-roots.js'
 import { inspectAtlas } from './atlas-inspector.js'
 import { impostorPanel, systemNames } from './impostors.js'
 import { impostorSettings, impostorDefaults } from '../src/impostor-settings.js'
@@ -101,6 +102,7 @@ import { enginePack, ptt } from './engine-pack.js'
 import { connectEngine } from './bridge.js'
 import { rigPanel } from './rig-panel.js'
 import { robloxPanel } from './roblox-panel.js'
+import { createFrameLoop } from './frame-loop.js'
 
 const $ = (id) => document.getElementById(id)
 // The offline edition is a single file. Keep Home on that file even if renamed.
@@ -135,8 +137,7 @@ controls.maxPolarAngle = Math.PI * 0.504
 const studio = studioLights(scene),
   ground = floor(scene, studio.sun, renderer)
 const params = new URLSearchParams(location.search)
-let forkView = params.get('view') === 'join'
-const startOnBark = params.get('view') === 'bark' || forkView
+const startOnBark = ['bark', 'join'].includes(params.get('view'))
 const initialLight = { angle: -48, elevation: startOnBark ? 17 : 48, power: 3.55, sky: 1.59 }
 const light = { ...initialLight, sky: 1.88, rimPower: 1.05, bounce: 0.86 }
 const traceLight = { ...initialLight }
@@ -153,6 +154,7 @@ const path = pathPreview(
     meshMode()
     notify(message)
   },
+  () => frameLoop.invalidate(),
 )
 $('samples').onclick = () => path.pause()
 $('trace').onclick = async () => {
@@ -170,9 +172,17 @@ let tree,
   plantFocus = false,
   isolate = true,
   pending
-const effects = modelEffects(renderer, scene, studio.sun, () => {
+const frameLoop = createFrameLoop(render)
+if (document.hidden) frameLoop.pause()
+function invalidate() {
   dirty = true
+  frameLoop.invalidate()
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) frameLoop.pause()
+  else frameLoop.resume()
 })
+const effects = modelEffects(renderer, scene, studio.sun, invalidate)
 const bake = impostorSettings(defaults),
   undo = [],
   redo = []
@@ -186,9 +196,7 @@ const atlasSettings = () => ({ ...bake, system: lod.system })
 const generate = generator()
 let pairSpan = 0
 const drawMesh = foliagePass(renderer)
-const pair = comparison(renderer, camera, controls, scene, ground, drawMesh, () => {
-  dirty = true
-})
+const pair = comparison(renderer, camera, controls, scene, ground, drawMesh, invalidate)
 function exitComparison() {
   pair.close()
   resetView()
@@ -330,7 +338,7 @@ function clearCapture() {
   if (!atlasView) return
   tree.visible = atlasView === 'follow' && followLevel !== Infinity
   renderer.shadowMap.needsUpdate = true
-  dirty = true
+  invalidate()
   stats()
 }
 function recapture(done = true) {
@@ -351,7 +359,7 @@ function showMesh(level) {
   tree.visible = false
   scene.add(preview)
   renderer.shadowMap.needsUpdate = true
-  dirty = true
+  invalidate()
   stats()
 }
 function meshMode(drop = false, keepTrace = false) {
@@ -377,7 +385,7 @@ function meshMode(drop = false, keepTrace = false) {
   if (!tree) return
   ground.shadow.visible = true
   renderer.shadowMap.needsUpdate = true
-  dirty = true
+  invalidate()
   stats()
 }
 function clearPreview() {
@@ -418,7 +426,7 @@ function mountPreview() {
     tree.visible = false
   }
   renderer.shadowMap.needsUpdate = true
-  dirty = true
+  invalidate()
   stats()
 }
 function ensureAtlas() {
@@ -429,7 +437,7 @@ function ensureAtlas() {
       tree.visible = atlasView === 'follow' && followLevel !== Infinity
       captureError = null
       renderer.shadowMap.needsUpdate = true
-      dirty = true
+      invalidate()
       stats()
     }
     const controller = new AbortController()
@@ -498,10 +506,18 @@ function barkButton() {
   const fork = $('inspectFork')
   if (fork) {
     fork.hidden = !tree?.children[0].geometry.userData.forkFocus
-    fork.innerHTML = svg('GitFork') + (forkView && barkView ? 'Frame tree' : 'Inspect join')
+    fork.innerHTML = svg('GitFork') + (barkView === 'join' ? 'Frame tree' : 'Inspect join')
   }
   const button = $('inspectBark')
-  if (button) button.innerHTML = svg('Focus') + (barkView && !forkView ? 'Frame tree' : 'Inspect bark')
+  if (button) button.innerHTML = svg('Focus') + (barkView === 'bark' ? 'Frame tree' : 'Inspect bark')
+  const roots = $('inspectRoots')
+  if (roots) roots.innerHTML = svg('Focus') + (barkView === 'roots' ? 'Frame tree' : 'Inspect roots')
+}
+function inspectWood(mode) {
+  if (mode === 'roots') $('inspector').classList.remove('open')
+  if (barkView === mode) return resetView()
+  barkView = mode
+  focusBark()
 }
 function focusBark() {
   pair.close()
@@ -509,15 +525,25 @@ function focusBark() {
   if (atlasView || baking || preview) meshMode()
   const { barkFocus, forkFocus } = tree.children[0].geometry.userData
   if (!barkFocus) return resetView()
-  if (!forkFocus) forkView = false
-  const focus = forkView ? forkFocus : barkFocus
+  if (barkView === 'join' && !forkFocus) barkView = 'bark'
+  const focus = barkView === 'join' ? forkFocus : barkFocus
   const view = new T.Vector3(0.24, 0.07, 1)
-  if (forkView) {
+  if (barkView === 'join') {
     view.fromArray(focus, 4).applyAxisAngle(new T.Vector3(0, 1, 0), -1.08)
     view.y = 0.08
   }
-  const r = focus[3]
+  let r = focus[3]
   controls.target.fromArray(focus)
+  if (barkView === 'roots') {
+    if (!supportsSurfaceRoots(recipe.species, recipe.habit)) return resetView()
+    const scale = recipe.habit === 'old' ? 1.43 : recipe.habit === 'sapling' ? 0.38 : 1
+    // Keep the same frame as the slider extends the roots. A wide viewport
+    // can move closer, but leave the front tips clear of the toolbar.
+    const radius = tree.parameters.radius * scale
+    r = (radius * 5.5) / T.MathUtils.clamp(camera.aspect, 1, 1.3)
+    controls.target.set(0, radius * 0.86, 0)
+    view.set(0.86, 0.55, 1)
+  }
   camera.position
     .copy(controls.target)
     .addScaledVector(view.normalize(), r * (1 + 3.9 / Math.min(1, camera.aspect)))
@@ -530,10 +556,9 @@ function focusBark() {
   plantFocus = false
   renderer.shadowMap.needsUpdate = true
   plantButtons()
-  barkView = true
-  rememberView(forkView ? 'join' : 'bark')
+  rememberView(barkView)
   barkButton()
-  $('perspective').querySelector('span').textContent = forkView ? 'Join' : 'Bark'
+  $('perspective').querySelector('span').textContent = barkView[0].toUpperCase() + barkView.slice(1)
   dirty = true
 }
 function focusName(key) {
@@ -578,7 +603,6 @@ function inspection(parent, keys) {
       if (!recipe.density) return notify('Increase density to inspect this plant.')
       if (path.active) meshMode()
       barkView = false
-      forkView = false
       plantFocus = key
       if (recipe.detail !== 'closeup' || lod.profile !== 'full') {
         record()
@@ -597,7 +621,7 @@ function inspection(parent, keys) {
     $('isolateShoot').onchange = (e) => {
       isolate = e.target.checked
       renderer.shadowMap.needsUpdate = true
-      dirty = true
+      invalidate()
     }
   }
   plantButtons()
@@ -679,6 +703,9 @@ function fitModel() {
   }
 }
 function rememberView(mode) {
+  // An inspection or fit can change the visible mesh even if the
+  // camera is already in place and the controls emit no change event.
+  frameLoop.invalidate()
   if (mode !== 'model' || timeline?.playing) scaleMenu.value = 'custom'
   reference = referenceFrame(camera, controls, pair.active && mode === 'model' ? 'comparison' : mode)
   fitOnResize = true
@@ -691,7 +718,6 @@ function resetView(span) {
   plantFocus = false
   renderer.shadowMap.needsUpdate = true
   plantButtons()
-  forkView = false
   barkButton()
   const aspect = host.clientWidth / host.clientHeight
   if (timeline?.playing) {
@@ -715,7 +741,7 @@ function relight() {
   const lighting = path.active ? traceLight : light
   studio.update({ ...light, ...lighting }, $('stage').dataset.env)
   if (tree) ground.adjust(tree, lighting.angle, lighting.elevation)
-  dirty = true
+  invalidate()
 }
 function rebuild(fit = false) {
   clearTimeout(pending)
@@ -757,7 +783,7 @@ function rebuild(fit = false) {
         const focus = tree.getObjectByName('bark').geometry.userData.barkFocus
         if (
           fitRequested ||
-          (forkView && result.changed.includes('geometry')) ||
+          (barkView === 'join' && result.changed.includes('geometry')) ||
           focus.some((v, i) => v !== previousFocus?.[i])
         )
           focusBark()
@@ -774,7 +800,7 @@ function rebuild(fit = false) {
       if (atlasView) recapture()
       else showMesh()
       stats()
-      dirty = true
+      invalidate()
       if (tab === 'mat') {
         previews()
         barkButton()
@@ -784,6 +810,9 @@ function rebuild(fit = false) {
       $('timing').textContent = elapsed + ' ms build'
       $('timing').title = 'Updated ' + (result.changed.join(', ') || 'from cache')
       if (!pending) {
+        // Controls must be ready when generation finishes, even if the
+        // frame loop has not drawn its first view of the model yet.
+        effects.enable(effectsAvailable())
         busy(false)
         if (previousHeight) projects.remember()
       }
@@ -1111,7 +1140,7 @@ function field(
           try {
             path.snapshot()
           } catch {
-            dirty = true
+            invalidate()
           }
         } else relight()
       }
@@ -1119,7 +1148,7 @@ function field(
     editing ? record : null,
     editing ? flush : null,
     fallback,
-    key === 'leafOpacity' ? 100 : 1,
+    key === 'leafOpacity' || key === 'autumn' ? 100 : 1,
   )
 }
 function tint(parent, title, key) {
@@ -1372,14 +1401,14 @@ function traceMode() {
     $('lightPanel').hidden = true
     stats()
     inspector()
-    dirty = true
+    invalidate()
   }
 }
 function scenePanel(root) {
   const settings = path.settings
   const box = section(root, 'Environment', 'Sun')
   const refresh = () => {
-    dirty = true
+    invalidate()
     inspector()
   }
   if (!path.active) {
@@ -1444,7 +1473,7 @@ function scenePanel(root) {
             windSettings[key] = value
             refreshRate()
             if (!wind) $('wind').click()
-            dirty = true
+            invalidate()
           },
         )
       }
@@ -1521,7 +1550,7 @@ function scenePanel(root) {
       values.map((v) => [v, v === 0 ? 'Native' : v + unit]),
       (v) => {
         settings[key] = v
-        dirty = true
+        invalidate()
       },
     )
   choice(
@@ -1537,7 +1566,7 @@ function scenePanel(root) {
       try {
         path.snapshot()
       } catch {
-        dirty = true
+        invalidate()
       }
     },
   )
@@ -1733,6 +1762,15 @@ function inspector() {
     field(trunk, 'Bend', 'bend')
     field(trunk, 'Lean', 'lean')
     field(trunk, 'Root flare', 'flare')
+    if (kind === 'tree' && supportsSurfaceRoots(recipe.species, recipe.habit)) {
+      field(trunk, 'Surface roots', 'surfaceRoots')
+      trunk.insertAdjacentHTML(
+        'beforeend',
+        '<div class="inspection"><button id="inspectRoots"></button></div>',
+      )
+      $('inspectRoots').onclick = () => inspectWood('roots')
+      barkButton()
+    }
     const branch = section(root, 'Branches', 'GitFork')
     field(branch, 'Branches', 'branches', 1)
     field(branch, 'Forks per branch', 'forks', 1)
@@ -1824,16 +1862,8 @@ function inspector() {
       '<div class="inspection"><button id="inspectBark"></button><button id="inspectFork"></button></div>',
     )
     barkButton()
-    $('inspectBark').onclick = () => {
-      if (barkView && !forkView) return resetView()
-      forkView = false
-      focusBark()
-    }
-    $('inspectFork').onclick = () => {
-      if (barkView && forkView) return resetView()
-      forkView = true
-      focusBark()
-    }
+    $('inspectBark').onclick = () => inspectWood('bark')
+    $('inspectFork').onclick = () => inspectWood('join')
     materialDesigner(root, wood, recipe, {
       field,
       tint,
@@ -1871,7 +1901,7 @@ function inspector() {
       const mesh = quad ?? chain?.children.at(-1)
       mesh?.updateImpostor?.(atlas.settings, diagnostic)
       renderer.shadowMap.needsUpdate = true
-      dirty = true
+      invalidate()
     }
     impostorPanel(root, {
       bake,
@@ -1953,7 +1983,7 @@ lightFields($('lightPanel'))
 function toggle(id, fn) {
   $(id).onclick = () => {
     fn($(id).classList.toggle('lit'))
-    dirty = true
+    invalidate()
   }
 }
 toggle('wind', (on) => {
@@ -2029,7 +2059,7 @@ for (const [name, dir] of [
   btn.textContent = name
   btn.onclick = () => {
     if (name === 'Inspect bark') {
-      forkView = false
+      barkView = 'bark'
       focusBark()
     } else resetView()
     $('viewMenu').hidden = true
@@ -2063,7 +2093,7 @@ const woods = forestController({
   list,
   busy,
   notify,
-  redraw: () => (dirty = true),
+  redraw: invalidate,
   onBuilt: () => projects.remember(),
   filters: () => ({
     kind: $('plantKind').value,
@@ -2207,12 +2237,12 @@ for (const action of [
       else {
         if (atlasView && lod.system !== 'none' && !(await ensureAtlas())) return
         if (path.active) path.snapshot()
-        else if (woods.active) woods.render(t * 0.001, wind ? windSettings.strength : 0)
+        else if (woods.active) woods.render(performance.now() * 0.001, wind ? windSettings.strength : 0)
         else if (pair.active) pair.render(tree, light, reference, pairSpan)
         else {
           if (effects.active) {
             renderer.shadowMap.needsUpdate = true
-            dirty = true
+            invalidate()
           }
           renderSpecimen()
         }
@@ -2269,11 +2299,11 @@ function resize() {
     controls.update()
     rememberView('model')
   }
-  dirty = true
+  invalidate()
 }
 new ResizeObserver(resize).observe(host)
 controls.addEventListener('change', () => {
-  dirty = true
+  invalidate()
   if (woods.active) return woods.orbitChanged()
   if (!fitOnResize && reference && Math.abs(controls.getDistance() - reference.distance) > 1e-6)
     scaleMenu.value = 'custom'
@@ -2372,8 +2402,16 @@ if (assetKind[recipe.species] === 'tree' && lod.profile === 'full' && !startOnBa
 }
 if (startOnBark && !recipe.planes && !recipe.asset) {
   tab = 'mat'
-  barkView = true
+  barkView = params.get('view')
   recipe = rules({ ...recipe, detail: 'closeup', barkResolution: 1024 })
+}
+if (
+  params.get('view') === 'roots' &&
+  assetKind[recipe.species] === 'tree' &&
+  supportsSurfaceRoots(recipe.species, recipe.habit)
+) {
+  barkView = 'roots'
+  recipe = rules({ ...recipe, surfaceRoots: 0.8 })
 }
 resize()
 rebuild(true)
@@ -2407,23 +2445,29 @@ function renderSpecimen() {
   }
 }
 const lastAxisRotation = new T.Quaternion(0, 0, 0, 0)
-function render(t) {
-  if (controls.enabled) controls.update()
-  else if (woods.active) woods.update(t)
-  if (tree && wind && !quad) {
+function effectsAvailable() {
+  return (
+    !!tree && !path.active && !woods.active && !pair.active && (!(quad || chain) || diagnostic === 'lit')
+  )
+}
+function render(t, delta) {
+  if (controls.enabled) {
+    const damping = controls.dampingFactor
+    if (controls.enableDamping) controls.dampingFactor = 1 - (1 - damping) ** (Math.min(delta, 0.1) * 60)
+    try {
+      controls.update(delta)
+    } finally {
+      controls.dampingFactor = damping
+    }
+  } else if (woods.active) woods.update(t)
+  const windActive = !!(tree && wind && !quad)
+  if (windActive) {
     const target = woods.forest ?? tree
     target.updateWind(t * 0.001, windSettings.strength, windSettings)
     if (!woods.active) renderer.shadowMap.needsUpdate = true
     dirty = true
   }
-  effects.tick(
-    t,
-    !!tree &&
-      !path.active &&
-      !woods.active &&
-      !pair.active &&
-      (!(quad || chain) || diagnostic === 'lit'),
-  )
+  const effectsActive = effects.tick(t, effectsAvailable())
   if (dirty && tree) {
     if (chain && chain.currentLevel !== chain.update(camera)) {
       renderer.shadowMap.needsUpdate = true
@@ -2447,9 +2491,15 @@ function render(t) {
     dirty = false
   }
   if (path.active && $('busy').hidden) path.frame()
-  requestAnimationFrame(render)
+  return (
+    (controls.enabled && controls.autoRotate) ||
+    (windActive && windSettings.strength !== 0 && windSettings.speed !== 0) ||
+    effectsActive ||
+    path.running ||
+    (woods.active && woods.moving)
+  )
 }
-render(0)
+invalidate()
 if (params.get('view') === 'grass' && !location.hash) openGrass()
 if (params.get('view') === 'effects' && !location.hash) $('effects').click()
 if (params.get('view') === 'rig' && !location.hash) $('rig').click()
@@ -2589,8 +2639,8 @@ connectStudio({
       throw Error('Wait until the editor is ready')
     const target = $(format)
     if (
-      (woods.active && !['forestBuffers', 'snap'].includes(format)) ||
-      (!woods.active && format === 'forestBuffers') ||
+      (woods.active && !['forestBuffers', 'forestGLB', 'snap'].includes(format)) ||
+      (!woods.active && ['forestBuffers', 'forestGLB'].includes(format)) ||
       target.disabled
     )
       throw Error('Export unavailable in this view')
@@ -2643,6 +2693,8 @@ connectStudio({
       }
       Object.assign(windSettings, settings)
       if (wind !== enabled) $('wind').click()
+      // A zero speed or strength can put an enabled preview to sleep.
+      else if (enabled) invalidate()
       if (tab === 'scene') inspector()
     }),
   groundControls,

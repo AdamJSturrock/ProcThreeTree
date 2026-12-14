@@ -53,6 +53,11 @@ window.addEventListener('load', async () => {
   choose('Denoise preview', false)
   await new Promise(requestAnimationFrame)
   check(el('samples').textContent === freeze, 'Lost accumulation')
+  const before = parseInt(freeze.match(/\d+/)[0])
+  el('samples').click()
+  check(!el('samples').textContent.includes('Paused'), 'Trace did not resume')
+  while (parseInt(el('samples').textContent) === before) await new Promise(requestAnimationFrame)
+  check(parseInt(el('samples').textContent) > before, 'Resume restarted accumulation')
   let snapshot
   const original = URL.createObjectURL
   URL.createObjectURL = (blob) => {
