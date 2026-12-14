@@ -2693,6 +2693,8 @@ connectStudio({
       }
       Object.assign(windSettings, settings)
       if (wind !== enabled) $('wind').click()
+      // A zero speed or strength can put an enabled preview to sleep.
+      else if (enabled) invalidate()
       if (tab === 'scene') inspector()
     }),
   groundControls,
