@@ -10,6 +10,7 @@ import {
   cameraPosition,
   ceil,
   clamp,
+  context,
   cos,
   cross,
   dFdx,
@@ -20,6 +21,7 @@ import {
   fract,
   fwidth,
   hash,
+  highpModelViewMatrix,
   instanceIndex,
   instancedArray,
   log2,
@@ -49,6 +51,29 @@ import {
 import * as WGL from 'three'
 import { createForestModel, bakeImpostor, encodeBC3, buildMeshlets, generateGroundMaps } from '../../src/index.js'
 import { buildWorldTerrain, MAP_SPAN, HEIGHT_BIAS, SEA_LEVEL } from './worldGen.js'
+import { PlanetQuadtree, buildPatchVertexTSL, R_PLANET } from './planetQuadtree.js'
+import {
+  createPlanetSurfaceShaderTSL,
+  evalPlanetElevationJS,
+  evalPlanetWorldPosJS,
+  evalPlanetWorldPosTSL,
+  evalSphereTangentFrameJS,
+  heroBlendWeightTSL,
+  sampleWorldMapClampedTSL,
+  sampleWorldFlowClampedTSL,
+  tangentToNormalJS,
+  tangentToNormalTSL,
+  worldToNormalJS,
+} from './planetSurface.js'
+import { createAtmosphereSkyAndHalo } from './planetAtmosphere.js'
+import { createTerrainHorizon } from './terrainHorizon.js'
+import {
+  measureSpeciesSilhouette8,
+  packMultiSpeciesHulls,
+  createHullTemplateGeometry,
+  evalHullVertexTSL,
+} from './impostorSilhouettes.js'
+import { WIND_DIR, evalEffectiveWindTSL, sampleWorldAudioEnv, ProceduralWorldAudio } from './spatialWindAndAudio.js'
 
 const $ = (id) => document.getElementById(id)
 const nextFrame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)))
@@ -259,6 +284,7 @@ const state = {
   water: q.get('water') !== '0',
   fly: q.get('fly') !== '0',
   wind: q.get('wind') !== '0',
+  sound: q.get('sound') === '1',
   tiers: q.get('tiers') === '1',
   clusters: q.get('clusters') === '1',
 }
@@ -297,11 +323,7 @@ const VISTA2_SIDE = 420
 const VISTA2_STEP = 34.0
 const VISTA_TOTAL = VISTA1_COUNT + VISTA2_SIDE * VISTA2_SIDE
 const VISTA_CAP = 160000
-const TERRAIN_CORE_SEGS = 340
-const TERRAIN_CORE_SPAN = MAP_SPAN // 7,680 m static world-locked core -> 0.000mm mountain morphing!
-const TERRAIN_OUTER_SEGS = 220
-const TERRAIN_OUTER_STEP = 140.0
-const R_PLANET = 6371000.0 // True 1:1 Earth radius (6,371 km) -> physically exact horizon curvature at EVERY altitude!
+const TERRAIN_CORE_SPAN = MAP_SPAN // 7,680 m Hero Valley watershed seamlessly embedded into the 6,371 km CDLOD planet!
 
 // GPU HZB Occlusion Pyramid (256x128 -> 1x1, 9 levels, linear depth in [0, 1] over 8192 m)
 const HZB_W = 256
@@ -602,10 +624,35 @@ const ssTSL = (e0, e1, x) => {
 // Active seeded hydraulically-eroded world heightmap & watershed (regenerated on every new seed!)
 let worldTerrain = null
 function terrainHeightJS(x, z) {
-  return worldTerrain ? worldTerrain.sampleJS(x, z).height : 38
+  if (!worldTerrain) return 38
+  const n = tangentToNormalJS(x, z)
+  const elev = evalPlanetElevationJS(n, worldTerrain, state.seed)
+  return evalPlanetWorldPosJS(n, elev).y
+}
+function terrainElevJS(x, z) {
+  if (!worldTerrain) return 38
+  return evalPlanetElevationJS(tangentToNormalJS(x, z), worldTerrain, state.seed)
 }
 function waterLevelJS(x, z) {
-  return worldTerrain ? worldTerrain.sampleJS(x, z).waterY : SEA_LEVEL
+  if (!worldTerrain) return SEA_LEVEL
+  const n = tangentToNormalJS(x, z)
+  const r = Math.hypot(x, z)
+  if (r < 3400) {
+    const wy = worldTerrain.sampleJS(x, z).waterY
+    return evalPlanetWorldPosJS(n, wy).y
+  }
+  const elev = evalPlanetElevationJS(n, worldTerrain, state.seed)
+  return evalPlanetWorldPosJS(n, Math.max(SEA_LEVEL, elev)).y
+}
+function planetCamMetricsJS(wx, wy, wz) {
+  const nCam = worldToNormalJS(wx, wy, wz)
+  const surfElev = worldTerrain ? evalPlanetElevationJS(nCam, worldTerrain, state.seed) : 0
+  const rCam = Math.hypot(wx, wy + R_PLANET, wz)
+  const seaAlt = rCam - R_PLANET
+  const groundAlt = Math.max(0, rCam - (R_PLANET + Math.max(SEA_LEVEL, surfElev)))
+  const blend = T.MathUtils.smoothstep(seaAlt, 6000, 18000)
+  const camAlt = groundAlt * (1 - blend) + Math.max(0, seaAlt) * blend
+  return { nCam, surfElev, rCam, seaAlt, groundAlt, camAlt }
 }
 
 // Premultiplied mip chain down to 1x1 (levels 0..MAX_SAFE_MIP filter cleanly inside tiles)
@@ -776,6 +823,7 @@ async function buildWorldAssets(worldDef, variantCount = 6) {
     const surfaceRGBA = new Uint8Array(rgbaLayerBytes)
     offscreen.readRenderTargetPixels(atlas.target, 0, 0, ATLAS_SIZE, ATLAS_SIZE, colourRGBA, 0, 0)
     offscreen.readRenderTargetPixels(atlas.target, 0, 0, ATLAS_SIZE, ATLAS_SIZE, surfaceRGBA, 0, 1)
+    const silhouetteHull = measureSpeciesSilhouette8(colourRGBA, ATLAS_SIZE, IMPOSTOR_GRID, 12)
 
     perSpeciesColourMips.push(buildMipChain(colourRGBA, ATLAS_SIZE, true))
     perSpeciesSurfaceMips.push(buildMipChain(surfaceRGBA, ATLAS_SIZE, false))
@@ -801,6 +849,7 @@ async function buildWorldAssets(worldDef, variantCount = 6) {
       height: heroTree.bounds.max.y - heroTree.bounds.min.y,
       center: atlas.center.clone(),
       radius: atlas.radius,
+      silhouetteHull,
     })
     atlas.dispose()
   }
@@ -937,11 +986,53 @@ async function main() {
   const moveDelta = new T.Vector3()
   const keys = new Set()
 
+  const worldAudio = new ProceduralWorldAudio()
+  if (state.sound) worldAudio.setEnabled(true)
+  let ascentT = 0
+  const camMat4 = new T.Matrix4()
+  const camRightV = new T.Vector3()
+  const camUpV = new T.Vector3()
+  const camBackV = new T.Vector3()
+
+  function applySphericalCameraOrientation(yaw, pitch) {
+    const nCam = worldToNormalJS(camera.position.x, camera.position.y, camera.position.z)
+    const fr = evalSphereTangentFrameJS(nCam)
+    const sinY = Math.sin(yaw)
+    const cosY = Math.cos(yaw)
+    const cosP = Math.cos(pitch)
+    const sinP = Math.sin(pitch)
+    // At North Pole (0, 1, 0), fr = (+X, +Y, +Z), reducing identically to YXZ Euler!
+    const fx = -sinY * cosP * fr.east.x + sinP * fr.up.x - cosY * cosP * fr.south.x
+    const fy = -sinY * cosP * fr.east.y + sinP * fr.up.y - cosY * cosP * fr.south.y
+    const fz = -sinY * cosP * fr.east.z + sinP * fr.up.z - cosY * cosP * fr.south.z
+    const rx = cosY * fr.east.x - sinY * fr.south.x
+    const ry = cosY * fr.east.y - sinY * fr.south.y
+    const rz = cosY * fr.east.z - sinY * fr.south.z
+    camRightV.set(rx, ry, rz).normalize()
+    camBackV.set(-fx, -fy, -fz).normalize()
+    camUpV.crossVectors(camBackV, camRightV).normalize()
+    camMat4.makeBasis(camRightV, camUpV, camBackV)
+    camera.quaternion.setFromRotationMatrix(camMat4)
+    camera.rotation.setFromQuaternion(camera.quaternion, 'YXZ')
+    return fr
+  }
+
   function syncAnglesFromLookAt(tx, ty, tz) {
-    camera.lookAt(tx, ty, tz)
-    camYaw = targetYaw = camera.rotation.y
-    camPitch = targetPitch = T.MathUtils.clamp(camera.rotation.x, -1.42, 1.42)
-    camera.rotation.set(camPitch, camYaw, 0, 'YXZ')
+    const dx = tx - camera.position.x
+    const dy = ty - camera.position.y
+    const dz = tz - camera.position.z
+    const dLen = Math.hypot(dx, dy, dz) || 1
+    const lx = dx / dLen
+    const ly = dy / dLen
+    const lz = dz / dLen
+    const nCam = worldToNormalJS(camera.position.x, camera.position.y, camera.position.z)
+    const fr = evalSphereTangentFrameJS(nCam)
+    const le = lx * fr.east.x + ly * fr.east.y + lz * fr.east.z
+    const lu = lx * fr.up.x + ly * fr.up.y + lz * fr.up.z
+    const ls = lx * fr.south.x + ly * fr.south.y + lz * fr.south.z
+    camYaw = targetYaw = Math.atan2(-le, -ls)
+    camPitch = targetPitch = T.MathUtils.clamp(Math.asin(T.MathUtils.clamp(lu, -1, 1)), -1.46, 1.46)
+    applySphericalCameraOrientation(camYaw, camPitch)
   }
 
   canvas.addEventListener('pointerdown', (e) => {
@@ -1041,7 +1132,16 @@ async function main() {
     const coast = lm?.coast || { x: 0, z: 720 }
     const rMid = lm?.riverMid || { x: -40, z: 220 }
     const gorge = lm?.gorge || { x: rMid.x, y: waterLevelJS(rMid.x, rMid.z), z: rMid.z, fx: 0, fz: 1 }
-    if (v === 'closeup') {
+    if (v === 'ascent') {
+      // Continuous live 1.7 m Walk -> 11,500 km Blue Marble Orbit seamless single-sphere flight!
+      ascentT = 0
+      state.fly = true
+      const y = terrainHeightJS(0, 26)
+      camera.position.set(0, y + 1.7, 26)
+      syncAnglesFromLookAt(0, terrainHeightJS(0, -32) + 5.0, -32)
+      applyNavMode('fly')
+      camera.position.set(0, y + 1.7, 26)
+    } else if (v === 'closeup') {
       const ty = terrainHeightJS(0, -32)
       const cy = terrainHeightJS(2.4, -14.5)
       camera.position.set(2.4, cy + 5.4, -14.5)
@@ -1271,6 +1371,7 @@ async function main() {
       // ── Shared Uniforms ───────────────────────────────────────────────────
       const u = {
         count: uniform(state.count),
+        seed: uniform(state.seed),
         gridSide: uniform(Math.ceil(Math.sqrt(state.count))),
         focal: uniform(800),
         projX: uniform(1.2),
@@ -1296,6 +1397,8 @@ async function main() {
         curveFactor: uniform(0),
         cloudDeckFade: uniform(0),
         orbitFade: uniform(0),
+        treeAltFade: uniform(1),
+        waterDetailFade: uniform(1),
         reflectMix: uniform(1),
         planetSeedOff: uniform(new T.Vector3((state.seed % 97) * 0.13, ((state.seed >> 4) % 89) * 0.17, ((state.seed >> 8) % 83) * 0.19)),
         terrainOrigin: uniform(new T.Vector2()),
@@ -1401,17 +1504,22 @@ async function main() {
         return max(heroMeadow, glades)
       }
 
-      // Live rolling cloud shadow factor synced 1:1 with visibly drifting volumetric cumulus towers overhead!
-      const cloudShadowAt = (wx, wz) => {
-        const ly = max(u.lightDir.y, float(0.24))
-        const hitX = wx.add(u.lightDir.x.div(ly).mul(1650.0))
-        const hitZ = wz.add(u.lightDir.z.div(ly).mul(1650.0))
-        const drift = u.time.mul(0.0085)
-        const uvW = vec2(hitX.mul(1 / 12500.0).add(drift), hitZ.mul(1 / 12500.0).add(drift.mul(0.42)))
-        const wSample = texture(cloudWeatherTex, uvW)
-        const cov = clamp(wSample.r.sub(float(0.62).sub(u.cloudCover.mul(0.6))).mul(2.15), 0, 1)
-        return mix(float(1), float(0.36), cov.mul(u.cloudsEnabled))
-      }
+      // ── Unified All-Altitude Spherical Atmosphere, Volumetric Cloud Shell (1,450..3,450 m) & Rayleigh Limb Halo ─
+      const atmo = createAtmosphereSkyAndHalo({
+        u,
+        cloudWeatherTex,
+        cloudNoiseTex,
+        isAlien: Boolean(worldDef.isAlien),
+      })
+      const { skyDome, cloudShellMesh, limbHaloMesh } = atmo
+      scene.add(skyDome)
+      scene.add(cloudShellMesh)
+      scene.add(limbHaloMesh)
+      owned.push(() => atmo.dispose())
+
+      // Live rolling cloud shadow factor synced 1:1 across Hero cumulus towers AND synoptic planetary cyclones!
+      const cloudShadowAt = (wx, wz, nOpt = null) =>
+        atmo.globalCloudShadowAt(nOpt || tangentToNormalTSL(wx, wz), wx, wz)
 
       // Short-circuited 4-tap PCF Directional Shadow Lookup (ZERO texture fetches outside +/-115m shadow frustum!)
       const sampleTreeShadow = (wp, nl, shadowShift) => {
@@ -1450,63 +1558,9 @@ async function main() {
         return outSh
       }
 
-      // ── Physical Altitude-Thinning Beer-Lambert Aerial Perspective + Low Valley Mist ─
-      const applyAerialPerspective = (col, wp, dist) => {
-        const viewDir = normalize(wp.sub(u.camPos))
-        const y0 = max(float(0), u.camPos.y)
-        const y1 = max(float(0), wp.y)
-        const yMin = min(y0, y1)
-        const yMax = max(y0, y1)
-
-        // Exact analytic height-exponential airmass integral (scale height H = 850m) -> ZERO milky grey soup at altitude!
-        const dyH = yMax.sub(yMin).div(850.0)
-        const airAvg = yMin
-          .div(-850.0)
-          .exp()
-          .mul(
-            select(
-              dyH.greaterThan(0.002),
-              float(1.0).sub(dyH.negate().exp()).div(max(dyH, float(0.002))),
-              float(1.0).sub(dyH.mul(0.5)),
-            ),
-          )
-        const altClear = float(1.0).sub(ssTSL(1200, 6500, u.camPos.y).mul(0.55))
-        const distFog = clamp(
-          float(1.0).sub(dist.mul(u.fogDensity).mul(0.42).mul(airAvg).mul(altClear).negate().exp()),
-          0,
-          0.78,
-        )
-
-        // Low-lying valley mist (scale height H = 65m) that naturally thins out when viewed from Vista/Sky!
-        const m0 = max(float(0), u.camPos.y.sub(12.0))
-        const m1 = max(float(0), wp.y.sub(12.0))
-        const mMin = min(m0, m1)
-        const mDyH = max(m0, m1).sub(mMin).div(65.0)
-        const mistAvg = mMin
-          .div(-65.0)
-          .exp()
-          .mul(
-            select(
-              mDyH.greaterThan(0.002),
-              float(1.0).sub(mDyH.negate().exp()).div(max(mDyH, float(0.002))),
-              float(1.0).sub(mDyH.mul(0.5)),
-            ),
-          )
-        const mistAltFade = float(1.0).sub(ssTSL(220, 1400, u.camPos.y))
-        const valleyMist = clamp(float(1.0).sub(dist.mul(0.00032).mul(mistAvg).negate().exp()), 0, 0.42).mul(mistAltFade)
-
-        const fogFactor = clamp(max(distFog, valleyMist.mul(0.75)), 0, 0.78)
-        const sunUp = clamp(u.sunDir.y.add(0.08).div(0.24), 0, 1)
-        const mieFwd = max(float(0), dot(viewDir, u.sunDir)).pow(7.0).mul(0.28).mul(sunUp).mul(altClear)
-        const highRayleigh = ssTSL(400, 4000, u.camPos.y)
-        const baseAerial = mix(
-          mix(u.fogCol, u.skyHorCol, clamp(dist.div(11000.0), 0, 0.65)),
-          u.skyTopCol.mul(0.92),
-          highRayleigh.mul(0.58),
-        )
-        const aerialCol = baseAerial.add(u.sunGlowCol.mul(mieFwd)).mul(float(1.0).sub(u.spaceFactor.mul(0.55)))
-        return mix(col, aerialCol, fogFactor)
-      }
+      // Unified Spherical Aerial Perspective shared 1:1 by Trees, Water, and the 6,371 km CDLOD Planet!
+      const applyAerialPerspective = (col, wp, dist) =>
+        atmo.applySphericalAtmosphere(col, wp.sub(u.camPos), tangentToNormalTSL(wp.x, wp.z), dist, { elev: wp.y })
 
       // ── Physical Aerial Perspective + Height Valley Mist + Global Illumination + Sunset SSS ─
       const shadeCanopy = (
@@ -1527,9 +1581,7 @@ async function main() {
         const cloudSh = cloudShadowAt(wp.x, wp.z)
         const visLight = treeSh.mul(cloudSh)
 
-        // Reuse precomputed clearing on terrain; skip 12-tap FBM clearing lookup on forest canopies -> 3x faster GPU!
         const skyOcc = clearOverride ? mix(float(0.82), float(1.0), clearOverride) : float(0.86)
-        // Lifted cool-twilight hemisphere sky fill rescues sunset/dawn forests from crushed black shadows!
         const skyGI = mix(u.groundCol.mul(1.18), u.skyCol.mul(1.15), nWorld.y.mul(0.5).add(0.5)).mul(skyOcc)
         const downFactor = clamp(nWorld.y.negate().mul(0.5).add(0.5), 0, 1)
         const bounceGI = u.bounceCol.mul(downFactor).mul(cloudSh.mul(0.65).add(0.35))
@@ -1537,7 +1589,6 @@ async function main() {
         let totalL = skyGI.add(bounceGI).add(directL)
         if (isFoliage) {
           const viewD = normalize(wp.sub(u.camPos))
-          // View-dependent backlit crown translucency: ignites sunlit leaves in warm gold at Dawn & Sunset!
           const sssDot = max(float(0), dot(viewD, u.lightDir.sub(nWorld.mul(0.35))))
           const sss = sssDot.pow(3.2).mul(0.62)
           totalL = totalL.add(u.sunCol.mul(sss).mul(visLight))
@@ -1550,26 +1601,7 @@ async function main() {
       const srgbToLin = (c) => c.mul(c.mul(c.mul(0.305306011).add(0.682171111)).add(0.012522878))
 
       // Fast analytic sky + live cloud reflection evaluator for Ocean, Mountain Lake & River surfaces!
-      const evalSkyReflect = (rDir, wx, wz) => {
-        const rd = normalize(vec3(rDir.x, max(rDir.y, float(0.015)), rDir.z))
-        const airmass = float(1.0).div(rd.y.add(0.14))
-        const rayleighT = clamp(float(1.0).sub(airmass.mul(-0.26).exp()), 0, 1)
-        const rSky = mix(u.skyTopCol, u.skyHorCol, rayleighT).toVar()
-        const sDot = max(float(0), dot(rd, u.sunDir))
-        const sunUp = clamp(u.sunDir.y.add(0.08).div(0.22), 0, 1)
-        rSky.addAssign(u.sunGlowCol.mul(sDot.pow(8).mul(0.32).add(sDot.pow(90).mul(0.55))).mul(sunUp))
-        // Project reflected ray up to the live animated cumulus cloud shell so passing clouds reflect across water!
-        const cloudT = min(float(2100.0).div(max(rd.y, float(0.08))), float(18000.0))
-        const drift = u.time.mul(0.0085)
-        const cUv = vec2(
-          wx.add(rd.x.mul(cloudT)).mul(1 / 12500.0).add(drift),
-          wz.add(rd.z.mul(cloudT)).mul(1 / 12500.0).add(drift.mul(0.42)),
-        )
-        const wCov = clamp(texture(cloudWeatherTex, cUv).r.sub(float(0.6).sub(u.cloudCover.mul(0.6))).mul(2.1), 0, 1)
-        const rCloudCol = mix(u.cloudDarkCol, u.cloudLitCol, float(0.74))
-        const cFade = clamp(rd.y.mul(3.5), 0, 1).mul(u.cloudsEnabled)
-        return mix(rSky, rCloudCol, wCov.mul(0.85).mul(cFade))
-      }
+      const evalSkyReflect = (rDir, wx, wz) => atmo.evalSkyReflect(rDir, wx, wz)
 
       // Bright, distinguishable per-meshlet cluster colour with 3D directional shading
       const clusterRgb = (keyUint) => {
@@ -1579,606 +1611,72 @@ async function main() {
         return vec3(h1.mul(0.72).add(0.22), h2.mul(0.72).add(0.22), h3.mul(0.72).add(0.22))
       }
 
-      // ── Planetary Spherical Volumetric Cloud Skybox + Rayleigh/Mie Sky + God-Rays ─
-      // Combines takram/three-geospatial (curved Earth R=6371km cloud shell, non-repeating
-      // 3D lattice scales, Rayleigh/Mie sky scattering) + lovisdotio/cloud-lab (exponential
-      // raymarch steps, 3D Perlin-Worley cauliflower erosion, Oz 4-order multi-scattering & sun-shafts!)
-      let skyDome
-      {
-        const skyGeo = new T.SphereGeometry(1, 64, 36)
-        const skyMat = new T.MeshBasicNodeMaterial({ side: T.BackSide, depthWrite: false, fog: false })
-        const dir = varying(normalize(positionGeometry))
-        const hgPhase = (c, g) => {
-          const g2 = g * g
-          const k = float(1 + g2).sub(c.mul(2 * g))
-          return float(1 - g2).div(k.mul(sqrt(max(k, float(0.001)))).mul(4.0))
-        }
-        skyMat.colorNode = Fn(() => {
-          const d = normalize(dir)
-          const dy = max(d.y, float(0.0))
+      // ── UNIFIED 6-FACE CDLOD CUBE-SPHERE PLANET (1 Single Instanced Draw: 1.7 m Walk -> 11,500 km Blue Marble Orbit!) ─
+      const surfaceShader = createPlanetSurfaceShaderTSL({
+        u,
+        uSeed: u.seed,
+        meadowGround,
+        forestGround,
+        cloudNoiseTex,
+        sampleWorldMap,
+        sampleWorldFlow,
+        clearingMaskTSL,
+        cloudShadowAt,
+        sampleTreeShadow,
+        evalSkyReflect,
+        applyAtmosphereTSL: atmo.applySphericalAtmosphere,
+        isAlien: Boolean(worldDef.isAlien),
+      })
 
-          // Physical Rayleigh + Mie atmospheric sky -> pitch-black deep space (#010207) in Stratosphere/Orbit!
-          const airmass = float(1.0).div(dy.add(0.14))
-          const rayleighT = clamp(float(1.0).sub(airmass.mul(-0.26).exp()), 0, 1)
-          const atmoSky = mix(u.skyTopCol, u.skyHorCol, rayleighT)
-          const spaceBlack = vec3(0.0008, 0.0014, 0.0035)
-          const sky = mix(atmoSky, spaceBlack, u.spaceFactor).toVar()
-
-          // Sun disc + Rayleigh/Mie aureole (atmosphere) -> crisp blazing solar disc & tight corona (deep space)
-          const sDot = max(float(0), dot(d, u.sunDir))
-          const sunUp = max(clamp(u.sunDir.y.add(0.08).div(0.22), 0, 1), u.spaceFactor)
-          const atmoW = float(1.0).sub(u.spaceFactor)
-          const mieHalo = hgPhase(sDot, 0.78).mul(0.24).add(sDot.pow(8).mul(0.22)).mul(atmoW)
-          const spaceCorona = sDot.pow(280).mul(1.8).add(sDot.pow(26).mul(0.22)).mul(u.spaceFactor)
-          const sunDisc = ssTSL(0.99935, 0.99985, sDot).mul(8.5).add(sDot.pow(2400).mul(4.0))
-          const horizWarm = float(1.0).sub(clamp(dy.mul(3.2), 0, 1)).pow(2.0).mul(sDot.pow(2.5)).mul(0.45).mul(atmoW)
-          const sunTint = mix(u.sunGlowCol, vec3(1.0, 0.96, 0.88), u.spaceFactor.mul(0.75))
-          sky.addAssign(sunTint.mul(min(mieHalo.add(spaceCorona).add(sunDisc).add(horizWarm), float(9.0))).mul(sunUp))
-
-          // Silver Moon opposite the sun at twilight/night/space
-          const mDot = max(float(0), dot(d, u.moonDir))
-          const moonUp = max(clamp(u.moonDir.y.add(0.05).div(0.25), 0, 1), u.spaceFactor)
-          const moonGlow = mDot.pow(45).mul(0.14).add(ssTSL(0.9995, 0.99985, mDot).mul(3.2))
-          sky.addAssign(vec3(0.76, 0.86, 1.0).mul(moonGlow).mul(moonUp).mul(max(u.starVis, u.spaceFactor)))
-
-          // 2-Layer Planck-Colored Twinkling Stars + Tilted Milky Way Galactic Dust Band!
-          const starPower = max(u.starVis, u.spaceFactor)
-          If(starPower.greaterThan(0.01).and(d.y.greaterThan(0.01).or(u.spaceFactor.greaterThan(0.12))), () => {
-            const starFade = max(ssTSL(0.01, 0.28, d.y), u.spaceFactor)
-
-            // Tilted Milky Way galactic band + dark interstellar dust rift
-            const galY = d.y.mul(0.52).add(d.x.mul(0.68)).sub(d.z.mul(0.51))
-            const galBand = galY.mul(galY).mul(-15.0).exp()
-            const mw1 = texture3D(cloudNoiseTex, d.mul(1.85).add(vec3(0.12, 0.37, 0.61)))
-            const mw2 = texture3D(cloudNoiseTex, d.mul(5.2).sub(vec3(0.41, 0.19, 0.27)))
-            const mwDens = mw1.r.mul(0.58).add(mw2.r.mul(0.42))
-            const dustLane = float(1.0).sub(
-              galY.mul(galY).mul(-85.0).exp().mul(ssTSL(0.38, 0.68, mw1.a.mul(0.62).add(mw2.g.mul(0.38)))).mul(0.82),
-            )
-            const galCore = max(float(0), dot(d, normalize(vec3(0.42, -0.35, -0.84)))).pow(3.0)
-            const mwCol = mix(vec3(0.035, 0.06, 0.14), vec3(0.18, 0.14, 0.11), galCore.mul(0.75).add(mw2.r.mul(0.25)))
-            sky.addAssign(mwCol.mul(galBand).mul(mwDens).mul(dustLane).mul(starPower).mul(starFade).mul(0.95))
-
-            const planckCol = (t) =>
-              mix(
-                mix(vec3(1.0, 0.66, 0.38), vec3(1.0, 0.96, 0.88), ssTSL(0.0, 0.55, t)),
-                vec3(0.66, 0.82, 1.0),
-                ssTSL(0.45, 1.0, t),
-              )
-
-            // Layer 1: Dense fine jittered starfield (extra rich inside Milky Way!)
-            const sp1 = d.mul(275.0)
-            const sc1 = floor(sp1)
-            const sf1 = fract(sp1).sub(0.5)
-            const h1a = hash2(sc1.xy.add(sc1.z.mul(vec2(17.3, 31.7))))
-            const h1b = hash2(sc1.yz.add(sc1.x.mul(vec2(43.1, 19.7))))
-            const h1c = hash2(sc1.zx.add(sc1.y.mul(vec2(29.3, 53.9))))
-            const r1 = sf1.sub(vec3(h1a, h1b, h1c).sub(0.5).mul(0.52)).length()
-            const thresh1 = float(0.976).sub(galBand.mul(0.022))
-            const tw1 = sin(u.time.mul(2.8).add(h1a.mul(62.0))).mul(mix(float(0.28), float(0.08), u.spaceFactor)).add(0.82)
-            const mag1 = h1b.pow(2.5).mul(1.8).add(0.32)
-            const st1 = select(h1a.greaterThan(thresh1), ssTSL(0.22, 0.02, r1), float(0))
-            sky.addAssign(planckCol(h1c).mul(st1).mul(mag1).mul(tw1).mul(starPower).mul(starFade))
-
-            // Layer 2: Bright hero navigational stars with subtle luminous core
-            const sp2 = d.mul(96.0)
-            const sc2 = floor(sp2)
-            const sf2 = fract(sp2).sub(0.5)
-            const h2a = hash2(sc2.xy.add(sc2.z.mul(vec2(61.7, 23.3))))
-            const h2b = hash2(sc2.yz.add(sc2.x.mul(vec2(13.9, 71.1))))
-            const h2c = hash2(sc2.zx.add(sc2.y.mul(vec2(37.1, 41.9))))
-            const r2 = sf2.sub(vec3(h2a, h2b, h2c).sub(0.5).mul(0.55)).length()
-            const tw2 = sin(u.time.mul(2.1).add(h2b.mul(48.0))).mul(mix(float(0.25), float(0.06), u.spaceFactor)).add(0.86)
-            const core2 = ssTSL(0.18, 0.015, r2).mul(2.8).add(r2.mul(-10.5).exp().mul(0.45))
-            const st2 = select(h2a.greaterThan(0.988), core2, float(0))
-            sky.addAssign(planckCol(h2c).mul(st2).mul(tw2).mul(starPower).mul(starFade))
-          })
-
-          // 3-Regime Volumetric Cumulus Shell (fast 1-tap analytic cloud in reflectRT -> saves 12ms GPU!)
-          const localCloudVis = float(1.0).sub(ssTSL(4500, 8500, u.camPos.y))
-          If(u.cloudsEnabled.greaterThan(0.5).and(localCloudVis.greaterThan(0.01)), () => {
-            If(u.isReflectPass.greaterThan(0.5), () => {
-              // Fast analytic reflection cloud projection (matches skyDome clouds 1:1 at 0.2ms!)
-              const rCloud = evalSkyReflect(d, u.camPos.x, u.camPos.z)
-              sky.assign(mix(sky, rCloud, ssTSL(-0.02, 0.12, d.y).mul(localCloudVis)))
-            }).Else(() => {
-            const R_E = float(1500000.0)
-            const baseAlt = float(1350.0)
-            const topAlt = float(3250.0)
-            const layerH = topAlt.sub(baseAlt)
-            const hCam = max(float(0.0), u.camPos.y)
-            const rC = R_E.add(hCam)
-            const b = rC.mul(d.y)
-            const diff0 = baseAlt.sub(hCam).mul(R_E.mul(2.0).add(baseAlt).add(hCam))
-            const diff1 = topAlt.sub(hCam).mul(R_E.mul(2.0).add(topAlt).add(hCam))
-            const disc0 = b.mul(b).add(diff0)
-            const disc1 = b.mul(b).add(diff1)
-
-            const t0 = float(0.0).toVar()
-            const t1 = float(0.0).toVar()
-            const hitCloud = float(0.0).toVar()
-
-            If(hCam.lessThan(baseAlt), () => {
-              If(d.y.greaterThan(-0.04).and(disc0.greaterThan(0.0)).and(disc1.greaterThan(0.0)), () => {
-                t0.assign(sqrt(max(disc0, float(0.0))).sub(b))
-                t1.assign(min(sqrt(max(disc1, float(0.0))).sub(b), t0.add(28000.0)))
-                hitCloud.assign(1.0)
-              })
-            }).ElseIf(hCam.lessThan(topAlt), () => {
-              t0.assign(30.0)
-              const tTop = sqrt(max(disc1, float(0.0))).sub(b)
-              const tBot = select(
-                d.y.lessThan(0.0).and(disc0.greaterThan(0.0)),
-                b.negate().sub(sqrt(max(disc0, float(0.0)))),
-                float(999999.0),
-              )
-              t1.assign(min(min(tTop, tBot), float(28000.0)))
-              hitCloud.assign(select(t1.greaterThan(t0.add(10.0)), float(1.0), float(0.0)))
-            }).Else(() => {
-              If(d.y.lessThan(0.0).and(disc1.greaterThan(0.0)), () => {
-                const s1 = sqrt(max(disc1, float(0.0)))
-                t0.assign(max(float(0.0), b.negate().sub(s1)))
-                const tOut = select(
-                  disc0.greaterThan(0.0),
-                  b.negate().sub(sqrt(max(disc0, float(0.0)))),
-                  b.negate().add(s1),
-                )
-                t1.assign(min(tOut, t0.add(28000.0)))
-                hitCloud.assign(select(t1.greaterThan(t0.add(10.0)), float(1.0), float(0.0)))
-              })
-            })
-
-            If(hitCloud.greaterThan(0.5), () => {
-              const drift = u.time.mul(0.0085)
-              const roll3 = vec3(u.time.mul(0.013), u.time.mul(-0.0055), u.time.mul(0.0085))
-              const cosL = dot(d, u.lightDir)
-
-              const curvedAlt = (p) => {
-                const dx = p.x.sub(u.camPos.x)
-                const dz = p.z.sub(u.camPos.z)
-                return p.y.add(dx.mul(dx).add(dz.mul(dz)).mul(1.0 / (2.0 * 1500000.0)))
-              }
-
-              const sampleCloud = (p) => {
-                const alt = curvedAlt(p)
-                const h = clamp(alt.sub(baseAlt).div(layerH), 0, 1)
-                const leanX = h.mul(u.cloudLean).mul(280.0)
-                const leanZ = h.mul(u.cloudLean).mul(130.0)
-                const px = p.x.sub(leanX)
-                const pz = p.z.sub(leanZ)
-                const uvW0 = vec2(px.mul(1 / 12500.0).add(drift), pz.mul(1 / 12500.0).add(drift.mul(0.42)))
-                const w0 = texture(cloudWeatherTex, uvW0)
-                const covFast = w0.r.sub(float(0.56).sub(u.cloudCover.mul(0.6)))
-                const outDens = float(0).toVar()
-                If(covFast.greaterThan(0.0).and(h.lessThan(max(float(0.32), w0.g).add(0.05))), () => {
-                  const uvwBroad = vec3(px.mul(1 / 2600.0), alt.mul(1 / 1900.0), pz.mul(1 / 2350.0)).add(roll3)
-                  const nBroad = texture3D(cloudNoiseTex, uvwBroad)
-                  const wOffX = nBroad.r.sub(0.5).mul(0.085)
-                  const wOffZ = nBroad.a.sub(0.5).mul(0.085)
-                  const w = texture(cloudWeatherTex, uvW0.add(vec2(wOffX, wOffZ)))
-                  const cov = clamp(w.r.sub(float(0.62).sub(u.cloudCover.mul(0.6))).mul(2.15), 0, 1)
-                  const maxH = max(float(0.28), w.g)
-                  const hNorm = clamp(h.div(maxH), 0, 1)
-                  const hProf = clamp(hNorm.div(0.14), 0, 1).mul(clamp(float(1).sub(hNorm).div(0.38), 0, 1))
-                  const baseShape = cov.mul(hProf)
-                  If(baseShape.greaterThan(0.01), () => {
-                    const uvwFine = vec3(px.mul(1 / 820.0), alt.mul(1 / 690.0), pz.mul(1 / 760.0))
-                      .add(vec3(nBroad.a, nBroad.r, nBroad.g).sub(0.5).mul(0.28))
-                      .add(roll3.mul(2.2))
-                    const nFine = texture3D(cloudNoiseTex, uvwFine)
-                    const billow = nBroad.g.mul(0.68).add(nBroad.r.mul(0.32))
-                    const erode = nFine.b.mul(0.65).add(nFine.g.mul(0.35))
-                    const carved = baseShape
-                      .mul(billow.mul(0.95).add(0.42))
-                      .sub(float(1).sub(erode).mul(0.48).mul(float(1).sub(baseShape.mul(0.42))))
-                    outDens.assign(max(float(0), carved).mul(1.85))
-                  })
-                })
-                return outDens
-              }
-
-              const deepTint = mix(u.cloudLitCol, u.cloudDarkCol, float(0.62))
-              const ph0 = mix(hgPhase(cosL, 0.82), hgPhase(cosL, -0.25), 0.34)
-              const ph1 = mix(hgPhase(cosL, 0.42), hgPhase(cosL, -0.12), 0.44)
-              const ph2 = mix(hgPhase(cosL, 0.16), hgPhase(cosL, -0.04), 0.46)
-              const ph3 = float(0.34)
-
-              const sumCol = vec3(0).toVar()
-              const trans = float(1).toVar()
-              const span = t1.sub(t0)
-              const jit = fract(float(52.9829189).mul(fract(dot(floor(screenCoordinate.xy), vec2(0.06711056, 0.00583715)))))
-              const curU = jit.div(32.0).toVar()
-
-              Loop(32, () => {
-                If(trans.greaterThan(0.025), () => {
-                  const u0 = curU
-                  const u1 = min(curU.add(1 / 32.0), float(1.0))
-                  const tA = t0.add(span.mul(u0.mul(0.55).add(u0.mul(u0).mul(0.45))))
-                  const tB = t0.add(span.mul(u1.mul(0.55).add(u1.mul(u1).mul(0.45))))
-                  const dtS = max(tB.sub(tA), float(14.0))
-                  const p = u.camPos.add(d.mul(tA.add(dtS.mul(0.5))))
-                  const dens = sampleCloud(p)
-                  If(dens.greaterThan(0.004), () => {
-                    const d1 = sampleCloud(p.add(u.lightDir.mul(120.0)))
-                    const d2 = sampleCloud(p.add(u.lightDir.mul(410.0)))
-                    const tau = d1.mul(1.3).add(d2.mul(2.7))
-
-                    const ms0 = u.cloudLitCol.mul(ph0.mul(tau.mul(-1.0).exp()))
-                    const ms1 = mix(u.cloudLitCol, deepTint, 0.3).mul(ph1.mul(0.55).mul(tau.mul(-0.3).exp()))
-                    const ms2 = mix(u.cloudLitCol, deepTint, 0.62).mul(ph2.mul(0.3).mul(tau.mul(-0.1).exp()))
-                    const ms3 = deepTint.mul(ph3.mul(0.22).mul(tau.mul(-0.03).exp()))
-                    const sunScat = ms0.add(ms1).add(ms2).add(ms3).mul(1.55)
-
-                    const h = clamp(curvedAlt(p).sub(baseAlt).div(layerH), 0, 1)
-                    const powder = float(1.0).sub(dens.mul(-3.0).exp().mul(0.35).mul(float(0.5).sub(cosL.mul(0.5))))
-                    const amb = mix(u.cloudDarkCol.mul(0.92), u.cloudLitCol.mul(0.88), ssTSL(0.06, 0.82, h))
-                    const stepCol = sunScat.add(amb).mul(powder)
-
-                    const cloudAerial = clamp(float(1.0).sub(tA.mul(-0.000018).exp()), 0, 0.62).mul(atmoW)
-                    const finalStepCol = mix(stepCol, u.skyHorCol, cloudAerial)
-
-                    const stepTrans = dens.mul(dtS).mul(-0.0025).exp()
-                    sumCol.addAssign(finalStepCol.mul(float(1).sub(stepTrans)).mul(trans))
-                    trans.mulAssign(stepTrans)
-                  })
-                  curU.addAssign(1 / 32.0)
-                })
-              })
-
-              // High-altitude streaked cirrus wisps at 8,500m
-              If(d.y.greaterThan(0.02).and(hCam.lessThan(8200.0)), () => {
-                const tC = min(float(8500.0).sub(hCam).div(max(d.y, float(0.06))), float(55000.0))
-                const cPos = u.camPos.xz.add(d.xz.mul(tC))
-                const cUv = vec2(cPos.x.mul(0.00008).add(drift.mul(4.0)), cPos.y.mul(0.00028).add(drift.mul(0.7)))
-                const cirrus = clamp(cloudFbm2(cUv).sub(0.62).mul(2.6), 0, 1).mul(0.24).mul(trans)
-                sumCol.addAssign(u.cloudLitCol.mul(1.15).mul(cirrus))
-                trans.mulAssign(float(1).sub(cirrus))
-              })
-
-              // Subtle crepuscular sun-shafts breaking through cloud gaps
-              const shaftFactor = max(float(0), dot(d, u.sunDir)).pow(6.0).mul(sunUp).mul(trans).mul(0.16).mul(atmoW)
-              sumCol.addAssign(u.sunGlowCol.mul(shaftFactor))
-
-              const horizFade = select(hCam.lessThan(baseAlt), ssTSL(-0.03, 0.08, d.y), ssTSL(0.0, -0.06, d.y))
-              const cloudOpacity = float(1.0).sub(trans).mul(horizFade).mul(localCloudVis)
-              const cloudCol = sumCol.div(max(float(1).sub(trans), float(0.001)))
-              sky.assign(mix(sky, cloudCol, cloudOpacity))
-            })
-            })
-          })
-
-          return vec4(sky, 1)
-        })()
-        // Radius-1 unit sphere dynamically scaled to camera.far * 0.82 every frame (NEVER clipped on ground or in orbit!)
-        skyDome = new T.Mesh(skyGeo, skyMat)
-        skyDome.frustumCulled = false
-        skyDome.renderOrder = 100
-        scene.add(skyDome)
-        owned.push(() => {
-          skyDome.geometry.dispose()
-          skyMat.dispose()
-        })
+      const planetElevTSL = (wx, wz) => surfaceShader.evalElevation(tangentToNormalTSL(wx, wz))
+      const planetGroundYTSL = (wx, wz) => {
+        const n = tangentToNormalTSL(wx, wz)
+        return evalPlanetWorldPosTSL(n, surfaceShader.evalElevation(n)).y
       }
 
-      // ── ZERO-WARP WORLD-LOCKED TERRAIN (Static 7.68km Core + Static Outer Ring -> 0.000mm Mountain Morphing!) ─
-      const surfaceMeshes = []
+      const patchVert = buildPatchVertexTSL((nSphere) => surfaceShader.evalElevation(nSphere), 32)
+      const planetMat = surfaceShader.createMaterial({
+        keepGeometryPosition: true,
+        sphereNormalNode: patchVert.unitDir,
+        elevationNode: patchVert.elev,
+        worldPosNode: u.camPos.add(patchVert.relToCam),
+        relToCamNode: patchVert.relToCam,
+      })
+      planetMat.positionNode = patchVert.relToCam
+      planetMat.contextNode = context({ modelViewMatrix: highpModelViewMatrix })
+
+      const occPatchVert = buildPatchVertexTSL((nSphere) => surfaceShader.evalElevation(nSphere), 32)
+      const planetOccMat = new T.MeshBasicNodeMaterial({ fog: false })
+      planetOccMat.positionNode = occPatchVert.relToCam
+      planetOccMat.contextNode = context({ modelViewMatrix: highpModelViewMatrix })
+      const occWpPlanet = u.camPos.add(occPatchVert.relToCam)
+      const vPlanetLinZ = varying(u.projView.mul(vec4(occWpPlanet, 1)).w.div(HZB_FAR))
+      planetOccMat.colorNode = vec4(clamp(vPlanetLinZ, 0, 1), 0, 0, 1)
+
+      const planetQuadtree = new PlanetQuadtree({
+        material: planetMat,
+        occluderMaterial: planetOccMat,
+        segs: 32,
+        splitScale: 1.85,
+        minElev: -3800.0,
+        maxElev: 1400.0,
+      })
+      scene.add(planetQuadtree.mesh)
+      occluderScene.add(planetQuadtree.occluderMesh)
+      owned.push(() => {
+        planetQuadtree.dispose()
+        planetMat.dispose()
+        planetOccMat.dispose()
+      })
+
+      // Ultra-fast dedicated 48x48 (+/-175m) Terrain Shadow Caster seated on unified planetGroundYTSL
       {
-        const coreGeo = new T.PlaneGeometry(TERRAIN_CORE_SPAN, TERRAIN_CORE_SPAN, TERRAIN_CORE_SEGS, TERRAIN_CORE_SEGS)
-        coreGeo.rotateX(-Math.PI / 2)
-
-        const outerSpan = TERRAIN_OUTER_SEGS * TERRAIN_OUTER_STEP
-        const outerFull = new T.PlaneGeometry(outerSpan, outerSpan, TERRAIN_OUTER_SEGS, TERRAIN_OUTER_SEGS)
-        outerFull.rotateX(-Math.PI / 2)
-        const oPos = outerFull.attributes.position
-        const oIdxSrc = outerFull.index.array
-        const keepIdx = []
-        const holeHalf = TERRAIN_CORE_SPAN * 0.5 - 140
-        for (let i = 0; i < oIdxSrc.length; i += 3) {
-          const i0 = oIdxSrc[i],
-            i1 = oIdxSrc[i + 1],
-            i2 = oIdxSrc[i + 2]
-          const cx = (oPos.getX(i0) + oPos.getX(i1) + oPos.getX(i2)) / 3
-          const cz = (oPos.getZ(i0) + oPos.getZ(i1) + oPos.getZ(i2)) / 3
-          if (Math.abs(cx) < holeHalf && Math.abs(cz) < holeHalf) continue
-          if (Math.hypot(cx, cz) > 15200) continue
-          keepIdx.push(i0, i1, i2)
-        }
-        outerFull.setIndex(keepIdx)
-        const outerGeo = outerFull
-
-        // Always-on TRUE 6,371 km Earth spherical curvature (1.15m drop at 3.84km, 18.1m at 15.2km -> ZERO morphing!)
-        const makeTerrainWorldPos = (originNode, seamDrop = 0) => () => {
-          const wx = positionGeometry.x.add(originNode.x)
-          const wz = positionGeometry.z.add(originNode.y)
-          const baseY = terrainHeightTSL(wx, wz)
-          const r2 = wx.mul(wx).add(wz.mul(wz))
-          const curveDrop = r2.div(float(2.0 * R_PLANET))
-          const yCurved = baseY.sub(curveDrop)
-          if (seamDrop === 0) return vec3(wx, yCurved, wz)
-          const edgeR = max(positionGeometry.x.abs(), positionGeometry.z.abs())
-          const dip = ssTSL(TERRAIN_CORE_SPAN * 0.5, holeHalf, edgeR).mul(seamDrop)
-          return vec3(wx, yCurved.sub(dip), wz)
-        }
-        const terrainWorldNrm = (wx, wz) => {
-          const fl = sampleWorldFlow(wx, wz)
-          const nx = fl.r.mul(2.0).sub(1.0).mul(mirrorSign(wx))
-          const nz = fl.g.mul(2.0).sub(1.0).mul(mirrorSign(wz))
-          const ny = sqrt(max(float(0.02), float(1.0).sub(nx.mul(nx)).sub(nz.mul(nz))))
-          return normalize(vec3(nx, ny, nz))
-        }
-
-        const buildTerrainMat = (worldPosFn, isOuter = false) => {
-          const mat = new T.MeshBasicNodeMaterial({ fog: false })
-          const tWpExpr = worldPosFn()
-          mat.positionNode = tWpExpr
-          const wp = varying(tWpExpr)
-          const wn = varying(terrainWorldNrm(tWpExpr.x, tWpExpr.z))
-          // Zero-fragment-cost vertex Laplacian concavity (>0 in snow-catching gullies/cirques, <0 on convex bare granite ridges!)
-          const hC = terrainHeightTSL(tWpExpr.x, tWpExpr.z)
-          const hAvg = terrainHeightTSL(tWpExpr.x.add(30.0), tWpExpr.z)
-            .add(terrainHeightTSL(tWpExpr.x.sub(30.0), tWpExpr.z))
-            .add(terrainHeightTSL(tWpExpr.x, tWpExpr.z.add(30.0)))
-            .add(terrainHeightTSL(tWpExpr.x, tWpExpr.z.sub(30.0)))
-            .mul(0.25)
-          const vConcavity = varying(clamp(hAvg.sub(hC).div(6.5), -1.0, 1.0))
-
-          mat.colorNode = Fn(() => {
-            const nBase = normalize(wn)
-            const wm = sampleWorldMap(wp.x, wp.z)
-            const fl = sampleWorldFlow(wp.x, wp.z)
-            const wDepth = wm.g
-            const flux = wm.b
-            const eroRock = wm.a
-            const clearing = clearingMaskTSL(wp.x, wp.z, wm, fl)
-            const dist = cameraPosition.sub(wp).length()
-
-            // Base soil (height-blended 3-angle anti-tiled PBR + Walk-mode near micro-detail + moss cushions!)
-            const rockN1 = vNoise2(wp.xz.mul(1 / 12.0))
-            const rockN2 = vNoise2(wp.xz.mul(1 / 44.0))
-            const rockN3 = vNoise2(wp.xz.mul(1 / 135.0))
-            const soil = vec3(0).toVar()
-            const nMap = vec3(0, 0, 1).toVar()
-            const nStrength = float(0).toVar()
-            const surfRough = float(0.88).toVar()
-            if (!isOuter) {
-              const elev = clamp(wp.y.sub(30).div(170), 0, 1)
-              const uv1 = wp.xz.mul(1 / 8.5)
-              const uv2 = vec2(wp.x.mul(0.798).add(wp.z.mul(0.602)), wp.z.mul(0.798).sub(wp.x.mul(0.602))).mul(1 / 15.5)
-              const uv3 = vec2(wp.x.mul(0.325).sub(wp.z.mul(0.945)), wp.x.mul(0.945).add(wp.z.mul(0.325))).mul(1 / 32.0)
-              const uvMicro = vec2(wp.x.mul(0.91).sub(wp.z.mul(0.41)), wp.x.mul(0.41).add(wp.z.mul(0.91))).mul(1 / 2.6)
-              const blendN = vNoise2(wp.xz.mul(1 / 13.0))
-              const farMix = clamp(dist.sub(35).div(120), 0, 0.72)
-              const microMix = float(1).sub(clamp(dist.sub(8).div(24), 0, 1))
-
-              const mOrm1 = texture(meadowGround.orm, uv1)
-              const mOrm2 = texture(meadowGround.orm, uv2)
-              const fOrm1 = texture(forestGround.orm, uv1)
-              const fOrm2 = texture(forestGround.orm, uv2)
-              // Height-aware blend eliminates double-vision texture ghosting!
-              const hBlendM = clamp(mOrm2.a.sub(mOrm1.a).mul(3.5).add(blendN), 0, 1)
-              const hBlendF = clamp(fOrm2.a.sub(fOrm1.a).mul(3.5).add(blendN), 0, 1)
-              const mNear = mix(texture(meadowGround.albedo, uv1).rgb, texture(meadowGround.albedo, uv2).rgb, hBlendM)
-              const fNear = mix(texture(forestGround.albedo, uv1).rgb, texture(forestGround.albedo, uv2).rgb, hBlendF)
-              const mAlb = mix(mNear, texture(meadowGround.albedo, uv3).rgb, farMix)
-              const fAlb = mix(fNear, texture(forestGround.albedo, uv3).rgb, farMix)
-
-              const mNrm = mix(
-                texture(meadowGround.normal, uv1).xyz.mul(2).sub(1),
-                texture(meadowGround.normal, uv2).xyz.mul(2).sub(1),
-                hBlendM,
-              )
-              const fNrm = mix(
-                texture(forestGround.normal, uv1).xyz.mul(2).sub(1),
-                texture(forestGround.normal, uv2).xyz.mul(2).sub(1),
-                hBlendF,
-              )
-              const microDetail = mix(
-                texture(forestGround.albedo, uvMicro).rgb,
-                texture(meadowGround.albedo, uvMicro).rgb,
-                clearing,
-              )
-              const soilMix = clamp(clearing.mul(1.15).sub(elev.mul(0.28)), 0, 1)
-              const rawAlb = mix(fAlb, mAlb, soilMix)
-              // Velvety mossy patches on shaded pine forest floor + crisp Walk-mode micro-detail
-              const mossPatch = ssTSL(0.56, 0.78, fbmRot(wp.xz.mul(1 / 18.0))).mul(float(1).sub(clearing)).mul(0.32)
-              const mossyAlb = mix(rawAlb, vec3(0.08, 0.16, 0.045), mossPatch)
-              const detailedAlb = mix(mossyAlb, mossyAlb.mul(microDetail.mul(0.85).add(0.58)), microMix.mul(0.55))
-
-              const microAO = mix(float(1), mix(mix(fOrm1.r, fOrm2.r, hBlendF), mix(mOrm1.r, mOrm2.r, hBlendM), soilMix), 0.58)
-              nMap.assign(mix(fNrm, mNrm, soilMix))
-              nStrength.assign(float(0.72).mul(float(1).sub(farMix)))
-              surfRough.assign(mix(float(0.92), float(0.84), soilMix))
-              // Organic non-repeating macro floor variation (kills sin(x)*cos(z) Cartesian grid!)
-              const macro = fbmRot(wp.xz.mul(1 / 58.0)).mul(0.28).add(0.86)
-              const canopyAO = mix(float(0.66), float(1.0), clearing)
-              soil.assign(detailedAlb.mul(microAO).mul(macro).mul(canopyAO))
-            } else {
-              soil.assign(u.canopyAvgCol.mul(rockN2.mul(0.32).add(0.56)))
-            }
-
-            // World Geology: Coastal Sandy Beaches + Dark Wet River Cobbles (faded at aerial altitude -> ZERO 3.8km grey spiderweb!)
-            const sandGrain = u.sandCol.mul(rockN1.mul(0.24).add(0.88))
-            const beachMask = ssTSL(6.2, 0.8, wp.y).mul(ssTSL(-2.0, 0.2, wp.y.add(4.0))).mul(u.waterEnabled)
-            const bedMask = ssTSL(0.02, 0.45, wDepth).mul(u.waterEnabled)
-            const rivBankFade = float(1.0).sub(clamp(dist.sub(480.0).div(1350.0), 0, 0.92))
-            const rivBankCobble = ssTSL(0.16, 0.52, flux).mul(u.waterEnabled).mul(rivBankFade)
-            const cobbleGrain = vNoise2(wp.xz.mul(0.85)).mul(0.45).add(vNoise2(wp.xz.mul(2.1)).mul(0.55))
-            const cobbleCol = u.rockCol.mul(cobbleGrain.mul(0.38).add(0.36))
-            soil.assign(mix(soil, sandGrain, beachMask))
-            soil.assign(mix(soil, cobbleCol, max(bedMask.mul(0.88), rivBankCobble.mul(0.72))))
-
-            // Aperiodic Domain-Warped Fractured Granite + Talus Scree (ZERO periodic sin(wp.y) zebra stripes!)
-            const gWarp1 = vNoise2(wp.xz.mul(1 / 68.0).add(vec2(wp.y.mul(0.016), wp.y.mul(-0.013))))
-            const gWarp2 = vNoise2(wp.xz.mul(1 / 22.0).add(vec2(gWarp1.mul(3.2), wp.y.mul(0.038))))
-            const bedCoord = wp.y.mul(0.048).add(gWarp1.mul(4.2)).add(wp.x.mul(0.007)).sub(wp.z.mul(0.006))
-            const bedA = vNoise2(vec2(bedCoord, wp.x.add(wp.z).mul(0.009).add(gWarp2.mul(1.4))))
-            const bedB = vNoise2(vec2(bedCoord.mul(2.6).add(7.1), wp.x.sub(wp.z).mul(0.025).add(gWarp1.mul(2.1))))
-            const crk1 = float(1.0).sub(
-              vNoise2(vec2(wp.x.add(wp.z).mul(0.046).add(gWarp2.mul(1.7)), wp.y.mul(0.062).add(gWarp1.mul(2.0))))
-                .mul(2.0)
-                .sub(1.0)
-                .abs(),
-            )
-            const crk2 = float(1.0).sub(
-              vNoise2(vec2(wp.x.sub(wp.z).mul(0.105).sub(gWarp1.mul(1.5)), wp.y.mul(0.135).add(gWarp2.mul(1.6))))
-                .mul(2.0)
-                .sub(1.0)
-                .abs(),
-            )
-            const fissure = crk1.pow(5.0).mul(0.62).add(crk2.pow(6.0).mul(0.38))
-
-            const alpineZone = ssTSL(130, 215, wp.y)
-            const convexBoost = max(float(0), vConcavity.negate()).mul(0.14)
-            const eroBoost = eroRock.mul(0.16).add(alpineZone.mul(0.14)).add(convexBoost)
-            const cliffT = clamp(float(0.86).add(eroBoost).sub(nBase.y).div(0.21), 0, 1)
-            const cliffMask = cliffT.mul(cliffT).mul(float(3).sub(cliffT.mul(2)))
-
-            const granVar = bedA.mul(0.55).add(bedB.mul(0.45))
-            const graniteBase = mix(u.rockCol.mul(0.68), u.rockCol.mul(1.22), granVar)
-            const ironStain = vec3(0.3, 0.25, 0.19)
-            const rockAlb = mix(graniteBase, ironStain, ssTSL(0.62, 0.85, gWarp2).mul(0.24))
-              .mul(float(1.0).sub(fissure.mul(0.48)))
-              .mul(rockN3.mul(0.32).add(0.76))
-
-            const screeGrain = vNoise2(wp.xz.mul(0.42)).mul(0.55).add(vNoise2(wp.xz.mul(1.25)).mul(0.45))
-            const screeMask = ssTSL(120, 200, wp.y)
-              .mul(clamp(float(0.42).add(vConcavity.mul(0.65)).add(eroRock.mul(0.55)), 0, 1))
-              .mul(float(1).sub(cliffMask))
-            soil.assign(mix(soil, u.rockCol.mul(screeGrain.mul(0.38).add(0.66)), screeMask.mul(0.78)))
-            soil.assign(mix(soil, rockAlb, cliffMask))
-            surfRough.assign(mix(surfRough, float(0.78), max(cliffMask, screeMask)))
-
-            // Concavity + Aspect + Wind-Sastrugi Snowpack (drifts in gullies, blows off convex granite aretes!)
-            const aspect = dot(nBase.xz, vec2(-0.55, 0.83))
-            const peakJitter = rockN3
-              .mul(58.0)
-              .add(rockN2.mul(24.0))
-              .sub(40.0)
-              .sub(vConcavity.mul(46.0))
-              .sub(aspect.mul(18.0))
-            const snowHeight = clamp(wp.y.add(peakJitter).sub(u.peakStart).div(42.0), 0, 1)
-            const snowSlope = ssTSL(
-              0.68,
-              0.88,
-              nBase.y.add(vConcavity.mul(0.24)).add(eroRock.mul(0.14)).add(rockN1.sub(0.5).mul(0.1)),
-            )
-            const peakMask = snowHeight.mul(snowSlope)
-            const sastrugi = vNoise2(vec2(dot(wp.xz, vec2(0.8, 0.6)).mul(0.045), dot(wp.xz, vec2(-0.6, 0.8)).mul(0.16)))
-            const snowCrevice = mix(
-              vec3(0.58, 0.72, 0.88),
-              u.peakCol,
-              clamp(sastrugi.mul(0.55).add(vConcavity.negate().mul(0.25)).add(0.45), 0, 1),
-            )
-            soil.assign(mix(soil, snowCrevice, peakMask))
-            surfRough.assign(mix(surfRough, float(0.44), peakMask))
-
-            // Wet Glossy Swash Rim & Shallow Underwater Caustics (Inner ring only!)
-            const wetGlint = vec3(0).toVar()
-            if (!isOuter) {
-              const coastWet = ssTSL(1.25, 0.0, wp.y).mul(ssTSL(-0.4, 0.05, wp.y))
-              const bankWet = ssTSL(0.0, 0.35, wDepth).mul(ssTSL(1.5, 0.2, wDepth))
-              const wetMask = max(coastWet, max(bankWet, rivBankCobble.mul(0.65))).mul(u.waterEnabled)
-              soil.mulAssign(mix(float(1.0), float(0.46), wetMask))
-              surfRough.assign(mix(surfRough, float(0.2), wetMask))
-              const viewV = normalize(u.camPos.sub(wp))
-              const wetHalf = normalize(u.lightDir.add(viewV))
-              const wetSpec = max(float(0), dot(nBase, wetHalf)).pow(90.0).mul(0.55)
-              const wetFres = float(1).sub(max(float(0), dot(nBase, viewV))).pow(4.0).mul(0.28)
-              wetGlint.assign(u.sunCol.mul(wetSpec).add(u.skyHorCol.mul(wetFres)).mul(wetMask))
-
-              const inShallow = ssTSL(0.05, 0.45, wDepth).mul(ssTSL(6.5, 1.2, wDepth)).mul(u.waterEnabled)
-              If(inShallow.greaterThan(0.005), () => {
-                const cUvA = wp.xz.mul(0.28).add(vec2(u.time.mul(0.35), u.time.mul(0.22)))
-                const cUvB = wp.xz.mul(0.36).sub(vec2(u.time.mul(0.26), u.time.mul(-0.31)))
-                const caust = sin(cUvA.x.mul(3.1).add(sin(cUvA.y.mul(2.7))))
-                  .mul(cos(cUvB.y.mul(3.4).add(cos(cUvB.x.mul(2.9)))))
-                  .abs()
-                  .pow(3.5)
-                soil.addAssign(u.waterSSSCol.mul(caust).mul(inShallow).mul(0.38))
-              })
-            }
-
-            // Distant Procedural Forested-Canopy Mountain Carpet (NEVER punched with grey D8 spiderweb cracks!)
-            const openWaterMask = ssTSL(0.45, 1.4, wDepth).mul(u.waterEnabled)
-            const dryForestZone = float(1)
-              .sub(max(peakMask, max(cliffMask.mul(0.92), max(screeMask.mul(0.75), max(beachMask, openWaterMask)))))
-              .mul(float(1).sub(clearing.mul(0.85)))
-            const vistaW = clamp(dist.sub(1100.0).div(1450.0), 0, 1).mul(dryForestZone)
-            const dappleAtten = float(1).sub(clamp(dist.sub(3200.0).div(5800.0), 0, 0.88))
-            const dapple1 = vNoise2(wp.xz.mul(1 / 28.0))
-            const dapple2 = vNoise2(wp.xz.mul(1 / 95.0).add(vec2(7.3, 13.1)))
-            const dapple = mix(float(0.5), dapple1.mul(0.55).add(dapple2.mul(0.45)), dappleAtten)
-            const canopyCarpet = u.canopyAvgCol.mul(dapple.mul(0.48).add(0.46))
-            const finalAlb = mix(soil, canopyCarpet, vistaW)
-
-            // Fragment-space aperiodic craggy granite + wind-sastrugi snow normal perturbation
-            const cragAtten = float(1).sub(clamp(dist.sub(4500.0).div(8500.0), 0, 0.72))
-            const cragWeight = max(cliffMask, max(eroRock.mul(0.75), alpineZone.mul(0.65))).mul(cragAtten)
-            const cragX = bedB.sub(0.5).mul(0.52).add(crk1.sub(0.5).mul(0.48)).add(rockN1.sub(0.5).mul(0.32)).mul(cragWeight)
-            const cragZ = gWarp2.sub(0.5).mul(0.52).sub(crk2.sub(0.5).mul(0.48)).add(rockN2.sub(0.5).mul(0.32)).mul(cragWeight)
-            const snowBump = sastrugi.sub(0.5).mul(0.22).mul(peakMask)
-            const bumpX = dapple1.sub(0.5).mul(0.32).mul(vistaW).mul(dappleAtten).add(cragX).add(snowBump)
-            const bumpZ = dapple2.sub(0.5).mul(0.32).mul(vistaW).mul(dappleAtten).add(cragZ).sub(snowBump.mul(0.6))
-            const nWorld = normalize(
-              vec3(nBase.x.add(nMap.x.mul(nStrength)).add(bumpX), nBase.y, nBase.z.add(nMap.y.mul(nStrength)).add(bumpZ)),
-            )
-            // Subtle roughness-driven micro-specular + crisp snow crystal sparkles!
-            const viewT = normalize(u.camPos.sub(wp))
-            const halfT = normalize(u.lightDir.add(viewT))
-            const ndhT = max(float(0), dot(nWorld, halfT))
-            const specP = mix(float(64.0), float(8.0), surfRough)
-            const microSpec = u.sunCol
-              .mul(ndhT.pow(specP))
-              .mul(float(1).sub(surfRough).mul(0.22))
-              .mul(cloudShadowAt(wp.x, wp.z))
-            const snowSparkle = ssTSL(0.92, 0.995, hash2(floor(wp.xz.mul(5.5))))
-              .mul(peakMask)
-              .mul(ndhT.pow(14.0))
-              .mul(float(1).sub(clamp(dist.sub(60).div(220), 0, 1)))
-              .mul(0.75)
-            const shaded = shadeCanopy(finalAlb, nWorld, wp, dist, false, null, 0.0, !isOuter, clearing)
-              .add(wetGlint)
-              .add(microSpec)
-              .add(u.sunCol.mul(snowSparkle))
-            return vec4(shaded, 1)
-          })()
-          mat.maskNode = wp.y.greaterThanEqual(u.reflectClipY)
-          return mat
-        }
-
-        const addClipmapRing = (geo, worldPosFn, isOuter) => {
-          const mat = buildTerrainMat(worldPosFn, isOuter)
-          const mesh = new T.Mesh(geo, mat)
-          mesh.frustumCulled = false
-          scene.add(mesh)
-          surfaceMeshes.push(mesh)
-
-          const occMat = new T.MeshBasicNodeMaterial({ fog: false })
-          const oWp = worldPosFn()
-          occMat.positionNode = oWp
-          const vLinZ = varying(u.projView.mul(vec4(oWp, 1)).w.div(HZB_FAR))
-          occMat.colorNode = vec4(clamp(vLinZ, 0, 1), 0, 0, 1)
-          const occMesh = new T.Mesh(geo, occMat)
-          occMesh.frustumCulled = false
-          occluderScene.add(occMesh)
-
-          owned.push(() => {
-            geo.dispose()
-            mat.dispose()
-            occMat.dispose()
-          })
-        }
-
-        addClipmapRing(coreGeo, makeTerrainWorldPos(u.terrainOrigin, 0), false)
-        addClipmapRing(outerGeo, makeTerrainWorldPos(u.terrainOuterOrigin, 2.2), true)
-
-        // Ultra-fast dedicated 48x48 (+/-175m) Terrain Shadow Caster (34x fewer verts than full 4.2km clipmap!)
         const shGeo = new T.PlaneGeometry(360, 360, 48, 48)
         shGeo.rotateX(-Math.PI / 2)
         const shMat = new T.MeshBasicNodeMaterial({ fog: false })
         const sWx = positionGeometry.x.add(floor(u.camPos.x.div(15)).mul(15))
         const sWz = positionGeometry.z.add(floor(u.camPos.z.div(15)).mul(15))
-        const sWp = vec3(sWx, terrainHeightTSL(sWx, sWz), sWz)
+        const sWp = vec3(sWx, planetGroundYTSL(sWx, sWz), sWz)
         shMat.positionNode = sWp
         const vShZ = varying(u.shadowProjView.mul(vec4(sWp, 1)).z)
         shMat.colorNode = Fn(() => {
@@ -2194,52 +1692,48 @@ async function main() {
         })
       }
 
-      // ── UNIFIED SINGLE-PASS GPU WATER CLIPMAP (Ocean + Natural Lakes + Dendritic Rivers & Feeder Streams!) ─
-      // Reads exact bedH, waterDepth, streamFlux & D8 flowDir directly from worldMapTex/worldFlowTex!
-      // ZERO floating rectangular sheets, ZERO + ocean crosshairs, ZERO neon reflections, ZERO waffle grids!
+      // ── NEAR-HERO WATER DETAIL OVERLAY (Live Mirror Reflections, Gorge Rapids & Ocean Swells -> Seamless Spherical Dissolve!) ─
       const waterMeshes = []
       {
         const applyWaterAerial = (col, wp, dist) => applyAerialPerspective(col, wp, dist)
 
-        const buildWaterClipmap = (span, segs, originNode, holeHalf = 0, maxR = 14800) => {
+        const buildWaterClipmap = (span, segs, originNode, holeHalf = 0, maxR = 7600) => {
           const wGeo = new T.PlaneGeometry(span, span, segs, segs)
           wGeo.rotateX(-Math.PI / 2)
-          if (holeHalf > 0) {
-            const wPos = wGeo.attributes.position
-            const wIdxSrc = wGeo.index.array
-            const keep = []
-            for (let i = 0; i < wIdxSrc.length; i += 3) {
-              const i0 = wIdxSrc[i],
-                i1 = wIdxSrc[i + 1],
-                i2 = wIdxSrc[i + 2]
-              const cx = (wPos.getX(i0) + wPos.getX(i1) + wPos.getX(i2)) / 3
-              const cz = (wPos.getZ(i0) + wPos.getZ(i1) + wPos.getZ(i2)) / 3
-              if (Math.abs(cx) < holeHalf && Math.abs(cz) < holeHalf) continue
-              if (Math.hypot(cx, cz) > maxR) continue
-              keep.push(i0, i1, i2)
-            }
-            wGeo.setIndex(keep)
+          const wPos = wGeo.attributes.position
+          const wIdxSrc = wGeo.index.array
+          const keep = []
+          for (let i = 0; i < wIdxSrc.length; i += 3) {
+            const i0 = wIdxSrc[i],
+              i1 = wIdxSrc[i + 1],
+              i2 = wIdxSrc[i + 2]
+            const cx = (wPos.getX(i0) + wPos.getX(i1) + wPos.getX(i2)) / 3
+            const cz = (wPos.getZ(i0) + wPos.getZ(i1) + wPos.getZ(i2)) / 3
+            if (holeHalf > 0 && Math.abs(cx) < holeHalf && Math.abs(cz) < holeHalf) continue
+            if (Math.hypot(cx, cz) > maxR) continue
+            keep.push(i0, i1, i2)
           }
+          wGeo.setIndex(keep)
 
           const wMat = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false })
           const wx0 = positionGeometry.x.add(originNode.x)
           const wz0 = positionGeometry.z.add(originNode.y)
-          const wmV = sampleWorldMap(wx0, wz0)
-          const bedYV = wmV.r.add(HEIGHT_BIAS)
-          const depthV = max(wmV.g, max(float(0), float(SEA_LEVEL).sub(bedYV)))
-          const fluxV = wmV.b
+          const r0 = vec2(wx0, wz0).length()
+          const wHero0 = heroBlendWeightTSL(r0)
+          const nW0 = tangentToNormalTSL(wx0, wz0)
+          const wmV = sampleWorldMapClampedTSL(sampleWorldMap, wx0, wz0)
+          const bedYV = surfaceShader.evalElevation(nW0)
+          const depthV = max(wmV.g.mul(wHero0), max(float(0), float(SEA_LEVEL).sub(bedYV)))
+          const fluxV = wmV.b.mul(wHero0)
           const isOceanV = ssTSL(1.5, -0.5, bedYV).mul(float(1).sub(ssTSL(0.05, 0.25, fluxV)))
-          // Gentle open-ocean swell height ONLY on deep ocean (still alpine lakes & streams stay flush in their beds!)
           const swellV = sin(wx0.mul(0.032).sub(wz0.mul(0.095)).sub(u.time.mul(1.5)))
             .mul(0.45)
             .add(sin(wx0.mul(-0.075).sub(wz0.mul(0.115)).sub(u.time.mul(1.9))).mul(0.25))
             .mul(clamp(depthV.div(7.0), 0, 1))
             .mul(isOceanV)
-          // Sink strictly dry vertices -2.2m underground + apply exact 6,371 km Earth spherical curvature!
+            .mul(wHero0)
           const drySink = select(depthV.greaterThan(0.015), float(0.0), float(-2.2))
-          const curveDropW = wx0.mul(wx0).add(wz0.mul(wz0)).div(float(2.0 * R_PLANET))
-          const wy0 = bedYV.add(depthV).add(swellV).add(drySink).sub(curveDropW)
-          const wpExpr = vec3(wx0, wy0, wz0)
+          const wpExpr = evalPlanetWorldPosTSL(nW0, bedYV.add(depthV).add(swellV).add(drySink))
           wMat.positionNode = wpExpr
 
           const vWp = varying(wpExpr)
@@ -2251,10 +1745,12 @@ async function main() {
           wMat.colorNode = Fn(() => {
             const wx = vWp.x
             const wz = vWp.z
-            const wmF = sampleWorldMap(wx, wz)
-            const bedY = wmF.r.add(HEIGHT_BIAS)
-            const depth = max(max(float(0), wmF.g), max(float(0), float(SEA_LEVEL).sub(bedY)))
-            const flux = wmF.b
+            const rF = vec2(wx, wz).length()
+            const wHeroF = heroBlendWeightTSL(rF)
+            const wmF = sampleWorldMapClampedTSL(sampleWorldMap, wx, wz)
+            const bedY = surfaceShader.evalElevation(tangentToNormalTSL(wx, wz))
+            const depth = max(max(float(0), wmF.g.mul(wHeroF)), max(float(0), float(SEA_LEVEL).sub(bedY)))
+            const flux = wmF.b.mul(wHeroF)
             const dist = vWp.sub(u.camPos).length()
             const viewDir = normalize(u.camPos.sub(vWp))
 
@@ -2262,7 +1758,6 @@ async function main() {
             const isOcean = ssTSL(1.2, -0.4, bedY).mul(float(1).sub(isStream))
             const isLake = float(1).sub(max(isOcean, isStream))
 
-            // 1) Ocean: 4-Cascade Phillips-Spectrum Swells + High-Frequency Micro-Ripple Octave (ZERO waffle!)
             const uvL = vec2(wx.mul(1 / 195.0).add(u.time.mul(0.014)), wz.mul(1 / 195.0).sub(u.time.mul(0.028)))
             const uvM = vec2(
               wx.mul(0.788).add(wz.mul(0.615)).mul(1 / 61.0).sub(u.time.mul(0.032)),
@@ -2289,7 +1784,6 @@ async function main() {
               .add(wS.rg.mul(2).sub(1).mul(0.1))
               .add(wMicro.rg.mul(2).sub(1).mul(0.075).mul(microFade))
 
-            // 2) Alpine Lake: Mirror Glass + Gentle Wind-Gust Capillary Micro-Ripples!
             const lakeBreeze = vNoise2(vec2(wx, wz).mul(0.011).add(vec2(u.time.mul(0.04), u.time.mul(-0.025))))
               .mul(0.65)
               .add(0.35)
@@ -2300,13 +1794,9 @@ async function main() {
               .add(wMicro.rg.mul(2).sub(1).mul(0.032).mul(microFade))
               .mul(lakeBreeze)
 
-            // 3) Mountain Rivers & Gorge Rapids: Dual-Scale 2-Phase Flow Advection Along Exact Mirrored D8 Gradient
-            const flSample = sampleWorldFlow(wx, wz)
+            const flSample = sampleWorldFlowClampedTSL(sampleWorldFlow, wx, wz)
             const flowDir = normalize(
-              vec2(
-                flSample.b.mul(2).sub(1).mul(mirrorSign(wx)),
-                flSample.a.mul(2).sub(1).mul(mirrorSign(wz)),
-              ).add(vec2(0.001, 0.001)),
+              vec2(flSample.b.mul(2).sub(1), flSample.a.mul(2).sub(1)).add(vec2(0.001, 0.001)),
             )
             const phA = fract(u.time.mul(0.52))
             const phB = fract(u.time.mul(0.52).add(0.5))
@@ -2325,18 +1815,15 @@ async function main() {
               .mul(0.14)
               .add(rmMix.rg.mul(2).sub(1).mul(0.11).mul(microFade))
 
-            // Toksvig distance roughness filtering
             const toksvig = float(1).sub(clamp(dist.sub(260).div(2800), 0, 0.72))
             const n2D = nOcean.mul(isOcean).add(nLake.mul(isLake)).add(nStream.mul(isStream)).mul(toksvig)
             const nW = normalize(vec3(n2D.x, float(1.0), n2D.y))
 
-            // Physical Water Schlick Fresnel (IOR 1.333 -> F0 = 0.02)
             const ndv = max(float(0.001), dot(nW, viewDir))
             const fresnel = float(0.02).add(float(0.98).mul(float(1).sub(ndv).pow(5.0)))
             const reflDir = viewDir.negate().sub(nW.mul(dot(viewDir.negate(), nW).mul(2.0)))
             const skyRefl = evalSkyReflect(reflDir, wx, wz)
 
-            // 4-Tap Rotated Roughness-Scaled Live HDR Planar Mirror Reflections (ZERO neon blocks, ZERO pitch drift!)
             const rc = u.reflectProjView.mul(vec4(vWp, 1.0))
             const rNdc = rc.xy.div(max(rc.w, float(0.001)))
             const baseReflUv = vec2(rNdc.x.mul(0.5).add(0.5), float(0.5).sub(rNdc.y.mul(0.5)))
@@ -2363,7 +1850,6 @@ async function main() {
             const liveWeight = u.reflectMix.mul(inReflFrust).mul(float(1).sub(clamp(dist.sub(3200).div(4800), 0, 0.82)))
             const finalRefl = mix(skyRefl, liveMirror, liveWeight)
 
-            // True Wavelength-Dependent RGB Beer-Lambert Optical Water Absorption (Ocean vs Alpine Lake vs Mountain Rivers)
             const cloudSh = cloudShadowAt(wx, wz)
             const waterIrr = u.skyCol.mul(0.24).add(u.sunCol.mul(max(float(0.16), u.lightDir.y).mul(0.19).mul(cloudSh)))
             const beerCol = (shallowC, deepC, sigR, sigG, sigB) => {
@@ -2375,7 +1861,6 @@ async function main() {
             const streamBody = beerCol(u.lakeShallowCol, u.riverCol, 0.55, 0.34, 0.28)
             const bodyCol = oceanBody.mul(isOcean).add(lakeBody.mul(isLake)).add(streamBody.mul(isStream)).mul(waterIrr)
 
-            // Wave-Crest SSS (Ocean) + Dual-Lobe Crisp Micro-Sparkle Sun Glint
             const sssPow = max(float(0), dot(viewDir.negate(), u.lightDir.add(nW.mul(0.45)))).pow(4.0)
             const sssCol = u.waterSSSCol.mul(sssPow).mul(wL.b).mul(u.sunCol).mul(0.15).mul(cloudSh).mul(isOcean)
             const halfV = normalize(u.lightDir.add(viewDir))
@@ -2386,7 +1871,6 @@ async function main() {
               .mul(cloudSh)
               .mul(fresnel.mul(0.65).add(0.35))
 
-            // Natural Coastal Surf Lacing + Open-Ocean Whitecaps + Aerated Gorge Whitewater Rapids
             const surfWaveA = sin(depth.mul(2.3).add(u.time.mul(2.0)).add(wM.b.mul(4.8))).mul(0.5).add(0.5)
             const surfWaveB = sin(depth.mul(4.1).add(u.time.mul(2.7)).add(wS.b.mul(3.6))).mul(0.5).add(0.5)
             const foamLace = wS.a.mul(0.62).add(wMicro.a.mul(0.38))
@@ -2414,7 +1898,7 @@ async function main() {
             const bankRipple = ssTSL(0.45, 0.04, depth)
               .mul(rapidTex)
               .mul(isStream.mul(0.48).add(isLake.mul(0.2)))
-            const foam = clamp(oceanSurf.add(whitecaps).add(rapidsFoam).add(bankRipple), 0, 0.92)
+            const foam = clamp(oceanSurf.add(whitecaps).add(rapidsFoam).add(bankRipple), 0, 0.92).mul(wHeroF)
             const foamCol = mix(u.skyCol.mul(0.34), vec3(0.95, 0.98, 1.0), float(0.7)).mul(
               u.sunCol.mul(0.25).mul(cloudSh).add(u.skyCol.mul(0.3)),
             )
@@ -2422,11 +1906,13 @@ async function main() {
             const waterCol = mix(bodyCol.add(sssCol), finalRefl, clamp(fresnel.mul(0.95), 0.03, 0.95)).add(glint)
             const withFoam = mix(waterCol, foamCol, foam)
             const finalCol = applyWaterAerial(withFoam, vWp, dist)
-            // Physical Beer-Lambert optical shoreline transparency (reveals shallow river pebbles & lake cobbles!)
             const optDepth = float(1).sub(depth.mul(mix(float(1.65), float(2.35), isStream)).negate().exp())
-            const alpha = clamp(optDepth.mul(0.92).add(fresnel.mul(0.32)).add(foam.mul(0.55)), 0, 0.98).mul(
-              ssTSL(0.02, 0.14, depth),
-            )
+            // Dissolve near-Hero water clipmap smoothly onto planetSurface's identical spherical ocean/lake across 2.5..3.76 km & 7.5..14.5 km alt!
+            const radialFade = float(1).sub(ssTSL(2500.0, 3760.0, rF))
+            const alpha = clamp(optDepth.mul(0.92).add(fresnel.mul(0.32)).add(foam.mul(0.55)), 0, 0.98)
+              .mul(ssTSL(0.02, 0.14, depth))
+              .mul(radialFade)
+              .mul(u.waterDetailFade)
             return vec4(finalCol, alpha)
           })()
           const mesh = new T.Mesh(wGeo, wMat)
@@ -2440,336 +1926,24 @@ async function main() {
           })
         }
 
-        // Exact vertex-aligned non-overlapping clipmap (30720 / 192 = 160m -> 3840 / 160 = 24 exact quads -> ZERO + seam!)
-        buildWaterClipmap(TERRAIN_CORE_SPAN, 280, u.terrainOrigin, 0, 5600)
-        buildWaterClipmap(TERRAIN_CORE_SPAN * 4, 192, u.terrainOuterOrigin, TERRAIN_CORE_SPAN * 0.5, 14800)
-      }
-
-      // ── TRUE 6,371 KM EARTH-SCALE PROCEDURAL PLANET (Unified Curved Horizon Skirt 14.5-520km + Full 12,742km Globe!) ─
-      const planetMeshes = []
-      let planetSkirtMesh = null
-      let planetCloudsMesh = null
-      let planetAtmoMesh = null
-      {
-        const planetCenter = new T.Vector3(0, -R_PLANET, 0)
-        const isAlien = Boolean(worldDef.isAlien)
-
-        // Realistic NASA satellite weather fronts (jet-stream bands + broad mid-latitude cyclones — ZERO fingerprint eyes!)
-        const evalPlanetCloud = (n) => {
-          const drift = vec3(u.time.mul(0.004), 0, u.time.mul(0.0018))
-          const bandShear = sin(n.z.mul(5.2)).mul(0.11)
-          const pSwirl0 = vec3(n.x.add(bandShear), n.y.add(cos(n.z.mul(4.0)).mul(0.06)), n.z).add(drift)
-          const eddy = texture3D(cloudNoiseTex, pSwirl0.mul(1.05).add(u.planetSeedOff.mul(0.5)))
-          const curlAng = eddy.a.sub(0.5).mul(0.54)
-          const csE = cos(curlAng)
-          const snE = sin(curlAng)
-          const pCyc = vec3(
-            pSwirl0.x.mul(csE).sub(pSwirl0.y.mul(snE)),
-            pSwirl0.x.mul(snE).add(pSwirl0.y.mul(csE)),
-            pSwirl0.z.add(eddy.r.sub(0.5).mul(0.09)),
-          )
-          const c1 = texture3D(cloudNoiseTex, pCyc.mul(1.35))
-          const c2 = texture3D(cloudNoiseTex, pCyc.mul(3.4).sub(drift.mul(1.3)))
-          const c3 = texture3D(cloudNoiseTex, pCyc.mul(8.8).add(drift.mul(2.0)))
-          const raw = c1.g.mul(0.52).add(c2.b.mul(0.32)).add(c3.b.mul(0.16))
-          const thresh = float(0.65).sub(u.cloudCover.mul(0.28))
-          return clamp(raw.sub(thresh).mul(2.8), 0, 1)
-        }
-
-        // Shared Unified Planetary Surface Evaluator (used identically by BOTH the 520km curved horizon skirt AND the 6,371km globe!)
-        const evalPlanetColor = (nIn, wpIn, isSkirt = false) => {
-          const n = normalize(nIn)
-          // Macro plate-tectonic domain-warped continents (65-70% deep sapphire ocean, 30-35% continents!)
-          const pBase = n.mul(0.45).add(u.planetSeedOff)
-          const wSamp = texture3D(cloudNoiseTex, pBase.mul(1.4).add(vec3(0.17, 0.41, 0.63)))
-          const warp = vec3(wSamp.r, wSamp.a, wSamp.g).sub(0.5).mul(0.22)
-          const pW = pBase.add(warp)
-          const c1 = texture3D(cloudNoiseTex, pW)
-          const c2 = texture3D(cloudNoiseTex, pW.mul(2.4).add(vec3(0.31, 0.71, 0.19)))
-          const c3 = texture3D(cloudNoiseTex, pW.mul(6.2).sub(vec3(0.19, 0.47, 0.61)))
-          const c4 = texture3D(cloudNoiseTex, pW.mul(18.0).add(vec3(0.47, -0.23, 0.11)))
-
-          // Smooth continental coastline alignment near our valley (north = continental mountain range, south = deep ocean -> ZERO hard sticker!)
-          const nearHome = ssTSL(0.992, 0.9994, n.y)
-          const homeCoastWarp = c4.r.sub(0.5).mul(0.0055).add(c3.r.sub(0.5).mul(0.012))
-          const homeBias = ssTSL(0.004, -0.006, n.z.add(homeCoastWarp)).mul(0.38).sub(0.18)
-          const contRaw = c1.r
-            .mul(0.52)
-            .add(c2.r.mul(0.28))
-            .add(c3.r.mul(0.14))
-            .add(c4.r.mul(0.06))
-            .add(homeBias.mul(nearHome))
-          const ridge1 = float(1.0).sub(c2.a.sub(0.5).abs().mul(2.0)).pow(2.4)
-          const ridge2 = float(1.0).sub(c3.a.sub(0.5).abs().mul(2.0)).pow(2.0)
-          const mtnRidge = ridge1.mul(0.65).add(ridge2.mul(0.35)).mul(c1.g.mul(0.55).add(0.45))
-
-          const isLand = ssTSL(0.525, 0.555, contRaw)
-
-          // 3D Finite-Difference Bump-Mapped Tectonic Mountain Chains & Mid-Ocean Ridges
-          const upRef = select(n.y.abs().greaterThan(0.95), vec3(1, 0, 0), vec3(0, 1, 0))
-          const tang = normalize(cross(upRef, n))
-          const bitang = cross(n, tang)
-          const evalRelief = (dn) => {
-            const qW = dn.mul(0.45).add(u.planetSeedOff).add(warp)
-            const rA = texture3D(cloudNoiseTex, qW.mul(2.4).add(vec3(0.31, 0.71, 0.19)))
-            const rB = texture3D(cloudNoiseTex, qW.mul(6.2).sub(vec3(0.19, 0.47, 0.61)))
-            const rg1 = float(1.0).sub(rA.a.sub(0.5).abs().mul(2.0)).pow(2.4)
-            const rg2 = float(1.0).sub(rB.a.sub(0.5).abs().mul(2.0)).pow(2.0)
-            return rA.r.mul(0.42).add(rB.r.mul(0.24)).add(rg1.mul(0.65).add(rg2.mul(0.35)).mul(0.95))
-          }
-          const h0 = evalRelief(n)
-          const hT = evalRelief(normalize(n.add(tang.mul(0.004))))
-          const hB = evalRelief(normalize(n.add(bitang.mul(0.004))))
-          const dryCrustBump = float(1.0).sub(u.waterEnabled).mul(0.85)
-          const bumpMask = max(isLand.mul(ssTSL(0.535, 0.66, contRaw).mul(0.68).add(0.32)), dryCrustBump)
-          const bumpStr = float(5.5).mul(bumpMask)
-          const nBump = normalize(n.sub(tang.mul(hT.sub(h0).mul(bumpStr))).sub(bitang.mul(hB.sub(h0).mul(bumpStr))))
-
-          // Hadley-Cell Climate & Biome Belts (poles along +/-Z so north pole +Y stays our temperate alpine continent!)
-          const lat = clamp(n.z.abs().add(c2.r.sub(0.5).mul(0.13)), 0, 1)
-          const moisture = clamp(c1.a.mul(0.62).add(c3.r.mul(0.38)), 0, 1)
-          const polarIce = ssTSL(0.82, 0.92, lat.add(c3.b.sub(0.5).mul(0.08))).mul(u.waterEnabled)
-          const aridBelt = ssTSL(0.14, 0.32, lat)
-            .mul(float(1.0).sub(ssTSL(0.48, 0.68, lat)))
-            .mul(ssTSL(0.56, 0.28, moisture))
-            .mul(float(1.0).sub(nearHome))
-          const mtnElev = clamp(contRaw.sub(0.55).mul(3.2).add(mtnRidge.mul(0.78)), 0, 1)
-
-          const forestCol = isAlien
-            ? u.canopyAvgCol.mul(c3.r.mul(0.45).add(0.78))
-            : mix(vec3(0.024, 0.082, 0.022), vec3(0.068, 0.148, 0.042), c3.r).mul(0.65).add(u.canopyAvgCol.mul(0.45))
-          const aridCol = isAlien
-            ? mix(vec3(0.28, 0.14, 0.24), vec3(0.42, 0.2, 0.32), c2.g)
-            : mix(vec3(0.4, 0.29, 0.15), vec3(0.56, 0.39, 0.2), c2.g)
-          const iceCol = isAlien ? vec3(0.66, 0.62, 0.86) : vec3(0.84, 0.9, 0.96)
-          const coastBand = ssTSL(0.525, 0.555, contRaw).mul(float(1.0).sub(ssTSL(0.555, 0.595, contRaw)))
-
-          const biomeBase = mix(forestCol, aridCol, aridBelt.mul(0.88))
-          const withCoast = mix(biomeBase, u.sandCol.mul(0.95), coastBand.mul(0.48))
-          const withRock = mix(withCoast, u.rockCol.mul(1.05), ssTSL(0.38, 0.68, mtnElev))
-          const landCol = mix(withRock, u.peakCol.mul(1.08), ssTSL(0.62, 0.86, mtnElev).mul(u.waterEnabled))
-
-          const shelf = ssTSL(0.43, 0.535, contRaw)
-          const deepOcean = isAlien
-            ? u.oceanDeepCol.mul(0.75)
-            : mix(vec3(0.006, 0.024, 0.092), u.oceanDeepCol.mul(0.68), 0.45)
-          const wetOceanAlb = mix(deepOcean, u.oceanShallowCol.mul(0.82), shelf.pow(1.65))
-          const dryBasinAlb = mix(vec3(0.11, 0.09, 0.08), vec3(0.34, 0.26, 0.19), shelf.mul(0.65).add(mtnRidge.mul(0.35)))
-          const oceanAlb = mix(dryBasinAlb, wetOceanAlb, u.waterEnabled)
-          const surfAlb = mix(mix(oceanAlb, landCol, isLand), iceCol, polarIce)
-
-          const viewDir = normalize(u.camPos.sub(wpIn))
-          const ndlMacro = dot(n, u.sunDir)
-          const ndlSurf = max(float(0), dot(nBump, u.sunDir))
-          const dayLit = ssTSL(-0.1, 0.18, ndlMacro)
-          const twiBand = float(1.0).sub(clamp(ndlMacro.sub(0.01).abs().div(0.16), 0, 1)).pow(2.0)
-
-          const sunTang = u.sunDir.sub(n.mul(ndlMacro))
-          const nCloudSh = normalize(n.add(sunTang.mul(0.008)))
-          const cloudShDens = evalPlanetCloud(nCloudSh).mul(u.cloudsEnabled)
-
-          const sunDirect = u.sunCol.mul(ndlSurf.mul(0.44))
-          const cloudShadowLight = mix(sunDirect, u.skyTopCol.mul(0.18).mul(dayLit), cloudShDens.mul(0.58))
-          const twiCol = isAlien ? vec3(1.35, 0.28, 0.55) : vec3(1.48, 0.44, 0.09)
-          const ambLight = u.skyTopCol.mul(0.075).mul(dayLit).add(vec3(0.005, 0.009, 0.018))
-
-          const halfV = normalize(u.sunDir.add(viewDir))
-          const ndh = max(float(0), dot(n, halfV))
-          const ndv = max(float(0.001), dot(n, viewDir))
-          const a2 = float(0.024)
-          const denom = ndh.mul(ndh).mul(a2.sub(1.0)).add(1.0)
-          const ggxD = a2.div(denom.mul(denom).mul(3.14159))
-          const fresO = float(0.02).add(float(0.98).mul(float(1.0).sub(ndv).pow(5.0)))
-          const oceanGlint = ggxD
-            .mul(fresO)
-            .mul(float(1.0).sub(isLand))
-            .mul(float(1.0).sub(polarIce))
-            .mul(u.waterEnabled)
-            .mul(ssTSL(0.0, 0.24, ndlMacro))
-            .mul(float(1.0).sub(cloudShDens.mul(0.75)))
-            .mul(0.48)
-
-          const nightMask = ssTSL(0.04, -0.18, ndlMacro)
-          const coastalPop = ssTSL(0.535, 0.562, contRaw).mul(float(1.0).sub(ssTSL(0.585, 0.68, contRaw)))
-          const inlandPop = isLand.mul(float(1.0).sub(ssTSL(0.34, 0.6, mtnElev)))
-          const habitable = float(1.0).sub(polarIce).mul(float(1.0).sub(aridBelt.mul(0.72)))
-          const cityMacro = texture3D(cloudNoiseTex, n.mul(4.8).add(u.planetSeedOff)).a
-          const cityMicro = texture3D(cloudNoiseTex, n.mul(24.0).sub(u.planetSeedOff.mul(2.0)))
-          const cityCore = ssTSL(0.62, 0.84, cityMicro.b).mul(ssTSL(0.46, 0.72, cityMacro))
-          const citySprawl = ssTSL(0.54, 0.76, cityMicro.g).mul(ssTSL(0.55, 0.76, cityMacro)).mul(0.36)
-          const cityGlow = cityCore
-            .add(citySprawl)
-            .mul(coastalPop.mul(1.65).add(inlandPop.mul(0.52)))
-            .mul(habitable)
-            .mul(nightMask)
-            .mul(float(1.0).sub(cloudShDens.mul(0.55)))
-          const cityCol = isAlien
-            ? mix(vec3(0.16, 1.15, 1.38), vec3(1.25, 0.28, 1.05), cityMicro.r)
-            : mix(vec3(1.18, 0.6, 0.14), vec3(1.7, 1.22, 0.56), cityCore)
-
-          const litSurf = surfAlb
-            .mul(cloudShadowLight.add(ambLight).add(twiCol.mul(twiBand.mul(0.26))))
-            .add(u.sunGlowCol.mul(oceanGlint))
-            .add(cityCol.mul(cityGlow).mul(1.35))
-
-          if (isSkirt) {
-            const dist = u.camPos.sub(wpIn).length()
-            return applyAerialPerspective(litSurf, wpIn, dist)
-          }
-          const rim = float(1.0).sub(ndv).pow(3.4)
-          const rayleighSurf = isAlien ? vec3(0.42, 0.24, 1.12) : vec3(0.14, 0.48, 1.22)
-          const atmoTint = mix(rayleighSurf, twiCol.mul(1.15), twiBand.mul(0.85))
-          const limbVis = rim.mul(0.82).mul(ssTSL(-0.22, 0.34, ndlMacro))
-          return mix(litSurf, atmoTint, limbVis)
-        }
-
-        // 0) Exact Analytical 14.4 km -> 520 km Curved Regional Earth Horizon Skirt (ZERO chord gap at Sky 3.8km!)
-        {
-          const ANG = 96
-          const RAD = 48
-          const rMinS = 14400.0
-          const rMaxS = 520000.0
-          const positions = new Float32Array((RAD + 1) * (ANG + 1) * 3)
-          const indices = []
-          let ptr = 0
-          for (let ri = 0; ri <= RAD; ri++) {
-            const t = ri / RAD
-            const r = rMinS * Math.pow(rMaxS / rMinS, t)
-            // Exact analytical spherical cap height below north pole (0, 0, 0)
-            const y = Math.sqrt(R_PLANET * R_PLANET - r * r) - R_PLANET - 6.0
-            for (let ai = 0; ai <= ANG; ai++) {
-              const a = (ai / ANG) * Math.PI * 2
-              positions[ptr++] = Math.cos(a) * r
-              positions[ptr++] = y
-              positions[ptr++] = Math.sin(a) * r
-            }
-          }
-          for (let ri = 0; ri < RAD; ri++) {
-            for (let ai = 0; ai < ANG; ai++) {
-              const i0 = ri * (ANG + 1) + ai
-              const i1 = i0 + 1
-              const i2 = i0 + (ANG + 1)
-              const i3 = i2 + 1
-              indices.push(i0, i1, i2, i1, i3, i2)
-            }
-          }
-          const skGeo = new T.BufferGeometry()
-          skGeo.setAttribute('position', new T.BufferAttribute(positions, 3))
-          skGeo.setIndex(indices)
-          const skMat = new T.MeshBasicNodeMaterial({ fog: false })
-          const vSkWp = varying(positionGeometry)
-          const vSkDir = varying(
-            normalize(vec3(positionGeometry.x.div(R_PLANET), positionGeometry.y.div(R_PLANET).add(1.0), positionGeometry.z.div(R_PLANET))),
-          )
-          skMat.colorNode = Fn(() => vec4(evalPlanetColor(vSkDir, vSkWp, true), 1))()
-          planetSkirtMesh = new T.Mesh(skGeo, skMat)
-          planetSkirtMesh.frustumCulled = false
-          planetSkirtMesh.visible = false
-          scene.add(planetSkirtMesh)
-          owned.push(() => {
-            skGeo.dispose()
-            skMat.dispose()
-          })
-        }
-
-        // 1) Full 12,742 km Diameter Earth Sphere (unit sphere scaled to R_PLANET - 40m -> full fp32 normal precision!)
-        const pGeo = new T.SphereGeometry(1, 160, 112)
-        const pMat = new T.MeshBasicNodeMaterial({ fog: false })
-        const vPDir = varying(normalize(positionGeometry))
-        const vPWp = varying(positionGeometry.mul(R_PLANET - 40).add(vec3(0, -R_PLANET, 0)))
-        pMat.colorNode = Fn(() => vec4(evalPlanetColor(vPDir, vPWp, false), 1))()
-        const planetMesh = new T.Mesh(pGeo, pMat)
-        planetMesh.position.copy(planetCenter)
-        planetMesh.scale.setScalar(R_PLANET - 40)
-        planetMesh.frustumCulled = false
-        planetMesh.visible = false
-        scene.add(planetMesh)
-        planetMeshes.push(planetMesh)
-
-        // 2) Global Tropospheric Cloud Sphere (R_PLANET + 18 km -> true Earth-scale orbital cloud layer!)
-        const pcGeo = new T.SphereGeometry(1, 128, 96)
-        const pcMat = new T.MeshBasicNodeMaterial({ side: T.DoubleSide, transparent: true, depthWrite: false, fog: false })
-        const vPCDir = varying(normalize(positionGeometry))
-        const vPCWp = varying(positionGeometry.mul(R_PLANET + 18000).add(vec3(0, -R_PLANET, 0)))
-        pcMat.colorNode = Fn(() => {
-          const n = normalize(vPCDir)
-          const dens = evalPlanetCloud(n)
-          const ndl = dot(n, u.sunDir)
-          const dayLit = ssTSL(-0.12, 0.32, ndl)
-          const twiBand = float(1.0).sub(clamp(ndl.sub(0.01).abs().div(0.17), 0, 1)).pow(2.0)
-          const twiCol = isAlien ? vec3(1.32, 0.34, 0.58) : vec3(1.42, 0.52, 0.16)
-          const cloudDay = mix(u.cloudDarkCol.mul(0.75), u.cloudLitCol.mul(1.22), ssTSL(0.1, 0.72, ndl))
-          const cloudNight = vec3(0.014, 0.022, 0.044)
-          const col = mix(cloudNight, cloudDay, dayLit).add(twiCol.mul(twiBand.mul(0.45)))
-          const camDist = u.camPos.sub(vPCWp).length()
-          const nearFade = ssTSL(1800, 12000, camDist)
-          return vec4(col, dens.mul(0.86).mul(u.cloudDeckFade).mul(nearFade).mul(u.cloudsEnabled))
-        })()
-        planetCloudsMesh = new T.Mesh(pcGeo, pcMat)
-        planetCloudsMesh.position.copy(planetCenter)
-        planetCloudsMesh.scale.setScalar(R_PLANET + 18000)
-        planetCloudsMesh.frustumCulled = false
-        planetCloudsMesh.visible = false
-        planetCloudsMesh.renderOrder = 10
-        scene.add(planetCloudsMesh)
-
-        // 3) True Earth-Scale Razor-Thin Rayleigh Atmosphere Shell (1.032 * R_PLANET = ~204 km, computed in unit-planet fp32 coords!)
-        const R_ATMO_UNIT = 1.032
-        const paGeo = new T.SphereGeometry(1, 128, 96)
-        const paMat = new T.MeshBasicNodeMaterial({
-          side: T.BackSide,
-          transparent: true,
-          depthWrite: false,
-          blending: T.AdditiveBlending,
-          fog: false,
-        })
-        const vPAUnit = varying(positionGeometry.mul(R_ATMO_UNIT))
-        paMat.colorNode = Fn(() => {
-          // Work in dimensionless Earth-radius units (1.0 .. 1.032) -> full 24-bit precision at 6,371 km!
-          const relCamU = vec3(u.camPos.x.div(R_PLANET), u.camPos.y.div(R_PLANET).add(1.0), u.camPos.z.div(R_PLANET))
-          const rayDir = normalize(vPAUnit.sub(relCamU))
-          const tClose = max(float(0.0), dot(relCamU.negate(), rayDir))
-          const closePt = relCamU.add(rayDir.mul(tClose))
-          const rMin = closePt.length()
-          const hNorm = clamp(rMin.sub(1.0).div(R_ATMO_UNIT - 1.0), 0, 1)
-          const shellDens = hNorm.mul(-5.2).exp().mul(float(1.0).sub(hNorm)).mul(ssTSL(0.0, 0.045, hNorm))
-
-          const limbDir = normalize(closePt)
-          const ndl = dot(limbDir, u.sunDir)
-          const sunMask = ssTSL(-0.26, 0.24, ndl)
-          const sunset = float(1.0).sub(clamp(ndl.sub(0.02).abs().div(0.24), 0, 1)).pow(2.0)
-          const mieSun = max(float(0), dot(rayDir, u.sunDir)).pow(6.0).mul(0.55)
-
-          const innerCol = isAlien ? vec3(0.58, 0.42, 1.38) : vec3(0.42, 0.82, 1.52)
-          const outerCol = isAlien ? vec3(0.26, 0.14, 0.96) : vec3(0.08, 0.36, 1.24)
-          const rayCol = mix(innerCol, outerCol, ssTSL(0.0, 0.55, hNorm))
-          const twiCol = isAlien ? vec3(1.42, 0.34, 0.62) : vec3(1.55, 0.48, 0.12)
-          const haloCol = mix(rayCol, twiCol, sunset.mul(0.78)).add(u.sunGlowCol.mul(mieSun))
-
-          const intensity = shellDens.mul(sunMask).mul(u.orbitFade).mul(1.85)
-          return vec4(haloCol.mul(intensity), clamp(intensity, 0, 1))
-        })()
-        planetAtmoMesh = new T.Mesh(paGeo, paMat)
-        planetAtmoMesh.position.copy(planetCenter)
-        planetAtmoMesh.scale.setScalar(R_PLANET * R_ATMO_UNIT)
-        planetAtmoMesh.frustumCulled = false
-        planetAtmoMesh.visible = false
-        planetAtmoMesh.renderOrder = 20
-        scene.add(planetAtmoMesh)
-
-        owned.push(() => {
-          pGeo.dispose()
-          pMat.dispose()
-          pcGeo.dispose()
-          pcMat.dispose()
-          paGeo.dispose()
-          paMat.dispose()
-        })
+        // World-locked around Hero Valley (0, 0) -> dissolves smoothly onto planetSurface spherical ocean by r = 3.76 km!
+        buildWaterClipmap(TERRAIN_CORE_SPAN, 240, vec2(0, 0), 0, 3800)
       }
 
       const spHeights = uniformArray(speciesData.map((d) => d.height))
       const spCenters = uniformArray(speciesData.map((d) => d.center))
       const spRadii = uniformArray(speciesData.map((d) => d.radius))
+      const packedHulls = packMultiSpeciesHulls(speciesData.map((d) => d.silhouetteHull))
+
+      // 64 KB WebGPU Radial Heightfield Horizon Culler (256 azimuths x 64 quadratic steps -> 1 storage buffer!)
+      const terrainHorizon = createTerrainHorizon({
+        worldMapTex,
+        mapSpan: MAP_SPAN,
+        heightBias: HEIGHT_BIAS,
+        terrainHeightTSL: planetElevTSL,
+        u,
+      })
+      owned.push(() => terrainHorizon.dispose())
 
       // Infinite Toroidal-Tiled 1,000,000-Tree Placement + 3 Hero Grove showcase trees at the sunlit meadow edge!
       // Each slot (gx, gz) wraps toroidally around u.forestOrigin so trees keep permanent IDs & world positions forever!
@@ -2828,8 +2002,8 @@ async function main() {
             select(is2, uint(Math.min(2, S - 1)), floor(spHash.mul(S)).min(S - 1).toUint()),
           ),
         )
-        // Root every trunk gently into sloped terrain (-0.55m) so trees NEVER float on hillsides!
-        const y = terrainHeightTSL(x, z).sub(scaleY.mul(0.55))
+        // Root every trunk gently into curved CDLOD planet terrain (-0.55m) so trees NEVER float on hillsides!
+        const y = planetGroundYTSL(x, z).sub(scaleY.mul(0.55))
         const t0 = hash(seed.add(uint(5)))
         const t1 = hash(seed.add(uint(13)))
         // Young saplings slightly fresher/brighter + subtle world-space macro forest hue variation (+/-7%!)
@@ -2871,7 +2045,7 @@ async function main() {
         const scaleY = baseSc.mul(select(isRing1, float(1.38), float(1.85)))
         const matureS = Math.min(3, S)
         const sp = floor(hash(seed.add(uint(29))).mul(matureS)).min(matureS - 1).toUint()
-        const y = terrainHeightTSL(x, z).sub(scaleY.mul(0.75))
+        const y = planetGroundYTSL(x, z).sub(scaleY.mul(0.75))
         const t0 = hash(seed.add(uint(5)))
         const t1 = hash(seed.add(uint(13)))
         const tint = vec3(
@@ -3089,17 +2263,19 @@ async function main() {
           // Wide organic 580m feathered edge + single-texel hydraulic watershed dry/timberline/cliff check!
           const camDistXZ = vec2(p.x.sub(u.camPos.x), p.z.sub(u.camPos.z)).length()
           const inCoreCircle = camDistXZ.lessThan(float(1720.0).add(p.edgeH.mul(580.0)))
-          const wm = sampleWorldMap(p.x, p.z)
-          const groundY = wm.r.add(HEIGHT_BIAS)
-          const dryLand = wm.g.lessThan(0.12).and(groundY.greaterThan(1.4)).or(u.waterEnabled.lessThan(0.5))
+          const wm = sampleWorldMapClampedTSL(sampleWorldMap, p.x, p.z)
+          const wHeroT = heroBlendWeightTSL(vec2(p.x, p.z).length())
+          const groundY = planetElevTSL(p.x, p.z)
+          const dryLand = wm.g.mul(wHeroT).lessThan(0.12).and(groundY.greaterThan(1.4)).or(u.waterEnabled.lessThan(0.5))
           const belowTimberline = groundY.lessThan(u.peakStart.add(18.0))
-          const fl = sampleWorldFlow(p.x, p.z)
-          const nx = fl.r.mul(2).sub(1)
-          const nz = fl.g.mul(2).sub(1)
+          const fl = sampleWorldFlowClampedTSL(sampleWorldFlow, p.x, p.z)
+          const nx = fl.r.mul(2).sub(1).mul(wHeroT)
+          const nz = fl.g.mul(2).sub(1).mul(wHeroT)
           const notCliff = nx.mul(nx).add(nz.mul(nz)).lessThan(0.42)
           const allowTree = id.lessThan(uint(3)).or(clear.lessThan(0.55).and(inCoreCircle).and(dryLand).and(belowTimberline).and(notCliff))
           If(allowTree, () => {
             const spC = spCenters.element(p.sp)
+            const spH = spHeights.element(p.sp).mul(p.scaleY)
             const rad = spRadii.element(p.sp).mul(max(p.scaleXZ, p.scaleY))
             const center = vec3(p.x, p.y.add(spC.y.mul(p.scaleY)), p.z)
 
@@ -3114,12 +2290,13 @@ async function main() {
             If(inFrustum.lessThan(0.5), () => {
               atomicAdd(counters.element(uint(FRUSTUM_C)), uint(1))
             }).Else(() => {
-              const occ = isHzbOccluded(center, rad, float(0.0005))
+              const horVis = terrainHorizon.isHorizonVisibleTSL(p.x, p.z, p.y.add(spH))
+              const occ = horVis.lessThan(0.5).or(isHzbOccluded(center, rad, float(0.0005)))
               If(occ, () => {
                 atomicAdd(counters.element(uint(OCCLUDED_C)), uint(1))
               }).Else(() => {
                 const dist = max(float(1), center.sub(u.camPos).length())
-                const px = spHeights.element(p.sp).mul(p.scaleY).mul(u.focal).div(dist).mul(p.lodJit)
+                const px = spH.mul(u.focal).div(dist).mul(p.lodJit)
 
                 const heroAccepted = float(0).toVar()
                 If(px.greaterThanEqual(HERO_LO), () => {
@@ -3239,13 +2416,16 @@ async function main() {
           camR.greaterThanEqual(r2Lo).and(camR.lessThan(r2Hi)),
         )
         const densTarget = clamp(u.count.div(1000000.0), 0.04, 1.0).pow(0.75)
-        const clear = clearingMaskTSL(p.x, p.z)
-        const wmV = sampleWorldMap(p.x, p.z)
-        const groundY = wmV.r.add(HEIGHT_BIAS)
-        const dryLand = wmV.g.lessThan(0.12).and(groundY.greaterThan(2.0)).or(u.waterEnabled.lessThan(0.5))
+        const wHeroV = heroBlendWeightTSL(vec2(p.x, p.z).length())
+        const wmV = sampleWorldMapClampedTSL(sampleWorldMap, p.x, p.z)
+        const flV = sampleWorldFlowClampedTSL(sampleWorldFlow, p.x, p.z)
+        const clear = clearingMaskTSL(p.x, p.z, wmV, flV).mul(wHeroV)
+        const groundY = planetElevTSL(p.x, p.z)
+        const dryLand = wmV.g.mul(wHeroV).lessThan(0.12).and(groundY.greaterThan(2.0)).or(u.waterEnabled.lessThan(0.5))
         const belowTimberline = groundY.lessThan(u.peakStart.add(16.0))
         If(inRing.and(p.densH.lessThan(densTarget)).and(clear.lessThan(0.58)).and(dryLand).and(belowTimberline), () => {
           const spC = spCenters.element(p.sp)
+          const spH = spHeights.element(p.sp).mul(p.scaleY)
           const rad = spRadii.element(p.sp).mul(max(p.scaleXZ, p.scaleY))
           const center = vec3(p.x, p.y.add(spC.y.mul(p.scaleY)), p.z)
           const vis = float(1).toVar()
@@ -3256,7 +2436,9 @@ async function main() {
             })
           }
           If(vis.greaterThan(0.5), () => {
-            If(isHzbOccluded(center, rad, float(0.0025)), () => {
+            If(terrainHorizon.isHorizonVisibleTSL(p.x, p.z, p.y.add(spH)).lessThan(0.5), () => {
+              vis.assign(0)
+            }).ElseIf(isHzbOccluded(center, rad, float(0.0025)), () => {
               vis.assign(0)
             })
           })
@@ -3294,7 +2476,8 @@ async function main() {
         const jz = hash(fSeed.add(uint(47))).sub(0.5).mul(2.15)
         const wx = cellX.add(jx).mul(step)
         const wz = cellZ.add(jz).mul(step)
-        const wy = terrainHeightTSL(wx, wz).sub(0.08)
+        const wy = planetGroundYTSL(wx, wz).sub(0.08)
+        const groundElevF = planetElevTSL(wx, wz)
         const pos = vec3(wx, wy, wz)
         const dist = pos.sub(u.camPos).length()
         const innerFocus = u.floraInnerOrigin.mul(FLORA_INNER_STEP)
@@ -3312,13 +2495,19 @@ async function main() {
         const outerKeep = cellHash2.lessThan(blendT).or(dist.greaterThan(90.0))
 
         // Natural wild clumping density (lush dense wildflowers in meadows; rich organic fern/grass patches in forest — ZERO corn-rows!)
-        const wmF = sampleWorldMap(wx, wz)
-        const flF = sampleWorldFlow(wx, wz)
-        const clear = clearingMaskTSL(wx, wz, wmF, flF)
+        const wHeroFl = heroBlendWeightTSL(vec2(wx, wz).length())
+        const wmF = sampleWorldMapClampedTSL(sampleWorldMap, wx, wz)
+        const flF = sampleWorldFlowClampedTSL(sampleWorldFlow, wx, wz)
+        const clear = clearingMaskTSL(wx, wz, wmF, flF).mul(wHeroFl)
         const clumpPatch = texture(cloudWeatherTex, vec2(wx, wz).mul(1 / 26.0).add(vec2(0.31, 0.17))).level(0).r
         const wildDensity = mix(clumpPatch.mul(0.72).add(0.22), float(0.96), clear)
         const clumpKeep = cellHash3.lessThan(wildDensity)
-        const dryFlora = wmF.g.lessThan(0.03).and(wmF.b.lessThan(0.06)).and(wy.greaterThan(1.2)).or(u.waterEnabled.lessThan(0.5))
+        const dryFlora = wmF.g
+          .mul(wHeroFl)
+          .lessThan(0.03)
+          .and(wmF.b.mul(wHeroFl).lessThan(0.06))
+          .and(groundElevF.greaterThan(1.2))
+          .or(u.waterEnabled.lessThan(0.5))
         const inRing = select(
           isInner,
           innerR.lessThan(47.0).and(dist.lessThan(115.0)).and(innerKeep),
@@ -3326,7 +2515,7 @@ async function main() {
         )
           .and(clumpKeep)
           .and(dryFlora)
-          .and(wy.lessThan(175.0))
+          .and(groundElevF.lessThan(175.0))
 
         If(inRing, () => {
           const vis = float(1).toVar()
@@ -3336,6 +2525,11 @@ async function main() {
               vis.assign(0)
             })
           }
+          If(vis.greaterThan(0.5), () => {
+            If(terrainHorizon.isHorizonVisibleTSL(wx, wz, wy.add(1.25)).lessThan(0.5), () => {
+              vis.assign(0)
+            })
+          })
           If(vis.greaterThan(0.5), () => {
             const yaw = cellHash.mul(Math.PI * 2)
             // Wide organic tuft size variety (0.58x small sprouts -> 1.52x mature clumps!)
@@ -3485,13 +2679,14 @@ async function main() {
             const wp = vec3(p.x.add(rx), p.y.add(ry), p.z.add(rz)).toVar()
             If(u.windStrength.greaterThan(0), () => {
               const w = clamp(lp.y.div(Math.max(0.1, sp.height)), 0, 1)
+              const effWind = evalEffectiveWindTSL(p.x, p.z, p.y, u.time, u.windStrength)
               const phase = dot(vec2(p.x, p.z), vec2(0.17, 0.23))
-              const sway = u.windStrength
+              const sway = effWind
                 .mul(w)
                 .mul(w)
-                .mul(sin(u.time.mul(1.8).add(phase)).mul(0.24).add(0.14))
-              wp.x.addAssign(sway)
-              wp.z.addAssign(sway.mul(0.45))
+                .mul(sin(u.time.mul(1.8).add(phase)).mul(0.22).add(0.16))
+              wp.x.addAssign(sway.mul(WIND_DIR.x))
+              wp.z.addAssign(sway.mul(WIND_DIR.z))
             })
             return wp
           })()
@@ -3577,13 +2772,14 @@ async function main() {
             const wp = vec3(p.x.add(rx), p.y.add(ry), p.z.add(rz)).toVar()
             If(u.windStrength.greaterThan(0), () => {
               const w = clamp(lp.y.div(Math.max(0.1, sp.height)), 0, 1)
+              const effWind = evalEffectiveWindTSL(p.x, p.z, p.y, u.time, u.windStrength)
               const phase = dot(vec2(p.x, p.z), vec2(0.17, 0.23))
-              const sway = u.windStrength
+              const sway = effWind
                 .mul(w)
                 .mul(w)
-                .mul(sin(u.time.mul(1.8).add(phase)).mul(0.24).add(0.14))
-              wp.x.addAssign(sway)
-              wp.z.addAssign(sway.mul(0.45))
+                .mul(sin(u.time.mul(1.8).add(phase)).mul(0.22).add(0.16))
+              wp.x.addAssign(sway.mul(WIND_DIR.x))
+              wp.z.addAssign(sway.mul(WIND_DIR.z))
             })
             return wp
           })()
@@ -3629,10 +2825,10 @@ async function main() {
         }
       }
 
-      // ── TIER 1: 64-Angle 3D Octahedral Parallax BC3 Impostors (+ Solid-Core HZB Occluder) ─
+      // ── TIER 1: 64-Angle 3D Octahedral Parallax BC3 Impostors (+ Tight 8-Vertex Convex Canopy Silhouettes!) ─
       let midDrawIdx = -1
       {
-        const geo = new T.PlaneGeometry(2, 2)
+        const geo = createHullTemplateGeometry()
         const mat = new T.MeshBasicNodeMaterial({
           side: T.FrontSide,
           alphaToCoverage: true,
@@ -3643,6 +2839,9 @@ async function main() {
         const treeId = rawMid.bitAnd(uint(0xfffff))
         const midKeepSolid = float(rawMid.shiftRight(uint(20)).bitAnd(uint(1)))
         const p = treePose(treeId)
+        const { localXY: rawMidXY } = evalHullVertexTSL(packedHulls.uniformNode, p.sp)
+        const midXY = clamp(rawMidXY.mul(1.04), vec2(-1.0), vec2(1.0))
+        const midUv = midXY.mul(0.5).add(0.5)
         const spC = spCenters.element(p.sp)
         const radXZ = spRadii.element(p.sp).mul(p.scaleXZ)
         const radY = spRadii.element(p.sp).mul(p.scaleY)
@@ -3669,7 +2868,7 @@ async function main() {
           normalize(cross(vec3(0, 1, 0), localRay)),
         )
         const locUp = cross(localRay, locRight)
-        const localPoint = locRight.mul(positionGeometry.x).add(locUp.mul(positionGeometry.y))
+        const localPoint = locRight.mul(midXY.x).add(locUp.mul(midXY.y))
 
         const l1 = localRay.x.abs().add(localRay.y.abs()).add(localRay.z.abs())
         const oct = localRay.div(l1)
@@ -3681,23 +2880,24 @@ async function main() {
         const baseTile = floor(gridPos)
         const fracTile = fract(gridPos)
 
-        // Exact world-space wind sway matching Hero/Near 3D bit-for-bit during cross-fade
-        const windH = positionGeometry.y.mul(0.5).add(0.5)
+        // Exact world-space travelling-gust wind sway matching Hero/Near 3D bit-for-bit during cross-fade
+        const windH = midXY.y.mul(0.5).add(0.5)
+        const effMidWind = evalEffectiveWindTSL(p.x, p.z, p.y, u.time, u.windStrength)
         const windSway = select(
           u.windStrength.greaterThan(0),
-          u.windStrength
+          effMidWind
             .mul(windH)
             .mul(windH)
-            .mul(sin(u.time.mul(1.8).add(dot(vec2(p.x, p.z), vec2(0.17, 0.23)))).mul(0.24).add(0.14)),
+            .mul(sin(u.time.mul(1.8).add(dot(vec2(p.x, p.z), vec2(0.17, 0.23)))).mul(0.22).add(0.16)),
           float(0),
         )
         const midWpExpr = center
-          .add(right.mul(positionGeometry.x.mul(radXZ)))
-          .add(up.mul(positionGeometry.y.mul(radY)))
-          .add(vec3(windSway, 0, windSway.mul(0.45)))
+          .add(right.mul(midXY.x.mul(radXZ)))
+          .add(up.mul(midXY.y.mul(radY)))
+          .add(vec3(windSway.mul(WIND_DIR.x), 0, windSway.mul(WIND_DIR.z)))
         mat.positionNode = midWpExpr
 
-        const vUv = varying(uv())
+        const vUv = varying(midUv)
         const vWpMid = varying(midWpExpr)
         const vPoint = varying(localPoint)
         const vLocalRay = varying(localRay).setInterpolation('flat', 'either')
@@ -3785,7 +2985,7 @@ async function main() {
             float(1),
             float(1).sub(clamp(vMidPx.sub(NEAR_MID).div(NEAR_HI - NEAR_MID), 0, 1)),
           )
-          const mFade = fIn.mul(fOut)
+          const mFade = fIn.mul(fOut).mul(u.treeAltFade)
           mat.maskNode = vWpMid.y
             .greaterThanEqual(u.reflectClipY)
             .and(mFade.greaterThanEqual(0.999).or(dither().lessThan(mFade)))
@@ -3901,9 +3101,9 @@ async function main() {
         // Skip pushing 460k distant Mid trees into the +/-115m shadow frustum (Hero + Near cover the entire shadow radius -> 40x faster shadow pass!)
       }
 
-      // ── TIER 2: Horizon 1-Tap BC3 Tree Silhouettes (NO giant circular dots!) ─
+      // ── TIER 2: Horizon 1-Tap BC3 Tree Silhouettes (Tight 8-Vertex Convex Canopy Hull!) ─
       {
-        const geo = new T.PlaneGeometry(2, 2)
+        const geo = createHullTemplateGeometry()
         const mat = new T.MeshBasicNodeMaterial({
           side: T.FrontSide,
           alphaToCoverage: true,
@@ -3912,6 +3112,7 @@ async function main() {
 
         const treeId = farRead.element(instanceIndex)
         const p = treePose(treeId)
+        const { hullUv: farHullUv, localXY: farXY } = evalHullVertexTSL(packedHulls.uniformNode, p.sp)
         const spC = spCenters.element(p.sp)
         const radXZ = spRadii.element(p.sp).mul(p.scaleXZ)
         const radY = spRadii.element(p.sp).mul(p.scaleY)
@@ -3922,7 +3123,7 @@ async function main() {
         // Exact tree silhouette scale (never oversized polka dots!)
         const minWorld = dist.mul(0.8).div(u.focal)
         const rFinalXZ = max(radXZ, minWorld)
-        const rFinalY = max(radY, minWorld)
+        const rFinalY = max(radY, minWorld).mul(u.treeAltFade)
         const toCam = normalize(cameraPosition.sub(center)).toVar()
         const right = select(toCam.y.abs().greaterThan(0.9999), vec3(1, 0, 0), normalize(cross(vec3(0, 1, 0), toCam))).toVar()
         const up = cross(toCam, right)
@@ -3945,14 +3146,14 @@ async function main() {
         )
 
         const farWpExpr = center
-          .add(right.mul(positionGeometry.x.mul(rFinalXZ)))
-          .add(up.mul(positionGeometry.y.mul(rFinalY)))
+          .add(right.mul(farXY.x.mul(rFinalXZ)))
+          .add(up.mul(farXY.y.mul(rFinalY)))
         mat.positionNode = farWpExpr
 
         const pad = 0.5 / 8.0 // 8x8 texels per tile at mip 4
-        const tileUv = clamp(uv(), vec2(pad), vec2(1 - pad)).add(nearTile).div(IMPOSTOR_GRID)
+        const tileUv = clamp(farHullUv, vec2(pad), vec2(1 - pad)).add(nearTile).div(IMPOSTOR_GRID)
         const vTileUv = varying(tileUv)
-        const vUv = varying(uv())
+        const vUv = varying(farHullUv)
         const vWpFar = varying(farWpExpr)
         const vSp = varying(p.sp).setInterpolation('flat', 'either')
         const vTint = varying(p.tint).setInterpolation('flat', 'either')
@@ -3977,7 +3178,7 @@ async function main() {
           return vec4(mix(lit, tierCol, u.showTiers.mul(0.75)), cov)
         })()
         {
-          const farFade = float(1).sub(clamp(vFarPx.sub(FAR_MID).div(FAR_HI - FAR_MID), 0, 1))
+          const farFade = float(1).sub(clamp(vFarPx.sub(FAR_MID).div(FAR_HI - FAR_MID), 0, 1)).mul(u.treeAltFade)
           mat.maskNode = vWpFar.y
             .greaterThanEqual(u.reflectClipY)
             .and(farFade.greaterThanEqual(0.999).or(dither().lessThan(farFade)))
@@ -3987,9 +3188,9 @@ async function main() {
         registerIndirect(mesh, FAR_C, FAR_CAP)
       }
 
-      // ── TIER 3: Infinite 2-Ring Vista Forest Clipmap (1.9 km -> 11.3 km, 1 single indirect draw!) ─
+      // ── TIER 3: Infinite 2-Ring Vista Forest Clipmap (Tight 8-Vertex Convex Hull + Seamless Canopy-Carpet Melt!) ─
       {
-        const geo = new T.PlaneGeometry(2, 2)
+        const geo = createHullTemplateGeometry()
         const mat = new T.MeshBasicNodeMaterial({
           side: T.FrontSide,
           alphaToCoverage: true,
@@ -3998,6 +3199,7 @@ async function main() {
 
         const vId = vistaRead.element(instanceIndex)
         const p = vistaPose(vId)
+        const { hullUv: vistaHullUv, localXY: vistaXY } = evalHullVertexTSL(packedHulls.uniformNode, p.sp)
         const spC = spCenters.element(p.sp)
         const radXZ = spRadii.element(p.sp).mul(p.scaleXZ)
         const radY = spRadii.element(p.sp).mul(p.scaleY)
@@ -4024,17 +3226,17 @@ async function main() {
           vec2(IMPOSTOR_GRID - 1),
         )
 
-        // Smoothly melt Ring 2 silhouette height into the forested mountain carpet across 6.1..7.8km (ZERO ridge sparkle!)
-        const vistaHorShrink = float(1).sub(clamp(dist.sub(6100.0).div(1700.0), 0, 0.96))
+        // Smoothly melt Ring 2 silhouette height into the forested mountain carpet across 6.1..7.8km AND 8.5..17.5km altitude!
+        const vistaHorShrink = float(1).sub(clamp(dist.sub(6100.0).div(1700.0), 0, 0.96)).mul(u.treeAltFade)
         const vWpExpr = center
-          .add(right.mul(positionGeometry.x.mul(radXZ)))
-          .add(up.mul(positionGeometry.y.mul(radY).mul(vistaHorShrink)))
+          .add(right.mul(vistaXY.x.mul(radXZ)))
+          .add(up.mul(vistaXY.y.mul(radY).mul(vistaHorShrink)))
         mat.positionNode = vWpExpr
 
         const pad = 0.5 / 8.0
-        const tileUv = clamp(uv(), vec2(pad), vec2(1 - pad)).add(nearTile).div(IMPOSTOR_GRID)
+        const tileUv = clamp(vistaHullUv, vec2(pad), vec2(1 - pad)).add(nearTile).div(IMPOSTOR_GRID)
         const vTileUv = varying(tileUv)
-        const vUv = varying(uv())
+        const vUv = varying(vistaHullUv)
         const vWpV = varying(vWpExpr)
         const vSp = varying(p.sp).setInterpolation('flat', 'either')
         const vTint = varying(p.tint).setInterpolation('flat', 'either')
@@ -4056,7 +3258,9 @@ async function main() {
           const cov = clamp(c.a.mul(1.75), 0, 1)
           return vec4(mix(lit, tierCol, u.showTiers.mul(0.75)), cov)
         })()
-        mat.maskNode = vWpV.y.greaterThanEqual(u.reflectClipY)
+        mat.maskNode = vWpV.y
+          .greaterThanEqual(u.reflectClipY)
+          .and(u.treeAltFade.greaterThanEqual(0.999).or(dither().lessThan(u.treeAltFade)))
 
         const mesh = new T.Mesh(geo, mat)
         registerIndirect(mesh, VISTA_C, VISTA_CAP)
@@ -4101,12 +3305,13 @@ async function main() {
           const wp = vec3(wx.add(rx), wy.add(ry), wz.add(rz)).toVar()
           If(u.windStrength.greaterThan(0), () => {
             const w = clamp(lp.y.div(Math.max(0.15, fl.height)), 0, 1)
-            const sway = u.windStrength
+            const effFloraWind = evalEffectiveWindTSL(wx, wz, wy, u.time, u.windStrength)
+            const sway = effFloraWind
               .mul(w)
               .mul(w)
-              .mul(sin(u.time.mul(2.6).add(dot(vec2(wx, wz), vec2(0.35, 0.29)))).mul(0.12))
-            wp.x.addAssign(sway)
-            wp.z.addAssign(sway.mul(0.5))
+              .mul(sin(u.time.mul(2.6).add(dot(vec2(wx, wz), vec2(0.35, 0.29)))).mul(0.09).add(0.05))
+            wp.x.addAssign(sway.mul(WIND_DIR.x))
+            wp.z.addAssign(sway.mul(WIND_DIR.z))
           })
           return wp
         })()
@@ -4300,17 +3505,22 @@ async function main() {
       let lastCamFar = camera.far
       let lastShowLocal = true
 
-      function syncSceneVisibility(showTrees, showTerrain, showSkirt, showPlanet) {
+      function syncSceneVisibility(showTrees, showWaterDetail) {
         lastShowLocal = showTrees
-        surfaceMeshes.forEach((m) => (m.visible = showTerrain))
-        waterMeshes.forEach((m) => (m.visible = state.water && showTerrain))
+        planetQuadtree.mesh.visible = true
+        waterMeshes.forEach((m) => (m.visible = state.water && showWaterDetail))
         allIndirectSceneMeshes.forEach((m) => (m.visible = showTrees))
         meshletMeshes.forEach((m) => (m.visible = showTrees && state.meshlets))
         wholeMeshes.forEach((m) => (m.visible = showTrees && !state.meshlets))
-        if (planetSkirtMesh) planetSkirtMesh.visible = showSkirt
-        planetMeshes.forEach((m) => (m.visible = showPlanet))
-        if (planetCloudsMesh) planetCloudsMesh.visible = showPlanet && state.clouds && u.cloudDeckFade.value > 0.005
-        if (planetAtmoMesh) planetAtmoMesh.visible = showPlanet && u.orbitFade.value > 0.005
+      }
+
+      let audioPollT = 0.25
+      let cachedAudioEnv = {
+        groundY: 40,
+        riverFlux: 0,
+        oceanProximity: 0,
+        forestProximity: 0.7,
+        surfaceType: 'forest',
       }
 
       function frame(now) {
@@ -4321,24 +3531,58 @@ async function main() {
           dts.push(rawDt)
           if (dts.length > 90) dts.shift()
         }
+        let walkingActive = false
 
         if (state.fly) {
           flyT += dt
           if (state.nav === 'walk') {
             // Scenic Walk Auto-Tour at realistic 4.5 m/s pace & 1.70 m human eye height through the wildflower meadow & Hero Grove!
+            walkingActive = true
             const a = flyT * 0.16
             const r = 27 + Math.sin(a * 2) * 5
             const cx = Math.sin(a) * r
             const cz = -16 + Math.cos(a) * r
-            const cy = terrainHeightJS(cx, cz) + 1.7 + Math.sin(flyT * 7.2) * 0.045
+            walkPhase = flyT * 7.2
+            const cy = terrainHeightJS(cx, cz) + 1.7 + Math.sin(walkPhase) * 0.045
             camera.position.set(cx, cy, cz)
-            // Look smoothly ahead along the trail while gently admiring the Hero Grove canopies
             const aheadA = a + 0.38
             const aheadR = 27 + Math.sin(aheadA * 2) * 5
             const tx = Math.sin(aheadA) * aheadR * 0.55
             const tz = -26 + Math.cos(aheadA) * aheadR * 0.45
             const glanceUp = 4.2 + Math.sin(flyT * 0.45) * 2.4
             syncAnglesFromLookAt(tx, terrainHeightJS(tx, tz) + glanceUp, tz)
+          } else if (state.view === 'ascent') {
+            // Continuous ONE-SPHERE 1.7 m Walk -> 11,500 km Blue Marble Orbit -> 1.7 m Walk live flight (48 s smooth cycle, ZERO cuts!)
+            ascentT += dt
+            const phase = 0.5 - 0.5 * Math.cos(ascentT * ((Math.PI * 2) / 48.0))
+            const smoothU = phase * phase * (3 - 2 * phase)
+            const alt = 1.7 * Math.pow(11500000 / 1.7, smoothU)
+            const s = u.sunDir.value
+            const sx = -s.z,
+              sz = s.x
+            const sLen = Math.hypot(sx, sz) || 1
+            const orbDir = new T.Vector3(
+              s.x * 0.22 + (sx / sLen) * 0.72,
+              0.78,
+              s.z * 0.22 + (sz / sLen) * 0.72,
+            ).normalize()
+            const orbitalDrift = T.MathUtils.smoothstep(alt, 8000, 900000)
+            const nearBack = T.MathUtils.smoothstep(alt, 3.0, 2200.0)
+            const localX = Math.sin(ascentT * 0.08) * (24 + nearBack * 420)
+            const localZ = 26 + nearBack * 1350
+            const groundBase = terrainHeightJS(localX * (1 - orbitalDrift), localZ * (1 - orbitalDrift))
+            const nearPos = new T.Vector3(localX, groundBase + alt, localZ)
+            const orbR = R_PLANET + alt
+            const farPos = new T.Vector3(orbDir.x * orbR, -R_PLANET + orbDir.y * orbR, orbDir.z * orbR)
+            camera.position.lerpVectors(nearPos, farPos, orbitalDrift)
+
+            const lookBlend = T.MathUtils.smoothstep(alt, 1800, 380000)
+            const nearLookY = terrainHeightJS(0, -32) + 6.0 + T.MathUtils.smoothstep(alt, 8, 900) * 85
+            const nearLookZ = -32 - T.MathUtils.smoothstep(alt, 15, 2500) * 420
+            const lx = T.MathUtils.lerp(0, s.x * R_PLANET * 0.05, lookBlend)
+            const ly = T.MathUtils.lerp(nearLookY, -R_PLANET + R_PLANET * 0.14, lookBlend)
+            const lz = T.MathUtils.lerp(nearLookZ, s.z * R_PLANET * 0.05, lookBlend)
+            syncAnglesFromLookAt(lx, ly, lz)
           } else if (state.view === 'closeup') {
             const a = flyT * 0.28
             const r = 15.5 + Math.sin(flyT * 0.45) * 4.5
@@ -4463,27 +3707,37 @@ async function main() {
             syncAnglesFromLookAt(lm.peak.x * 0.4, 85, lm.peak.z * 0.3)
           }
         } else {
-          // Smooth damped FPS / Free-Fly head rotation
+          // Smooth damped FPS / Spherical Free-Fly head rotation (stays upright anywhere around the 6,371 km globe!)
           const rotLerp = 1 - Math.exp(-22 * dt)
           camYaw += (targetYaw - camYaw) * rotLerp
           camPitch += (targetPitch - camPitch) * rotLerp
-          camera.rotation.set(camPitch, camYaw, 0, 'YXZ')
+          const fr = applySphericalCameraOrientation(camYaw, camPitch)
 
-          // Compute exact forward & right vectors from current yaw/pitch
           const sinY = Math.sin(camYaw)
           const cosY = Math.cos(camYaw)
           const cosP = Math.cos(camPitch)
           const sinP = Math.sin(camPitch)
           if (state.nav === 'walk') {
-            moveFwd.set(-sinY, 0, -cosY)
+            moveFwd.set(
+              -sinY * fr.east.x - cosY * fr.south.x,
+              -sinY * fr.east.y - cosY * fr.south.y,
+              -sinY * fr.east.z - cosY * fr.south.z,
+            )
           } else {
-            moveFwd.set(-sinY * cosP, sinP, -cosY * cosP)
+            moveFwd.set(
+              -sinY * cosP * fr.east.x + sinP * fr.up.x - cosY * cosP * fr.south.x,
+              -sinY * cosP * fr.east.y + sinP * fr.up.y - cosY * cosP * fr.south.y,
+              -sinY * cosP * fr.east.z + sinP * fr.up.z - cosY * cosP * fr.south.z,
+            )
           }
-          moveRight.set(cosY, 0, -sinY)
+          moveRight.set(
+            cosY * fr.east.x - sinY * fr.south.x,
+            cosY * fr.east.y - sinY * fr.south.y,
+            cosY * fr.east.z - sinY * fr.south.z,
+          )
 
-          const groundY = Math.max(SEA_LEVEL, terrainHeightJS(camera.position.x, camera.position.z))
-          const distC = Math.hypot(camera.position.x, camera.position.y + R_PLANET, camera.position.z)
-          const alt = camera.position.y > 4000 ? Math.max(0, distC - R_PLANET) : Math.max(0, camera.position.y - groundY)
+          const preMetrics = planetCamMetricsJS(camera.position.x, camera.position.y, camera.position.z)
+          const alt = preMetrics.camAlt
           const sprint = keys.has('ShiftLeft') || keys.has('ShiftRight')
           // True Earth-scale exponential flight speed: 16m/s ground -> 2.5km/s Sky -> 280km/s LEO -> 4,500km/s Orbit!
           const baseFlySpd = T.MathUtils.clamp(16 + alt * 0.65, 16, 4500000)
@@ -4495,8 +3749,16 @@ async function main() {
           if (keys.has('KeyD') || keys.has('ArrowRight')) moveDelta.addScaledVector(moveRight, spd)
           if (keys.has('KeyA') || keys.has('ArrowLeft')) moveDelta.addScaledVector(moveRight, -spd)
           if (state.nav === 'fly') {
-            if (keys.has('KeyE') || keys.has('Space')) moveDelta.y += spd * 0.85
-            if (keys.has('KeyQ') || keys.has('KeyC')) moveDelta.y -= spd * 0.85
+            if (keys.has('KeyE') || keys.has('Space')) {
+              moveDelta.x += fr.up.x * spd * 0.85
+              moveDelta.y += fr.up.y * spd * 0.85
+              moveDelta.z += fr.up.z * spd * 0.85
+            }
+            if (keys.has('KeyQ') || keys.has('KeyC')) {
+              moveDelta.x -= fr.up.x * spd * 0.85
+              moveDelta.y -= fr.up.y * spd * 0.85
+              moveDelta.z -= fr.up.z * spd * 0.85
+            }
           }
           if (Math.abs(dollyVel) > 0.001) {
             const dStep = dollyVel * (state.nav === 'walk' ? 2.2 : baseFlySpd * 0.22) * dt
@@ -4505,25 +3767,29 @@ async function main() {
           }
 
           camera.position.add(moveDelta)
-          // Infinite world! No +/-2.35km box wall — terrain, 1M toroidal core, and 11km vista stream forever!
 
-          const newGroundY = Math.max(SEA_LEVEL, terrainHeightJS(camera.position.x, camera.position.z))
+          const postM = planetCamMetricsJS(camera.position.x, camera.position.y, camera.position.z)
+          const minSurfElev = Math.max(SEA_LEVEL, postM.surfElev)
           if (state.nav === 'walk') {
-            const horizMoved = Math.hypot(moveDelta.x, moveDelta.z)
-            if (horizMoved > 0.0005) walkPhase += horizMoved * 1.9
+            const horizMoved = Math.hypot(moveDelta.x, moveDelta.y, moveDelta.z)
+            if (horizMoved > 0.0005) {
+              walkingActive = true
+              walkPhase += horizMoved * 1.9
+            }
             const bob = horizMoved > 0.0005 ? Math.sin(walkPhase) * 0.045 : 0
-            camera.position.y = newGroundY + 1.7 + bob
+            const targetR = R_PLANET + minSurfElev + 1.7 + bob
+            camera.position.set(postM.nCam.x * targetR, postM.nCam.y * targetR - R_PLANET, postM.nCam.z * targetR)
           } else {
-            if (camera.position.y < newGroundY + 1.2) camera.position.y = newGroundY + 1.2
+            const minR = R_PLANET + minSurfElev + 1.2
+            if (postM.rCam < minR) {
+              camera.position.set(postM.nCam.x * minR, postM.nCam.y * minR - R_PLANET, postM.nCam.z * minR)
+            }
           }
+          applySphericalCameraOrientation(camYaw, camPitch)
         }
         // Compute true 6,371 km Earth-scale altitude for seamless Ground -> Sky -> Stratosphere -> LEO -> Orbit LOD!
-        const surfYHere = Math.max(SEA_LEVEL, terrainHeightJS(camera.position.x, camera.position.z))
-        const distFromPlanetCenter = Math.hypot(camera.position.x, camera.position.y + R_PLANET, camera.position.z)
-        const camAlt =
-          camera.position.y > 4000
-            ? Math.max(0, distFromPlanetCenter - R_PLANET)
-            : Math.max(0, camera.position.y - surfYHere)
+        const camMetrics = planetCamMetricsJS(camera.position.x, camera.position.y, camera.position.z)
+        const camAlt = camMetrics.camAlt
         const targetNear = T.MathUtils.clamp(0.35 + camAlt * 0.0035, 0.35, 80000)
         const targetFar = T.MathUtils.clamp(
           camAlt > 15000 ? camAlt * 4.5 + R_PLANET * 3.5 : 65000 + camAlt * 140,
@@ -4536,8 +3802,6 @@ async function main() {
           camera.updateProjectionMatrix()
         }
         camera.updateMatrixWorld()
-        skyDome.position.copy(camera.position)
-        skyDome.scale.setScalar(camera.far * 0.82)
 
         projView.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
         u.projView.value.copy(projView)
@@ -4554,13 +3818,19 @@ async function main() {
         u.curveFactor.value = 1.0
         u.cloudDeckFade.value = T.MathUtils.smoothstep(camAlt, 8000, 35000)
         u.orbitFade.value = T.MathUtils.smoothstep(camAlt, 18000, 95000)
+        u.treeAltFade.value = 1 - T.MathUtils.smoothstep(camAlt, 8500, 17500)
+        u.waterDetailFade.value = 1 - T.MathUtils.smoothstep(camAlt, 7500, 14500)
         u.reflectMix.value = state.water ? 1 - T.MathUtils.smoothstep(camAlt, 1200, 2200) : 0
 
-        const showTrees = camAlt < 18000
-        const showTerrain = camAlt < 95000
-        const showSkirt = camAlt > 80 && camAlt < 260000
-        const showPlanet = camAlt > 18000
-        syncSceneVisibility(showTrees, showTerrain, showSkirt, showPlanet)
+        // Trees & near-water detail dissolve smoothly to 0.000 BEFORE 18 km / 15 km; CDLOD planet sphere stays ON forever!
+        const nearNorthHero = camMetrics.nCam.y > 0.999
+        const showTrees = nearNorthHero && camAlt < 18000
+        const showWaterDetail = nearNorthHero && camAlt < 15000
+        syncSceneVisibility(showTrees, showWaterDetail)
+
+        // Update 1-draw 6-face CDLOD planet quadtree & unified spherical atmosphere/cloud shell!
+        planetQuadtree.update(camera)
+        atmo.update(camera, camAlt)
 
         // STATIC world-locked terrain mesh inside +/-3.84km -> 0.000mm mountain morphing as you fly/pan!
         const tileOriginX = Math.round(camera.position.x / MAP_SPAN) * MAP_SPAN
@@ -4632,6 +3902,28 @@ async function main() {
           u.shadowProjView.value.copy(shadowProjView)
         }
 
+        // Zero-asset spatial WebAudio update (opt-in, attenuates exponentially into the vacuum of space!)
+        if (worldAudio.enabled) {
+          if ((audioPollT += dt) >= 0.15) {
+            audioPollT = 0
+            cachedAudioEnv =
+              nearNorthHero && camAlt < 35000
+                ? sampleWorldAudioEnv(worldTerrain, camera.position.x, camera.position.z, worldDef.peakStart)
+                : { groundY: 0, riverFlux: 0, oceanProximity: 0, forestProximity: 0, surfaceType: 'forest' }
+          }
+          worldAudio.update({
+            dt,
+            time: u.time.value,
+            camAlt,
+            wx: camera.position.x,
+            wz: camera.position.z,
+            windStrength: state.wind ? 0.65 : 0,
+            isWalking: walkingActive,
+            walkPhase,
+            ...cachedAudioEnv,
+          })
+        }
+
         const t0 = performance.now()
         if (showTrees) {
           // 1) Half-res GPU Occluder Depth Prepass + 9-level HZB Max Pyramid
@@ -4644,8 +3936,11 @@ async function main() {
             renderer.toneMapping = savedTM
             renderer.compute(hzbPasses)
           }
-          // 2) 1M-Tree Toroidal Sort + Infinite 2-Ring Vista Clipmap + Meadow Flora + 64-Tri Meshlet Expansion + Indirect Args
-          const passes = [resetPass, sortPass, vistaPass, floraPass]
+          // 2) 64 KB Radial Terrain Horizon + 1M-Tree Sort + 2-Ring Vista + Meadow Flora + 64-Tri Meshlet Expansion + Indirect Args
+          const wantHorizon = terrainHorizon.update(camera, camAlt, state.hzb)
+          const passes = wantHorizon
+            ? [terrainHorizon.computePass, resetPass, sortPass, vistaPass, floraPass]
+            : [resetPass, sortPass, vistaPass, floraPass]
           if (state.meshlets) passes.push(...expandPasses)
           passes.push(finishPass)
           renderer.compute(passes)
@@ -4658,8 +3953,8 @@ async function main() {
             renderer.setRenderTarget(null)
             renderer.toneMapping = savedTM
           }
-          // 4) Live Half-Res HDR Planar Mirror Reflection Pass (reflects REAL snow mountains, 1M trees & volumetric clouds!)
-          if (state.water && u.reflectMix.value > 0.02) {
+          // 4) Live Half-Res HDR Planar Mirror Reflection Pass (reflects REAL CDLOD snow mountains, 1M trees & clouds!)
+          if (state.water && showWaterDetail && u.reflectMix.value > 0.02) {
             const lm = worldTerrain.landmarks
             const nearSample = worldTerrain.sampleJS(camera.position.x + dirX * 45, camera.position.z + dirZ * 45)
             const lookSample = worldTerrain.sampleJS(camera.position.x + dirX * 130, camera.position.z + dirZ * 130)
@@ -4693,13 +3988,9 @@ async function main() {
 
               waterMeshes.forEach((m) => (m.visible = false))
               floraMeshes.forEach((m) => (m.visible = false))
-              if (planetSkirtMesh) planetSkirtMesh.visible = false
-              planetMeshes.forEach((m) => (m.visible = false))
-              if (planetCloudsMesh) planetCloudsMesh.visible = false
-              if (planetAtmoMesh) planetAtmoMesh.visible = false
-              skyDome.position.copy(reflectCam.position)
-              skyDome.scale.setScalar(reflectCam.far * 0.82)
               u.camPos.value.copy(reflectCam.position)
+              planetQuadtree.update(reflectCam)
+              atmo.update(reflectCam, Math.max(0, reflectCam.position.y - waterRefY))
 
               const savedTM = renderer.toneMapping
               renderer.toneMapping = T.NoToneMapping
@@ -4711,9 +4002,9 @@ async function main() {
               u.isReflectPass.value = 0
               u.reflectClipY.value = -99999.0
               u.camPos.value.copy(camera.position)
-              skyDome.position.copy(camera.position)
-              skyDome.scale.setScalar(camera.far * 0.82)
-              syncSceneVisibility(showTrees, showTerrain, showSkirt, showPlanet)
+              planetQuadtree.update(camera)
+              atmo.update(camera, camAlt)
+              syncSceneVisibility(showTrees, showWaterDetail)
             }
           }
         }
@@ -4786,18 +4077,20 @@ async function main() {
           const rawKB = Math.round(assets.rawTotalBytes / 1024)
           const mTot = liveCounts.mDrawn + liveCounts.mCulled
           const mPct = mTot > 0 ? Math.round((liveCounts.mCulled / mTot) * 100) : 0
-          const activeDraws = meshletGroups.length + 3 + F + 2 // active 3D path + mid + far + vista + flora + sky + terrain
+          const hullSavedPct = Math.round(packedHulls.avgAreaSaved * 100)
+          const activeDraws = (showTrees ? meshletGroups.length + 3 + F : 0) + 3 // 1-draw CDLOD planet + sky + cloudShell (+ trees/flora)
           $('details').textContent = [
-            `hero HD trees   ${liveCounts.hero.toLocaleString().padStart(9)}  (~${(avgHeroTris / 1000).toFixed(0)}k tris ea)`,
-            `near 3D trees   ${liveCounts.near.toLocaleString().padStart(9)}  (${state.meshlets ? 'GPU meshlets' : 'whole mesh'})`,
-            `mid BC3 impost. ${liveCounts.mid.toLocaleString().padStart(9)}  (64-angle · 1 draw)`,
-            `far BC3 silh.   ${liveCounts.far.toLocaleString().padStart(9)}  (1-tap mip · 1 draw)`,
-            `infinite vista  ${liveCounts.vista.toLocaleString().padStart(9)}  (clipmap · 1 draw)`,
-            `meadow flora    ${liveCounts.flora.toLocaleString().padStart(9)}  (${F} draws)`,
+            `planet CDLOD    ${planetQuadtree.activeCount.toLocaleString().padStart(9)}  (patches · 1 draw · 6,371 km)`,
+            `hero HD trees   ${(showTrees ? liveCounts.hero : 0).toLocaleString().padStart(9)}  (~${(avgHeroTris / 1000).toFixed(0)}k tris ea)`,
+            `near 3D trees   ${(showTrees ? liveCounts.near : 0).toLocaleString().padStart(9)}  (${state.meshlets ? 'GPU meshlets' : 'whole mesh'})`,
+            `mid BC3 impost. ${(showTrees ? liveCounts.mid : 0).toLocaleString().padStart(9)}  (8-vtx hull -${hullSavedPct}% · 1 draw)`,
+            `far BC3 silh.   ${(showTrees ? liveCounts.far : 0).toLocaleString().padStart(9)}  (1-tap hull · 1 draw)`,
+            `infinite vista  ${(showTrees ? liveCounts.vista : 0).toLocaleString().padStart(9)}  (clipmap · 1 draw)`,
+            `meadow flora    ${(showTrees ? liveCounts.flora : 0).toLocaleString().padStart(9)}  (${F} draws)`,
             state.meshlets
-              ? `meshlets drawn  ${liveCounts.mDrawn.toLocaleString().padStart(9)}  (culled ${liveCounts.mCulled.toLocaleString()} · ${mPct}%)`
+              ? `meshlets drawn  ${(showTrees ? liveCounts.mDrawn : 0).toLocaleString().padStart(9)}  (culled ${(showTrees ? liveCounts.mCulled : 0).toLocaleString()} · ${mPct}%)`
               : `meshlets        ${'OFF'.padStart(9)}  (whole-tree indirect)`,
-            `hzb occluded    ${(state.hzb ? liveCounts.occluded : 0).toLocaleString().padStart(9)}  (frustum ${liveCounts.frustum.toLocaleString()})`,
+            `horizon + hzb   ${(state.hzb && showTrees ? liveCounts.occluded : 0).toLocaleString().padStart(9)}  (frustum ${(showTrees ? liveCounts.frustum : 0).toLocaleString()})`,
             `cpu ${cpuMs.toFixed(2)} ms · ${activeDraws} draws · ${hasBC ? `BC3 ${atlasKB}KB (4x < ${rawKB}KB)` : `RGBA ${rawKB}KB`}`,
           ].join('\n')
           window.__showcaseStats = {
@@ -4813,6 +4106,10 @@ async function main() {
             cpuMs: +cpuMs.toFixed(2),
             gpuMs: gpuMs != null ? +gpuMs.toFixed(2) : null,
             altitude: Math.round(camAlt),
+            planetPatches: planetQuadtree.activeCount,
+            planetMinLevel: planetQuadtree.stats.minLevel,
+            planetMaxLevel: planetQuadtree.stats.maxLevel,
+            hullAreaSavedPct: hullSavedPct,
             hasBC,
             atlasKB,
             rawKB,
@@ -4827,13 +4124,10 @@ async function main() {
         dts,
         gpus,
         cpus,
+        planetQuadtree,
+        atmo,
         syncMeshletVis() {
-          syncSceneVisibility(
-            lastShowLocal,
-            surfaceMeshes[0]?.visible ?? true,
-            planetSkirtMesh?.visible ?? false,
-            planetMeshes[0]?.visible ?? false,
-          )
+          syncSceneVisibility(lastShowLocal, waterMeshes[0]?.visible ?? true)
         },
         readHzbSample: () => renderer.getArrayBufferAsync(hzbAttr).then((b) => new Float32Array(b)),
         dispose() {
@@ -4875,6 +4169,7 @@ async function main() {
     activeWorld.u.shadowsEnabled.value = state.shadows ? 1 : 0
     activeWorld.u.cloudsEnabled.value = state.clouds ? 1 : 0
     activeWorld.u.waterEnabled.value = state.water ? 1 : 0
+    worldAudio.setEnabled(Boolean(state.sound))
     activeWorld.syncMeshletVis()
   }
 
@@ -4962,6 +4257,13 @@ async function main() {
     if (opts.water != null) state.water = opts.water
     if (opts.fly != null) state.fly = opts.fly
     if (opts.wind != null) state.wind = opts.wind
+    if (opts.sound != null) state.sound = Boolean(opts.sound)
+    if (opts.camPos) {
+      camera.position.set(opts.camPos[0], opts.camPos[1], opts.camPos[2])
+    }
+    if (opts.lookAt) {
+      syncAnglesFromLookAt(opts.lookAt[0], opts.lookAt[1], opts.lookAt[2])
+    }
     if (opts.meshlets != null) state.meshlets = opts.meshlets
     if (opts.hzb != null) state.hzb = opts.hzb
     if (opts.tiers != null) state.tiers = opts.tiers
