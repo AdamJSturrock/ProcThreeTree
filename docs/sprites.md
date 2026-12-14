@@ -39,6 +39,21 @@ The selected filter reduces the supersampled colour image in linear light before
 
 **Studio** preserves real-time lighting. **Cel shading** groups brightness into bands. **Ink print** uses a dark outline and four tonal levels. **Pixel art** converts the resolved image to a fixed palette and binary alpha. **Adaptive** builds a palette from one pose and reuses it throughout the animation. **Woodland**, **Dusk** and **Frost** use fixed 16-colour ramps. Dithering is anchored to the pixel grid. Pixel size must divide both frame dimensions. Each grid pixel repeats in whole blocks, so a 2 × 2 block doubles the grid resolution on each axis without blurring the edges. Use nearest filtering in the game for pixel art.
 
+## Run the editor examples
+
+[Download the 2D projects](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.12.1/TreeGen-2D-projects.zip) and extract the archive. [Step-by-step setup](../examples/sprites/README.md)
+
+![A still River Red Gum beside frame two of the wind loop in Construct 3 Preview](screens/construct-preview.jpg)
+
+| Windows editor | What to open | What to check |
+| --- | --- | --- |
+| GameMaker LTS 2026.1.1.34 | `GameMaker/TreeGenStrip.yyp` | Press **F5**, then **Space** to switch between the IDE sprite and the PNG strip. Regular **Import** split the strip into 16 frames with zero changed RGBA pixels. Set 8 fps and custom origin (149, 213) for this sample. |
+| GDevelop 5.6.289 | `GDevelop/game.json` | Preview **Grove**. The **Sway** sprite uses 0.125 seconds per frame. The 16-frame loop takes two seconds. |
+| Construct 3 Free | `Construct/TreeGen.c3p` | Preview **Grove**. The counter advances on the right. The left tree stays still. |
+| RPG Maker MZ 1.10.0 | Copy the map and PNG into a **new blank project**. | Use **Game → Playtest**. The first oak holds the centre pose. The other two use Stepping at different speeds. The map editor can crop the thumbnail to one tile. |
+
+The project ZIP uses the exported images above. For an existing MZ game, copy only the character PNG and create your own event. Keep your existing map files.
+
 ## Import a ZIP
 
 Extract each export to its own folder. Keep the engine filenames together. The colour PNG is ready to display with straight alpha and already includes Studio lighting.
@@ -48,9 +63,9 @@ Extract each export to its own folder. Keep the engine filenames together. The c
 | RPG Maker MV / MZ | Copy the PNG in `img/characters/` into the same project folder. Keep the `!$` prefix for a single, ground-aligned map object. Pick the centre pose on an event. Enable **Direction Fix** and **Stepping** for sway, or disable Stepping for a still. The engine controls the playback speed. |
 | Godot 4 | Copy the PNG and `.tscn` together. Instantiate the AnimatedSprite2D scene at the planting point. Animation loops automatically. For Directions, set the node's frame index. |
 | Unity 6 | For a new asset, copy the PNG and `.png.meta` together into Assets. Expand the imported texture to select the sliced sprites. Drag the frames into an animation and set Samples to the exported FPS. Preserve the original GUID when updating an existing asset. Use the manual pivot in `IMPORT.txt` if your version needs manual slicing. |
-| GameMaker | Import the horizontal `_stripN.png` as a sprite strip. Set the origin to the root pixel in `IMPORT.txt` and use the exported frame rate. |
+| GameMaker | Choose **Import** in the Sprite Editor. Keep the `_stripN.png` suffix for automatic slicing. Set **Custom origin** and **Frames per second** using `IMPORT.txt`. These settings are separate from the PNG. |
 | Phaser 3 / PixiJS | Load the PNG and same-name atlas JSON with Phaser's `this.load.atlas`, or load the atlas JSON with PixiJS Assets. Frame names start at `frame_000`. |
-| Construct / GDevelop | Import the PNGs in `frames/` as an animation in filename order. Set the origin and frame time from the included metadata. |
+| Construct / GDevelop | Import only the PNGs in `frames/` in filename order. Set the origin on every frame. For loops use the exported FPS in Construct and its reciprocal in seconds in GDevelop. |
 
 RPG Maker uses a three-column, four-row event asset. The poses play centre, right, centre, left. All four direction rows repeat the same tree. The metadata describes the first row and gives the row repeat count. Default sizes use multiples of 48 px. **Custom** permits rectangular cells. See the [MV](https://rpgmakerofficial.com/product/MV_Help/page/01_11_01.html) and [MZ](https://rpgmakerofficial.com/product/MZ_help-en/01_11_01.html) image standards.
 

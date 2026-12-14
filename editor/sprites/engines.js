@@ -117,14 +117,19 @@ export function engineFiles(name, options, layout, fit) {
     note =
       'Copy img/characters/' +
       name +
-      '.png into the project with the !$ prefix intact. Select the middle pose for the map event. Enable Direction Fix and Stepping (Stepping Animation) for sway. Disable Stepping for a still tree. All four rows are identical. Event movement speed controls playback in RPG Maker.'
+      '.png into the project with the !$ prefix intact. Select the middle pose for the map event. Enable Direction Fix and Stepping (Stepping Animation) for sway. Disable Stepping for a still tree. All four rows are identical. Event movement speed controls playback in RPG Maker. In MZ, use Playtest to see the full tree. The map editor can crop the event thumbnail.'
   if (target === 'gamemaker')
     note =
-      'Import the _strip' +
-      frames.length +
-      ' PNG as a sprite strip. Set the origin to the root pixel below. Use ' +
-      fps +
-      ' FPS for a loop.'
+      `In the Sprite Editor, choose Import and select ${name}.png. Keep the _strip${frames.length} suffix for automatic slicing. Set Origin to Custom and enter the root pixel below.` +
+      (options.mode === 'loop' ? ' Set the speed in frames per second.' : ' Set the speed to zero.')
+  if (target === 'sequence')
+    note = [
+      'Import only the PNGs inside frames/ in filename order. The sheet in the parent folder contains the same frames.',
+      'Use the root pixel below as the origin on every frame.',
+      options.mode === 'loop'
+        ? `In Construct 3, enable Loop and set Speed to ${fps}. In GDevelop, enable looping and set the time between frames to ${Number((1 / fps).toFixed(6))} seconds.`
+        : 'Disable automatic playback.',
+    ].join(' ')
   files['IMPORT.txt'] =
     [
       targets[target][0],

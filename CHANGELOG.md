@@ -1,3 +1,19 @@
+# TreeGen Studio 2.12.1
+
+[Download the 2D projects](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.12.1/TreeGen-2D-projects.zip) · [Setup instructions](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.12.1/examples/sprites/README.md) · [Sprite guide](https://samg-coder.github.io/ProcThreeTree/docs/#sprites) · [Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.12.1/TreeGen.zip)
+
+## Sprite projects and import settings
+
+The new ZIP includes three River Red Gum projects and a sample English Oak map for RPG Maker MZ. The images come from the [v2.12.0 export examples](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.12.0/TreeGen-2D-examples.zip). Playback was tested on Windows in all four editors.
+
+- **GameMaker LTS 2026.1.1.34** split the PNG strip into 16 frames. All 1,048,576 pixels matched the source, including alpha. The project sets 8 fps and a custom origin of (149, 213). Press Space to compare the imported asset with the strip loaded at runtime.
+- **GDevelop 5.6.289** and **Construct 3 Free** preview a still tree next to a two-second wind and rain loop. All 16 numbered frames in both projects match the exported PNGs.
+- **RPG Maker MZ 1.10.0** displayed three 144 × 192 poses without moving the event anchors. Use the supplied map in a new blank project. For existing games, copy only the character PNG.
+
+New exports include clearer instructions for slicing, pivot placement, frame timing and MZ playtesting in `IMPORT.txt`.
+
+[Changes since 2.12.0](https://github.com/SamG-Coder/ProcThreeTree/compare/v2.12.0...v2.12.1) · [SHA-256 checksums](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.12.1/SHA256SUMS)
+
 # TreeGen Studio 2.12.0
 
 [Open the sprite exporter](https://samg-coder.github.io/ProcThreeTree/?view=sprites&species=English+Oak&seed=42) · [Animated guide](https://samg-coder.github.io/ProcThreeTree/docs/#sprites) · [Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.12.0/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.12.0/TreeGen-Engines.zip)

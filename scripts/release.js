@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { zipSync, unzipSync } from 'fflate'
+import { spriteProjects } from './sprite-projects.js'
 
 const { name, version } = JSON.parse(readFileSync('package.json'))
 const output = resolve('dist/site')
@@ -40,7 +41,7 @@ archive('TreeGen.zip', {
 const guide = {}
 mkdirSync(join(output, 'docs/screens'), { recursive: true })
 const shots = readdirSync('docs/screens')
-  .filter((file) => /^[a-z-]+\.png$/.test(file))
+  .filter((file) => /^[a-z-]+\.(?:png|jpg)$/.test(file))
   .sort()
 for (const entry of [
   'index.html',
@@ -116,6 +117,8 @@ const sample = { ...readme }
 for (const source of ['Oak.json', 'Oak.treegen', 'OakNanite.treegen', 'Oak.ptt', 'Oak.obj', 'Oak.fbx'])
   sample[source] = readFileSync('dist/fixtures/' + source)
 archive('TreeGen-Oak.zip', sample)
+
+archive('TreeGen-2D-projects.zip', spriteProjects())
 
 const npm = process.env.npm_execpath ? [process.execPath, process.env.npm_execpath] : ['npm']
 const [info] = JSON.parse(

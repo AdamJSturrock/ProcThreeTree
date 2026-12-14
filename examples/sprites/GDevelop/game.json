@@ -1,0 +1,653 @@
+{
+  "firstLayout": "Grove",
+  "gdVersion": {
+    "major": 4,
+    "minor": 0,
+    "build": 99,
+    "revision": 0
+  },
+  "properties": {
+    "name": "TreeGen - River Red Gum",
+    "packageName": "org.treegen.spritepreview",
+    "projectUuid": "934d4193-39e1-49a2-8916-6662765387fd",
+    "version": "1.0.0",
+    "windowWidth": 760,
+    "windowHeight": 400,
+    "adaptGameResolutionAtRuntime": false,
+    "maxFPS": 60,
+    "minFPS": 10,
+    "scaleMode": "linear",
+    "pixelsRounding": false,
+    "platforms": [
+      {
+        "name": "GDevelop JS platform"
+      }
+    ],
+    "currentPlatform": "GDevelop JS platform",
+    "orientation": "default",
+    "author": "",
+    "folderProject": false
+  },
+  "resources": {
+    "resources": [
+      {
+        "name": "frame_000.png",
+        "file": "frames/frame_000.png",
+        "alwaysLoaded": true,
+        "kind": "image",
+        "metadata": "",
+        "smoothed": true,
+        "userAdded": true
+      },
+      {
+        "name": "frame_001.png",
+        "file": "frames/frame_001.png",
+        "alwaysLoaded": true,
+        "kind": "image",
+        "metadata": "",
+        "smoothed": true,
+        "userAdded": true
+      },
+      {
+        "name": "frame_002.png",
+        "file": "frames/frame_002.png",
+        "alwaysLoaded": true,
+        "kind": "image",
+        "metadata": "",
+        "smoothed": true,
+        "userAdded": true
+      },
+      {
+        "name": "frame_003.png",
+        "file": "frames/frame_003.png",
+        "alwaysLoaded": true,
+        "kind": "image",
+        "metadata": "",
+        "smoothed": true,
+        "userAdded": true
+      },
+      {
+        "name": "frame_004.png",
+        "file": "frames/frame_004.png",
+        "alwaysLoaded": true,
+        "kind": "image",
+        "metadata": "",
+        "smoothed": true,
+        "userAdded": true
+      },
+      {
+        "name": "frame_005.png",
+        "file": "frames/frame_005.png",
+        "alwaysLoaded": true,
+        "kind": "image",
+        "metadata": "",
+        "smoothed": true,
+        "userAdded": true
+      },
+      {
+        "name": "frame_006.png",
+        "file": "frames/frame_006.png",
+        "alwaysLoaded": true,
+        "kind": "image",
+        "metadata": "",
+        "smoothed": true,
+        "userAdded": true
+      },
+      {
+        "name": "frame_007.png",
+        "file": "frames/frame_007.png",
+        "alwaysLoaded": true,
+        "kind": "image",
+        "metadata": "",
+        "smoothed": true,
+        "userAdded": true
+      },
+      {
+        "name": "frame_008.png",
+        "file": "frames/frame_008.png",
+        "alwaysLoaded": true,
+        "kind": "image",
+        "metadata": "",
+        "smoothed": true,
+        "userAdded": true
+      },
+      {
+        "name": "frame_009.png",
+        "file": "frames/frame_009.png",
+        "alwaysLoaded": true,
+        "kind": "image",
+        "metadata": "",
+        "smoothed": true,
+        "userAdded": true
+      },
+      {
+        "name": "frame_010.png",
+        "file": "frames/frame_010.png",
+        "alwaysLoaded": true,
+        "kind": "image",
+        "metadata": "",
+        "smoothed": true,
+        "userAdded": true
+      },
+      {
+        "name": "frame_011.png",
+        "file": "frames/frame_011.png",
+        "alwaysLoaded": true,
+        "kind": "image",
+        "metadata": "",
+        "smoothed": true,
+        "userAdded": true
+      },
+      {
+        "name": "frame_012.png",
+        "file": "frames/frame_012.png",
+        "alwaysLoaded": true,
+        "kind": "image",
+        "metadata": "",
+        "smoothed": true,
+        "userAdded": true
+      },
+      {
+        "name": "frame_013.png",
+        "file": "frames/frame_013.png",
+        "alwaysLoaded": true,
+        "kind": "image",
+        "metadata": "",
+        "smoothed": true,
+        "userAdded": true
+      },
+      {
+        "name": "frame_014.png",
+        "file": "frames/frame_014.png",
+        "alwaysLoaded": true,
+        "kind": "image",
+        "metadata": "",
+        "smoothed": true,
+        "userAdded": true
+      },
+      {
+        "name": "frame_015.png",
+        "file": "frames/frame_015.png",
+        "alwaysLoaded": true,
+        "kind": "image",
+        "metadata": "",
+        "smoothed": true,
+        "userAdded": true
+      }
+    ],
+    "resourceFolders": []
+  },
+  "objects": [],
+  "objectsGroups": [],
+  "variables": [],
+  "layouts": [
+    {
+      "name": "Grove",
+      "mangledName": "Grove",
+      "r": 210,
+      "v": 225,
+      "b": 221,
+      "disableInputWhenNotFocused": false,
+      "standardSortMethod": true,
+      "stopSoundsOnStartup": true,
+      "objectsGroups": [],
+      "variables": [],
+      "objects": [
+        {
+          "variables": [],
+          "effects": [],
+          "behaviors": [],
+          "tags": "",
+          "updateIfNotVisible": false,
+          "type": "Sprite",
+          "name": "Sway",
+          "animations": [
+            {
+              "name": "Loop",
+              "useMultipleDirections": false,
+              "directions": [
+                {
+                  "looping": true,
+                  "timeBetweenFrames": 0.125,
+                  "sprites": [
+                    {
+                      "image": "frame_000.png",
+                      "points": [],
+                      "originPoint": {
+                        "name": "origine",
+                        "x": 149,
+                        "y": 213
+                      },
+                      "centerPoint": {
+                        "name": "centre",
+                        "automatic": true,
+                        "x": 0,
+                        "y": 0
+                      },
+                      "hasCustomCollisionMask": false,
+                      "customCollisionMask": []
+                    },
+                    {
+                      "image": "frame_001.png",
+                      "points": [],
+                      "originPoint": {
+                        "name": "origine",
+                        "x": 149,
+                        "y": 213
+                      },
+                      "centerPoint": {
+                        "name": "centre",
+                        "automatic": true,
+                        "x": 0,
+                        "y": 0
+                      },
+                      "hasCustomCollisionMask": false,
+                      "customCollisionMask": []
+                    },
+                    {
+                      "image": "frame_002.png",
+                      "points": [],
+                      "originPoint": {
+                        "name": "origine",
+                        "x": 149,
+                        "y": 213
+                      },
+                      "centerPoint": {
+                        "name": "centre",
+                        "automatic": true,
+                        "x": 0,
+                        "y": 0
+                      },
+                      "hasCustomCollisionMask": false,
+                      "customCollisionMask": []
+                    },
+                    {
+                      "image": "frame_003.png",
+                      "points": [],
+                      "originPoint": {
+                        "name": "origine",
+                        "x": 149,
+                        "y": 213
+                      },
+                      "centerPoint": {
+                        "name": "centre",
+                        "automatic": true,
+                        "x": 0,
+                        "y": 0
+                      },
+                      "hasCustomCollisionMask": false,
+                      "customCollisionMask": []
+                    },
+                    {
+                      "image": "frame_004.png",
+                      "points": [],
+                      "originPoint": {
+                        "name": "origine",
+                        "x": 149,
+                        "y": 213
+                      },
+                      "centerPoint": {
+                        "name": "centre",
+                        "automatic": true,
+                        "x": 0,
+                        "y": 0
+                      },
+                      "hasCustomCollisionMask": false,
+                      "customCollisionMask": []
+                    },
+                    {
+                      "image": "frame_005.png",
+                      "points": [],
+                      "originPoint": {
+                        "name": "origine",
+                        "x": 149,
+                        "y": 213
+                      },
+                      "centerPoint": {
+                        "name": "centre",
+                        "automatic": true,
+                        "x": 0,
+                        "y": 0
+                      },
+                      "hasCustomCollisionMask": false,
+                      "customCollisionMask": []
+                    },
+                    {
+                      "image": "frame_006.png",
+                      "points": [],
+                      "originPoint": {
+                        "name": "origine",
+                        "x": 149,
+                        "y": 213
+                      },
+                      "centerPoint": {
+                        "name": "centre",
+                        "automatic": true,
+                        "x": 0,
+                        "y": 0
+                      },
+                      "hasCustomCollisionMask": false,
+                      "customCollisionMask": []
+                    },
+                    {
+                      "image": "frame_007.png",
+                      "points": [],
+                      "originPoint": {
+                        "name": "origine",
+                        "x": 149,
+                        "y": 213
+                      },
+                      "centerPoint": {
+                        "name": "centre",
+                        "automatic": true,
+                        "x": 0,
+                        "y": 0
+                      },
+                      "hasCustomCollisionMask": false,
+                      "customCollisionMask": []
+                    },
+                    {
+                      "image": "frame_008.png",
+                      "points": [],
+                      "originPoint": {
+                        "name": "origine",
+                        "x": 149,
+                        "y": 213
+                      },
+                      "centerPoint": {
+                        "name": "centre",
+                        "automatic": true,
+                        "x": 0,
+                        "y": 0
+                      },
+                      "hasCustomCollisionMask": false,
+                      "customCollisionMask": []
+                    },
+                    {
+                      "image": "frame_009.png",
+                      "points": [],
+                      "originPoint": {
+                        "name": "origine",
+                        "x": 149,
+                        "y": 213
+                      },
+                      "centerPoint": {
+                        "name": "centre",
+                        "automatic": true,
+                        "x": 0,
+                        "y": 0
+                      },
+                      "hasCustomCollisionMask": false,
+                      "customCollisionMask": []
+                    },
+                    {
+                      "image": "frame_010.png",
+                      "points": [],
+                      "originPoint": {
+                        "name": "origine",
+                        "x": 149,
+                        "y": 213
+                      },
+                      "centerPoint": {
+                        "name": "centre",
+                        "automatic": true,
+                        "x": 0,
+                        "y": 0
+                      },
+                      "hasCustomCollisionMask": false,
+                      "customCollisionMask": []
+                    },
+                    {
+                      "image": "frame_011.png",
+                      "points": [],
+                      "originPoint": {
+                        "name": "origine",
+                        "x": 149,
+                        "y": 213
+                      },
+                      "centerPoint": {
+                        "name": "centre",
+                        "automatic": true,
+                        "x": 0,
+                        "y": 0
+                      },
+                      "hasCustomCollisionMask": false,
+                      "customCollisionMask": []
+                    },
+                    {
+                      "image": "frame_012.png",
+                      "points": [],
+                      "originPoint": {
+                        "name": "origine",
+                        "x": 149,
+                        "y": 213
+                      },
+                      "centerPoint": {
+                        "name": "centre",
+                        "automatic": true,
+                        "x": 0,
+                        "y": 0
+                      },
+                      "hasCustomCollisionMask": false,
+                      "customCollisionMask": []
+                    },
+                    {
+                      "image": "frame_013.png",
+                      "points": [],
+                      "originPoint": {
+                        "name": "origine",
+                        "x": 149,
+                        "y": 213
+                      },
+                      "centerPoint": {
+                        "name": "centre",
+                        "automatic": true,
+                        "x": 0,
+                        "y": 0
+                      },
+                      "hasCustomCollisionMask": false,
+                      "customCollisionMask": []
+                    },
+                    {
+                      "image": "frame_014.png",
+                      "points": [],
+                      "originPoint": {
+                        "name": "origine",
+                        "x": 149,
+                        "y": 213
+                      },
+                      "centerPoint": {
+                        "name": "centre",
+                        "automatic": true,
+                        "x": 0,
+                        "y": 0
+                      },
+                      "hasCustomCollisionMask": false,
+                      "customCollisionMask": []
+                    },
+                    {
+                      "image": "frame_015.png",
+                      "points": [],
+                      "originPoint": {
+                        "name": "origine",
+                        "x": 149,
+                        "y": 213
+                      },
+                      "centerPoint": {
+                        "name": "centre",
+                        "automatic": true,
+                        "x": 0,
+                        "y": 0
+                      },
+                      "hasCustomCollisionMask": false,
+                      "customCollisionMask": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "variables": [],
+          "effects": [],
+          "behaviors": [],
+          "tags": "",
+          "updateIfNotVisible": false,
+          "type": "Sprite",
+          "name": "Still",
+          "animations": [
+            {
+              "name": "Reference",
+              "useMultipleDirections": false,
+              "directions": [
+                {
+                  "looping": false,
+                  "timeBetweenFrames": 0.125,
+                  "sprites": [
+                    {
+                      "image": "frame_000.png",
+                      "points": [],
+                      "originPoint": {
+                        "name": "origine",
+                        "x": 149,
+                        "y": 213
+                      },
+                      "centerPoint": {
+                        "name": "centre",
+                        "automatic": true,
+                        "x": 0,
+                        "y": 0
+                      },
+                      "hasCustomCollisionMask": false,
+                      "customCollisionMask": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "variables": [],
+          "effects": [],
+          "behaviors": [],
+          "tags": "",
+          "updateIfNotVisible": false,
+          "type": "TextObject::Text",
+          "name": "Status",
+          "content": {
+            "text": "River Red Gum   |   Still                                Wind   /   8 fps",
+            "font": "",
+            "characterSize": 18,
+            "bold": true,
+            "italic": false,
+            "underlined": false,
+            "smoothed": true,
+            "textAlignment": "left",
+            "verticalTextAlignment": "top",
+            "color": "#233D33",
+            "isOutlineEnabled": false,
+            "outlineColor": "#000000",
+            "outlineThickness": 1,
+            "isShadowEnabled": false,
+            "shadowColor": "#000000",
+            "shadowOpacity": 127,
+            "shadowDistance": 2,
+            "shadowBlurRadius": 1,
+            "shadowAngle": 90
+          }
+        }
+      ],
+      "instances": [
+        {
+          "angle": 0,
+          "customSize": false,
+          "height": 0,
+          "width": 0,
+          "layer": "",
+          "locked": false,
+          "name": "Still",
+          "persistentUuid": "335f578e-162f-4e85-89da-230d5252b12c",
+          "x": 215,
+          "y": 282,
+          "zOrder": 1,
+          "numberProperties": [],
+          "stringProperties": [],
+          "initialVariables": []
+        },
+        {
+          "angle": 0,
+          "customSize": false,
+          "height": 0,
+          "width": 0,
+          "layer": "",
+          "locked": false,
+          "name": "Sway",
+          "persistentUuid": "d9e8cba5-56f8-4b98-9abe-5fa05e1953e7",
+          "x": 587,
+          "y": 282,
+          "zOrder": 2,
+          "numberProperties": [],
+          "stringProperties": [],
+          "initialVariables": []
+        },
+        {
+          "angle": 0,
+          "customSize": false,
+          "height": 0,
+          "width": 0,
+          "layer": "",
+          "locked": false,
+          "name": "Status",
+          "persistentUuid": "ee94340c-7463-46a8-af88-c26899548159",
+          "x": 60,
+          "y": 328,
+          "zOrder": 3,
+          "numberProperties": [],
+          "stringProperties": [],
+          "initialVariables": []
+        }
+      ],
+      "events": [
+        {
+          "disabled": false,
+          "folded": false,
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const s = runtimeScene.getObjects(\"Sway\")[0];",
+            "const label = runtimeScene.getObjects(\"Status\")[0];",
+            "if (s && label) label.setString(\"River Red Gum   |   Still                            Wind   /   8 fps   /   frame \" + String(s.getAnimationFrame() + 1).padStart(2, \"0\") + \" of 16\");"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ],
+      "layers": [
+        {
+          "name": "",
+          "visibility": true,
+          "cameras": [
+            {
+              "defaultSize": true,
+              "defaultViewport": true,
+              "height": 0,
+              "viewportBottom": 1,
+              "viewportLeft": 0,
+              "viewportRight": 1,
+              "viewportTop": 0,
+              "width": 0
+            }
+          ],
+          "effects": []
+        }
+      ],
+      "behaviorsSharedData": []
+    }
+  ],
+  "externalEvents": [],
+  "eventsFunctionsExtensions": [],
+  "externalLayouts": [],
+  "externalSourceFiles": []
+}

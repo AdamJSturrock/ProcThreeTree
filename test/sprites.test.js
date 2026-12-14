@@ -102,6 +102,23 @@ test('RPG Maker MV/MZ event keeps a centred trunk and one stationary facing', ()
   assert.throws(() => spriteLayout({ ...opts, count: 4 }), RangeError)
   assert.match(engineFiles('!$Oak', opts, layout, fit)['IMPORT.txt'], /img\/characters\/!\$Oak.png/)
 })
+test('sprite import notes use the actual file, pivot and playback mode', () => {
+  function notes(target, mode = 'loop', fps = 8) {
+    const options = { ...base, target, mode, fps }
+    const layout = spriteLayout(options)
+    const name = spriteName('oak-42', options, layout)
+    return engineFiles(name, options, layout, { pivot: { x: 73, y: 102 } })['IMPORT.txt']
+  }
+  assert.match(notes('gamemaker'), /Import and select oak_42_strip8\.png/)
+  assert.match(notes('gamemaker'), /Root pixel \(73, 102\)/)
+  assert.match(notes('gamemaker', 'views'), /speed to zero/)
+  assert.match(notes('sequence'), /Speed to 8.*0\.125 seconds/)
+  assert.match(notes('sequence', 'loop', 6), /0\.166667 seconds/)
+  for (const mode of ['sprite', 'views']) {
+    assert.doesNotMatch(notes('sequence', mode), /enable looping|seconds/i)
+    assert.doesNotMatch(notes('gamemaker', mode), /for a loop|frames per second/)
+  }
+})
 test('presets describe exactly the occupied frame rectangles and root', () => {
   const layout = spriteLayout(base),
     fit = fitSprite(tree, base)
