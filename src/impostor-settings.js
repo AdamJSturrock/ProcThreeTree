@@ -25,6 +25,7 @@ export const impostorDefaults = Object.freeze({
   backlight: 0,
   specular: 1,
   roughnessBias: 0,
+  fade: 1,
   channels: 'packed',
 })
 export const impostorLimits = {
@@ -44,6 +45,7 @@ export const impostorLimits = {
   backlight: [0, 1, 0.01],
   specular: [0, 3, 0.01],
   roughnessBias: [-0.75, 0.75, 0.01],
+  fade: [0, 1, 0.01],
 }
 export const impostorChoices = {
   supersample: [1, 2, 3, 4],
@@ -135,6 +137,7 @@ export function displayParameters(
     backlight: s.backlight,
     specularScale: s.specular,
     roughnessBias: s.roughnessBias,
+    fade: s.fade,
     diagnostic: view,
   }
   return { defines, uniforms }

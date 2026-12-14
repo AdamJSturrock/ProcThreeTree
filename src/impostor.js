@@ -88,8 +88,8 @@ function captureMaterial(mesh, settings) {
 }
 // Render into one reusable supersampled tile. The persistent MRT has no depth attachment.
 function beginBake(renderer, tree, options) {
-  if (renderer.capabilities.reversedDepthBuffer || renderer.capabilities.logarithmicDepthBuffer)
-    throw Error('Use a standard WebGL depth buffer')
+  if (renderer.capabilities.logarithmicDepthBuffer)
+    throw Error('Logarithmic depth buffer is not supported')
   const info = atlasInfo(options),
     { grid, tile, size, bytes } = info
   const settings = impostorSettings(options)
@@ -220,7 +220,14 @@ export async function bakeImpostorAsync(renderer, tree, options = {}) {
 // The same textures serve every placement. Transforms may use different scale factors along each axis.
 export function createImpostor(
   atlas,
-  { matrices, fast = false, castShadow = false, adaptive = false, debug = 'lit' } = {},
+  {
+    matrices,
+    fast = false,
+    castShadow = false,
+    receiveShadow = false,
+    adaptive = false,
+    debug = 'lit',
+  } = {},
 ) {
   const { center, radius, target, grid, tile } = atlas
   const geometry = new T.PlaneGeometry(2 * radius, 2 * radius)
@@ -261,6 +268,11 @@ export function createImpostor(
   mesh.name = 'Tree impostor'
   material.shadowSide = T.DoubleSide
   mesh.castShadow = castShadow
+  mesh.receiveShadow = receiveShadow
+  mesh.setFade = (value) => {
+    if (!Number.isFinite(value)) throw RangeError('Invalid impostor fade')
+    material.uniforms.fade.value = T.MathUtils.clamp(value, 0, 1)
+  }
   mesh.customDepthMaterial = new T.ShaderMaterial({
     uniforms: material.uniforms,
     defines: { ...material.defines, DEPTH_ONLY: 1 },

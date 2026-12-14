@@ -71,7 +71,7 @@ export function distanceBatch(tree, atlas, matrices, colours, options = {}) {
   const budget = options.nearBudget ?? defaultNearBudget
   if (!Number.isInteger(budget) || budget < 0)
     throw RangeError('Expected a non-negative integer nearBudget')
-  const far = createImpostor(atlas, { matrices, castShadow: true, adaptive: true })
+  const far = createImpostor(atlas, { matrices, castShadow: true, receiveShadow: true, adaptive: true })
   const tint = new T.Color()
   for (let i = 0; i < far.count; i++) far.setColorAt(i, tint.fromArray(colours, 4 * i))
   far.instanceColor.setUsage(T.DynamicDrawUsage)
