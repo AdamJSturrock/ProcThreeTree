@@ -6,7 +6,7 @@ import { createTracer, defaults } from './renderer.js'
 
 // A single viewport and WebGL context are shared with the interactive scene.
 // Only geometry changes invalidate the worker's acceleration data.
-export function pathPreview(renderer, camera, light, report, fail) {
+export function pathPreview(renderer, camera, light, report, fail, redraw = () => {}) {
   let worker,
     geometry,
     tracer,
@@ -41,6 +41,7 @@ export function pathPreview(renderer, camera, light, report, fail) {
         try {
           tracer = createTracer(renderer, tree, data)
           invalidate()
+          redraw()
         } catch (error) {
           fail(error.message)
         }
@@ -124,9 +125,14 @@ export function pathPreview(renderer, camera, light, report, fail) {
     get custom() {
       return !!panorama
     },
+    get running() {
+      return !!tracer && !paused && (stale || tracer.samples < settings.samples)
+    },
     pause() {
       if (!tracer || stale || !tracer.samples || tracer.samples === settings.samples) return
       paused = !paused
+      // Resume accumulation without resetting the existing samples.
+      if (!paused) redraw()
       progress()
     },
     reset() {

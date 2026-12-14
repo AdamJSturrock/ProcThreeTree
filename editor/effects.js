@@ -44,6 +44,7 @@ export function modelEffects(renderer, scene, sun, redraw) {
       uniforms.fxTime.value += elapsed
       redraw()
     }
+    return ui.active && !ui.paused
   }
   function bind(tree, model) {
     const crown = tree.children[1].geometry
@@ -118,6 +119,7 @@ export function modelEffects(renderer, scene, sun, redraw) {
     }
   }
   return {
+    enable: ui.enable,
     tick,
     draw,
     get active() {

@@ -2,6 +2,7 @@ import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { createSkinnedInstances } from '../src/skin-motion.js'
 import { lights } from './studio.js'
+import { createFrameLoop } from './frame-loop.js'
 
 function layout(rig, count) {
   const size = rig.bounds.getSize(new T.Vector3())
@@ -87,12 +88,12 @@ export function rigView(host, options) {
     bounds,
     height,
     drag,
-    frame,
-    previous,
     clock = 0,
     dirty = true
+  const frameLoop = createFrameLoop(render)
   const invalidate = () => {
     dirty = true
+    frameLoop.invalidate()
   }
   orbit.addEventListener('change', invalidate)
   function fit() {
@@ -117,10 +118,12 @@ export function rigView(host, options) {
   }
   const observer = new ResizeObserver(fit)
   observer.observe(host)
-  function render(now) {
+  function render(_now, delta) {
     const { paused, strength, speed, direction, showBones } = options
-    if (batch && (!paused || dirty)) {
-      if (!paused && previous != null) clock += Math.min((now - previous) / 1000, 0.1)
+    // A branch push still needs to settle when the wind is off.
+    const moving = !paused && (strength > 0 || clock - lastPush < 2)
+    if (batch && (moving || dirty)) {
+      if (moving) clock += delta
       batch.updateWind(clock, strength, { speed, direction })
       bones.group.visible = showBones
       if (showBones) bones.update()
@@ -132,10 +135,8 @@ export function rigView(host, options) {
       renderer.render(scene, camera)
       dirty = false
     }
-    previous = now
-    frame = requestAnimationFrame(render)
+    return !!(batch && moving)
   }
-  frame = requestAnimationFrame(render)
 
   const raycaster = new T.Raycaster()
   const a = new T.Vector3(),
@@ -246,7 +247,7 @@ export function rigView(host, options) {
       push({ i, point: b }, 1, 0)
     },
     dispose() {
-      cancelAnimationFrame(frame)
+      frameLoop.dispose()
       observer.disconnect()
       clear()
       contactRing.geometry.dispose()

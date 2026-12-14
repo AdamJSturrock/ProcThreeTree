@@ -373,6 +373,9 @@ export function forestController({
     get forest() {
       return forest
     },
+    get moving() {
+      return navigation.moving
+    },
     update: navigation.update,
     setScale,
     resize() {
