@@ -9,6 +9,7 @@ import { join } from 'node:path'
 const folder = mkdtempSync(join(tmpdir(), 'tree-test-'))
 const entry =
   process.env.ENTRY ||
+  (process.argv.includes('--forest-export') && 'test/forest-export.js') ||
   (process.argv.includes('--rig') && 'test/rig.js') ||
   (process.argv.includes('--roundtrip') && 'test/roundtrip.js') ||
   (process.argv.includes('--whole-plants') && 'test/whole-plants.js') ||
@@ -111,7 +112,9 @@ proc.stderr.on('data', (s) => (stderr = (stderr + s).slice(-1600)))
 const timeoutMs =
   process.argv.includes('--whole-plants') || process.argv.includes('--studies')
     ? 480000
-    : process.argv.includes('--forest') || process.argv.includes('--effects')
+    : process.argv.includes('--forest') ||
+        process.argv.includes('--forest-export') ||
+        process.argv.includes('--effects')
       ? 300000
       : 150000
 const timer = setTimeout(() => {

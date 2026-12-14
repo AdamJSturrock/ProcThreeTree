@@ -2223,7 +2223,7 @@ for (const action of [
       else {
         if (atlasView && lod.system !== 'none' && !(await ensureAtlas())) return
         if (path.active) path.snapshot()
-        else if (woods.active) woods.render(t * 0.001, wind ? windSettings.strength : 0)
+        else if (woods.active) woods.render(performance.now() * 0.001, wind ? windSettings.strength : 0)
         else if (pair.active) pair.render(tree, light, reference, pairSpan)
         else {
           if (effects.active) {
@@ -2613,8 +2613,8 @@ connectStudio({
       throw Error('Wait until the editor is ready')
     const target = $(format)
     if (
-      (woods.active && !['forestBuffers', 'snap'].includes(format)) ||
-      (!woods.active && format === 'forestBuffers') ||
+      (woods.active && !['forestBuffers', 'forestGLB', 'snap'].includes(format)) ||
+      (!woods.active && ['forestBuffers', 'forestGLB'].includes(format)) ||
       target.disabled
     )
       throw Error('Export unavailable in this view')

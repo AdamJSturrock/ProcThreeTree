@@ -238,6 +238,7 @@ export function studioTools({
           'roblox',
           'snap',
           'forestBuffers',
+          'forestGLB',
           'tileGLB',
           'tileMaps',
         ]),

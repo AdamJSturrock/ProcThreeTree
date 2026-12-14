@@ -9,7 +9,7 @@ import { plantKind } from '../../src/catalog.js'
 import { forestScene, forestView } from './landscape.js'
 import { forestNavigation } from './navigation.js'
 import { modelCache } from './cache.js'
-import { meshletBundle } from './export.js'
+import { forestGLB, meshletBundle } from './export.js'
 import { download } from '../export.js'
 import { section, slider, choice, cardOptions } from '../controls.js'
 import { svg } from '../icons.js'
@@ -147,7 +147,7 @@ export function forestController({
     cache.cancel()
     busy(true)
     $('busy').textContent = 'Planning forest'
-    $('forestBuffers').disabled = $('save').disabled = $('snap').disabled = true
+    for (const id of ['forestBuffers', 'forestGLB', 'save', 'snap']) $(id).disabled = true
     timer = setTimeout(async () => {
       const start = performance.now()
       try {
@@ -211,7 +211,7 @@ export function forestController({
           frame()
         legend(plan)
         showStats(performance.now() - start)
-        $('forestBuffers').disabled = $('save').disabled = $('snap').disabled = false
+        for (const id of ['forestBuffers', 'forestGLB', 'save', 'snap']) $(id).disabled = false
         onBuilt()
       } catch (error) {
         if (id !== revision) return
@@ -341,6 +341,26 @@ export function forestController({
       download(meshletBundle(forest), 'forest-' + config.seed + '-meshlets.zip')
     } catch (error) {
       notify(error.message)
+    }
+  }
+  $('forestGLB').onclick = async () => {
+    $('exportMenu').hidden = true
+    if (!forest || $('forestGLB').disabled || document.body.inert) return
+    $('forestGLB').disabled = true
+    document.body.inert = true
+    notify('Preparing forest GLB…', true)
+    try {
+      const data = await forestGLB(forest, {
+        ground: scene.getObjectByName('Ground'),
+        progress: (i, n) => notify('Preparing forest model ' + i + ' / ' + n + '…', true),
+      })
+      download(data, 'forest-' + config.seed + '.glb')
+      notify('Forest GLB exported')
+    } catch (error) {
+      notify('Forest GLB export failed. ' + error.message)
+    } finally {
+      $('forestGLB').disabled = false
+      document.body.inert = false
     }
   }
   return {

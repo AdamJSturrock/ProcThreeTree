@@ -101,6 +101,7 @@ export function forestScene(forest, settings) {
   scene.setGround = (plan, p = defaultGround(plan)) => {
     clearGround()
     floor = terrain(plan, random(p.seed + 32), p)
+    floor.name = 'Ground'
     scene.add(floor)
     field = p.density ? grassField(plan, p) : null
     if (field) scene.add(field)
