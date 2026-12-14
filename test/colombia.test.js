@@ -80,12 +80,25 @@ test('Colombia preserves asset IDs and adds country tags at species level', () =
 test('the two Colombian habitat filters produce separate, repeatable plantings', () => {
   for (const [group, habitat, expected] of [
     ['colombia-forest', 'mountain-forest', ['Quindío Wax Palm', 'Andean Oak', 'Polylepis']],
-    ['colombia-paramo', 'paramo', ['Páramo Grass', 'Frailejón', 'Páramo Bamboo']],
+    [
+      'colombia-paramo',
+      'paramo',
+      [
+        'Páramo Grass',
+        'Frailejón',
+        'Páramo Bamboo',
+        'Espeletia pycnophylla',
+        'Chuquiraga jussieui',
+        'Puya clava-herculis',
+        'Plantago rigida',
+        'Puya hamata',
+      ],
+    ],
   ]) {
     const query = { tags: ['colombia', habitat] }
     assert.deepEqual(Object.keys(collections[group]), expected)
     assert.deepEqual(names(findSpecies(query)), expected)
-    const plan = () => planForest(query, { seed: 66, count: 24, speciesLimit: 3 })
+    const plan = () => planForest(query, { seed: 66, count: 24, speciesLimit: expected.length })
     const stand = plan()
     assert.deepEqual(new Set(stand.models.map((m) => m.species)), new Set(expected))
     assert.deepEqual(stand, plan())

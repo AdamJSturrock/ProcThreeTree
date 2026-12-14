@@ -155,6 +155,7 @@ export function topple(p, wood, foliage) {
   }
   for (const g of [wood, foliage]) {
     if (g.leafFrames) toppleLeaves(g.leafFrames, place, angle)
+    for (const site of g.userData.epiphytes ?? []) site.root = place(...site.root).toArray()
     const { position, normal } = g.attributes
     for (let i = 0; i < position.count; i++) {
       position.setXYZ(i, ...place(position.getX(i), position.getY(i), position.getZ(i)))

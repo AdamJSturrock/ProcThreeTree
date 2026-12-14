@@ -266,9 +266,13 @@ export function treeBloom(
   const magnolia = form === 'magnolia',
     pea = form === 'raceme' || form === 'redbud' || p.species === 'Desert Ironwood'
   const trumpet =
-    ['Golden Trumpet Tree', 'Pink Trumpet Tree', 'Jacaranda', 'Illawarra Flame Tree'].includes(
-      p.species,
-    ) || form === 'rhododendron'
+    [
+      'Golden Trumpet Tree',
+      'Handroanthus chrysanthus',
+      'Pink Trumpet Tree',
+      'Jacaranda',
+      'Illawarra Flame Tree',
+    ].includes(p.species) || form === 'rhododendron'
   const fire = form === 'firebush'
   const throat = fire ? 0.5 : trumpet ? 0.36 : 0
   const hub = shift(start, dir, len * throat)

@@ -66,6 +66,22 @@ export function generateMaps(input = {}, kind = 'bark') {
       normal[i * 4 + 3] = 255
     }
   if (wood) bakeCavities(height, orm, n)
+  if (!wood && p.epiphytes) {
+    // Reserve the last eighth for vertex-coloured epiphytes. The same
+    // square texture and two material slots work in all mesh exporters.
+    const rows = (n * 7) / 8
+    for (const [map, sample] of [
+      [albedo, [255, 255, 255, 255]],
+      [normal, [128, 128, 255, 255]],
+      [orm, [255, 188, 0, 255]],
+    ]) {
+      for (let y = 0; y < rows; y++) {
+        const from = Math.floor(((y + 0.5) * n) / rows) * n * 4
+        map.copyWithin(y * n * 4, from, from + n * 4)
+      }
+      for (let k = n * rows * 4; k < map.length; k += 4) map.set(sample, k)
+    }
+  }
   return createMaps({ albedo, normal, orm }, n, p.asset === 'rock' ? 'stone' : kind)
 }
 // Compare the height with the surrounding surface at three physical scales.
@@ -128,6 +144,7 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
   const organ = organShape(p),
     extra = customOrgan(p)
   const shrubBloom = shrubs[p.species]?.bloom
+  const funnel = shrubs[p.species]?.funnel
   const berry = !extra && organ === 'bloom' && !!shrubs[p.species]?.berries
   const fruit = fruitShape(organ),
     mixed = fruit || floweringShape(organ) || organ === 'cone'
@@ -551,7 +568,11 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         alpha = v > 0 && v < 1 && x < 0.68 * pow(lobes, 0.54) + 0.12 * speck ? 1 : 0
         vein = 0.43 * rib
       } else if (flower && organ === 'bloom' && shrubBloom === 'pendant') {
-        const rim = variant === 2 ? 0.9 * pow(sin(PI * f), 0.78) : 0.92 * pow(sin(PI * f), 0.46)
+        const rim = funnel
+          ? 0.179 + 0.274 * f + 0.512 * f ** 4
+          : variant === 2
+            ? 0.9 * pow(sin(PI * f), 0.78)
+            : 0.92 * pow(sin(PI * f), 0.46)
         alpha = v > 0 && v < 1 && x < rim ? 1 : 0
         vein = 0.33 * rib
       } else if (flower && organ === 'bloom' && p.species === 'Buttonbush') {
@@ -737,6 +758,12 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
             colour = [0.98, 0.68, 0.075][c]
           if (shrubBloom === 'trumpets') colour = tip[c] * (0.75 + 0.39 * f)
           if (p.species === 'Andean Fuchsia') colour = tip[c] * (variant === 3 ? 0.67 : 1.1)
+          else if (funnel && shrubBloom === 'pendant')
+            colour = mix(
+              p.species === 'Red Angel’s Trumpet' ? [0.98, 0.745, 0.092][c] : tip[c] * 0.65,
+              tip[c],
+              smooth(sat(f * 1.65)),
+            )
           else if (shrubBloom === 'pendant' && variant === 3)
             colour = mix(colour, [0.38, 0.045, 0.69][c], 0.91)
           if (shrubBloom === 'pincushion')

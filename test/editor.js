@@ -31,8 +31,8 @@ window.addEventListener('load', async () => {
   )
   check(repo.getBoundingClientRect().left > el('mode').getBoundingClientRect().right, 'Header overlap')
   await Promise.all(Array.from(document.images, (img) => img.decode()))
-  check(document.images.length === 1321, 'Missing thumbnails')
-  check(new Set(Array.from(document.images, (img) => img.src)).size === 1321, 'Duplicate thumbnails')
+  check(document.images.length === 1441, 'Missing thumbnails')
+  check(new Set(Array.from(document.images, (img) => img.src)).size === 1441, 'Duplicate thumbnails')
   const idle = async () => {
     while (!el('busy').hidden) await new Promise(requestAnimationFrame)
   }
@@ -94,7 +94,7 @@ window.addEventListener('load', async () => {
         Date.parse(t.dateTime),
       )
       check(
-        dates.length === 1321 &&
+        dates.length === 1441 &&
           dates.every(
             (n, i) => Number.isFinite(n) && (!i || (desc ? n <= dates[i - 1] : n >= dates[i - 1])),
           ) &&
@@ -121,7 +121,7 @@ window.addEventListener('load', async () => {
     Number(cell.textContent.replace(/\D/g, '')),
   )
   check(
-    mobileCounts.length === 1321 &&
+    mobileCounts.length === 1441 &&
       mobileCounts.every((n, i) => n > 0 && (!i || n >= mobileCounts[i - 1])),
     'Mobile stats',
   )
@@ -417,17 +417,18 @@ window.addEventListener('load', async () => {
   choose('addTag', 'australia')
   check(+el('count').textContent === 0, 'Conflicting tags should give an empty result')
   document.querySelector('#activeTags .clearFilters').click()
-  check(+el('count').textContent === 1321, 'Clear filters')
+  check(+el('count').textContent === 1441, 'Clear filters')
   choose('sortSpecies', 'default')
   el('specimenTags').firstElementChild.click()
-  check(+el('count').textContent < 1321, 'Specimen tags inactive')
+  check(+el('count').textContent < 1441, 'Specimen tags inactive')
   el('activeTags').firstElementChild.click()
   for (const [id, total] of [
-    ['countryOptions', 12],
-    ['nativeOptions', 12],
+    ['countryOptions', 13],
+    ['nativeOptions', 13],
     ['brazilBiomeOptions', 6],
     ['madagascarOptions', 2],
-    ['countryPaletteOptions', 55],
+    ['ecuadorOptions', 2],
+    ['countryPaletteOptions', 67],
   ]) {
     const options = Array.from(el(id).children)
     check(options.length === total, id)
@@ -439,24 +440,43 @@ window.addEventListener('load', async () => {
   choose('category', 'usa-native')
   check(!el('trees').innerText.includes('Apple Tree'), 'Native filter includes cultivated apple')
   choose('category', 'colombia')
-  check(+el('count').textContent === 105 && el('trees').innerText.includes('Red Mangrove'), 'Colombia')
+  check(+el('count').textContent === 194 && el('trees').innerText.includes('Red Mangrove'), 'Colombia')
   for (const [group, names, total = names.length] of [
+    ['ecuador-mainland-native', ['Cattleya maxima', 'Black Mangrove'], 177],
+    ['ecuador-galapagos-native', ['Galápagos Tree Daisy', 'Lava Cactus'], 34],
+    ['ecuador-orchids', ['Dracula vampira', 'Brassia caudata'], 12],
     ['madagascar-only', ['Perrier’s Baobab', 'Madagascar Ocotillo'], 80],
     ['madagascar-baobabs', ['Suarez Baobab', 'Grandidier’s Baobab'], 6],
     ['madagascar-wetlands-and-shores', ['Madagascar Lace Plant', 'Madagascar Sundew'], 10],
-    ['brazil-amazon', ['Amazon Water Lily', 'Red Angelim', 'Walking Palm'], 88],
-    ['brazil-caatinga', ['Licuri Palm', 'Mandacaru', 'Umbu Tree'], 76],
+    ['brazil-amazon', ['Amazon Water Lily', 'Red Angelim', 'Walking Palm'], 130],
+    ['brazil-caatinga', ['Licuri Palm', 'Mandacaru', 'Umbu Tree'], 84],
     ['colombia-forest', ['Quindío Wax Palm', 'Andean Oak', 'Polylepis']],
     [
       'japan-woodland-edge',
       ['Japanese Rose', 'Japanese Gentian', 'Japanese Primrose', 'Japanese Silver Sedge'],
     ],
-    ['colombia-paramo', ['Frailejón', 'Páramo Grass', 'Páramo Bamboo']],
+    ['colombia-paramo', ['Frailejón', 'Páramo Grass', 'Páramo Bamboo', 'Puya hamata'], 8],
   ]) {
     choose('category', group)
     check(+el('count').textContent === total, group)
     for (const name of names) check(el('trees').innerText.includes(name), 'Missing ' + name)
   }
+  choose('category', 'ecuador-high-altitude-woodland')
+  el('trees').firstElementChild.click()
+  await idle()
+  el('shapeTab').click()
+  check(el('epiphytes').getAttribute('aria-checked') === 'false', 'Epiphytes start disabled')
+  el('epiphytes').click()
+  await idle()
+  check(parseInt(el('epiphyteCount').textContent) > 0, 'Mounted plants')
+  const density = document.querySelector('#panel input[aria-label="Attachment density"]')
+  density.value = 0
+  density.oninput()
+  density.onchange()
+  await idle()
+  check(parseInt(el('epiphyteCount').textContent) === 0, 'Attachment density')
+  el('epiphytes').click()
+  await idle()
   choose('category', 'kutch')
   check(+el('count').textContent === 13, 'Kutch collection')
   for (const name of ['Khejri', 'Ber Tree', 'Dhaman Grass', 'Grey Mangrove', 'Thor'])
@@ -480,7 +500,7 @@ window.addEventListener('load', async () => {
   choose('category', 'Fern')
   check(+el('count').textContent === 2, 'Tree fern category includes ground ferns')
   choose('plantKind', 'grass')
-  check(el('category').value === '' && +el('count').textContent === 89, 'Stale tree category')
+  check(el('category').value === '' && +el('count').textContent === 93, 'Stale tree category')
   choose('category', 'understorey')
   for (const kind of ['grass', 'flower', 'shrub']) {
     choose('plantKind', kind)
@@ -556,7 +576,7 @@ window.addEventListener('load', async () => {
   document.querySelector('#activeTags .clearFilters').click()
   choose('plantKind', 'flower')
   choose('plantVariant', 'peak')
-  check(+el('count').textContent === 89, 'Wildflower filter')
+  check(+el('count').textContent === 92, 'Wildflower filter')
   el('trees').firstElementChild.click()
   await idle()
   check(
@@ -627,7 +647,7 @@ window.addEventListener('load', async () => {
   document.querySelector('#activeTags .clearFilters').click()
   choose('plantKind', 'tree')
   choose('plantVariant', 'storm')
-  check(+el('count').textContent === 638, 'Tree conditions')
+  check(+el('count').textContent === 683, 'Tree conditions')
   el('trees').firstElementChild.click()
   await idle()
   el('save').click()

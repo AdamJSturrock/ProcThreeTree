@@ -29,7 +29,8 @@ export function cactus(b) {
       stem(pt, tip, 0.069 * r, 0.003 * r, varied(straw), { cols: 3, fine: true })
     }
   }
-  if (['pear', 'ears', 'beavertail'].includes(f)) {
+  if (['pear', 'ears', 'beavertail', 'galapageia'].includes(f)) {
+    const woody = f === 'galapageia'
     const flowers = f === 'beavertail',
       ears = f === 'ears'
     function pad(pt, a, tilt, size, depth) {
@@ -75,11 +76,35 @@ export function cactus(b) {
             depth - 1,
           )
         }
+      } else if (woody) {
+        if (rng() < 0.38)
+          bloom(surface(1.49, 0), radius * 0.384, accent, 9, 1, 0.617, { axis, small: true })
       } else if (flowers || (!ears && rng() > 0.33)) {
         const head = surface(1.48, 0)
         if (flowers) bloom(head, radius * 0.7, accent, 10, 2, 0.53, { axis })
         else bead(head, radius * 0.26, radius * 0.43, accent, { axis })
       }
+    }
+    if (woody) {
+      const bark = colour('#76513b')
+      const trunk = (t) => polar(phase, 0.051 * sin(4 * t), 1.26 * t)
+      sweep(trunk, (t) => 0.162 - 0.067 * t, bark, {
+        rows: 17,
+        cols: 23,
+        minRows: 7,
+        minCols: 9,
+        paint: (t, a, c) =>
+          shade(c, 0.764 + 0.216 * sin(19 * a + 1.75 * sin(t * 9)) + 0.183 * cos(31 * t + 3 * a)),
+      })
+      for (let i = 0; i < count; i++) {
+        const a = phase + i * turn,
+          t = (i + 0.5) / count
+        const at = trunk(0.631 + 0.369 * t),
+          tip = at.clone().add(polar(a, 0.353 * (1 - t), 0.194))
+        stem(at, tip, 0.081, 0.059, bark)
+        pad(tip, a, 0.946 - 0.874 * t, 0.963, 2)
+      }
+      return
     }
     for (let i = 0; i < (ears ? 1 : 3); i++)
       pad(origin, phase + i * turn, i ? 0.76 : 0.05, 1 - i * 0.11, ears ? 2 : flowers ? 1 : 2)
@@ -152,14 +177,18 @@ export function cactus(b) {
         })
     return
   }
+  const lava = f === 'nesioticus',
+    jointed = f === 'thouarsii'
   const mandacaru = f === 'mandacaru',
     blue = f === 'pachycladus'
   const saguaro = f === 'saguaro',
     ribs = blue ? 9 : mandacaru || f === 'cereus' ? 7 : f === 'finger' ? 9 : 14
   function column(path, r, areoles, main) {
-    const c = varied(base)
+    const c = varied(lava ? mix(base, accent, main ? 0.861 : 0.159) : base)
     const rad = (t) =>
-      r * (0.91 + 0.09 * sin(pi * t)) * sqrt(max(0.0003, 1 - clamp((t - 0.903) / 0.097) ** 2))
+      r *
+      (jointed ? 0.907 - 0.172 * cos(8 * pi * t) : 0.91 + 0.09 * sin(pi * t)) *
+      sqrt(max(0.0003, 1 - clamp((t - 0.903) / 0.097) ** 2))
     // Pack several rings onto the rounded crown rather than forming a cone.
     const parameter = (t) => (t < 0.8 ? (t * 0.903) / 0.8 : 0.903 + 0.097 * sin((t - 0.8) * pi * 2.5))
     sweep(
@@ -181,7 +210,7 @@ export function cactus(b) {
         const t = (j + 0.4 * (k % 2)) / areoles,
           a = (tau * k) / ribs
         const pos = path(t).addScaledVector(polar(a), rad(t))
-        if (f === 'wool' || f === 'finger' || f === 'torch' || close)
+        if (lava || jointed || f === 'wool' || f === 'finger' || f === 'torch' || close)
           areole(pos, a, r * (f === 'wool' ? 0.44 : 0.195), f === 'wool' ? 4 : close ? 2 : 1)
       }
     if (f === 'torch' || f === 'cereus')
@@ -193,6 +222,42 @@ export function cactus(b) {
     if (saguaro && main)
       for (let i = 0; i < 3; i++)
         bloom(polar(i * turn, w * 0.36, 0.995), w * 0.38, accent, 7, 1, 0.52, { small: true })
+  }
+  if (lava) {
+    for (let i = 0; i < count; i++) {
+      const a = phase + i * turn,
+        u = i / count,
+        reach = 0.089 + 0.608 * u,
+        rise = (1 - 0.778 * u) * (0.83 + 0.144 * random())
+      column(
+        (t) => polar(a, reach * (0.27 + 0.73 * t), rise * t ** 1.36),
+        w * (1 + 0.169 * random()),
+        10,
+        u < 0.418,
+      )
+    }
+    return
+  }
+  if (jointed) {
+    const main = (t) => polar(phase, 0.024 * sin(4 * t), t)
+    column(main, w, 19, true)
+    for (let i = 0; i < count; i++) {
+      const a = phase + turn * i,
+        t = 0.183 + (0.444 * i) / count,
+        h = (0.98 - t) * (0.651 + 0.214 * rng())
+      const arm = (s) => main(t).add(polar(a, 0.194 * (1 - (1 - s) ** 2.74), h * s))
+      column(arm, w * 0.712, 12)
+      if (i % 2 === 0) {
+        const joint = arm(0.484)
+        column(
+          (s) => joint.clone().add(polar(a + 1.19, 0.099 * (1 - (1 - s) ** 3), h * s * 0.446)),
+          w * 0.544,
+          8,
+        )
+        bead(arm(0.814).add(polar(a, w * 0.701)), w * 0.272, w * 0.48, accent)
+      }
+    }
+    return
   }
   if (mandacaru || blue) {
     const main = (t) => v(0.018 * sin(4 * t), t, 0)

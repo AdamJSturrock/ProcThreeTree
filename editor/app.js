@@ -38,6 +38,7 @@ import {
   readProject,
 } from './projects.js'
 import { projectsPanel } from './recovery.js'
+import { epiphytePanel, epiphytesFromURL } from './epiphytes.js'
 import { growthPanel, growthFromURL } from './growth.js'
 import {
   hasPatchMesh,
@@ -59,6 +60,7 @@ import {
   countryCatalog,
   brazilBiomes,
   madagascarCollections,
+  ecuadorCollections,
   assetTags,
   rules,
   assetKind,
@@ -234,6 +236,9 @@ const nextPaint = () =>
 const mb = (n) => (n / 1048576).toFixed(2) + ' MiB'
 function stats() {
   if (!tree) return
+  const count = $('epiphyteCount')
+  if (count && tree.recipe.epiphytes)
+    count.textContent = (tree.children[1].geometry.userData.epiphytes?.length ?? 0) + ' attached. '
   const entry = (icon, value, name) =>
     `<span>${svg(icon)}<strong>${value.toLocaleString('en-US')}</strong> ${name}</span>`
   const waiting = atlasView && !atlas && lod.system !== 'none'
@@ -1044,6 +1049,7 @@ function list() {
       apply({
         species: name,
         ...presetOpacity(name),
+        ...(item.isTree && recipe.epiphytes && { epiphytes: recipe.epiphytes }),
         ...(item.isTree && recipe.growth && { growth: recipe.growth }),
         ...variantRecipe(item, $('plantVariant').value),
         ...(isCard(name) && { planes: recipe.planes ?? initialPlanes }),
@@ -1740,6 +1746,17 @@ function inspector() {
     if (recipe.leafOpacity != null) field(leaves, 'Leaf opacity', 'leafOpacity', 1, '%')
     field(leaves, 'Leaf scale', 'leafSize', 0.01)
     field(leaves, 'Droop', 'droop')
+    if (kind === 'tree')
+      epiphytePanel(root, recipe, {
+        count: tree?.children[1].geometry.userData.epiphytes?.length,
+        begin: record,
+        commit: flush,
+        change(done) {
+          clearTimeout(pending)
+          if (done) return rebuild()
+          pending = setTimeout(() => rebuild(), 110)
+        },
+      })
   } else if (tab === 'mat') {
     if (recipe.asset === 'nature') {
       const surface = section(root, 'Surface', 'Leaf')
@@ -2280,6 +2297,8 @@ for (const [key, label] of palettes) $('fieldOptions').append(new Option(label, 
 for (const [key, label] of regions) $('regionOptions').append(new Option(label, key))
 for (const [key, { label, plants }] of Object.entries(brazilBiomes))
   $('brazilBiomeOptions').append(new Option(label + ' · ' + plants.length, key))
+for (const [key, { label, plants }] of Object.entries(ecuadorCollections))
+  $('ecuadorOptions').append(new Option(label + ' · ' + plants.length, key))
 for (const [key, { label, plants }] of Object.entries(madagascarCollections))
   $('madagascarOptions').append(new Option(label + ' · ' + plants.length, key))
 for (const [key, { label, names }] of Object.entries(countryPalettes))
@@ -2312,6 +2331,7 @@ recipe = rules({
   species: initialItem?.name,
   ...presetOpacity(initialItem?.name),
   growth: growthFromURL(params),
+  epiphytes: epiphytesFromURL(params),
   ...variantRecipe(initialItem, $('plantVariant').value),
   ...(params.get('view') !== 'forest' && /^\d{1,6}$/.test(requestedSeed)
     ? { seed: Number(requestedSeed) }
@@ -2510,7 +2530,11 @@ connectStudio({
       const next = rules({ ...recipe, ...patch })
       if (!Object.keys(patch).length) throw Error('Specify at least one model change')
       for (const key of Object.keys(patch))
-        if (key !== 'growth' && String(next[key]).toLowerCase() !== String(patch[key]).toLowerCase())
+        if (
+          key !== 'growth' &&
+          key !== 'epiphytes' &&
+          String(next[key]).toLowerCase() !== String(patch[key]).toLowerCase()
+        )
           throw RangeError('Unsupported value for ' + key)
       return changeRecipe(next)
     }),

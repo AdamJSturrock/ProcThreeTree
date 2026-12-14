@@ -21,8 +21,8 @@ test('new country collections append unique presets and retain the original 993 
     '5cc032c2e566970ccc41b0059392dca777f311efeae8339aa7d711803d112351',
   )
   assert.equal(assetCatalog.length, 993 + countryPlants.length)
-  assert.equal(countryPlants.length, 328)
-  assert.equal(Object.keys(countryPalettes).length, 55)
+  assert.equal(countryPlants.length, 448)
+  assert.equal(Object.keys(countryPalettes).length, 67)
   const names = new Set(assetCatalog.slice(0, 993).map((s) => s.botanicalName))
   for (const [i, p] of countryPlants.entries()) {
     assert.equal(p.id, 993 + i)

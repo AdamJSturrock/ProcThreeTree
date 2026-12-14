@@ -28,6 +28,7 @@ const areas = {
   uk: 'GRB',
   brazil: 'BZN BZE BZC BZL BZS',
   madagascar: 'MDG',
+  ecuador: 'ECU GAL',
 }
 const country = new Map(Object.entries(areas).flatMap(([k, s]) => s.split(' ').map((a) => [a, k])))
 // Resolve synonym targets by name, never by an arbitrary homonym. Unplaced
@@ -84,10 +85,14 @@ for await (const line of lines('distribution')) {
   // Check every WCVP area, including countries without an editor collection.
   // An uncertain or historical record elsewhere also rules out this narrower filter.
   if (v[6] !== 'MDG') row.outsideMadagascar = true
-  if (country.has(v[6]) && v[9] === '0' && v[10] === '0') row.tags.add(country.get(v[6]))
+  if (country.has(v[6]) && v[9] === '0' && v[10] === '0') {
+    row.tags.add(country.get(v[6]))
+    if (country.get(v[6]) === 'ecuador') (row.ecuador ??= new Set()).add(v[6])
+  }
 }
 const records = [],
-  onlyMadagascar = []
+  onlyMadagascar = [],
+  ecuador = []
 for (const { botanicalName } of speciesCatalog) {
   const match = accepted.get(
     synonyms[botanicalName] ??
@@ -96,6 +101,14 @@ for (const { botanicalName } of speciesCatalog) {
   if (!match?.tags.size) continue
   if (match.tags.has('madagascar') && !match.outsideMadagascar)
     onlyMadagascar.push('  ' + JSON.stringify(botanicalName) + ',')
+  if (match.ecuador)
+    ecuador.push(
+      '  ' +
+        JSON.stringify(botanicalName) +
+        ': ' +
+        JSON.stringify([...match.ecuador].sort().join(' ')) +
+        ',',
+    )
   const tags = Object.keys(countryPlans).filter((k) => match.tags.has(k))
   records.push(
     '  ' + JSON.stringify(botanicalName) + ': ' + JSON.stringify([match.powo, tags.join(' ')]) + ',',
@@ -106,7 +119,9 @@ const output =
   records.join('\n') +
   '\n}\n\n// Species with a confirmed native record in MDG and no non-introduced record elsewhere.\n// prettier-ignore\nexport const madagascarOnly = [\n' +
   onlyMadagascar.join('\n') +
-  '\n]\n'
+  '\n]\n\n// Native areas for Ecuador. Mainland and island records are independent.\n// prettier-ignore\nexport const ecuadorAreas = {\n' +
+  ecuador.join('\n') +
+  '\n}\n'
 const file = 'src/plants/country-ranges.js'
 if (process.argv.includes('--check')) {
   if (readFileSync(file, 'utf8').replaceAll('\r\n', '\n') !== output)

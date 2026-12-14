@@ -1,4 +1,4 @@
-import { madagascarOnly } from './plants/country-ranges.js'
+import { madagascarOnly, ecuadorAreas } from './plants/country-ranges.js'
 import { brazilDomains } from './plants/brazil-domains.js'
 import { countryRegular, countryRows } from './plants/countries/index.js'
 import { countryPlans, countryRegions, nativeCountries } from './plants/countries.js'
@@ -945,6 +945,21 @@ export const countryCatalog = freeze(
     }),
   ),
 )
+
+// National totals count a species once, even when it occurs in both areas.
+const ecuadorGroup = (label, code) =>
+  freeze({
+    label,
+    plants: freeze(
+      countryCatalog.ecuador.native.filter((p) =>
+        ecuadorAreas[p.botanicalName]?.split(' ').includes(code),
+      ),
+    ),
+  })
+export const ecuadorCollections = freeze({
+  'ecuador-mainland-native': ecuadorGroup('Mainland natives', 'ECU'),
+  'ecuador-galapagos-native': ecuadorGroup('Galápagos natives', 'GAL'),
+})
 
 // "Only" is checked against all WCVP geographical areas, including those
 // for which we don't yet offer a collection in the editor.

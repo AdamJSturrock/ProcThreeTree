@@ -533,6 +533,21 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
         const down = new Vector3(0.09 * j(), -1, 0.09 * j()).normalize()
         const side = radial(a + j())
         const length = (profile.tubeLength ?? 1.08) * scale
+        if (profile.funnel) {
+          for (let i = 0; i < 3; i++)
+            blade(
+              tip,
+              down,
+              radial(a + (i * Math.PI) / 3),
+              length,
+              tip,
+              light * 1.37,
+              profile.funnel,
+              true,
+              0,
+            )
+          continue
+        }
         const base = tip.clone().addScaledVector(down, length)
         blade(tip, down, side, length + scale * 0.07, tip, light, 0.07, true, 0)
         if (profile.tubeLength) {

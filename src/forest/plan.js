@@ -1,4 +1,5 @@
 import { footprints } from '../nature/footprints.js'
+import { epiphyteSettings } from '../epiphyte-settings.js'
 import { growthSettings } from '../growth-settings.js'
 import { cardLayouts } from '../plants/catalog.js'
 import { findSpecies, findAssets, assetVariants, variantRecipe, assetCatalog } from '../catalog.js'
@@ -47,6 +48,8 @@ export function forestSettings(input) {
     }
     config[key] = value
   }
+  if (input.epiphytes != null && input.epiphytes !== false)
+    config.epiphytes = epiphyteSettings(input.epiphytes)
   if (input.growth != null && input.growth !== false) config.growth = growthSettings(input.growth)
   return config
 }
@@ -291,6 +294,7 @@ export function planForest(query = {}, options = {}) {
     return Array.from({ length: config.variants }, () => ({
       species: item.name,
       ...variantRecipe(item, config.variant),
+      ...(item.isTree && config.epiphytes && { epiphytes: config.epiphytes }),
       ...(item.isTree && config.growth && { growth: config.growth }),
       ...(['grass', 'flower', 'crop', 'fern'].includes(item.kind) &&
         config.planes && { planes: config.planes }),

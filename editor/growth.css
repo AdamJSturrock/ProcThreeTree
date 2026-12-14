@@ -42,6 +42,16 @@
 .growth .site select {
   width: 50%;
 }
+.growth .site .choiceFace select {
+  width: 100%;
+}
+.growth.epiphytes .site .choiceFace {
+  width: 61%;
+}
+#epiphyteCount {
+  color: var(--label);
+  font-weight: 600;
+}
 .growth .site p {
   font-size: 11.5px;
   color: var(--muted);

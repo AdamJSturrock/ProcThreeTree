@@ -9,11 +9,16 @@ export function frailejon(b) {
   const stalk = colour('#aaa589'),
     dry = colour('#392e2b'),
     heart = colour('#593414')
-  const center = v(0.035 * random(), 0.376 + 0.035 * random(), 0.031 * random())
+  const center = v(
+    0.035 * random(),
+    (m.form === 'pycnophylla' ? 1.164 : 0.376) + 0.035 * random(),
+    0.031 * random(),
+  )
   const axis = (t) => mix(origin, center, t)
   sweep(axis, (t) => 0.073 + 0.023 * t, dry, { rows: 10, cols: 12 })
-  for (let i = 0; i < 195; i++) {
-    const t = 0.12 + (0.88 * i) / 195
+  const skirt = m.form === 'pycnophylla' ? 343 : 195
+  for (let i = 0; i < skirt; i++) {
+    const t = 0.12 + (0.88 * i) / skirt
     const a = phase + i * turn
     const start = shift(axis(t), polar(a), 0.056 + 0.022 * t)
     const rise = -Math.min(start.y, 0.087 + 0.148 * rng())

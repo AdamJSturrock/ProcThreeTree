@@ -236,9 +236,9 @@ export function makeBrush(batch, p, m, rng) {
     const pos = g.attributes.position
     g.computeBoundingBox()
     const { min, max } = g.boundingBox,
-      cy = min.y,
-      cx = (min.x + max.x) / 2,
-      cz = (min.z + max.z) / 2
+      cy = p.mount ? 0 : min.y,
+      cx = p.mount ? 0 : (min.x + max.x) / 2,
+      cz = p.mount ? 0 : (min.z + max.z) / 2
     const s = p.height / (max.y - min.y)
     const scale = s * p.spread * (p.variant === 'compact' ? 0.67 : p.variant === 'spreading' ? 1.42 : 1)
     for (let i = 0; i < pos.count; i++) {

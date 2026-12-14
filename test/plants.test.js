@@ -21,10 +21,10 @@ import { partKey } from '../editor/parts.js'
 
 test('plant types combine with regions, traits and compatible variants', () => {
   for (const [kind, count] of Object.entries({
-    tree: 638,
-    shrub: 158,
-    grass: 89,
-    flower: 89,
+    tree: 683,
+    shrub: 181,
+    grass: 93,
+    flower: 92,
     crop: 32,
     fern: 16,
   })) {
@@ -151,7 +151,7 @@ test('habitat filters cover all growth forms and preserve thumbnail order', () =
         ...(['boreal', 'wetland'].includes(tag) ? ['berry'] : []),
         ...(['tropical', 'wetland', 'south-america'].includes(tag) ? ['marsh'] : []),
         ...(['tropical', 'rainforest', 'south-america'].includes(tag) ? ['epiphyte'] : []),
-        ...(tag === 'alpine' ? ['succulent'] : []),
+        ...(['alpine', 'south-america'].includes(tag) ? ['succulent'] : []),
         ...(tag === 'south-america' ? ['cactus', 'scrub'] : []),
         ...(tag === 'south-america' ? ['crop'] : []),
         ...(['wetland', 'tropical', 'rainforest', 'south-america'].includes(tag) ? ['fern'] : []),

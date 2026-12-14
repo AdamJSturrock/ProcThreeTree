@@ -14,6 +14,7 @@ import { specimenPresets } from './plants/specimens.js'
 import { naturePresets, isNature, natureLimits, natureRecipe } from './nature/catalog.js'
 import { countryNature } from './plants/countries/index.js'
 import { isRock, rockRules, rockLimits } from './rocks/catalog.js'
+import { epiphyteSettings } from './epiphyte-settings.js'
 import { growthSettings } from './growth-settings.js'
 import {
   bushPresets,
@@ -2397,6 +2398,8 @@ export function rules(input = {}) {
   ) {
     r.leafRoughness = 0.31 + 0.29 * r.roughness
   }
+  if (!plantKind[species] && input.epiphytes != null && input.epiphytes !== false)
+    r.epiphytes = epiphyteSettings(input.epiphytes)
   if (!plantKind[species] && input.growth != null && input.growth !== false)
     r.growth = growthSettings(input.growth)
   return r

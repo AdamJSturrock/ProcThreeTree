@@ -60,6 +60,7 @@ export class ThreeJSTreeGen extends T.Group {
         throw Error('Material changes require a new rock')
       if (
         [
+          ...(Boolean(spec.epiphytes) !== Boolean(this.recipe.epiphytes) ? ['epiphytes'] : []),
           ...(meshAtlas(spec) !== meshAtlas(this.recipe) ? ['detail'] : []),
           ...leafMapKeys,
           ...barkMapKeys,

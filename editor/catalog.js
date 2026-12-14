@@ -5,7 +5,13 @@ import { formations } from '../src/rocks/catalog.js'
 import { palettes } from '../src/plants/field.js'
 import { regions } from '../src/plants/regions.js'
 import { studyReference } from '../src/studies/index.js'
-import { assetCatalog, countryCatalog, brazilBiomes, madagascarCollections } from '../src/catalog.js'
+import {
+  assetCatalog,
+  countryCatalog,
+  brazilBiomes,
+  madagascarCollections,
+  ecuadorCollections,
+} from '../src/catalog.js'
 
 // Keep existing gallery URLs usable after the new releases.
 const collection = (first, last) =>
@@ -58,7 +64,14 @@ const regional = (region, habitat) =>
 // organise each country's additions by landscape for individual reviews.
 export const countryPalettes = {}
 for (const p of countryPlants) {
-  const key = p.country + '-' + p.region.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-')
+  const key =
+    p.country +
+    '-' +
+    p.region
+      .normalize('NFD')
+      .replaceAll(/\p{M}/gu, '')
+      .toLowerCase()
+      .replaceAll(/[^a-z0-9]+/g, '-')
   const group = (countryPalettes[key] ??= {
     label: countryCatalog[p.country].label + ' / ' + p.region,
     names: [],
@@ -67,10 +80,9 @@ for (const p of countryPlants) {
 }
 export const collections = {
   ...Object.fromEntries(
-    Object.entries({ ...brazilBiomes, ...madagascarCollections }).map(([key, { plants }]) => [
-      key,
-      byName(plants.map((p) => p.name)),
-    ]),
+    Object.entries({ ...brazilBiomes, ...madagascarCollections, ...ecuadorCollections }).map(
+      ([key, { plants }]) => [key, byName(plants.map((p) => p.name))],
+    ),
   ),
   ...Object.fromEntries(
     Object.entries(countryPalettes).map(([key, group]) => [key, byName(group.names)]),

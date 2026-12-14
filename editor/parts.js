@@ -73,7 +73,11 @@ export function partKey(part, recipe) {
       .map((k) =>
         part === 'bark' && k === 'resolution' ? recipe.barkResolution || recipe.resolution : recipe[k],
       )
-      .join('|') + (part === 'geometry' && recipe.growth ? '|' + JSON.stringify(recipe.growth) : '')
+      .join('|') +
+    (part === 'geometry' && recipe.growth ? '|' + JSON.stringify(recipe.growth) : '') +
+    (recipe.epiphytes && part !== 'bark'
+      ? '|mounts' + (part === 'geometry' ? JSON.stringify(recipe.epiphytes) : '')
+      : '')
   )
 }
 

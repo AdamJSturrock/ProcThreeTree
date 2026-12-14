@@ -168,6 +168,7 @@ export function tropical(b) {
     const rise = len * (1.52 * t - (rosette ? 0.28 : banana || screw ? 0.64 : 0.48))
     const c = varied(mix(base, accent, ti || croton ? 0.6 * rng() : f === 'caladium' ? 0.63 : 0))
     const opts = {
+      flutter: b.p.mount && rosette,
       arch: len * (screw ? 0.46 : rosette ? 0.31 : 0.235),
       twist: random() * 0.39,
       fold: heart ? 0.21 : 0.33,

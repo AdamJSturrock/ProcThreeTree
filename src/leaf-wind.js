@@ -12,7 +12,7 @@ export function leafWind(g, leaves, p) {
   const attr = new BufferAttribute(packed, 4, true)
   g.setAttribute('wind', attr)
   const stride = g.userData.bladeStride ?? pos.count / leaves
-  const grids = p.asset === 'nature' && g.lodGrids
+  const grids = (p.asset === 'nature' || g.userData.epiphytes) && g.lodGrids
   if (!grids && (!g.rigLinks?.length || !Number.isInteger(stride))) {
     // Crossed cards bend together, including vertices on intersecting planes.
     if (p.planes)
@@ -50,7 +50,7 @@ export function leafWind(g, leaves, p) {
   if (grids) {
     // A single mesh contains stems, flowers and blades of different sizes.
     // Pin the first row of each live blade and leave structural patches still.
-    let start = 0
+    let start = g.userData.hostVertices ?? 0
     for (let k = 0; k < grids.length; k += 3) {
       const rows = grids[k] + 1,
         width = grids[k + 1] + 1
@@ -58,12 +58,19 @@ export function leafWind(g, leaves, p) {
       if (grids[k + 2] & flutterGrid) fill(start, end, k / 3, width, rows)
       start = end
     }
-    return
+    if (p.asset === 'nature' || !leaves) return
   }
   const width = stride === 294 ? 49 : stride === 873 ? 97 : 3
   const rows = stride / width
   for (let id = 0; id < leaves; id++) fill(id * stride, (id + 1) * stride, id, width, rows)
   const detail = g.rigDetails
   for (let i = 0; i < (detail?.length ?? 0); i += 2)
-    fill(detail[i], detail[i + 2] ?? pos.count, detail[i + 1], width, rows, true)
+    fill(
+      detail[i],
+      detail[i + 2] ?? g.userData.hostVertices ?? pos.count,
+      detail[i + 1],
+      width,
+      rows,
+      true,
+    )
 }

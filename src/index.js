@@ -7,7 +7,7 @@ export { generateMaps } from './maps.js'
 export { rules, presets, limits, options, plantLimits } from './rules.js'
 export * from './tree.js'
 export * from './catalog.js'
-export { brazilBiomes, brazilSource, madagascarCollections } from './catalog.js'
+export { brazilBiomes, brazilSource, madagascarCollections, ecuadorCollections } from './catalog.js'
 export { nativeCountries, countrySource } from './plants/countries.js'
 export * from './impostor.js'
 export * from './lod.js'
@@ -17,6 +17,13 @@ export { createForest, assembleForest } from './forest/render.js'
 export { createForestModel } from './forest/model.js'
 export { getForestBuffers } from './forest/buffers.js'
 export { plantVariants, cardLayouts, isCard } from './plants/catalog.js'
+export {
+  attachmentSpecies,
+  epiphyteDefaults,
+  epiphyteLimits,
+  epiphyteOptions,
+  epiphyteSettings,
+} from './epiphyte-settings.js'
 export { createTreeColliders } from './colliders.js'
 
 export { rockPresets, rockLimits, rockVariants, isRock } from './rocks/catalog.js'

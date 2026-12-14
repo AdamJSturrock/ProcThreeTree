@@ -2,6 +2,7 @@ import { peelBark } from './peeling.js'
 import { leafRecorder } from './leaf-transforms.js'
 import { coarse, customOrgan, organShape } from './designer.js'
 import { conditionShape, fracture, deposit, topple } from './conditions.js'
+import { attachPlants } from './attachments.js'
 import { growNature } from './nature/geometry.js'
 import { growFern } from './plants/fern-geometry.js'
 import { growTussock } from './plants/tussock.js'
@@ -459,7 +460,7 @@ export function grow(input = {}) {
     swiss = p.species === 'Swiss Stone Pine',
     rhodo = p.species === 'Himalayan Rhododendron',
     mountainBirch = p.species === 'Mountain Birch',
-    quadrijuga = p.species === 'Polylepis',
+    quadrijuga = p.species === 'Polylepis' || p.species.startsWith('Polylepis '),
     andean = p.species === 'Andean Polylepis' || quadrijuga,
     waxPalm = p.species === 'Quindío Wax Palm',
     silverFern = p.species === 'Silver Tree Fern',
@@ -516,7 +517,7 @@ export function grow(input = {}) {
       p.species === 'Bismarck Palm' ||
       p.species === 'California Fan Palm',
     stone = p.species === 'Italian Stone Pine',
-    mangrove = loopRoot || p.species === 'Red Mangrove',
+    mangrove = loopRoot || p.species === 'Red Mangrove' || p.species === 'Rhizophora racemosa',
     kapok = p.species === 'Kapok',
     aspen = p.species === 'Quaking Aspen',
     larch = p.species === 'Tamarack' || p.species === 'European Larch' || p.species === 'Japanese Larch',
@@ -650,7 +651,7 @@ export function grow(input = {}) {
   }
   // Avicennia sends pencil roots up from buried lateral roots. Their
   // bases belong to the pinned root system, independent of crown motion.
-  const greyMangrove = p.species === 'Grey Mangrove'
+  const greyMangrove = p.species === 'Grey Mangrove' || p.species === 'Black Mangrove'
   if (greyMangrove && p.habit !== 'uprooted') {
     for (let ray = 0; ray < 17; ray++) {
       const a = ray * 2.39996 + 0.17 * r()
@@ -671,7 +672,7 @@ export function grow(input = {}) {
       }
     }
   }
-  if (p.species === 'Walking Palm') {
+  if (p.species === 'Walking Palm' || p.species === 'Iriartea deltoidea') {
     // Separate stilt roots fan out from progressively higher trunk nodes.
     for (let i = 0; i < 15; i++) {
       const from = at(trunk, 0.076 + (i % 5) * 0.044)
@@ -2155,11 +2156,18 @@ export function grow(input = {}) {
   if (strips) trunkMesh.userData.peelStrips = strips
   trunkMesh.userData.barkFocus = barkFocus
   if (forkFocus) trunkMesh.userData.forkFocus = forkFocus
+  const attached = p.epiphytes ? attachPlants(p, trunkMesh, foliage, Batch) : null
   const crown = foliage.geometry()
   crown.leafFrames = placements.finish()
   crown.rigLinks = Float32Array.from(blades)
   if (regions.length) crown.rigDetails = Uint32Array.from(regions)
   if (detailData) crown.userData = detailData
+  if (attached) {
+    crown.userData.bladeStride = bladeStride / 3
+    crown.userData.hostVertices = attached.base
+    crown.userData.epiphytes = attached.mounts
+    crown.lodGrids = attached.grids
+  }
   if (conifer) crown.userData.coniferShoots = true
   if (
     bush?.anchorShoots ||

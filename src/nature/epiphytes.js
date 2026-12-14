@@ -137,7 +137,7 @@ function orchids(b) {
           flare: 0.36,
           twist: 0.38 * random(),
           power: moth ? 0.48 : 0.67,
-          flutter: f === 'coccinea' || f === 'purpurata',
+          flutter: b.p.mount || f === 'coccinea' || f === 'purpurata',
           rows: close ? 16 : 10,
         },
       )
@@ -213,18 +213,20 @@ export function epiphytes(b) {
     if (hanging) {
       const h = 0.46 + 0.53 * rng(),
         loops = 5 + rng() * 6,
-        root = polar(a, sqrt(k) * 0.128, 1)
+        root = b.p.mount ? origin : polar(a, sqrt(k) * 0.128, 1)
       const path = (t) =>
-        shift(root, polar(a + loops * t), 0.088 * t + 0.029 * sin(t * 21 + i)).addScaledVector(
-          up,
-          -h * t,
-        )
+        shift(
+          root,
+          polar(a + loops * t),
+          0.088 * t + 0.029 * sin(t * 21 + i) * (b.p.mount ? Math.min(1, 8 * t) : 1),
+        ).addScaledVector(up, -h * t)
       sweep(path, (t) => 0.0049 * (1 - 0.79 * t), b.varied(base), { rows: 31, cols: 4, minRows: 11 })
       for (let j = 0; j < 24; j++) {
         const at = path(j / 24),
           d = a + j * turn
         blade(at, d, 0.071, -0.128, w, j % 3 ? base : accent, {
           mid: (t) => shift(at, polar(d + t * 4), 0.053 * sin(t * 2)).addScaledVector(up, -0.131 * t),
+          flutter: b.p.mount,
           twist: 1.53,
           rows: 8,
           cols: 2,
@@ -236,6 +238,7 @@ export function epiphytes(b) {
     const length = (0.97 - 0.42 * k) * (0.9 + 0.19 * rng())
     if (quill || red) {
       blade(origin, a, length * (1 - 0.93 * k), length * (1.33 * k + 0.25), w, tint, {
+        flutter: b.p.mount,
         arch: length * (0.46 - 0.31 * k),
         fold: 0.72,
         twist: 0.58 * random(),
@@ -254,6 +257,7 @@ export function epiphytes(b) {
         ).addScaledVector(up, length * (0.09 * t + (1.22 * sin(t * curl)) / curl))
       blade(origin, a, 1, 1, w * (1.4 - 0.65 * k), tint, {
         mid: path,
+        flutter: b.p.mount,
         twist: curl * 0.67,
         rows: close ? 30 : 18,
         minRows: 8,

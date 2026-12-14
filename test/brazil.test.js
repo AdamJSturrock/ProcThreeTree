@@ -20,8 +20,8 @@ test('Brazil additions preserve all previous IDs and distinct Kew and national r
   )
   const { native, plants, target } = countryCatalog.brazil
   assert.equal(target, 180)
-  assert.equal(plants.length, 183)
-  assert.equal(native.length, 181)
+  assert.equal(plants.length, 234)
+  assert.equal(native.length, 232)
   assert.equal(new Set(native.map((p) => countrySource(p.botanicalName))).size, native.length)
   assert.deepEqual(
     plants.filter((s) => !native.includes(s)).map((s) => s.name),
@@ -48,7 +48,7 @@ test('Brazil additions preserve all previous IDs and distinct Kew and national r
 
 test('the six overlapping Brazilian biome filters include verified older and new models', () => {
   const evidence = new Set()
-  const expected = [88, 115, 98, 76, 44, 59]
+  const expected = [130, 141, 115, 84, 49, 66]
   assert.equal(Object.keys(brazilBiomes).length, 6)
   for (const [key, { plants }] of Object.entries(brazilBiomes)) {
     assert.equal(plants.length, expected.shift(), key)
@@ -64,7 +64,7 @@ test('the six overlapping Brazilian biome filters include verified older and new
       evidence.add(source)
     }
   }
-  assert.equal(evidence.size, 176)
+  assert.equal(evidence.size, 223)
   for (const p of brazil) {
     const habitat = Object.values(brazilBiomes).find((b) => p.region.startsWith(b.label))
     assert.ok(habitat.plants.includes(assetCatalog[p.id]), p.name)

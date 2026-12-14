@@ -174,7 +174,14 @@ function bindCrown(tree, paths, wood, crown) {
   const weights = (i) => influences(paths[links[i * 2]], links[i * 2 + 1])
   for (let i = 0; i < tree.stats.leaves; i++) write(crown, i * stride, (i + 1) * stride, weights(i))
   for (let i = 0; i < (details?.length ?? 0); i += 2)
-    write(crown, details[i], details[i + 2] ?? vertices, weights(details[i + 1]))
+    write(
+      crown,
+      details[i],
+      details[i + 2] ?? src.userData.hostVertices ?? vertices,
+      weights(details[i + 1]),
+    )
+  for (const mount of src.userData.epiphytes ?? [])
+    write(crown, mount.first, mount.end, influences(paths[mount.branch], mount.t))
 }
 
 // A card has only two rows. Add a cross-section at each stem interval so

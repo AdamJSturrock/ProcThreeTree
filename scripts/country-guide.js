@@ -17,6 +17,7 @@ const starting = {
   uk: 34,
   brazil: 30,
   madagascar: 5,
+  ecuador: 1,
 }
 const url = (key, species) =>
   'https://samg-coder.github.io/ProcThreeTree/?' +
@@ -30,7 +31,7 @@ const table = [
 const guides = []
 const biomeRows = []
 const brazilGuide = []
-const madagascarGuide = []
+const galleries = { madagascar: [], ecuador: [] }
 for (const [key, { label, plants }] of Object.entries(brazilBiomes)) {
   const added = countryPlants.filter((p) => p.country === 'brazil' && p.region.startsWith(label))
   const habitats = Object.entries(countryPalettes).filter(([, g]) =>
@@ -78,7 +79,7 @@ for (const [key, { label, plants, native, target }] of Object.entries(countryCat
   const anchor = label.toLowerCase().replaceAll(' ', '-')
   table.push(
     row(
-      link(label, key === 'brazil' || key === 'madagascar' ? key + '.md' : '#' + anchor),
+      link(label, key === 'brazil' || galleries[key] ? key + '.md' : '#' + anchor),
       starting[key] ?? '–',
       target,
       link(plants.length, url(key)),
@@ -90,20 +91,19 @@ for (const [key, { label, plants, native, target }] of Object.entries(countryCat
   const palettes = Object.entries(countryPalettes).filter(([, group]) =>
     added.some((p) => group.names.includes(p.name)),
   )
-  if (key === 'madagascar') {
-    madagascarGuide.push('| Group | New models |', '| --- | ---: |')
+  if (galleries[key]) {
+    const guide = galleries[key]
+    guide.push('| Group | New models |', '| --- | ---: |')
     for (const [, { label, names }] of palettes) {
       const section = label.split(' / ')[1]
-      madagascarGuide.push(
-        row(link(section, '#' + section.toLowerCase().replaceAll(' ', '-')), names.length),
-      )
+      guide.push(row(link(section, '#' + section.toLowerCase().replaceAll(' ', '-')), names.length))
     }
-    madagascarGuide.push('')
+    guide.push('')
     for (const [group, { label, names }] of palettes) {
       const section = label.split(' / ')[1]
       const image = group + '.webp'
       if (!existsSync('docs/' + image)) throw Error('Missing gallery ' + image)
-      madagascarGuide.push(
+      guide.push(
         '### ' + section,
         '',
         link('Open all ' + names.length + ' presets', url(group, names[0])),
@@ -121,8 +121,8 @@ for (const [key, { label, plants, native, target }] of Object.entries(countryCat
         const [provider, photo, note] = countryPhotos[name]
         const source = countrySource(latin)
         if (!source || !native.some((p) => p.name === name))
-          throw Error('Check Madagascar record for ' + latin)
-        madagascarGuide.push(
+          throw Error('Check ' + label + ' record for ' + latin)
+        guide.push(
           row(
             link(name, url(group, name)),
             link('*' + latin + '*', source),
@@ -131,7 +131,7 @@ for (const [key, { label, plants, native, target }] of Object.entries(countryCat
           ),
         )
       }
-      madagascarGuide.push('', '</details>', '')
+      guide.push('', '</details>', '')
     }
     continue
   }
@@ -177,7 +177,7 @@ function update(file, content) {
   } else writeFileSync(file, text)
 }
 update('docs/countries.md', [...table, '', ...guides])
-update('docs/madagascar.md', madagascarGuide)
+for (const [country, guide] of Object.entries(galleries)) update('docs/' + country + '.md', guide)
 update('docs/brazil.md', [
   '| Biome | New models | All recorded plants |',
   '| --- | ---: | ---: |',

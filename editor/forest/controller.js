@@ -1,6 +1,7 @@
 import { defaultGround } from './ground.js'
 import { grassPresets, groundSettings } from '../../src/ground.js'
 import { spanDistance } from '../framing.js'
+import { epiphytePanel, epiphytesFromURL } from '../epiphytes.js'
 import { growthPanel, growthFromURL } from '../growth.js'
 import { forestDefaults, maxForestTrees } from '../../src/forest/plan.js'
 import { assembleForest, needsForestAtlas, groundCoverOnly } from '../../src/forest/render.js'
@@ -70,6 +71,8 @@ export function forestController({
   const config = { ...forestDefaults }
   const growth = growthFromURL(new URLSearchParams(location.search))
   if (growth) config.growth = growth
+  const epiphytes = epiphytesFromURL(new URLSearchParams(location.search))
+  if (epiphytes) config.epiphytes = epiphytes
   const planes = new URLSearchParams(location.search).get('planes')
   if (cardOptions.some(([key]) => key === planes)) config.planes = planes
   const navigation = forestNavigation(camera, controls, renderer.domElement, redraw)
@@ -153,6 +156,7 @@ export function forestController({
         $('forestGrowth').parentElement.hidden = !(savedPool ?? species).some(
           (name) => plantKind[name] === 'tree',
         )
+        $('forestEpiphytes').parentElement.hidden = $('forestGrowth').parentElement.hidden
         for (const btn of document.querySelectorAll('[data-biome]'))
           btn.setAttribute(
             'aria-pressed',
@@ -316,6 +320,7 @@ export function forestController({
       else notify('Wait for forest generation to finish.')
     }
     surface.append(edit)
+    epiphytePanel(root, config, { forest: true, change: (done) => schedule(done ? 0 : 280) })
     growthPanel(root, config, { forest: true, change: (done) => schedule(done ? 0 : 280) })
   }
   function changeSeed(value) {
@@ -388,6 +393,7 @@ export function forestController({
       ground = file?.ground
       if (file) {
         const { tags, species, preset: qualityName, config: settings } = file
+        delete config.epiphytes
         delete config.growth
         Object.assign(config, settings)
         preset = qualityName
