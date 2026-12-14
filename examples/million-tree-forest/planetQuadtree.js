@@ -5,7 +5,7 @@ import { abs, attribute, clamp, dot, float, fract, length, max, positionGeometry
 // so the North Pole (0, +1, 0) maps to world (0, 0, 0).
 export const R_PLANET = 6371000.0
 export const MAX_LEVEL = 16
-export const MAX_PATCHES = 384
+export const MAX_PATCHES = 512
 export const DEFAULT_PATCH_SEGS = 48
 
 // Six unit-cube faces oriented consistently so (axisV x axisU) === origin (+N outward).
@@ -827,8 +827,11 @@ export class PlanetQuadtree {
       let morphStartDist = 0.0
       let morphInvRange = 0.0
       if (level > 0 && parentSplitDist > 0.0) {
-        morphStartDist = parentSplitDist * 0.64
-        const morphEndDist = parentSplitDist * 0.98
+        // Deterministic level-based morph range guarantees zero morphK mismatch across u=0 / v=0 cube seams
+        const nominalParentSpan = (2.0 * R_PLANET) / Math.pow(2.0, level - 1)
+        const sharedSplitDist = Math.max(parentSplitDist, nominalParentSpan * effSplit)
+        morphStartDist = sharedSplitDist * 0.64
+        const morphEndDist = sharedSplitDist * 0.98
         morphInvRange = 1.0 / Math.max(1e-3, morphEndDist - morphStartDist)
       }
 

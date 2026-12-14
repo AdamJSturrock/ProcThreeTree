@@ -529,6 +529,60 @@ export function buildWorldTerrain(seed = 4281) {
     }
   }
 
+  // 4) Flat-Extrapolated Water Surface Elevation Field (kills bilinear water-climbing-canyon-cliffs!)
+  // Every lake, river, and ocean cell holds its true flat water surface elevation; we then flood-fill
+  // that exact flat elevation 3 texels (45 m) horizontally into dry banks so GPU bilinear filtering
+  // stays razor-flat and tucks cleanly behind rocky cliffs via hardware Z-buffer!
+  const waterSurf = new Float32Array(total)
+  const hasWaterSurf = new Uint8Array(total)
+  for (let i = 0; i < total; i++) {
+    if (bedH[i] < SEA_LEVEL) {
+      waterSurf[i] = SEA_LEVEL
+      hasWaterSurf[i] = 1
+    } else if (waterDepth[i] > 0.04) {
+      // Lakes use exact flat filled[i]; rivers use monotonic smoothed waterSurfY[i]
+      const sy = waterSurfY[i] > -1e8 ? Math.max(SEA_LEVEL, waterSurfY[i]) : bedH[i] + waterDepth[i]
+      waterSurf[i] = sy
+      hasWaterSurf[i] = 1
+    } else {
+      waterSurf[i] = bedH[i] - 14.0
+    }
+  }
+  let curHas = hasWaterSurf
+  let curSurf = waterSurf
+  for (let pass = 0; pass < 4; pass++) {
+    const nextHas = new Uint8Array(curHas)
+    const nextSurf = new Float32Array(curSurf)
+    for (let iz = 0; iz < N; iz++) {
+      const zm = Math.max(0, iz - 1)
+      const zp = Math.min(N - 1, iz + 1)
+      for (let ix = 0; ix < N; ix++) {
+        const i = iz * N + ix
+        if (curHas[i]) continue
+        const xm = Math.max(0, ix - 1)
+        const xp = Math.min(N - 1, ix + 1)
+        let minS = 1e9
+        let found = false
+        const nbrs = [iz * N + xm, iz * N + xp, zm * N + ix, zp * N + ix, zm * N + xm, zm * N + xp, zp * N + xm, zp * N + xp]
+        for (let k = 0; k < 8; k++) {
+          const ni = nbrs[k]
+          if (curHas[ni] && curSurf[ni] < minS) {
+            minS = curSurf[ni]
+            found = true
+          }
+        }
+        if (found) {
+          nextSurf[i] = minS
+          nextHas[i] = 1
+        }
+      }
+    }
+    curHas = nextHas
+    curSurf = nextSurf
+  }
+  waterSurf.set(curSurf)
+  hasWaterSurf.set(curHas)
+
   // ── Auto-discover iconic scenic Camera Spots for THIS Seed! ────────────────
   // 1) Tallest snow-capped peak in the northern range
   let peakX = 0,
@@ -594,27 +648,30 @@ export function buildWorldTerrain(seed = 4281) {
           riverMidZ = wz
         }
       }
-      // Steep rushing whitewater mountain gorge cell
-      if (y > 24 && y < 145 && streamFlux[i] > 0.22 && flowAcc[i] > 520 && Math.abs(wx) < 1600 && Math.abs(wz) < 1600) {
+      // Scenic rushing mountain river gorge cell (wide flowing channel with flanking pine canyon walls, not a vertical cliff!)
+      if (y > 14 && y < 105 && waterDepth[i] > 1.2 && streamFlux[i] > 0.25 && flowAcc[i] > 650 && Math.abs(wx) < 1500 && Math.abs(wz) < 1500) {
         const slp = Math.hypot(
           (bedH[i + 1] - bedH[i - 1]) / (2 * MAP_STEP),
           (bedH[i + N] - bedH[i - N]) / (2 * MAP_STEP),
         )
-        const sc = slp * 800 + Math.min(flowAcc[i], 1400) * 0.25 + streamFlux[i] * 120
-        if (sc > gorgeScore) {
-          gorgeScore = sc
-          gorgeX = wx
-          gorgeZ = wz
-          gorgeY = y + waterDepth[i]
-          gorgeFx = flowXSm[i]
-          gorgeFz = flowZSm[i]
+        if (slp < 0.24) {
+          const sc = Math.min(slp, 0.14) * 550 + Math.min(flowAcc[i], 2200) * 0.35 + streamFlux[i] * 140 + waterDepth[i] * 25
+          if (sc > gorgeScore) {
+            gorgeScore = sc
+            gorgeX = wx
+            gorgeZ = wz
+            gorgeY = waterSurf[i]
+            gorgeFx = flowXSm[i]
+            gorgeFz = flowZSm[i]
+          }
         }
       }
     }
   }
 
-  // ── Pack GPU Textures (HalfFloatType worldMapTex + UnsignedByteType worldFlowTex) ─
+  // ── Pack GPU Textures (HalfFloatType worldMapTex + worldWaterTex + UnsignedByteType worldFlowTex) ─
   const mapHalf = new Uint16Array(total * 4)
+  const waterHalf = new Uint16Array(total * 4)
   const flowByte = new Uint8Array(total * 4)
   const toHalf = T.DataUtils.toHalfFloat
 
@@ -630,6 +687,10 @@ export function buildWorldTerrain(seed = 4281) {
       mapHalf[o + 1] = toHalf(waterDepth[i])
       mapHalf[o + 2] = toHalf(streamFlux[i])
       mapHalf[o + 3] = toHalf(erosion[i])
+      waterHalf[o] = toHalf(waterSurf[i] - HEIGHT_BIAS)
+      waterHalf[o + 1] = toHalf(hasWaterSurf[i] ? 1.0 : 0.0)
+      waterHalf[o + 2] = toHalf(0.0)
+      waterHalf[o + 3] = toHalf(1.0)
 
       // Precomputed analytical world normal (nx, nz) from eroded heightmap
       const dhx = (bedH[iz * N + xp] - bedH[iz * N + xm]) / (2 * MAP_STEP)
@@ -650,6 +711,13 @@ export function buildWorldTerrain(seed = 4281) {
   worldMapTex.magFilter = T.LinearFilter
   worldMapTex.generateMipmaps = false
   worldMapTex.needsUpdate = true
+
+  const worldWaterTex = new T.DataTexture(waterHalf, N, N, T.RGBAFormat, T.HalfFloatType)
+  worldWaterTex.wrapS = worldWaterTex.wrapT = T.MirroredRepeatWrapping
+  worldWaterTex.minFilter = T.LinearFilter
+  worldWaterTex.magFilter = T.LinearFilter
+  worldWaterTex.generateMipmaps = false
+  worldWaterTex.needsUpdate = true
 
   const worldFlowTex = new T.DataTexture(flowByte, N, N, T.RGBAFormat, T.UnsignedByteType)
   worldFlowTex.wrapS = worldFlowTex.wrapT = T.MirroredRepeatWrapping
@@ -682,12 +750,17 @@ export function buildWorldTerrain(seed = 4281) {
     const dVal =
       (waterDepth[i00] * (1 - fx) + waterDepth[i10] * fx) * (1 - fz) +
       (waterDepth[i01] * (1 - fx) + waterDepth[i11] * fx) * fz
-    return { height: hVal, waterDepth: dVal, waterY: hVal + dVal }
+    const sVal =
+      (waterSurf[i00] * (1 - fx) + waterSurf[i10] * fx) * (1 - fz) +
+      (waterSurf[i01] * (1 - fx) + waterSurf[i11] * fx) * fz
+    const trueDepth = Math.max(0, sVal - hVal)
+    return { height: hVal, waterDepth: dVal > 0.04 ? Math.max(0, trueDepth) : 0, waterY: Math.max(hVal, sVal), waterSurfY: sVal }
   }
 
   return {
     seed,
     worldMapTex,
+    worldWaterTex,
     worldFlowTex,
     sampleJS,
     landmarks: {
@@ -699,6 +772,7 @@ export function buildWorldTerrain(seed = 4281) {
     },
     dispose() {
       worldMapTex.dispose()
+      worldWaterTex.dispose()
       worldFlowTex.dispose()
     },
   }

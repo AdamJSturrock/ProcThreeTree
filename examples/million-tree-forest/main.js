@@ -59,8 +59,10 @@ import {
   evalPlanetWorldPosTSL,
   evalSphereTangentFrameJS,
   heroBlendWeightTSL,
+  normalToTangentTSL,
   sampleWorldMapClampedTSL,
   sampleWorldFlowClampedTSL,
+  softClampHeroCoordTSL,
   tangentToNormalJS,
   tangentToNormalTSL,
   worldToNormalJS,
@@ -1055,6 +1057,22 @@ async function main() {
     const dy = e.clientY - lastPtrY
     lastPtrX = e.clientX
     lastPtrY = e.clientY
+    const curMetrics = planetCamMetricsJS(camera.position.x, camera.position.y, camera.position.z)
+    if (curMetrics.camAlt > 35000) {
+      // Planet-centric Google-Earth spherical orbit drag at high altitude / LEO / Orbit!
+      const orbSens = 0.0042 * T.MathUtils.clamp(curMetrics.camAlt / 250000, 0.12, 1.0)
+      const rel = new T.Vector3(camera.position.x, camera.position.y + R_PLANET, camera.position.z)
+      const radius = rel.length()
+      const upAxis = new T.Vector3(0, 1, 0)
+      const rightAxis = new T.Vector3().crossVectors(upAxis, rel).normalize()
+      if (rightAxis.lengthSq() < 1e-4) rightAxis.set(1, 0, 0)
+      rel.applyAxisAngle(upAxis, -dx * orbSens)
+      const newRel = rel.clone().applyAxisAngle(rightAxis, -dy * orbSens)
+      if (Math.abs(newRel.y / radius) < 0.996) rel.copy(newRel)
+      camera.position.set(rel.x, rel.y - R_PLANET, rel.z)
+      syncAnglesFromLookAt(0, -R_PLANET, 0)
+      return
+    }
     const sens = 0.0032
     targetYaw -= dx * sens
     targetPitch = T.MathUtils.clamp(targetPitch - dy * sens, -1.42, 1.42)
@@ -1069,7 +1087,7 @@ async function main() {
   }
   canvas.addEventListener('pointerup', endDrag)
   canvas.addEventListener('pointercancel', endDrag)
-  canvas.addEventListener(
+  window.addEventListener(
     'wheel',
     (e) => {
       e.preventDefault()
@@ -1077,8 +1095,8 @@ async function main() {
         state.fly = false
         syncButtons()
       }
-      // Negative deltaY = scroll up = glide forward toward what you're looking at!
-      dollyVel += Math.sign(-e.deltaY) * Math.min(Math.abs(e.deltaY), 120) * 0.03
+      // Negative deltaY = scroll up = zoom in smoothly; Positive deltaY = scroll down = zoom out to Orbit!
+      dollyVel = T.MathUtils.clamp(dollyVel + Math.sign(-e.deltaY) * Math.min(Math.abs(e.deltaY), 120) * 0.042, -7.5, 7.5)
     },
     { passive: false },
   )
@@ -1153,29 +1171,29 @@ async function main() {
       syncAnglesFromLookAt(0, terrainHeightJS(0, -32) + 5.0, -32)
       applyNavMode('walk')
     } else if (v === 'lake') {
-      // Hover right over the open Alpine Lake water looking across mirror reflections toward shoreline pines & tallest peak!
+      // Hover cleanly over the open Alpine Lake water above shoreline trees looking across reflections toward snow peaks!
       const dx = lake.x - peak.x
       const dz = lake.z - peak.z
       const dLen = Math.hypot(dx, dz) || 1
-      const lx = lake.x + (dx / dLen) * 55
-      const lz = lake.z + (dz / dLen) * 55
-      const cy = Math.max(lake.y + 22, terrainHeightJS(lx, lz) + 16)
+      const lx = lake.x + (dx / dLen) * 22
+      const lz = lake.z + (dz / dLen) * 22
+      const cy = Math.max(lake.y + 24, terrainHeightJS(lx, lz) + 22)
       camera.position.set(lx, cy, lz)
       syncAnglesFromLookAt(
         lake.x * 0.45 + peak.x * 0.55,
-        lake.y + Math.min(42, (peak.y - lake.y) * 0.2),
+        lake.y + Math.min(34, (peak.y - lake.y) * 0.14),
         lake.z * 0.45 + peak.z * 0.55,
       )
       applyNavMode('fly')
     } else if (v === 'gorge') {
-      // Sweeping overlook down the rushing mountain river canyon flanked by dense pines & snow peaks!
-      const gx = gorge.x + gorge.fx * 75
-      const gz = gorge.z + gorge.fz * 75
-      const gy = Math.max(waterLevelJS(gx, gz) + 28, terrainHeightJS(gx, gz) + 24)
+      // Sweeping upstream overlook looking DOWNSTREAM through the pine-flanked rushing mountain river canyon!
+      const gx = gorge.x - gorge.fx * 62
+      const gz = gorge.z - gorge.fz * 62
+      const gy = Math.max(gorge.y + 28, waterLevelJS(gx, gz) + 26, terrainHeightJS(gx, gz) + 18)
       camera.position.set(gx, gy, gz)
-      const tx = gorge.x - gorge.fx * 140
-      const tz = gorge.z - gorge.fz * 140
-      syncAnglesFromLookAt(tx, Math.max(waterLevelJS(tx, tz) + 14, terrainHeightJS(tx, tz) + 10), tz)
+      const tx = gorge.x + gorge.fx * 125
+      const tz = gorge.z + gorge.fz * 125
+      syncAnglesFromLookAt(tx, Math.max(waterLevelJS(tx, tz) + 2, terrainHeightJS(tx, tz) + 2), tz)
       applyNavMode('fly')
     } else if (v === 'ridge') {
       // Dramatic snow-peak arete overlooking 1M-tree emerald valley, mirror lake & distant coast!
@@ -1271,11 +1289,12 @@ async function main() {
         if (worldTerrain) worldTerrain.dispose()
         worldTerrain = buildWorldTerrain(state.seed)
       }
-      const { worldMapTex, worldFlowTex } = worldTerrain
+      const { worldMapTex, worldWaterTex, worldFlowTex } = worldTerrain
       const worldUv = (wx, wz) => vec2(wx.div(MAP_SPAN).add(0.5), wz.div(MAP_SPAN).add(0.5))
       const mirrorSign = (c) =>
         select(fract(floor(c.div(MAP_SPAN).add(0.5)).mul(0.5)).greaterThan(0.25), float(-1.0), float(1.0))
       const sampleWorldMap = (wx, wz) => texture(worldMapTex, worldUv(wx, wz)).level(0)
+      const sampleWorldWater = (wx, wz) => texture(worldWaterTex, worldUv(wx, wz)).level(0)
       const sampleWorldFlow = (wx, wz) => texture(worldFlowTex, worldUv(wx, wz)).level(0)
       const terrainHeightTSL = (wx, wz) => sampleWorldMap(wx, wz).r.add(HEIGHT_BIAS)
       const seedEl = $('seedTxt')
@@ -1347,8 +1366,8 @@ async function main() {
       const shadowProjView = new T.Matrix4()
 
       // Live Half-Res HDR Planar Mirror Reflection RT (reflects REAL snow mountains, 1M trees & clouds on water!)
-      const REFLECT_W = 640
-      const REFLECT_H = 360
+      const REFLECT_W = 512
+      const REFLECT_H = 288
       const reflectRT = new T.RenderTarget(REFLECT_W, REFLECT_H, {
         type: T.HalfFloatType,
         format: T.RGBAFormat,
@@ -1403,6 +1422,7 @@ async function main() {
         planetSeedOff: uniform(new T.Vector3((state.seed % 97) * 0.13, ((state.seed >> 4) % 89) * 0.17, ((state.seed >> 8) % 83) * 0.19)),
         terrainOrigin: uniform(new T.Vector2()),
         terrainOuterOrigin: uniform(new T.Vector2()),
+        waterOrigin: uniform(new T.Vector2()),
         forestOrigin: uniform(new T.Vector2()),
         vista1Origin: uniform(new T.Vector2()),
         vista2Origin: uniform(new T.Vector2()),
@@ -1634,18 +1654,27 @@ async function main() {
         return evalPlanetWorldPosTSL(n, surfaceShader.evalElevation(n)).y
       }
 
-      const patchVert = buildPatchVertexTSL((nSphere) => surfaceShader.evalElevation(nSphere), 32)
+      // Flatten spherical ocean geometry outside Hero Valley (r > 2.45..3.68 km) to exact R_PLANET + SEA_LEVEL
+      // so global ocean vertices have ZERO underwater-trench cracks or + cube-seam lines while preserving full
+      // bathymetry elevation in vElev for Beer-Lambert depth & turquoise continental shelves!
+      const evalPlanetVertexElevTSL = (nSphere) => {
+        const rawE = surfaceShader.evalElevation(nSphere)
+        const { r } = normalToTangentTSL(nSphere)
+        const oceanFlatW = ssTSL(2450.0, 3680.0, r)
+        return mix(rawE, max(float(SEA_LEVEL), rawE), oceanFlatW)
+      }
+      const patchVert = buildPatchVertexTSL(evalPlanetVertexElevTSL, 32)
       const planetMat = surfaceShader.createMaterial({
         keepGeometryPosition: true,
         sphereNormalNode: patchVert.unitDir,
-        elevationNode: patchVert.elev,
+        elevationNode: surfaceShader.evalElevation(patchVert.unitDir),
         worldPosNode: u.camPos.add(patchVert.relToCam),
         relToCamNode: patchVert.relToCam,
       })
       planetMat.positionNode = patchVert.relToCam
       planetMat.contextNode = context({ modelViewMatrix: highpModelViewMatrix })
 
-      const occPatchVert = buildPatchVertexTSL((nSphere) => surfaceShader.evalElevation(nSphere), 32)
+      const occPatchVert = buildPatchVertexTSL(evalPlanetVertexElevTSL, 32)
       const planetOccMat = new T.MeshBasicNodeMaterial({ fog: false })
       planetOccMat.positionNode = occPatchVert.relToCam
       planetOccMat.contextNode = context({ modelViewMatrix: highpModelViewMatrix })
@@ -1657,7 +1686,9 @@ async function main() {
         material: planetMat,
         occluderMaterial: planetOccMat,
         segs: 32,
-        splitScale: 1.85,
+        maxPatches: 512,
+        maxLevel: 18,
+        splitScale: 2.35,
         minElev: -3800.0,
         maxElev: 1400.0,
       })
@@ -1697,7 +1728,7 @@ async function main() {
       {
         const applyWaterAerial = (col, wp, dist) => applyAerialPerspective(col, wp, dist)
 
-        const buildWaterClipmap = (span, segs, originNode, holeHalf = 0, maxR = 7600) => {
+        const buildWaterClipmap = (span, segs, originNode, holeHalf = 0, maxR = 7600, maxBox = 0) => {
           const wGeo = new T.PlaneGeometry(span, span, segs, segs)
           wGeo.rotateX(-Math.PI / 2)
           const wPos = wGeo.attributes.position
@@ -1710,6 +1741,7 @@ async function main() {
             const cx = (wPos.getX(i0) + wPos.getX(i1) + wPos.getX(i2)) / 3
             const cz = (wPos.getZ(i0) + wPos.getZ(i1) + wPos.getZ(i2)) / 3
             if (holeHalf > 0 && Math.abs(cx) < holeHalf && Math.abs(cz) < holeHalf) continue
+            if (maxBox > 0 && (Math.abs(cx) > maxBox || Math.abs(cz) > maxBox)) continue
             if (Math.hypot(cx, cz) > maxR) continue
             keep.push(i0, i1, i2)
           }
@@ -1722,24 +1754,35 @@ async function main() {
           const wHero0 = heroBlendWeightTSL(r0)
           const nW0 = tangentToNormalTSL(wx0, wz0)
           const wmV = sampleWorldMapClampedTSL(sampleWorldMap, wx0, wz0)
+          const wwV = sampleWorldWater(softClampHeroCoordTSL(wx0), softClampHeroCoordTSL(wz0))
           const bedYV = surfaceShader.evalElevation(nW0)
-          const depthV = max(wmV.g.mul(wHero0), max(float(0), float(SEA_LEVEL).sub(bedYV)))
           const fluxV = wmV.b.mul(wHero0)
-          const isOceanV = ssTSL(1.5, -0.5, bedYV).mul(float(1).sub(ssTSL(0.05, 0.25, fluxV)))
+          const isOceanV = ssTSL(1.5, -0.5, bedYV).mul(float(1).sub(ssTSL(0.08, 0.28, fluxV)))
+          // Flat-extrapolated water surface elevation from worldWaterTex: stays 100% RAZOR FLAT across
+          // lakes, rivers & 45 m horizontally into canyon cliffs -> hardware Z-buffer cuts a crisp shoreline!
+          const flatWaterY = wwV.r.add(HEIGHT_BIAS)
+          const hasNearWater = wwV.g.greaterThan(0.08).or(bedYV.lessThan(float(SEA_LEVEL).add(0.4)))
+          const depthV = max(float(0.0), mix(flatWaterY, float(SEA_LEVEL), isOceanV).sub(bedYV))
           const swellV = sin(wx0.mul(0.032).sub(wz0.mul(0.095)).sub(u.time.mul(1.5)))
-            .mul(0.45)
-            .add(sin(wx0.mul(-0.075).sub(wz0.mul(0.115)).sub(u.time.mul(1.9))).mul(0.25))
+            .mul(0.32)
+            .add(sin(wx0.mul(-0.075).sub(wz0.mul(0.115)).sub(u.time.mul(1.9))).mul(0.18))
             .mul(clamp(depthV.div(7.0), 0, 1))
             .mul(isOceanV)
             .mul(wHero0)
-          const drySink = select(depthV.greaterThan(0.015), float(0.0), float(-2.2))
-          const wpExpr = evalPlanetWorldPosTSL(nW0, bedYV.add(depthV).add(swellV).add(drySink))
+
+          const rawSurfY = mix(flatWaterY, float(SEA_LEVEL), isOceanV)
+          const buriedY = bedYV.sub(14.0)
+          const finalSurfY = select(hasNearWater, rawSurfY.add(swellV), buriedY)
+          const wpExpr = evalPlanetWorldPosTSL(nW0, finalSurfY)
           wMat.positionNode = wpExpr
 
           const vWp = varying(wpExpr)
           if (holeHalf > 0) {
             const vLocalXZ = varying(positionGeometry.xz)
-            wMat.maskNode = max(vLocalXZ.x.abs(), vLocalXZ.y.abs()).greaterThanEqual(TERRAIN_CORE_SPAN * 0.5)
+            wMat.maskNode = max(vLocalXZ.x.abs(), vLocalXZ.y.abs()).greaterThanEqual(holeHalf)
+          } else if (maxBox > 0) {
+            const vLocalXZ = varying(positionGeometry.xz)
+            wMat.maskNode = max(vLocalXZ.x.abs(), vLocalXZ.y.abs()).lessThan(maxBox)
           }
 
           wMat.colorNode = Fn(() => {
@@ -1748,17 +1791,33 @@ async function main() {
             const rF = vec2(wx, wz).length()
             const wHeroF = heroBlendWeightTSL(rF)
             const wmF = sampleWorldMapClampedTSL(sampleWorldMap, wx, wz)
+            const wwF = sampleWorldWater(softClampHeroCoordTSL(wx), softClampHeroCoordTSL(wz))
             const bedY = surfaceShader.evalElevation(tangentToNormalTSL(wx, wz))
-            const depth = max(max(float(0), wmF.g.mul(wHeroF)), max(float(0), float(SEA_LEVEL).sub(bedY)))
             const flux = wmF.b.mul(wHeroF)
-            const dist = vWp.sub(u.camPos).length()
-            const viewDir = normalize(u.camPos.sub(vWp))
-
             const isStream = ssTSL(0.04, 0.22, flux)
             const isOcean = ssTSL(1.2, -0.4, bedY).mul(float(1).sub(isStream))
             const isLake = float(1).sub(max(isOcean, isStream))
+            const surfY = mix(wwF.r.add(HEIGHT_BIAS), float(SEA_LEVEL), isOcean)
+            // Exact geometric water depth = flat water surface minus exact CDLOD riverbed (ZERO hillside bleed!)
+            const depth = max(float(0.0), surfY.sub(bedY)).mul(select(wwF.g.greaterThan(0.08).or(isOcean.greaterThan(0.1)), float(1.0), float(0.0)))
+            const dist = vWp.sub(u.camPos).length()
+            const viewDir = normalize(u.camPos.sub(vWp))
 
-            const uvL = vec2(wx.mul(1 / 195.0).add(u.time.mul(0.014)), wz.mul(1 / 195.0).sub(u.time.mul(0.028)))
+            // 5-scale golden-angle rotated ocean wave octaves + gentle macro UV warp (ZERO checkerboard tiling!)
+            const wWarp = vec2(
+              vNoise2(vec2(wx, wz).mul(1 / 420.0)).sub(0.5),
+              vNoise2(vec2(wx, wz).mul(1 / 420.0).add(vec2(17.3, -9.1))).sub(0.5),
+            ).mul(14.0)
+            const wwx = wx.add(wWarp.x)
+            const wwz = wz.add(wWarp.y)
+            const uvXL = vec2(
+              wwx.mul(0.857).add(wwz.mul(0.515)).mul(1 / 531.0).add(u.time.mul(0.006)),
+              wwz.mul(0.857).sub(wwx.mul(0.515)).mul(1 / 531.0).sub(u.time.mul(0.011)),
+            )
+            const uvL = vec2(
+              wwx.mul(0.966).sub(wwz.mul(0.259)).mul(1 / 193.0).add(u.time.mul(0.014)),
+              wwx.mul(0.259).add(wwz.mul(0.966)).mul(1 / 193.0).sub(u.time.mul(0.028)),
+            )
             const uvM = vec2(
               wx.mul(0.788).add(wz.mul(0.615)).mul(1 / 61.0).sub(u.time.mul(0.032)),
               wz.mul(0.788).sub(wx.mul(0.615)).mul(1 / 61.0).sub(u.time.mul(0.052)),
@@ -1771,17 +1830,19 @@ async function main() {
               wx.mul(0.866).add(wz.mul(0.5)).mul(1 / 4.2).add(u.time.mul(0.11)),
               wz.mul(0.866).sub(wx.mul(0.5)).mul(1 / 4.2).sub(u.time.mul(0.09)),
             )
+            const wXL = texture(oceanWaveTex, uvXL)
             const wL = texture(oceanWaveTex, uvL)
             const wM = texture(oceanWaveTex, uvM)
             const wS = texture(oceanWaveTex, uvS)
             const wMicro = texture(oceanWaveTex, uvMicro)
             const microFade = float(1).sub(clamp(dist.sub(65.0).div(420.0), 0, 1))
-            const nOcean = wL.rg
+            const nOcean = wXL.rg
               .mul(2)
               .sub(1)
-              .mul(0.21)
-              .add(wM.rg.mul(2).sub(1).mul(0.15))
-              .add(wS.rg.mul(2).sub(1).mul(0.1))
+              .mul(0.14)
+              .add(wL.rg.mul(2).sub(1).mul(0.16))
+              .add(wM.rg.mul(2).sub(1).mul(0.14))
+              .add(wS.rg.mul(2).sub(1).mul(0.095))
               .add(wMicro.rg.mul(2).sub(1).mul(0.075).mul(microFade))
 
             const lakeBreeze = vNoise2(vec2(wx, wz).mul(0.011).add(vec2(u.time.mul(0.04), u.time.mul(-0.025))))
@@ -1790,8 +1851,8 @@ async function main() {
             const nLake = wS.rg
               .mul(2)
               .sub(1)
-              .mul(0.024)
-              .add(wMicro.rg.mul(2).sub(1).mul(0.032).mul(microFade))
+              .mul(0.068)
+              .add(wMicro.rg.mul(2).sub(1).mul(0.065).mul(microFade))
               .mul(lakeBreeze)
 
             const flSample = sampleWorldFlowClampedTSL(sampleWorldFlow, wx, wz)
@@ -1820,21 +1881,26 @@ async function main() {
             const nW = normalize(vec3(n2D.x, float(1.0), n2D.y))
 
             const ndv = max(float(0.001), dot(nW, viewDir))
-            const fresnel = float(0.02).add(float(0.98).mul(float(1).sub(ndv).pow(5.0)))
+            // Natural photorealistic water Fresnel: rich deep jewel-teal water body + crisp rippled mirror reflections
+            // (matches Coast ocean realism without blowing out lakes/gorges into flat white chrome!)
+            const f0 = mix(float(0.08), float(0.14), isLake)
+            const fExp = mix(float(3.6), float(3.2), isLake)
+            const fMax = mix(float(0.92), float(0.66), max(isLake, isStream))
+            const fresnel = clamp(f0.add(float(1.0).sub(f0).mul(float(1).sub(ndv).pow(fExp))), 0.06, fMax)
             const reflDir = viewDir.negate().sub(nW.mul(dot(viewDir.negate(), nW).mul(2.0)))
             const skyRefl = evalSkyReflect(reflDir, wx, wz)
 
             const rc = u.reflectProjView.mul(vec4(vWp, 1.0))
             const rNdc = rc.xy.div(max(rc.w, float(0.001)))
             const baseReflUv = vec2(rNdc.x.mul(0.5).add(0.5), float(0.5).sub(rNdc.y.mul(0.5)))
-            const distortAmp = mix(float(0.036), float(0.011), isLake).mul(mix(float(1.0), float(0.55), isStream))
+            const distortAmp = mix(float(0.022), float(0.015), isLake).mul(mix(float(1.0), float(0.85), isStream))
             const rawReflUv = baseReflUv.add(vec2(n2D.x, n2D.y.negate()).mul(distortAmp))
             const reflUv = clamp(rawReflUv, vec2(0.006), vec2(0.994))
             const edgePad = max(baseReflUv.x.sub(0.5).abs(), baseReflUv.y.sub(0.5).abs())
-            const inReflFrust = ssTSL(0.495, 0.43, edgePad).mul(select(rc.w.greaterThan(0.1), float(1), float(0)))
-            const reflRough = mix(float(2.2), float(0.65), isLake)
-              .add(isStream.mul(1.6))
-              .add(clamp(dist.div(2600.0), 0, 1.4))
+            const inReflFrust = ssTSL(0.495, 0.42, edgePad).mul(select(rc.w.greaterThan(0.1), float(1), float(0)))
+            const reflRough = mix(float(1.4), float(0.85), isLake)
+              .add(isStream.mul(1.1))
+              .add(clamp(dist.div(3200.0), 0, 1.1))
             const rx = float(1.0 / REFLECT_W).mul(reflRough)
             const ry = float(1.0 / REFLECT_H).mul(reflRough)
             const rTap = (ox, oy) =>
@@ -1847,70 +1913,73 @@ async function main() {
               .add(rTap(rx.mul(-0.85), ry.mul(-0.35)))
               .add(rTap(rx.mul(0.35), ry.mul(-0.85)))
               .mul(0.25)
-            const liveWeight = u.reflectMix.mul(inReflFrust).mul(float(1).sub(clamp(dist.sub(3200).div(4800), 0, 0.82)))
+            const liveWeight = u.reflectMix.mul(inReflFrust).mul(float(1).sub(clamp(dist.sub(3600).div(5000), 0, 0.78)))
             const finalRefl = mix(skyRefl, liveMirror, liveWeight)
 
             const cloudSh = cloudShadowAt(wx, wz)
-            const waterIrr = u.skyCol.mul(0.24).add(u.sunCol.mul(max(float(0.16), u.lightDir.y).mul(0.19).mul(cloudSh)))
+            const waterIrr = u.skyCol.mul(0.18).add(u.sunCol.mul(max(float(0.14), u.lightDir.y).mul(0.14).mul(cloudSh)))
             const beerCol = (shallowC, deepC, sigR, sigG, sigB) => {
               const tRgb = vec3(depth.mul(-sigR).exp(), depth.mul(-sigG).exp(), depth.mul(-sigB).exp())
               return mix(deepC, shallowC, tRgb)
             }
-            const oceanBody = beerCol(u.oceanShallowCol, u.oceanDeepCol, 0.42, 0.14, 0.065)
-            const lakeBody = beerCol(u.lakeShallowCol, u.lakeDeepCol, 0.46, 0.2, 0.14)
-            const streamBody = beerCol(u.lakeShallowCol, u.riverCol, 0.55, 0.34, 0.28)
+            const oceanBody = beerCol(u.oceanShallowCol, u.oceanDeepCol, 0.45, 0.16, 0.08)
+            const lakeBody = beerCol(u.lakeShallowCol.mul(0.62), u.lakeDeepCol.mul(0.55), 0.55, 0.24, 0.18)
+            const streamBody = beerCol(u.lakeShallowCol.mul(0.58), u.riverCol.mul(0.55), 0.62, 0.36, 0.3)
             const bodyCol = oceanBody.mul(isOcean).add(lakeBody.mul(isLake)).add(streamBody.mul(isStream)).mul(waterIrr)
 
             const sssPow = max(float(0), dot(viewDir.negate(), u.lightDir.add(nW.mul(0.45)))).pow(4.0)
-            const sssCol = u.waterSSSCol.mul(sssPow).mul(wL.b).mul(u.sunCol).mul(0.15).mul(cloudSh).mul(isOcean)
+            const sssCol = u.waterSSSCol.mul(sssPow).mul(wL.b).mul(u.sunCol).mul(0.16).mul(cloudSh).mul(isOcean)
             const halfV = normalize(u.lightDir.add(viewDir))
             const ndh = max(float(0), dot(nW, halfV))
-            const specTight = mix(float(520.0), float(110.0), clamp(dist.div(2200), 0, 1))
+            const specTight = mix(float(580.0), float(140.0), clamp(dist.div(2200), 0, 1))
             const glint = u.sunCol
-              .mul(ndh.pow(specTight).mul(2.1).add(ndh.pow(36.0).mul(0.1)))
+              .mul(ndh.pow(specTight).mul(2.4).add(ndh.pow(42.0).mul(0.12)))
               .mul(cloudSh)
               .mul(fresnel.mul(0.65).add(0.35))
 
             const surfWaveA = sin(depth.mul(2.3).add(u.time.mul(2.0)).add(wM.b.mul(4.8))).mul(0.5).add(0.5)
             const surfWaveB = sin(depth.mul(4.1).add(u.time.mul(2.7)).add(wS.b.mul(3.6))).mul(0.5).add(0.5)
             const foamLace = wS.a.mul(0.62).add(wMicro.a.mul(0.38))
-            const oceanSurf = ssTSL(3.0, 0.12, depth)
+            const oceanSurf = ssTSL(2.8, 0.16, depth)
               .mul(surfWaveA.pow(2.6).mul(0.72).add(surfWaveB.pow(3.0).mul(0.38)))
               .mul(foamLace.mul(0.75).add(0.25))
-              .mul(0.84)
-              .add(ssTSL(0.48, 0.03, depth).mul(foamLace.mul(0.55).add(0.45)).mul(0.58))
+              .mul(0.78)
+              .add(ssTSL(0.42, 0.08, depth).mul(foamLace.mul(0.55).add(0.45)).mul(0.48))
               .mul(isOcean)
-            const whitecaps = ssTSL(0.68, 0.92, wL.b.mul(0.55).add(wM.b.mul(0.45)))
+            const whitecaps = ssTSL(0.7, 0.94, wL.b.mul(0.55).add(wM.b.mul(0.45)))
               .mul(foamLace)
               .mul(ssTSL(3.5, 12.0, depth))
               .mul(isOcean)
-              .mul(0.3)
+              .mul(0.26)
 
             const tNx = flSample.r.mul(2).sub(1)
             const tNz = flSample.g.mul(2).sub(1)
             const terrainSlope = sqrt(tNx.mul(tNx).add(tNz.mul(tNz)))
             const rapidTex = rMix.a.mul(0.55).add(rmMix.a.mul(0.45))
-            const rapidsFoam = ssTSL(0.055, 0.22, terrainSlope)
+            // Restrict whitewater rapids strictly to steep rocky channels (eliminates white plastic hillside rivers!)
+            const rapidsFoam = ssTSL(0.18, 0.42, terrainSlope)
               .mul(isStream)
-              .mul(clamp(rapidTex.sub(0.18).mul(2.35), 0, 1))
-              .mul(flux.mul(0.5).add(0.55))
-              .mul(0.88)
-            const bankRipple = ssTSL(0.45, 0.04, depth)
+              .mul(ssTSL(0.32, 0.85, depth))
+              .mul(clamp(rapidTex.sub(0.32).mul(2.1), 0, 1))
+              .mul(flux.mul(0.45).add(0.35))
+              .mul(0.44)
+            const bankRipple = ssTSL(0.42, 0.14, depth)
               .mul(rapidTex)
-              .mul(isStream.mul(0.48).add(isLake.mul(0.2)))
-            const foam = clamp(oceanSurf.add(whitecaps).add(rapidsFoam).add(bankRipple), 0, 0.92).mul(wHeroF)
-            const foamCol = mix(u.skyCol.mul(0.34), vec3(0.95, 0.98, 1.0), float(0.7)).mul(
+              .mul(isStream.mul(0.22))
+            const foam = clamp(oceanSurf.add(whitecaps).add(rapidsFoam).add(bankRipple), 0, 0.85).mul(wHeroF)
+            const foamCol = mix(u.skyCol.mul(0.34), vec3(0.95, 0.98, 1.0), float(0.72)).mul(
               u.sunCol.mul(0.25).mul(cloudSh).add(u.skyCol.mul(0.3)),
             )
 
-            const waterCol = mix(bodyCol.add(sssCol), finalRefl, clamp(fresnel.mul(0.95), 0.03, 0.95)).add(glint)
+            const waterCol = mix(bodyCol.add(sssCol), finalRefl, clamp(fresnel, 0.1, 0.97)).add(glint)
             const withFoam = mix(waterCol, foamCol, foam)
             const finalCol = applyWaterAerial(withFoam, vWp, dist)
-            const optDepth = float(1).sub(depth.mul(mix(float(1.65), float(2.35), isStream)).negate().exp())
+            const optDepth = float(1).sub(depth.mul(mix(float(1.45), float(2.0), isStream)).negate().exp())
+            const bankMask = ssTSL(0.02, 0.24, depth)
             // Dissolve near-Hero water clipmap smoothly onto planetSurface's identical spherical ocean/lake across 2.5..3.76 km & 7.5..14.5 km alt!
             const radialFade = float(1).sub(ssTSL(2500.0, 3760.0, rF))
-            const alpha = clamp(optDepth.mul(0.92).add(fresnel.mul(0.32)).add(foam.mul(0.55)), 0, 0.98)
-              .mul(ssTSL(0.02, 0.14, depth))
+            const alpha = clamp(optDepth.mul(0.92).add(fresnel.mul(0.45)).add(foam.mul(0.45)), 0, 0.98)
+              .mul(bankMask)
               .mul(radialFade)
               .mul(u.waterDetailFade)
             return vec4(finalCol, alpha)
@@ -1926,8 +1995,9 @@ async function main() {
           })
         }
 
-        // World-locked around Hero Valley (0, 0) -> dissolves smoothly onto planetSurface spherical ocean by r = 3.76 km!
-        buildWaterClipmap(TERRAIN_CORE_SPAN, 240, vec2(0, 0), 0, 3800)
+        // Exact zero-overlap 2-tier nested water clipmap: 6m high-res near core ([-588,+588]) + 7.6km outer ocean ring!
+        buildWaterClipmap(1200, 200, u.waterOrigin, 0, 900, 588)
+        buildWaterClipmap(TERRAIN_CORE_SPAN, 180, u.waterOrigin, 588, 3800, 0)
       }
 
       const spHeights = uniformArray(speciesData.map((d) => d.height))
@@ -3603,29 +3673,29 @@ async function main() {
             const lm = worldTerrain.landmarks
             const dx = lm.lake.x - lm.peak.x,
               dz = lm.lake.z - lm.peak.z
-            const baseA = Math.atan2(dx, dz) + Math.sin(flyT * 0.16) * 0.55
-            const cx = lm.lake.x + Math.sin(baseA) * 165
-            const cz = lm.lake.z + Math.cos(baseA) * 165
-            const cy = Math.max(lm.lake.y + 6.5, terrainHeightJS(cx, cz) + 3.8) + Math.sin(flyT * 0.28) * 1.8
+            const baseA = Math.atan2(dx, dz) + Math.sin(flyT * 0.14) * 0.25
+            const cx = lm.lake.x + Math.sin(baseA) * 24
+            const cz = lm.lake.z + Math.cos(baseA) * 24
+            const cy = Math.max(lm.lake.y + 24, terrainHeightJS(cx, cz) + 22) + Math.sin(flyT * 0.24) * 2.0
             camera.position.set(cx, cy, cz)
             syncAnglesFromLookAt(
-              lm.lake.x * 0.35 + lm.peak.x * 0.65,
-              lm.lake.y + Math.min(58, (lm.peak.y - lm.lake.y) * 0.24),
-              lm.lake.z * 0.35 + lm.peak.z * 0.65,
+              lm.lake.x * 0.45 + lm.peak.x * 0.55,
+              lm.lake.y + Math.min(34, (lm.peak.y - lm.lake.y) * 0.14),
+              lm.lake.z * 0.45 + lm.peak.z * 0.55,
             )
           } else if (state.view === 'gorge') {
             const g = worldTerrain.landmarks.gorge
             const px = -g.fz,
               pz = g.fx
-            const along = 25 + Math.sin(flyT * 0.22) * 58
-            const weave = Math.sin(flyT * 0.44) * 12
+            const along = -58 + Math.sin(flyT * 0.18) * 32
+            const weave = Math.sin(flyT * 0.36) * 10
             const cx = g.x + g.fx * along + px * weave
             const cz = g.z + g.fz * along + pz * weave
-            const cy = Math.max(waterLevelJS(cx, cz) + 8.5, terrainHeightJS(cx, cz) + 4.8)
+            const cy = Math.max(g.y + 26, waterLevelJS(cx, cz) + 24, terrainHeightJS(cx, cz) + 16)
             camera.position.set(cx, cy, cz)
-            const tx = g.x + g.fx * (along - 115)
-            const tz = g.z + g.fz * (along - 115)
-            syncAnglesFromLookAt(tx, Math.max(waterLevelJS(tx, tz) + 12, terrainHeightJS(tx, tz) + 10), tz)
+            const tx = g.x + g.fx * (along + 145)
+            const tz = g.z + g.fz * (along + 145)
+            syncAnglesFromLookAt(tx, Math.max(waterLevelJS(tx, tz) + 2, terrainHeightJS(tx, tz) + 2), tz)
           } else if (state.view === 'ridge') {
             const lm = worldTerrain.landmarks
             const dx = lm.lake.x - lm.peak.x,
@@ -3761,9 +3831,38 @@ async function main() {
             }
           }
           if (Math.abs(dollyVel) > 0.001) {
-            const dStep = dollyVel * (state.nav === 'walk' ? 2.2 : baseFlySpd * 0.22) * dt
-            moveDelta.addScaledVector(moveFwd, dStep)
-            dollyVel *= Math.exp(-10 * dt)
+            // Seamless Google-Earth exponential Ground <-> Orbit wheel zoom!
+            const zoomSpd = state.nav === 'walk' ? 3.2 : T.MathUtils.clamp(14 + alt * 1.15, 14, 9500000)
+            const dStep = dollyVel * zoomSpd * dt
+            if (state.nav === 'walk') {
+              moveDelta.addScaledVector(moveFwd, dStep)
+            } else if (dollyVel < 0) {
+              // Pulling OUT: smoothly ascend radially toward Sky -> LEO -> 12,000 km Orbit from ANY altitude!
+              const radialW = T.MathUtils.clamp(0.32 + (alt / 1800) * 0.62, 0.32, 0.94)
+              moveDelta.addScaledVector(moveFwd, dStep * (1 - radialW * 0.55))
+              const lift = -dStep * radialW
+              moveDelta.x += fr.up.x * lift
+              moveDelta.y += fr.up.y * lift
+              moveDelta.z += fr.up.z * lift
+              // Gently tilt gaze toward the planet below once above 1.2 km so Earth stays centered in Orbit!
+              if (alt > 1200) {
+                const desiredPitch = -T.MathUtils.clamp(0.45 + Math.log10(alt / 1200) * 0.32, 0.45, 1.38)
+                targetPitch += (desiredPitch - targetPitch) * Math.min(1, dt * 2.8)
+              }
+            } else {
+              // Zooming IN: above 1.5 km steer straight down toward the planet surface so you NEVER miss Earth!
+              const diveW = T.MathUtils.clamp((alt - 1500) / 18000, 0.0, 0.88)
+              const radialDive = -dStep * diveW
+              moveDelta.addScaledVector(moveFwd, dStep * (1 - diveW * 0.45))
+              moveDelta.x += fr.up.x * radialDive
+              moveDelta.y += fr.up.y * radialDive
+              moveDelta.z += fr.up.z * radialDive
+              // Smoothly level horizon as you descend back into the valley (< 4 km -> -0.22 rad)
+              if (alt < 4500 && targetPitch < -0.28) {
+                targetPitch += (-0.22 - targetPitch) * Math.min(1, dt * 1.8)
+              }
+            }
+            dollyVel *= Math.exp(-7.5 * dt)
           }
 
           camera.position.add(moveDelta)
@@ -3781,8 +3880,11 @@ async function main() {
             camera.position.set(postM.nCam.x * targetR, postM.nCam.y * targetR - R_PLANET, postM.nCam.z * targetR)
           } else {
             const minR = R_PLANET + minSurfElev + 1.2
+            const maxR = R_PLANET + 16500000
             if (postM.rCam < minR) {
               camera.position.set(postM.nCam.x * minR, postM.nCam.y * minR - R_PLANET, postM.nCam.z * minR)
+            } else if (postM.rCam > maxR) {
+              camera.position.set(postM.nCam.x * maxR, postM.nCam.y * maxR - R_PLANET, postM.nCam.z * maxR)
             }
           }
           applySphericalCameraOrientation(camYaw, camPitch)
@@ -3790,11 +3892,11 @@ async function main() {
         // Compute true 6,371 km Earth-scale altitude for seamless Ground -> Sky -> Stratosphere -> LEO -> Orbit LOD!
         const camMetrics = planetCamMetricsJS(camera.position.x, camera.position.y, camera.position.z)
         const camAlt = camMetrics.camAlt
-        const targetNear = T.MathUtils.clamp(0.35 + camAlt * 0.0035, 0.35, 80000)
+        const targetNear = T.MathUtils.clamp(0.35 + camAlt * 0.0025, 0.35, 50000)
         const targetFar = T.MathUtils.clamp(
-          camAlt > 15000 ? camAlt * 4.5 + R_PLANET * 3.5 : 65000 + camAlt * 140,
-          65000,
-          45000000,
+          camAlt > 12000 ? camAlt * 5.0 + R_PLANET * 3.5 : 85000 + camAlt * 180,
+          85000,
+          50000000,
         )
         if (Math.abs(targetNear - lastCamNear) / lastCamNear > 0.04 || Math.abs(targetFar - lastCamFar) / lastCamFar > 0.04) {
           camera.near = lastCamNear = targetNear
@@ -3837,6 +3939,11 @@ async function main() {
         const tileOriginZ = Math.round(camera.position.z / MAP_SPAN) * MAP_SPAN
         u.terrainOrigin.value.set(tileOriginX, tileOriginZ)
         u.terrainOuterOrigin.value.set(tileOriginX, tileOriginZ)
+        // Snap high-res 6m near-water core around camera inside Hero Valley
+        u.waterOrigin.value.set(
+          Math.round(T.MathUtils.clamp(camera.position.x, -2600, 2600) / 6) * 6,
+          Math.round(T.MathUtils.clamp(camera.position.z, -2600, 2600) / 6) * 6,
+        )
         const coreStep = (WORLD_HALF * 2) / u.gridSide.value
         u.forestOrigin.value.set(
           Math.floor(camera.position.x / coreStep),
@@ -3956,15 +4063,23 @@ async function main() {
           // 4) Live Half-Res HDR Planar Mirror Reflection Pass (reflects REAL CDLOD snow mountains, 1M trees & clouds!)
           if (state.water && showWaterDetail && u.reflectMix.value > 0.02) {
             const lm = worldTerrain.landmarks
-            const nearSample = worldTerrain.sampleJS(camera.position.x + dirX * 45, camera.position.z + dirZ * 45)
-            const lookSample = worldTerrain.sampleJS(camera.position.x + dirX * 130, camera.position.z + dirZ * 130)
-            const underSample = worldTerrain.sampleJS(camera.position.x, camera.position.z)
             let waterRefY = SEA_LEVEL
             if (state.view === 'lake' || Math.hypot(camera.position.x - lm.lake.x, camera.position.z - lm.lake.z) < 340) {
               waterRefY = lm.lake.y
-            } else if (nearSample.waterDepth > 0.14) waterRefY = nearSample.waterY
-            else if (lookSample.waterDepth > 0.18) waterRefY = lookSample.waterY
-            else if (underSample.waterDepth > 0.18) waterRefY = underSample.waterY
+            } else if (state.view === 'gorge') {
+              waterRefY = lm.gorge.y
+            } else {
+              // Probe along camera look direction + underfoot to lock planar reflection to the exact flat water surface!
+              const probes = [0, 18, 38, 68, 110, 175]
+              for (let pi = 0; pi < probes.length; pi++) {
+                const pd = probes[pi]
+                const ps = worldTerrain.sampleJS(camera.position.x + dirX * pd, camera.position.z + dirZ * pd)
+                if (ps.waterDepth > 0.14) {
+                  waterRefY = ps.waterSurfY ?? ps.waterY
+                  break
+                }
+              }
+            }
             if (camera.position.y > waterRefY + 0.4) {
               reflectCam.fov = camera.fov
               reflectCam.aspect = camera.aspect
