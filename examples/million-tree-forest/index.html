@@ -240,8 +240,9 @@
       </div>
       <div class="row">
         <span>Varieties</span>
-        <button data-k="variants" data-v="3">3 trees</button>
-        <button data-k="variants" data-v="6">6 trees</button>
+        <button data-k="variants" data-v="3">3 (Mature)</button>
+        <button data-k="variants" data-v="6">6 (Ages)</button>
+        <button data-k="variants" data-v="9">9 (All Ages)</button>
       </div>
       <div class="row">
         <span>Camera</span>
@@ -252,11 +253,16 @@
         <button data-k="view" data-v="vista">1M Vista</button>
       </div>
       <div class="row">
+        <span>Nav</span>
+        <button data-k="nav" data-v="walk">Walk (1.7m)</button>
+        <button data-k="nav" data-v="fly">Fly</button>
+        <button data-k="fly" data-v="toggle">Auto-Tour</button>
+      </div>
+      <div class="row">
         <span>Tech</span>
         <button data-k="meshlets" data-v="toggle">Meshlets</button>
         <button data-k="hzb" data-v="toggle">HZB Occlusion</button>
         <button data-k="wind" data-v="toggle">Wind</button>
-        <button data-k="fly" data-v="toggle">Auto-Fly</button>
       </div>
       <div class="row">
         <span>Inspect</span>
@@ -274,7 +280,7 @@
     </div>
     <div id="credits">
       Built on <a href="https://github.com/SamG-Coder/ProcThreeTree" target="_blank">ProcThreeTree</a> +
-      <a href="https://threejs.org/" target="_blank">Three.js r187 WebGPU</a> · Drag to orbit, scroll to zoom
+      <a href="https://threejs.org/" target="_blank">Three.js r187 WebGPU</a> · Drag to look/orbit · WASD to walk/fly (Shift = sprint, Q/E = altitude)
     </div>
     <script type="module" src="./main.js"></script>
   </body>

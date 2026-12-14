@@ -66,10 +66,10 @@ const WORLDS = {
       { species: 'Silver Birch', seed: 309 },
     ],
     flora: [
-      { species: 'Blue Fescue', seed: 11, scale: 1.0 },
-      { species: 'Western Sword Fern', seed: 23, scale: 0.95 },
-      { species: 'Oxeye Daisy', seed: 37, scale: 0.95 },
-      { species: 'Royal Bluebell', seed: 51, scale: 1.05 },
+      { species: 'Blue Fescue', seed: 11, scale: 1.35 },
+      { species: 'Western Sword Fern', seed: 23, scale: 1.15 },
+      { species: 'Oxeye Daisy', seed: 37, scale: 1.15 },
+      { species: 'Royal Bluebell', seed: 51, scale: 1.4 },
     ],
     skyTop: 0x4f7db8,
     skyHorizon: 0xb6cde3,
@@ -95,10 +95,10 @@ const WORLDS = {
       { species: 'Japanese Maple', seed: 618 },
     ],
     flora: [
-      { species: 'Fountain Grass', seed: 14, scale: 0.9 },
-      { species: 'Western Sword Fern', seed: 27, scale: 0.95 },
-      { species: 'Common Poppy', seed: 39, scale: 0.95 },
-      { species: 'Oxeye Daisy', seed: 52, scale: 0.95 },
+      { species: 'Fountain Grass', seed: 14, scale: 1.15 },
+      { species: 'Western Sword Fern', seed: 27, scale: 1.15 },
+      { species: 'Common Poppy', seed: 39, scale: 1.15 },
+      { species: 'Oxeye Daisy', seed: 52, scale: 1.15 },
     ],
     skyTop: 0x5c7ca8,
     skyHorizon: 0xdcc4a8,
@@ -124,10 +124,10 @@ const WORLDS = {
       { species: 'African Baobab', seed: 733 },
     ],
     flora: [
-      { species: 'Western Sword Fern', seed: 18, scale: 1.05 },
-      { species: 'Fountain Grass', seed: 31, scale: 0.95 },
-      { species: 'Large-leaved Lupine', seed: 44, scale: 0.95 },
-      { species: 'Common Poppy', seed: 58, scale: 0.95 },
+      { species: 'Western Sword Fern', seed: 18, scale: 1.25 },
+      { species: 'Fountain Grass', seed: 31, scale: 1.15 },
+      { species: 'Large-leaved Lupine', seed: 44, scale: 1.1 },
+      { species: 'Common Poppy', seed: 58, scale: 1.15 },
     ],
     skyTop: 0x3b84bf,
     skyHorizon: 0xaed9d4,
@@ -153,10 +153,10 @@ const WORLDS = {
       { species: 'Japanese Maple', seed: 839 },
     ],
     flora: [
-      { species: 'Pink Muhly', seed: 19, scale: 0.95 },
-      { species: 'Large-leaved Lupine', seed: 33, scale: 1.0 },
-      { species: 'Common Poppy', seed: 47, scale: 0.95 },
-      { species: 'Blue Fescue', seed: 61, scale: 1.05 },
+      { species: 'Pink Muhly', seed: 19, scale: 1.25 },
+      { species: 'Large-leaved Lupine', seed: 33, scale: 1.15 },
+      { species: 'Common Poppy', seed: 47, scale: 1.15 },
+      { species: 'Blue Fescue', seed: 61, scale: 1.35 },
     ],
     skyTop: 0x1b1a3c,
     skyHorizon: 0x8e4c64,
@@ -177,11 +177,13 @@ const WORLDS = {
 }
 
 const q = new URLSearchParams(location.search)
+const qVar = Number(q.get('variants') || 6)
 const state = {
   world: WORLDS[q.get('world')] ? q.get('world') : 'alpine',
   count: Number(q.get('trees') || 1000000),
-  variants: Number(q.get('variants') || 3) === 6 ? 6 : 3,
+  variants: qVar === 3 || qVar === 9 ? qVar : 6,
   view: q.get('view') || 'meadow',
+  nav: q.get('nav') === 'fly' ? 'fly' : 'walk',
   meshlets: q.get('meshlets') !== '0',
   hzb: q.get('hzb') !== '0',
   fly: q.get('fly') !== '0',
@@ -191,8 +193,8 @@ const state = {
 }
 
 const MAX_TREES = 1000000
-const HERO_CAP_PER_SPECIES = 8
-const NEAR_CAP_PER_SPECIES = 160
+const HERO_CAP_PER_SPECIES = 28
+const NEAR_CAP_PER_SPECIES = 260
 const MID_CAP = 320000
 const FAR_CAP = 850000
 const WORLD_HALF = 2350
@@ -203,10 +205,16 @@ const IMPOSTOR_TILE = 128
 const ATLAS_SIZE = IMPOSTOR_GRID * IMPOSTOR_TILE
 const MAX_SAFE_MIP = 5
 
-// Ground-level undergrowth ring (world-grid snapped ahead of camera, 261m x 261m!)
-const FLORA_GRID = 180
-const FLORA_STEP = 1.45
-const FLORA_CAP_PER_SPECIES = 9000
+// Two-ring world-grid-snapped meadow flora:
+// Inner ring (0.58 m step) = ultra-dense lush carpet right around you;
+// Outer ring (1.60 m step) = broad lush clumps stretching 165 m across the meadow & overhead!
+const FLORA_INNER = 148
+const FLORA_INNER_STEP = 0.58
+const FLORA_OUTER = 148
+const FLORA_OUTER_STEP = 1.6
+const FLORA_INNER_COUNT = FLORA_INNER * FLORA_INNER
+const FLORA_TOTAL_CELLS = FLORA_INNER_COUNT + FLORA_OUTER * FLORA_OUTER
+const FLORA_CAP_PER_SPECIES = 11000
 
 // GPU HZB Occlusion Pyramid (256x128 -> 1x1, 9 levels, linear depth in [0, 1] over 8192 m)
 const HZB_W = 256
@@ -348,20 +356,45 @@ function packPartMeshlets(part) {
   }
 }
 
-async function buildWorldAssets(worldDef, variantCount = 3) {
+async function buildWorldAssets(worldDef, variantCount = 6) {
   setLoad(8, `Preparing ${worldDef.label}…`, worldDef.label)
   await nextFrame()
 
   const offscreen = new WGL.WebGLRenderer({ antialias: false, preserveDrawingBuffer: false })
   offscreen.setSize(16, 16)
 
-  const treeSpecs =
-    variantCount === 6
-      ? [
-          ...worldDef.trees,
-          ...worldDef.trees.map((t, i) => ({ species: t.species, seed: t.seed + 137 + i * 29 })),
-        ]
-      : worldDef.trees
+  // Real ProcThreeTree biological growth ages:
+  // 3 = 3 Mature (90y)
+  // 6 = 3 Mature (90y) + 2 Young (24y) + 1 Sapling (8y)
+  // 9 = all 3 species at all 3 biological ages (90y Mature, 24y Young, 8y Sapling)
+  const matureSpecs = worldDef.trees.map((t) => ({ ...t, growth: { age: 90 }, ageLabel: '90y mature' }))
+  let treeSpecs
+  if (variantCount === 3) {
+    treeSpecs = matureSpecs
+  } else if (variantCount === 9) {
+    treeSpecs = [
+      ...matureSpecs,
+      ...worldDef.trees.map((t, i) => ({
+        species: t.species,
+        seed: t.seed + 137 + i * 29,
+        growth: { age: 24 },
+        ageLabel: '24y young',
+      })),
+      ...worldDef.trees.map((t, i) => ({
+        species: t.species,
+        seed: t.seed + 271 + i * 43,
+        growth: { age: 8 },
+        ageLabel: '8y sapling',
+      })),
+    ]
+  } else {
+    treeSpecs = [
+      ...matureSpecs,
+      { species: worldDef.trees[0].species, seed: worldDef.trees[0].seed + 137, growth: { age: 24 }, ageLabel: '24y young' },
+      { species: worldDef.trees[1].species, seed: worldDef.trees[1].seed + 166, growth: { age: 24 }, ageLabel: '24y young' },
+      { species: worldDef.trees[2].species, seed: worldDef.trees[2].seed + 271, growth: { age: 8 }, ageLabel: '8y sapling' },
+    ]
+  }
 
   const rgbaLayerBytes = ATLAS_SIZE * ATLAS_SIZE * 4
   const speciesData = []
@@ -371,7 +404,7 @@ async function buildWorldAssets(worldDef, variantCount = 3) {
   for (let s = 0; s < treeSpecs.length; s++) {
     setLoad(
       12 + Math.round((s / treeSpecs.length) * 56),
-      `Building Hero HD + 64-angle BC3 impostor ${s + 1}/${treeSpecs.length}: ${treeSpecs[s].species}…`,
+      `Growing ${treeSpecs[s].ageLabel} ${treeSpecs[s].species} (${s + 1}/${treeSpecs.length})…`,
       worldDef.label,
     )
     await nextFrame()
@@ -482,11 +515,69 @@ async function main() {
   const camera = new T.PerspectiveCamera(50, innerWidth / innerHeight, 0.35, 7800)
   const controls = new OrbitControls(camera, renderer.domElement)
   controls.enableDamping = true
-  controls.maxPolarAngle = Math.PI * 0.495
+  controls.dampingFactor = 0.08
+  controls.zoomToCursor = true
+  controls.minDistance = 1.5
+  controls.maxDistance = 2600
+  controls.maxPolarAngle = Math.PI * 0.85
   controls.addEventListener('start', () => {
     state.fly = false
     syncButtons()
   })
+
+  // Free-fly WASD / Arrow / QE + Shift keyboard navigation so you can fly right up to ANY tree in Hero HD!
+  const keys = new Set()
+  addEventListener('keydown', (e) => {
+    const code = e.code
+    if (
+      code === 'KeyW' ||
+      code === 'KeyA' ||
+      code === 'KeyS' ||
+      code === 'KeyD' ||
+      code === 'KeyQ' ||
+      code === 'KeyE' ||
+      code === 'ArrowUp' ||
+      code === 'ArrowDown' ||
+      code === 'ArrowLeft' ||
+      code === 'ArrowRight' ||
+      code === 'ShiftLeft' ||
+      code === 'ShiftRight'
+    ) {
+      keys.add(code)
+      if (state.fly) {
+        state.fly = false
+        syncButtons()
+      }
+    }
+  })
+  addEventListener('keyup', (e) => keys.delete(e.code))
+  addEventListener('blur', () => keys.clear())
+  const moveFwd = new T.Vector3()
+  const moveRight = new T.Vector3()
+  const moveDelta = new T.Vector3()
+
+  function applyNavMode(mode) {
+    state.nav = mode
+    if (mode === 'walk') {
+      // Human eye height = 1.70 m, look-around pivot 3.5 m ahead so mouse-drag turns your head naturally!
+      const gy = terrainHeightJS(camera.position.x, camera.position.z)
+      camera.position.y = gy + 1.7
+      camera.getWorldDirection(moveFwd)
+      controls.target.copy(camera.position).addScaledVector(moveFwd, 3.5)
+      controls.enableZoom = false
+      controls.enablePan = false
+      controls.rotateSpeed = -0.55
+      controls.maxPolarAngle = Math.PI * 0.88
+      controls.minPolarAngle = Math.PI * 0.12
+    } else {
+      controls.enableZoom = true
+      controls.enablePan = true
+      controls.rotateSpeed = 0.8
+      controls.maxPolarAngle = Math.PI * 0.85
+      controls.minPolarAngle = 0.05
+    }
+    controls.update()
+  }
 
   function applyView(v) {
     state.view = v
@@ -495,21 +586,26 @@ async function main() {
       const cy = terrainHeightJS(2.4, -14.5)
       camera.position.set(2.4, cy + 5.4, -14.5)
       controls.target.set(0, ty + 7.2, -32)
+      applyNavMode('fly')
     } else if (v === 'meadow') {
       const y = terrainHeightJS(0, 26)
-      camera.position.set(0, y + 2.2, 26)
-      controls.target.set(0, terrainHeightJS(0, -32) + 6.5, -32)
+      camera.position.set(0, y + 1.7, 26)
+      controls.target.set(0, terrainHeightJS(0, -32) + 5.0, -32)
+      applyNavMode('walk')
     } else if (v === 'valley') {
       const y = terrainHeightJS(0, 380)
       camera.position.set(0, y + 65, 380)
       controls.target.set(0, y + 18, -220)
+      applyNavMode('fly')
     } else if (v === 'canopy') {
       const y = terrainHeightJS(120, 140)
       camera.position.set(120, y + 28, 140)
       controls.target.set(220, y + 22, -40)
+      applyNavMode('fly')
     } else {
       camera.position.set(0, 360, 1450)
       controls.target.set(0, 45, -450)
+      applyNavMode('fly')
     }
     controls.update()
   }
@@ -598,7 +694,8 @@ async function main() {
         showClusters: uniform(state.clusters ? 1 : 0),
         hzbEnabled: uniform(state.hzb ? 1 : 0),
         camPos: uniform(new T.Vector3()),
-        floraOrigin: uniform(new T.Vector2()),
+        floraInnerOrigin: uniform(new T.Vector2()),
+        floraOuterOrigin: uniform(new T.Vector2()),
         sunDir: uniform(sunDir),
         sunCol: uniform(sunCol),
         skyCol: uniform(skyCol),
@@ -658,7 +755,7 @@ async function main() {
 
       // ── Organic Rolling Terrain (Main Scene + Linear-Depth Occluder Scene) ─
       {
-        const segs = 220
+        const segs = 380
         const geo = new T.PlaneGeometry(WORLD_HALF * 2.35, WORLD_HALF * 2.35, segs, segs)
         geo.rotateX(-Math.PI / 2)
         const pos = geo.attributes.position
@@ -736,26 +833,18 @@ async function main() {
           float(0.45),
           select(is1, float(2.1), select(is2, float(4.2), hash(id.mul(uint(43)).add(uint(7))).mul(Math.PI * 2))),
         )
-        // Biological age curve: saplings (0.45x) -> mature canopy (0.72-1.18x) -> tall elders (up to 1.42x)!
+        // Subtle natural individual variation (0.86x - 1.16x); real saplings & young trees come from ProcThreeTree growth: { age }!
         const ageRaw = hash(id.mul(uint(59)).add(uint(19)))
-        const ageScale = select(
-          ageRaw.lessThan(0.2),
-          ageRaw.div(0.2).mul(0.27).add(0.45),
-          select(
-            ageRaw.greaterThan(0.86),
-            ageRaw.sub(0.86).div(0.14).mul(0.24).add(1.18),
-            ageRaw.sub(0.2).div(0.66).mul(0.46).add(0.72),
-          ),
-        )
+        const natScale = ageRaw.mul(0.3).add(0.86)
         const scale = select(
           is0,
-          float(1.12),
-          select(is1, float(0.88), select(is2, float(1.22), ageScale)),
+          float(1.06),
+          select(is1, float(1.0), select(is2, float(1.04), natScale)),
         )
-        // Subtle per-tree silhouette proportion variety (slender vs broad crown, zero extra VRAM!)
+        // Subtle per-tree silhouette proportion variety (+/-9%, realistic trunk/canopy ratio)
         const shapeHash = hash(id.mul(uint(67)).add(uint(23)))
-        const scaleXZ = scale.mul(shapeHash.sub(0.5).mul(0.24).add(1.0))
-        const scaleY = scale.mul(float(0.5).sub(shapeHash).mul(0.2).add(1.0))
+        const scaleXZ = scale.mul(shapeHash.sub(0.5).mul(0.18).add(1.0))
+        const scaleY = scale.mul(float(0.5).sub(shapeHash).mul(0.16).add(1.0))
         const spHash = hash(id.mul(uint(73)).add(uint(29)))
         const sp = select(
           is0,
@@ -766,7 +855,8 @@ async function main() {
             select(is2, uint(Math.min(2, S - 1)), floor(spHash.mul(S)).min(S - 1).toUint()),
           ),
         )
-        const y = terrainHeightTSL(x, z)
+        // Root every trunk gently into sloped terrain (-0.55m) so trees NEVER float on hillsides!
+        const y = terrainHeightTSL(x, z).sub(scaleY.mul(0.55))
         const t0 = hash(id.mul(uint(89)).add(uint(5)))
         const t1 = hash(id.mul(uint(97)).add(uint(13)))
         // Young saplings slightly fresher/brighter; ancient elders richer/deeper
@@ -838,8 +928,8 @@ async function main() {
         If(u.hzbEnabled.greaterThan(0.5), () => {
           const clip = u.projView.mul(vec4(center, 1)).toVar()
           const viewZ = clip.w
-          // Never HZB-occlude spheres close to or straddling the near plane
-          If(viewZ.greaterThan(rad.mul(1.8).add(8.0)), () => {
+          // Never HZB-occlude foreground Hero/Near trees (<65m) so close-up trees/meshlets NEVER pop!
+          If(viewZ.greaterThan(max(float(65.0), rad.mul(2.0).add(12.0))), () => {
             const ndcX = clip.x.div(viewZ)
             const ndcY = clip.y.div(viewZ)
             const halfU = rad.mul(u.projX).div(viewZ).mul(0.5)
@@ -933,7 +1023,8 @@ async function main() {
       const midList = instancedArray(MID_CAP, 'uint')
       const farList = instancedArray(FAR_CAP, 'uint')
       const floraList = instancedArray(F * FLORA_CAP_PER_SPECIES, 'vec4')
-      const pairList = instancedArray(totalPairs, 'uint')
+      // 2 uints per emitted meshlet pair ([rawId, mIdx]) -> ZERO bit-packing collision even at 1,000,000 trees!
+      const pairList = instancedArray(totalPairs * 2, 'uint')
 
       const readUint = (node, cap) => storage(node.value, 'uint', cap).toReadOnly()
       const readVec4 = (node, cap) => storage(node.value, 'vec4', cap).toReadOnly()
@@ -942,7 +1033,7 @@ async function main() {
       const midRead = readUint(midList, MID_CAP)
       const farRead = readUint(farList, FAR_CAP)
       const floraRead = readVec4(floraList, F * FLORA_CAP_PER_SPECIES)
-      const pairRead = readUint(pairList, totalPairs)
+      const pairRead = readUint(pairList, totalPairs * 2)
 
       owned.push(() => {
         counterAttr.dispose()
@@ -958,13 +1049,13 @@ async function main() {
         for (let i = 0; i < COUNTER_COUNT; i++) atomicStore(counters.element(uint(i)), uint(0))
       })().compute(1)
 
-      // 4-Tier Adaptive Screen-Height Thresholds (overlap-solid IGN dissolve = ZERO sky holes!)
-      const HERO_LO = 290.0
-      const HERO_MID = 330.0
-      const HERO_HI = 370.0
-      const NEAR_LO = 110.0
-      const NEAR_MID = 125.0
-      const NEAR_HI = 140.0
+      // 4-Tier Adaptive Screen-Height Thresholds (sized so HERO/NEAR caps NEVER overflow = ZERO random swapping!)
+      const HERO_LO = 340.0
+      const HERO_MID = 385.0
+      const HERO_HI = 430.0
+      const NEAR_LO = 152.0
+      const NEAR_MID = 170.0
+      const NEAR_HI = 188.0
       const FAR_LO = 7.5
       const FAR_HI = 11.0
 
@@ -997,7 +1088,7 @@ async function main() {
                 atomicAdd(counters.element(uint(OCCLUDED_C)), uint(1))
               }).Else(() => {
                 const dist = max(float(1), center.sub(u.camPos).length())
-                const px = spHeights.element(p.sp).mul(p.scale).mul(u.focal).div(dist)
+                const px = spHeights.element(p.sp).mul(p.scaleY).mul(u.focal).div(dist)
 
                 const heroAccepted = float(0).toVar()
                 If(px.greaterThanEqual(HERO_LO), () => {
@@ -1088,9 +1179,9 @@ async function main() {
               atomicAdd(counters.element(uint(MESHLETS_DRAWN_C)), uint(1))
               const pSlot = atomicAdd(counters.element(uint(pairCounterIdx)), uint(1)).toVar()
               If(pSlot.lessThan(uint(g.pairCap)), () => {
-                pairList
-                  .element(uint(g.pairOffset).add(pSlot))
-                  .assign(keepSolidBit.shiftLeft(uint(31)).bitOr(treeId.shiftLeft(uint(12))).bitOr(mIdx))
+                const pairIdx = uint(g.pairOffset).add(pSlot).mul(uint(2))
+                pairList.element(pairIdx).assign(rawId)
+                pairList.element(pairIdx.add(uint(1))).assign(mIdx)
               })
             }).Else(() => {
               atomicAdd(counters.element(uint(MESHLETS_CULLED_C)), uint(1))
@@ -1099,25 +1190,40 @@ async function main() {
         })().compute(g.treeCap * mCount)
       })
 
-      // ── Ground-level Meadow Flora Compute Pass (1 flat storage buffer) ────
+      // ── Two-Ring Dense Meadow Flora Compute Pass (0.58m lush inner + 1.60m wide outer!) ─
       const floraPass = Fn(() => {
         const id = instanceIndex
-        const gx = float(id.mod(uint(FLORA_GRID))).sub(FLORA_GRID * 0.5)
-        const gz = float(id.div(uint(FLORA_GRID))).sub(FLORA_GRID * 0.5)
-        const cellX = u.floraOrigin.x.add(gx)
-        const cellZ = u.floraOrigin.y.add(gz)
+        const isInner = id.lessThan(uint(FLORA_INNER_COUNT))
+        const localId = select(isInner, id, id.sub(uint(FLORA_INNER_COUNT)))
+        const gridW = select(isInner, uint(FLORA_INNER), uint(FLORA_OUTER))
+        const step = select(isInner, float(FLORA_INNER_STEP), float(FLORA_OUTER_STEP))
+        const halfG = select(isInner, float(FLORA_INNER * 0.5), float(FLORA_OUTER * 0.5))
+        const origin = select(isInner, u.floraInnerOrigin, u.floraOuterOrigin)
+        const gx = float(localId.mod(gridW)).sub(halfG)
+        const gz = float(localId.div(gridW)).sub(halfG)
+        const cellX = origin.x.add(gx)
+        const cellZ = origin.y.add(gz)
         const cellHash = fract(sin(dot(vec2(cellX, cellZ), vec2(127.1, 311.7))).mul(43758.5453))
         const jx = fract(sin(dot(vec2(cellX, cellZ), vec2(269.5, 183.3))).mul(43758.5453)).sub(0.5)
         const jz = fract(sin(dot(vec2(cellX, cellZ), vec2(419.2, 371.9))).mul(43758.5453)).sub(0.5)
-        const wx = cellX.add(jx.mul(0.85)).mul(FLORA_STEP)
-        const wz = cellZ.add(jz.mul(0.85)).mul(FLORA_STEP)
-        const wy = terrainHeightTSL(wx, wz)
+        const wx = cellX.add(jx.mul(0.88)).mul(step)
+        const wz = cellZ.add(jz.mul(0.88)).mul(step)
+        const wy = terrainHeightTSL(wx, wz).sub(0.06)
         const pos = vec3(wx, wy, wz)
         const dist = pos.sub(u.camPos).length()
-        const focusXZ = u.floraOrigin.mul(FLORA_STEP)
-        const ringDist = vec2(wx, wz).sub(focusXZ).length()
+        const innerFocus = u.floraInnerOrigin.mul(FLORA_INNER_STEP)
+        const outerFocus = u.floraOuterOrigin.mul(FLORA_OUTER_STEP)
+        const innerR = vec2(wx, wz).sub(innerFocus).length()
+        const outerR = vec2(wx, wz).sub(outerFocus).length()
 
-        If(dist.lessThan(400).and(ringDist.lessThan(130)), () => {
+        // Inner covers [0..44m] densely; Outer seamlessly continues [38m..118m] with wider lush clumps!
+        const inRing = select(
+          isInner,
+          innerR.lessThan(44.0).and(dist.lessThan(110.0)),
+          outerR.lessThan(118.0).and(innerR.greaterThan(36.0).or(dist.greaterThan(90.0))).and(dist.lessThan(380.0)),
+        )
+
+        If(inRing, () => {
           const vis = float(1).toVar()
           for (let k = 0; k < 6; k++) {
             const pl = u.planes[k]
@@ -1128,13 +1234,15 @@ async function main() {
           If(vis.greaterThan(0.5), () => {
             const clear = clearingMaskTSL(wx, wz)
             const yaw = cellHash.mul(Math.PI * 2)
-            // True 1:1 botanical scale with natural +/-22% plant size variation
-            const sc = float(0.78).add(fract(cellHash.mul(17.3)).mul(0.44))
+            // Outer clumps are 1.65x broader so distant/overhead meadows look full & lush!
+            const baseSc = float(0.82).add(fract(cellHash.mul(17.3)).mul(0.46))
+            const ringMult = select(isInner, float(1.0), float(1.65))
+            const sc = baseSc.mul(ringMult)
             const packed = vec4(wx, wy, wz, yaw.add(floor(sc.mul(100)).mul(10)))
             const pick = select(
-              clear.greaterThan(0.28),
-              select(cellHash.lessThan(0.38), uint(0), select(cellHash.lessThan(0.68), uint(2), uint(3))),
-              select(cellHash.lessThan(0.55), uint(0), uint(1)),
+              clear.greaterThan(0.26),
+              select(cellHash.lessThan(0.4), uint(0), select(cellHash.lessThan(0.7), uint(2), uint(3))),
+              select(cellHash.lessThan(0.52), uint(0), uint(1)),
             )
             const slot = atomicAdd(counters.element(pick.add(uint(FLORA_C_BASE))), uint(1)).toVar()
             If(slot.lessThan(uint(FLORA_CAP_PER_SPECIES)), () => {
@@ -1142,7 +1250,7 @@ async function main() {
             })
           })
         })
-      })().compute(FLORA_GRID * FLORA_GRID)
+      })().compute(FLORA_TOTAL_CELLS)
 
       // ── Indirect Draw Registry ────────────────────────────────────────────
       const draws = []
@@ -1224,10 +1332,11 @@ async function main() {
             fog: false,
           })
 
-          const packedEntry = pairRead.element(uint(g.pairOffset).add(instanceIndex))
-          const keepSolid = float(packedEntry.shiftRight(uint(31)))
-          const treeId = packedEntry.shiftRight(uint(12)).bitAnd(uint(0xfffff))
-          const mIdx = packedEntry.bitAnd(uint(4095))
+          const pairIdx = uint(g.pairOffset).add(instanceIndex).mul(uint(2))
+          const rawEntry = pairRead.element(pairIdx)
+          const mIdx = pairRead.element(pairIdx.add(uint(1)))
+          const keepSolid = float(rawEntry.shiftRight(uint(20)).bitAnd(uint(1)))
+          const treeId = rawEntry.bitAnd(uint(0xfffff))
           const dBase = mIdx.mul(uint(4))
           const firstVert = mDesc.element(dBase)
           const firstTri = mDesc.element(dBase.add(uint(2)))
@@ -1250,9 +1359,9 @@ async function main() {
           const cs = cos(p.yaw)
           const sn = sin(p.yaw)
           const spC = spCenters.element(uint(g.s))
-          const center = vec3(p.x, p.y.add(spC.y.mul(p.scale)), p.z)
+          const center = vec3(p.x, p.y.add(spC.y.mul(p.scaleY)), p.z)
           const dist = max(float(1), center.sub(u.camPos).length())
-          const pxH = float(sp.height).mul(p.scale).mul(u.focal).div(dist)
+          const pxH = float(sp.height).mul(p.scaleY).mul(u.focal).div(dist)
           const fade = computeFade(pxH, keepSolid)
 
           mat.positionNode = Fn(() => {
@@ -1282,6 +1391,15 @@ async function main() {
           const vCol = varying(vc)
           const vTint = varying(p.tint).setInterpolation('flat', 'either')
           const vDist = varying(dist)
+          const vWpDist = varying(
+            vec3(
+              p.x.add(pu.x.mul(cs).add(pu.z.mul(sn)).mul(p.scaleXZ)),
+              p.y.add(pu.y.mul(p.scaleY)),
+              p.z.add(pu.z.mul(cs).sub(pu.x.mul(sn)).mul(p.scaleXZ)),
+            )
+              .sub(u.camPos)
+              .length(),
+          )
           const vFade = varying(fade).setInterpolation('flat', 'either')
           const clusterKey = mIdx.add(treeId.mul(uint(37))).add(uint(gi * 131))
           const vCluster = varying(clusterRgb(clusterKey)).setInterpolation('flat', 'either')
@@ -1302,7 +1420,10 @@ async function main() {
               : float(1)
             return vec4(finalCol, cov)
           })()
-          mat.maskNode = vFade.greaterThanEqual(0.999).or(dither().lessThan(vFade))
+          // Smooth camera-lens proximity dissolve (0.55m..1.65m) eliminates harsh near-plane clipping inside foliage!
+          const camFadeM = clamp(vWpDist.sub(0.55).div(1.1), 0, 1)
+          const totalFadeM = vFade.mul(camFadeM)
+          mat.maskNode = totalFadeM.greaterThanEqual(0.999).or(dither().lessThan(totalFadeM))
 
           const mesh = new T.Mesh(geo, mat)
           mesh.visible = state.meshlets
@@ -1329,9 +1450,9 @@ async function main() {
           const cs = cos(p.yaw)
           const sn = sin(p.yaw)
           const spC = spCenters.element(uint(g.s))
-          const center = vec3(p.x, p.y.add(spC.y.mul(p.scale)), p.z)
+          const center = vec3(p.x, p.y.add(spC.y.mul(p.scaleY)), p.z)
           const dist = max(float(1), center.sub(u.camPos).length())
-          const pxH = float(sp.height).mul(p.scale).mul(u.focal).div(dist)
+          const pxH = float(sp.height).mul(p.scaleY).mul(u.focal).div(dist)
           const fade = computeFade(pxH, keepSolidW)
 
           mat.positionNode = Fn(() => {
@@ -1361,6 +1482,15 @@ async function main() {
           const vCol = varying(attribute('color', 'vec3'))
           const vTint = varying(p.tint).setInterpolation('flat', 'either')
           const vDist = varying(dist)
+          const vWpDistW = varying(
+            vec3(
+              p.x.add(positionGeometry.x.mul(cs).add(positionGeometry.z.mul(sn)).mul(p.scaleXZ)),
+              p.y.add(positionGeometry.y.mul(p.scaleY)),
+              p.z.add(positionGeometry.z.mul(cs).sub(positionGeometry.x.mul(sn)).mul(p.scaleXZ)),
+            )
+              .sub(u.camPos)
+              .length(),
+          )
           const vFade = varying(fade).setInterpolation('flat', 'either')
 
           mat.colorNode = Fn(() => {
@@ -1372,7 +1502,9 @@ async function main() {
               : float(1)
             return vec4(mix(lit, tierCol, u.showTiers.mul(0.75)), cov)
           })()
-          mat.maskNode = vFade.greaterThanEqual(0.999).or(dither().lessThan(vFade))
+          const camFadeW = clamp(vWpDistW.sub(0.55).div(1.1), 0, 1)
+          const totalFadeW = vFade.mul(camFadeW)
+          mat.maskNode = totalFadeW.greaterThanEqual(0.999).or(dither().lessThan(totalFadeW))
 
           const mesh = new T.Mesh(geo, mat)
           mesh.visible = !state.meshlets
@@ -1399,7 +1531,7 @@ async function main() {
         const radXZ = spRadii.element(p.sp).mul(p.scaleXZ)
         const radY = spRadii.element(p.sp).mul(p.scaleY)
         const center = vec3(p.x, p.y.add(spC.y.mul(p.scaleY)), p.z)
-        const dist = max(float(1), cameraPosition.sub(center).length())
+        const dist = max(float(1), center.sub(u.camPos).length())
         const pxH = spHeights.element(p.sp).mul(p.scaleY).mul(u.focal).div(dist)
 
         const toCam = normalize(cameraPosition.sub(center)).toVar()
@@ -1620,7 +1752,7 @@ async function main() {
         const radXZ = spRadii.element(p.sp).mul(p.scaleXZ)
         const radY = spRadii.element(p.sp).mul(p.scaleY)
         const center = vec3(p.x, p.y.add(spC.y.mul(p.scaleY)), p.z)
-        const dist = max(float(1), cameraPosition.sub(center).length())
+        const dist = max(float(1), center.sub(u.camPos).length())
         const pxH = spHeights.element(p.sp).mul(p.scaleY).mul(u.focal).div(dist)
         const farFade = float(1).sub(clamp(pxH.sub(FAR_LO).div(FAR_HI - FAR_LO), 0, 1))
 
@@ -1703,11 +1835,11 @@ async function main() {
         const cs = cos(yaw)
         const sn = sin(yaw)
         const dist = max(float(0.5), vec3(wx, wy, wz).sub(u.camPos).length())
-        const focusXZ = u.floraOrigin.mul(FLORA_STEP)
-        const ringDist = vec2(wx, wz).sub(focusXZ).length()
+        const outerFocus = u.floraOuterOrigin.mul(FLORA_OUTER_STEP)
+        const outerR = vec2(wx, wz).sub(outerFocus).length()
         const ringScale = float(1)
-          .sub(clamp(ringDist.sub(92).div(38), 0, 1))
-          .mul(float(1).sub(clamp(dist.sub(290).div(110), 0, 1)))
+          .sub(clamp(outerR.sub(92).div(28), 0, 1))
+          .mul(float(1).sub(clamp(dist.sub(280).div(100), 0, 1)))
         const finalSc = sc.mul(ringScale)
 
         mat.positionNode = Fn(() => {
@@ -1731,6 +1863,15 @@ async function main() {
         const vUv = varying(uv())
         const vCol = varying(attribute('color', 'vec3'))
         const vDist = varying(dist)
+        const vVertDistF = varying(
+          vec3(
+            wx.add(positionGeometry.x.mul(cs).add(positionGeometry.z.mul(sn)).mul(finalSc)),
+            wy.add(positionGeometry.y.mul(finalSc)),
+            wz.add(positionGeometry.z.mul(cs).sub(positionGeometry.x.mul(sn)).mul(finalSc)),
+          )
+            .sub(u.camPos)
+            .length(),
+        )
         const albTex = srcMat.map
         mat.colorNode = Fn(() => {
           const tex = texture(albTex, vUv)
@@ -1738,6 +1879,8 @@ async function main() {
           const cov = clamp(tex.a.sub(0.38).div(max(fwidth(tex.a), 0.001)).add(0.5), 0, 1)
           return vec4(lit, cov)
         })()
+        const camFadeF = clamp(vVertDistF.sub(0.42).div(0.75), 0, 1)
+        mat.maskNode = camFadeF.greaterThanEqual(0.999).or(dither().lessThan(camFadeF))
 
         const mesh = new T.Mesh(geo, mat)
         registerIndirect(mesh, FLORA_C_BASE + f, FLORA_CAP_PER_SPECIES)
@@ -1817,9 +1960,9 @@ async function main() {
             const a = flyT * 0.14
             const cx = Math.sin(a) * 26
             const cz = Math.cos(a) * 24
-            const cy = terrainHeightJS(cx, cz) + 2.2
+            const cy = terrainHeightJS(cx, cz) + 1.7 + Math.sin(flyT * 6.0) * 0.04
             camera.position.set(cx, cy, cz)
-            controls.target.set(0, terrainHeightJS(0, -32) + 6.5, -32)
+            controls.target.set(0, terrainHeightJS(0, -32) + 5.0, -32)
           } else if (state.view === 'valley') {
             const a = flyT * 0.1
             const cx = Math.sin(a) * 320
@@ -1840,7 +1983,54 @@ async function main() {
             controls.target.set(0, 45, 0)
           }
         }
+        if (keys.size > 0) {
+          camera.getWorldDirection(moveFwd)
+          if (state.nav === 'walk') {
+            moveFwd.y = 0
+            if (moveFwd.lengthSq() > 1e-6) moveFwd.normalize()
+          }
+          moveRight.crossVectors(moveFwd, camera.up).normalize()
+          const sprint = keys.has('ShiftLeft') || keys.has('ShiftRight')
+          const spd = (state.nav === 'walk' ? (sprint ? 9.6 : 4.8) : sprint ? 98 : 28) * dt
+          moveDelta.set(0, 0, 0)
+          if (keys.has('KeyW') || keys.has('ArrowUp')) moveDelta.addScaledVector(moveFwd, spd)
+          if (keys.has('KeyS') || keys.has('ArrowDown')) moveDelta.addScaledVector(moveFwd, -spd)
+          if (keys.has('KeyD') || keys.has('ArrowRight')) moveDelta.addScaledVector(moveRight, spd)
+          if (keys.has('KeyA') || keys.has('ArrowLeft')) moveDelta.addScaledVector(moveRight, -spd)
+          if (state.nav === 'fly') {
+            if (keys.has('KeyE')) moveDelta.y += spd * 0.7
+            if (keys.has('KeyQ')) moveDelta.y -= spd * 0.7
+          }
+          camera.position.add(moveDelta)
+          controls.target.add(moveDelta)
+          if (state.nav === 'walk') {
+            const moving = moveDelta.lengthSq() > 1e-6
+            const bob = moving ? Math.sin(now * (sprint ? 0.014 : 0.009)) * 0.055 : 0
+            const targetEyeY = terrainHeightJS(camera.position.x, camera.position.z) + 1.7 + bob
+            const dy = targetEyeY - camera.position.y
+            camera.position.y = targetEyeY
+            controls.target.y += dy
+          } else {
+            const minY = terrainHeightJS(camera.position.x, camera.position.z) + 1.4
+            if (camera.position.y < minY) {
+              const lift = minY - camera.position.y
+              camera.position.y = minY
+              controls.target.y += lift
+            }
+          }
+        }
         controls.update()
+        if (state.nav === 'walk' && !state.fly) {
+          const eyeY = terrainHeightJS(camera.position.x, camera.position.z) + 1.7
+          if (Math.abs(camera.position.y - eyeY) > 0.15) {
+            const dy = eyeY - camera.position.y
+            camera.position.y = eyeY
+            controls.target.y += dy
+          }
+        } else {
+          const minCamY = terrainHeightJS(camera.position.x, camera.position.z) + 1.2
+          if (camera.position.y < minCamY) camera.position.y = minCamY
+        }
         camera.updateMatrixWorld()
         skyDome.position.copy(camera.position)
 
@@ -1854,14 +2044,20 @@ async function main() {
           u.planes[k].value.set(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant)
         }
         u.camPos.value.copy(camera.position)
-        // Center the 324m flora field toward view focus so meadows stay lush from both ground & high aerial views!
+        // Center dense inner flora 18m ahead of camera, and wide outer flora toward view focus!
         const fxDir = controls.target.x - camera.position.x
         const fzDir = controls.target.z - camera.position.z
         const fLen = Math.hypot(fxDir, fzDir) || 1
-        const lead = Math.min(180, fLen * 0.88)
-        const focusX = camera.position.x + (fxDir / fLen) * lead
-        const focusZ = camera.position.z + (fzDir / fLen) * lead
-        u.floraOrigin.value.set(Math.floor(focusX / FLORA_STEP), Math.floor(focusZ / FLORA_STEP))
+        const innerLead = Math.min(20, fLen * 0.65)
+        const outerLead = Math.min(115, fLen * 0.85)
+        u.floraInnerOrigin.value.set(
+          Math.floor((camera.position.x + (fxDir / fLen) * innerLead) / FLORA_INNER_STEP),
+          Math.floor((camera.position.z + (fzDir / fLen) * innerLead) / FLORA_INNER_STEP),
+        )
+        u.floraOuterOrigin.value.set(
+          Math.floor((camera.position.x + (fxDir / fLen) * outerLead) / FLORA_OUTER_STEP),
+          Math.floor((camera.position.z + (fzDir / fLen) * outerLead) / FLORA_OUTER_STEP),
+        )
         u.focal.value = (innerHeight * 0.5) / Math.tan(T.MathUtils.degToRad(camera.fov * 0.5))
         u.time.value = now * 0.001
 
@@ -2051,6 +2247,9 @@ async function main() {
         }
       } else if (k === 'view') {
         applyView(v)
+      } else if (k === 'nav') {
+        state.fly = false
+        applyNavMode(v)
       }
       applyLiveUniforms()
       syncButtons()
