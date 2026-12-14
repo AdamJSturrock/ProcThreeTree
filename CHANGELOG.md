@@ -1,3 +1,23 @@
+# TreeGen Studio 2.11.0
+
+[Open Studio](https://samg-coder.github.io/ProcThreeTree/) · [Offline editor](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.11.0/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.11.0/TreeGen-Engines.zip) · [Illustrated guide](https://samg-coder.github.io/ProcThreeTree/docs/#roots)
+
+## Australian trees
+
+- Revised 67 presets, including 48 eucalypts. Compare the low stems of [Red Mallee](https://samg-coder.github.io/ProcThreeTree/?species=Red+Mallee), the spreading forks of [River Red Gum](https://samg-coder.github.io/ProcThreeTree/?species=River+Red+Gum) and the clear trunk of [Mountain Ash Eucalypt](https://samg-coder.github.io/ProcThreeTree/?species=Mountain+Ash+Eucalypt).
+- Updated shedding bark patterns, leaf orientation and flower placement. Red Flowering Gum and Coral Gum now have individual stamens in close-up meshes.
+- The revised presets use the existing catalogue IDs. Regenerating an older recipe with the same seed can produce a different silhouette.
+
+[Compare six trees before and after](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.11.0/docs/screens/australian-trees.png)
+
+## Surface roots
+
+- Open [Moreton Bay Fig](https://samg-coder.github.io/ProcThreeTree/?species=Moreton+Bay+Fig&view=roots&surfaceRoots=0.84) and use **Shape → Roots**. Adjust **Root flare** and **Surface roots** separately. **Inspect roots** frames the generated spread.
+- Compact and exposed roots now share the same ground-level base across 628 tree presets. Adjusting root spread preserves the branches, foliage and attached plants. Specialised root systems retain their own geometry.
+- Reduced meshes retain the point where each exposed root forks. Roots stay pinned in the wind rig. The generator assumes flat ground at Y = 0.
+
+[Compare root geometry](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.11.0/docs/screens/surface-roots.png) · [Changes since 2.10.0](https://github.com/SamG-Coder/ProcThreeTree/compare/v2.10.0...v2.11.0) · [Archive checksums](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.11.0/SHA256SUMS)
+
 # TreeGen Studio 2.10.0
 
 [Open Studio](https://samg-coder.github.io/ProcThreeTree/) · [Offline editor](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.10.0/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.10.0/TreeGen-Engines.zip) · [Tutorial](https://samg-coder.github.io/ProcThreeTree/docs/#describe)

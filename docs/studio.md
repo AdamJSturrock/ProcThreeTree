@@ -72,9 +72,11 @@ Open **LODs → Collision** on an individual tree. Choose **Trunk** for ground m
 
 ## Surface roots
 
-Open **Shape → Trunk** on an English Oak and choose **Inspect roots**. Set **Surface roots** to 0.8 to see the roots spread and fork at ground level. The seed picks which roots run nearly flush with the ground between taller ridges. Increase the setting to extend their reach, or set it to zero for the original roots. **Frame tree** returns to the full tree.
+Choose a tree, open **Shape → Roots** and select **Inspect roots**. **Root flare** controls the widening at the foot of the trunk. **Surface roots** sets how far the roots extend along the ground. Start at zero to see the compact base, then increase it to 0.8 to see the same roots spread and fork. The seed determines which roots stay nearly flush with the ground. **Frame tree** returns to the full tree.
 
-The setting is saved in the recipe. The roots share the bark mesh, stay fixed under wind in the rig and carry through to mesh LODs and model exports. They follow a flat ground plane. Palms, tree ferns, mangroves and uprooted trees keep their own forms.
+Compare **River Red Gum** (0.27) with **Moreton Bay Fig** (0.84) to see how root spread and buttresses interact. To open a specific inspection, append `?species=River+Red+Gum&view=roots&surfaceRoots=0.27` to the editor URL. With no value supplied, the roots view uses 0.8.
+
+The recipe saves both settings. Roots share the bark mesh, stay pinned in the wind rig and carry through to mesh LODs and exports. The geometry assumes a flat ground plane at Y = 0. It does not sample terrain. Specialised forms such as palms, tree ferns, mangroves and uprooted trees retain their own root systems.
 
 ## Browser agents and searchable controls
 
@@ -411,7 +413,7 @@ Effects run on real-time meshes, LOD previews and lit impostors. Forest, Compare
 
 ## Preview and export
 
-For wind and interaction, choose [**Export → Skeletal mesh**](https://samg-coder.github.io/ProcThreeTree/?view=rig&species=English+Oak&profile=game&v=2.10.0). Switch to three instances, push one branch and compare it with the others. The download contains one skinned model and an optional wind clip. [Read the skeletal mesh guide](skinning.md).
+For wind and interaction, choose [**Export → Skeletal mesh**](https://samg-coder.github.io/ProcThreeTree/?view=rig&species=English+Oak&profile=game&v=2.11.0). Switch to three instances, push one branch and compare it with the others. The download contains one skinned model and an optional wind clip. [Read the skeletal mesh guide](skinning.md).
 
 Use [**Export → Roblox Studio**](https://samg-coder.github.io/ProcThreeTree/?view=roblox&species=English+Oak) for an individual model. Choose a textured GLB or a blocky RBXMX with editable parts, then check the size in studs in the preview. [See both import workflows](exports.md#roblox-studio).
 

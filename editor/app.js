@@ -516,7 +516,7 @@ function focusBark() {
   pair.close()
   if (!tree) return
   if (atlasView || baking || preview) meshMode()
-  const { barkFocus, forkFocus } = tree.children[0].geometry.userData
+  const { barkFocus, forkFocus, rootFocus } = tree.children[0].geometry.userData
   if (!barkFocus) return resetView()
   if (barkView === 'join' && !forkFocus) barkView = 'bark'
   const focus = barkView === 'join' ? forkFocus : barkFocus
@@ -528,14 +528,12 @@ function focusBark() {
   let r = focus[3]
   controls.target.fromArray(focus)
   if (barkView === 'roots') {
-    if (!supportsSurfaceRoots(recipe.species, recipe.habit)) return resetView()
-    const scale = recipe.habit === 'old' ? 1.43 : recipe.habit === 'sapling' ? 0.38 : 1
-    // Keep the same frame as the slider extends the roots. A wide viewport
-    // can move closer, but leave the front tips clear of the toolbar.
-    const radius = tree.parameters.radius * scale
-    r = (radius * 5.5) / T.MathUtils.clamp(camera.aspect, 1, 1.3)
-    controls.target.set(0, radius * 0.86, 0)
-    view.set(0.86, 0.55, 1)
+    if (!rootFocus) return resetView()
+    // Use the generated spread, including growth, flare and exposure.
+    // Leave space for the toolbar in front of the nearest roots.
+    controls.target.fromArray(rootFocus)
+    r = Math.max(rootFocus[1] * 5, rootFocus[3]) / T.MathUtils.clamp(camera.aspect, 1, 1.22)
+    view.set(0.86, 0.76, 1)
   }
   camera.position
     .copy(controls.target)
@@ -743,7 +741,8 @@ function rebuild(fit = false) {
   stopBake()
   const sameSpecies = tree?.recipe.species === recipe.species
   const previousHeight = tree?.parameters.height
-  const previousFocus = tree?.getObjectByName('bark').geometry.userData.barkFocus
+  const focusKey = barkView === 'roots' ? 'rootFocus' : 'barkFocus'
+  const previousFocus = tree?.getObjectByName('bark').geometry.userData[focusKey]
   const snapshot = { ...recipe }
   busy(true)
   const then = performance.now()
@@ -771,9 +770,9 @@ function rebuild(fit = false) {
         (!fitOnResize || controls.autoRotate) && !timeline?.playing
           ? relativePose(camera, controls, before)
           : null
-      if (barkView && !tree.children[0].geometry.userData.barkFocus) resetView()
+      if (barkView && !tree.children[0].geometry.userData[focusKey]) resetView()
       if (barkView) {
-        const focus = tree.getObjectByName('bark').geometry.userData.barkFocus
+        const focus = tree.getObjectByName('bark').geometry.userData[focusKey]
         if (
           fitRequested ||
           (barkView === 'join' && result.changed.includes('geometry')) ||
@@ -1563,16 +1562,17 @@ function inspector() {
     field(trunk, 'Base radius', 'radius', kind === 'shrub' ? 0.001 : 0.01, 'm')
     field(trunk, 'Bend', 'bend')
     field(trunk, 'Lean', 'lean')
-    field(trunk, 'Root flare', 'flare')
     if (kind === 'tree' && supportsSurfaceRoots(recipe.species, recipe.habit)) {
-      field(trunk, 'Surface roots', 'surfaceRoots')
-      trunk.insertAdjacentHTML(
+      const roots = section(root, 'Roots', 'GitFork')
+      field(roots, 'Root flare', 'flare')
+      field(roots, 'Surface roots', 'surfaceRoots')
+      roots.insertAdjacentHTML(
         'beforeend',
         '<div class="inspection"><button id="inspectRoots"></button></div>',
       )
       $('inspectRoots').onclick = () => inspectWood('roots')
       barkButton()
-    }
+    } else field(trunk, 'Root flare', 'flare')
     const branch = section(root, 'Branches', 'GitFork')
     field(branch, 'Branches', 'branches', 1)
     field(branch, 'Forks per branch', 'forks', 1)
@@ -2165,7 +2165,8 @@ if (
   supportsSurfaceRoots(recipe.species, recipe.habit)
 ) {
   barkView = 'roots'
-  recipe = rules({ ...recipe, surfaceRoots: 0.8 })
+  const value = params.get('surfaceRoots')
+  recipe = rules({ ...recipe, surfaceRoots: value?.trim() && Number.isFinite(+value) ? +value : 0.8 })
 }
 resize()
 rebuild(true)

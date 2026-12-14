@@ -50,6 +50,7 @@ try {
     }
     for (const anchor of [
       'describe',
+      'roots',
       'detail',
       'formats',
       'videos',

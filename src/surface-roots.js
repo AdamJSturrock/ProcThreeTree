@@ -1,4 +1,4 @@
-import { CatmullRomCurve3, Color, MathUtils, Vector3 } from 'three'
+import { Color, MathUtils, Vector3 } from 'three'
 import { random } from './rules.js'
 import { surface } from './junction.js'
 import { plantKind, shrubs } from './plants/catalog.js'
@@ -31,117 +31,171 @@ export function supportsSurfaceRoots(species, habit) {
   )
 }
 
-const { sin, cos, exp, PI } = Math
+const { sin, cos, PI } = Math
 const { smoothstep } = MathUtils
 const up = new Vector3(0, 1, 0)
 export function surfaceRoots(p, trunk, grids, links, joints) {
-  if (!p.surfaceRoots || !supportsSurfaceRoots(p.species, p.habit)) return
+  if (!supportsSurfaceRoots(p.species, p.habit)) return
   const rng = random(p.seed ^ 0x4f1bbcdd)
   const relief = random(p.seed ^ 0x221b1097)
+  const forks = random(p.seed ^ 0x2c359b1)
   const { radius: r, surfaceRoots: amount } = p
   const { wood, path } = trunk
   const paper = p.barkType === 'paper' || p.barkType === 'scroll'
   const bark = new Color()
+  const rim = Array.from({ length: trunk.sides }, (_, i) =>
+    new Vector3().fromArray(wood.pos, i * 3).setY(0),
+  )
+  // Find the foot of the actual flare in this root's sector. On a tree
+  // with buttresses this can be several times the nominal trunk radius.
+  function collar(direction) {
+    let best = -Infinity,
+      foot
+    for (const v of rim) {
+      const radius = v.length()
+      const alignment = direction.dot(v) / radius
+      if (alignment < 0.97) continue
+      const score = radius + r * 5 * (alignment - 1)
+      if (score > best) {
+        best = score
+        foot = v
+      }
+    }
+    if (!foot) return r
+    direction.copy(foot).normalize()
+    return foot.length()
+  }
 
   // Fade the trunk's own normals, colour and grain over the emerging ridge.
   function blend(pos, normal, colour, startAngle) {
-    const row = Math.min(path.length - 1.001, pos.y / Math.max(0.001, path[1].y))
-    const centre = path[Math.round(row)]
+    let i = 0
+    while (i < path.length - 2 && path[i + 1].y < pos.y) i++
+    const t = MathUtils.clamp(
+      (pos.y - path[i].y) / Math.max(0.0001, path[i + 1].y - path[i].y),
+      0,
+      0.999,
+    )
+    const row = i + t
+    const centre = path[i].clone().lerp(path[i + 1], t)
     const offset = Math.atan2(centre.z - pos.z, pos.x - centre.x) - startAngle
     const angle = startAngle + Math.atan2(sin(offset), cos(offset))
     const col = (angle * trunk.sides) / (2 * PI)
     const base = surface(trunk, row, col)
-    const mix = 1 - smoothstep(pos.distanceTo(base.pos) / r, 0.06, 0.84)
+    const mix = 1 - smoothstep(pos.distanceTo(base.pos) / r, 0.08, 0.94)
+    if (!mix) return
     const uv = surface(trunk, row, col, true)
     joints.push(wood.count, uv.u, uv.v, mix)
     colour.lerp(bark.setRGB(base.tint.x, base.tint.y, base.tint.z), mix)
     normal.lerp(base.normal, mix).normalize()
   }
 
-  // A low ellipse follows the changing ground contact. Start the ring
-  // underneath, so its UV seam stays out of sight even on a branching run.
-  function trace(base, direction, length, width, fork, low) {
+  // The same root collar grows into a surface run as the slider increases.
+  // A cross section has its seam on the ground and a rounded, raised crest.
+  // Build the sections first so the normals follow the actual varying slope.
+  function trace(base, direction, length, width, low, foot, fork = false) {
+    const random = fork ? forks : rng
     const side = direction.clone().cross(up)
-    const phase = rng() * 2 * PI
+    const phase = random() * 2 * PI
     const startAngle = Math.atan2(-direction.z, direction.x)
-    const point = (t, bend) =>
-      base
-        .clone()
-        .addScaledVector(direction, length * t)
-        .addScaledVector(side, length * bend)
-    const curve = new CatmullRomCurve3([
-      base,
-      point(0.27, sin(phase) * 0.026),
-      point(0.52, (rng() - 0.5) * 0.14),
-      point(0.76, (rng() - 0.5) * 0.21),
-      point(1, (rng() - 0.5) * 0.33),
-    ])
-    const segments = fork ? 10 : p.detail === 'closeup' ? 26 : 18
-    const sides = fork ? 8 : p.detail === 'closeup' ? 16 : 12
+    const curve = (random() - 0.5) * 0.24
+    const drift = (random() - 0.5) * 0.43
+    const compact = amount === 0
+    const close = p.detail === 'closeup'
+    const segments = fork ? 8 : compact ? 8 : close ? 24 : 16
+    const sides = fork ? 8 : compact ? 10 : close ? 16 : 12
     grids.push(segments, sides, fork ? 2 : 1)
     links.push(-1, 0, 0)
     const colour = new Color()
-    const falloff = r * (low ? 0.67 : 1.21)
-    let distance = 0,
-      previous
+    const sections = []
     for (let i = 0; i <= segments; i++) {
       const t = i / segments
-      const center = curve.getPoint(t)
-      const tangent = curve.getTangent(t)
+      const d = length * t
+      const bend = t * (curve * sin(7 * t + phase) + drift * t + 0.018 * sin(14 * t - phase))
+      const center = base
+        .clone()
+        .addScaledVector(direction, d)
+        .addScaledVector(side, length * bend)
+      // The visible ridge subsides before it narrows to a point.
+      const taper = 0.008 + 0.992 * (1 - 0.49 * t) * Math.sqrt(1 - t ** 5)
+      const swell = 1 + 0.136 * sin(11 * t + phase) + 0.064 * sin(19 * t - phase)
+      const shoulder = fork ? 0 : 1 - smoothstep(d, 0, foot + r * 1.2)
+      // Bury the open first ring inside its parent, including slender
+      // forks whose first section turns sharply across a broader root.
+      const inlet = i === 0 ? (fork ? 0.38 : 0.51) : 1
+      const halfWidth = width * taper * swell * (1 + 0.59 * shoulder) * inlet
+      const crest = low ? 0.25 + 0.065 * sin(13 * t + phase) : 0.94 + 0.16 * sin(8 * t + phase)
+      const height =
+        halfWidth * (crest + (low ? 0.13 : 1.38) * shoulder) * (1 - 0.99 * smoothstep(t, 0.54, 1))
+      sections.push({ center, halfWidth, height })
+      trunk.extent = Math.max(trunk.extent ?? 0, center.length() + halfWidth)
+    }
+    let distance = 0
+    for (let i = 0; i <= segments; i++) {
+      const t = i / segments
+      const { center, halfWidth, height } = sections[i]
+      const prev = sections[Math.max(0, i - 1)]
+      const next = sections[Math.min(segments, i + 1)]
+      if (i) distance += center.distanceTo(prev.center)
+      const tangent = next.center.clone().sub(prev.center)
+      const slope = (prev.height - next.height) / tangent.length()
+      tangent.normalize()
       const across = tangent.clone().cross(up)
-      if (previous) distance += center.distanceTo(previous)
-      previous = center
-      const taper = (1 - 0.995 * t) ** 0.88
-      const swell = 1 + sin(15 * t + phase) * 0.11 + 0.055 * sin(28 * t - phase)
-      const shoulder = fork ? 0 : exp(-distance / falloff)
-      const halfWidth = width * taper * swell * (1 + 0.26 * shoulder) * (low ? 1.21 : 1)
-      const ridgeHeight = (low ? 1.8 : 5.3) * shoulder
-      const crest = low ? 0.23 + 0.105 * sin(13 * t + phase) : 0.47
-      const height = width * taper * (crest * swell + ridgeHeight)
-      const slope = width * (crest / length + ridgeHeight / falloff)
-      const earth = (fork ? 1 : smoothstep(distance / r, 0.75, 3.8)) * (paper ? 0.85 : 0.29)
+      const earth = (fork ? 1 : smoothstep((distance - foot) / r, -0.3, 1.9)) * (paper ? 0.82 : 0.23)
       for (let j = 0; j <= sides; j++) {
         const a = (2 * PI * j) / sides
-        const rise = 0.5 - 0.5 * cos(a)
-        const ridge = 1 + 0.076 * sin(5 * a + t * 5 + phase) + 0.042 * cos(3 * a - t * 8)
+        // Only the top of a partly buried root is visible. Flatten the
+        // underside so the outer edges make contact along the ground.
+        const rise = Math.max(0, -cos(a))
+        const ridge = 1 + 0.046 * sin(5 * a + t * 5 + phase) + 0.034 * cos(3 * a - t * 8)
         const pos = center.clone().addScaledVector(across, -sin(a) * halfWidth * ridge)
-        pos.y = height * rise ** 1.6 * ridge
-        const normal = across.clone().multiplyScalar(-sin(a) * height * 1.6 * rise ** 0.6)
-        normal.y = -cos(a) * 2 * halfWidth
+        pos.y = height * rise * ridge
+        const normal = across.clone().multiplyScalar(-sin(a) * height)
+        normal.y = -cos(a) * halfWidth
         normal.addScaledVector(tangent, slope * rise * normal.y).normalize()
-        const shade = (0.12 + 0.73 * rise) * (1 - 0.34 * t)
+        const shade = (0.24 + 0.65 * rise) * (1 - 0.36 * t)
         colour.setRGB(1 - 0.88 * earth, 1 - earth, 1 - 1.065 * earth).multiplyScalar(shade)
-        if (!fork && distance < 4 * r) blend(pos, normal, colour, startAngle)
+        if (!fork && distance < foot + r) blend(pos, normal, colour, startAngle)
         const b = wood.count
         wood.vertex(pos, normal, j / sides + phase, distance / p.barkScale + phase, colour)
         if (i && j) wood.quad(b - sides - 2, b - sides - 1, b, b - 1)
       }
     }
-    return curve
+    return sections
   }
 
-  // Reuse the seeded anchor direction and its wind exposure. A separate
-  // sequence for bends and forks keeps every branch and leaf in place.
+  // Keep the seeded direction and the exposure bias of the original anchors.
+  // Do not use their Y coordinates. A height-based attachment can otherwise
+  // leave the entire root above ground on a tall tree with a slender stem.
   let index = 0,
     shallow = 0
   return (points) => {
-    const origin = points[0].clone().setY(0)
-    const delta = points.at(-1).clone().setY(0).sub(origin)
-    origin.clampLength(0, r * 0.32)
-    // Let one root in each sector follow the surface almost flush.
-    // Use a separate draw so changing the relief keeps the bends in place.
+    const delta = points.at(-1).clone().sub(points[0]).setY(0)
+    const load = MathUtils.clamp(delta.length() / r, 1, 4.8)
+    const direction = delta.normalize()
+    const radius = collar(direction)
+    const start = Math.min(r * 0.38, radius * 0.35)
+    const base = direction.clone().multiplyScalar(start)
+    const foot = radius - start
     if (index % 3 === 0) shallow = index + Math.floor(relief() * 3)
     const low = index === shallow
     const major = index++ % 2 === 0
-    const reach = major ? 0.94 + rng() * 0.89 : (low ? 0.77 : 0.08) + rng() * 0.55
-    const length = delta.length() * (1 + amount * reach)
-    const width = r * (major ? 0.41 : 0.27) * (0.82 + rng() * 0.36) * (0.75 + 0.35 * amount)
-    const path = trace(origin, delta.normalize(), length, width, false, low)
-    if (major) {
-      const t = 0.38 + rng() * 0.2
-      const angle = (rng() < 0.5 ? 1 : -1) * (0.46 + rng() * 0.48)
-      const direction = path.getTangent(t).applyAxisAngle(up, angle)
-      trace(path.getPoint(t), direction, length * (0.26 + 0.16 * rng()), width * 0.4, true, low)
+    const reach = major ? 0.86 + rng() * 1.09 : 0.07 + rng() * 0.71
+    const length = foot + r * load * ((0.05 + rng() * 0.17) * Math.min(1, p.flare) + amount * reach)
+    const width = r * (major ? 0.51 : 0.37) * (0.86 + rng() * 0.28) * (0.89 + 0.17 * p.flare)
+    const sections = trace(base, direction, length, width, low, foot)
+    if (major && amount > 0) {
+      // This exact centre ring is kept by every reduced mesh. Start the
+      // fork inside it and let the fork emerge as more root is exposed.
+      const mid = sections.length >> 1
+      const { center, halfWidth } = sections[mid]
+      const angle = (forks() < 0.5 ? 1 : -1) * (0.43 + forks() * 0.58)
+      const branch = sections[mid + 1].center
+        .clone()
+        .sub(sections[mid - 1].center)
+        .normalize()
+        .applyAxisAngle(up, angle)
+      const span = length * (0.23 + 0.245 * forks()) * (0.15 + 0.85 * amount)
+      trace(center, branch, span, halfWidth * 0.73 * Math.sqrt(amount), low, 0, true)
     }
   }
 }

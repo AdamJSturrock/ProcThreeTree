@@ -48,7 +48,7 @@ function grids(tree, factor, emit, emitLeaf) {
     vertices += (h + 1) * (w + 1)
     triangles += 2 * h * w
   }
-  const wood = tree.children[0].geometry.lodGrids
+  const { lodGrids: wood, rigLinks, userData } = tree.children[0].geometry
   const crown = tree.children[1].geometry
   const anchors =
     emit && (crown.userData?.coniferShoots || crown.userData?.anchorShoots) && crown.rigLinks
@@ -71,8 +71,14 @@ function grids(tree, factor, emit, emitLeaf) {
     if (!distant || level < 3) {
       // The six rock charts share edges even where a row meets a column.
       const stone = tree.recipe.asset === 'rock'
-      const h = Math.min(rows, Math.max(stone ? 2 : (minRows[level] ?? 1), Math.round(rows * step)))
-      const w = stone ? h : Math.min(cols, Math.max(minSides[level] ?? 3, Math.round(cols * step)))
+      let h = Math.min(rows, Math.max(stone ? 2 : (minRows[level] ?? 1), Math.round(rows * step)))
+      let w = stone ? h : Math.min(cols, Math.max(minSides[level] ?? 3, Math.round(cols * step)))
+      if (tree.recipe.surfaceRoots && userData?.rootFocus && rigLinks[i] < 0) {
+        // Preserve the ground seam, opposite crest and centre fork anchor.
+        // Odd ring counts skip the fork on curved roots at low detail.
+        h = level === 1 ? Math.max(6, h + (h % 2)) : Math.max(3, h)
+        w = Math.max(4, w - (w % 2))
+      }
       if (supports && level === 1) supports[i / 3] = { h, w }
       if (anchors) anchors.paths[i / 3] = { start, rows, cols, h }
       grid(start, rows, cols, h, w)

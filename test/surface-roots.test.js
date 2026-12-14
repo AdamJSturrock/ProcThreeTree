@@ -1,11 +1,92 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createMeshLOD, createTree, createTreeRig, rules } from '../src/index.js'
+import { createMeshLOD, createTree, createTreeRig, grow, rules } from '../src/index.js'
 import { hydrate, partKey, prepare } from '../editor/parts.js'
 import { plantProject, readProject } from '../editor/projects.js'
 import { supportsSurfaceRoots } from '../src/surface-roots.js'
 
 const oak = { species: 'English Oak', resolution: 128 }
+
+function groundRuns(wood) {
+  const { lodGrids: grids, rigLinks, attributes } = wood
+  const pos = attributes.position
+  const runs = []
+  let cursor = (grids[0] + 1) * (grids[1] + 1)
+  for (let i = 3; i < grids.length && rigLinks[i] < 0; i += 3) {
+    const rows = grids[i],
+      sides = grids[i + 1]
+    const base = cursor
+    const seam = (t) => {
+      const j = base + Math.round(t * rows) * (sides + 1)
+      return [pos.getX(j), pos.getY(j), pos.getZ(j)]
+    }
+    for (let y = 0; y <= rows; y++) assert.equal(seam(y / rows)[1], 0)
+    runs.push({ level: grids[i + 2], seam })
+    cursor += (rows + 1) * (sides + 1)
+  }
+  return runs
+}
+
+test('compact and exposed roots share a grounded collar even on tall and leaning trunks', () => {
+  for (const species of ['Silver Birch', 'Red Tingle', 'Moreton Bay Fig', 'Scots Pine']) {
+    let original
+    for (const surfaceRoots of [0, 0.01, 0.65, 1]) {
+      const { wood, foliage } = grow({ species, surfaceRoots, lean: 0.24, height: 29, radius: 0.15 })
+      try {
+        const runs = groundRuns(wood).filter((r) => r.level === 1)
+        assert.equal(runs.length, 9)
+        const { position } = wood.attributes
+        for (let s = 0; s <= wood.lodGrids[1]; s++) assert.equal(position.getY(s), 0)
+        const reach = runs.map(({ seam }) => Math.hypot(...seam(1)))
+        const bases = runs.map(({ seam }) => seam(0))
+        assert.ok(wood.userData.rootFocus[3] >= Math.max(...reach) - 1e-6)
+        if (!original) original = { reach, bases }
+        else {
+          assert.deepEqual(bases, original.bases, species)
+          for (let i = 0; i < reach.length; i++) {
+            assert.ok(reach[i] >= original.reach[i])
+            if (surfaceRoots === 0.01) assert.ok(reach[i] - original.reach[i] < 0.015)
+          }
+        }
+      } finally {
+        wood.dispose()
+        foliage.dispose()
+      }
+    }
+  }
+})
+
+test('a fork shares its ground anchor with the primary root at every mesh detail', () => {
+  const tree = createTree({ ...oak, surfaceRoots: 1 })
+  try {
+    const runs = groundRuns(tree.children[0].geometry)
+    const anchors = []
+    for (let i = 0; i < runs.length; i++) {
+      if (runs[i].level !== 2) continue
+      const fork = runs[i].seam(0)
+      assert.deepEqual(fork, runs[i - 1].seam(0.5))
+      anchors.push(fork)
+    }
+    assert.equal(anchors.length, 5)
+    for (const factor of [0.35, 0.12, 0.028, 0.01]) {
+      const lod = createMeshLOD(tree, factor)
+      try {
+        const pos = lod.children[0].geometry.attributes.position
+        for (const [x, y, z] of anchors) {
+          let matches = 0
+          for (let i = 0; i < pos.count; i++)
+            if (pos.getX(i) === x && pos.getY(i) === y && pos.getZ(i) === z) matches++
+          // Both rings have a repeated seam at the shared attachment.
+          assert.equal(matches, 4, 'fork anchor at ' + factor)
+        }
+      } finally {
+        lod.dispose()
+      }
+    }
+  } finally {
+    tree.dispose()
+  }
+})
 
 test('surface roots are optional, repeatable and isolated from the trunk and crown', () => {
   assert.equal(rules(oak).surfaceRoots, 0)

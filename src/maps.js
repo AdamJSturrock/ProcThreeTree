@@ -1,4 +1,5 @@
 import { customOrgan, organShape } from './designer.js'
+import { gumBlossom } from './plants/australian-trees.js'
 import { outlineWidth, veinPattern, edgeOffset } from './leaf-design.js'
 import { conditionMaterial } from './conditions.js'
 import { paintNature } from './nature/texture.js'
@@ -154,6 +155,7 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
     sample = {}
   const { form, ribs = 8, teeth = 0, bend = 0 } = profile
   const organTint = extra ? new T.Color(p.organColour).convertLinearToSRGB().toArray() : null
+  const gumFlowers = gumBlossom(p)
   const rng = random(p.seed)
   const tip = new T.Color(p.tips).convertLinearToSRGB().toArray()
   const conifer = profile.spruce || profile.pine || profile.branchlet
@@ -451,6 +453,7 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
       const plume = p.shape === 'brush' || p.shape === 'silk'
       const flame = p.shape === 'flame' || p.shape === 'silk'
       const flower = mixed && variant >= 2
+      let pollen = 0
       if (form === 'cordate' || (!flower && p.shape === 'redbud')) {
         const a = Math.atan2(signed, (f - 0.24) * 1.27)
         const rad = Math.hypot(signed, (f - 0.24) * 1.27)
@@ -500,6 +503,20 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
                 : 0.932
         alpha = stem || (v > 0 && v < 1 && rad < rim) ? 1 : 0
         vein = 1.32 * sat(1 - rad * rad) + 0.22 * grain
+      } else if (gumFlowers && flower) {
+        // A cup and radiating, pollen-tipped stamens share the same
+        // silhouette as the individual filaments in the close-up mesh.
+        const y = (f - 0.27) * 1.92
+        const angle = Math.atan2(signed, y)
+        const radius = Math.hypot(signed, y)
+        const ray = Math.round(angle * 8)
+        const length = 1.14 - 0.21 * abs(angle) + 0.107 * sin(13 * ray + 1.43 * variant)
+        const offset = abs(angle * 8 - ray)
+        const cup = f > 0.055 && f < 0.31 && x < f * 0.9
+        pollen = abs(length - radius) < 0.048 && offset < 0.41 ? 0.69 : 0
+        const fan = abs(angle) < 1.49 && (pollen || (radius < length && offset < 0.5 - 0.29 * radius))
+        alpha = stem || cup || fan ? 1 : 0
+        vein = 0.39 + 0.32 * cos(50 * angle) + 0.18 * grain
       } else if (organ === 'wattle' && flower && p.species === 'Babul') {
         const radius = Math.hypot(signed, (f - 0.64) * 2.92)
         alpha = stem || (f > 0 && f < 1 && (x < 0.041 || radius < 0.79 + 0.2 * speck)) ? 1 : 0
@@ -783,7 +800,8 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         }
         if (plume && flower)
           colour = mix(colour, 1, (p.shape === 'silk' ? 0.75 : 0.27) * sat(1 - 1.53 * f))
-        if (extra && flower) colour = organTint[c]
+        if (extra && flower)
+          colour = pollen ? mix(organTint[c], [1, 0.78, 0.35][c], pollen) : organTint[c]
         if (!flower && profile.youth)
           colour = mix(colour, c === 2 ? 0.13 : c === 1 ? 0.71 : 0.67, profile.youth * 0.56)
         if (season && !flower) {

@@ -235,7 +235,7 @@ export function organShape(p) {
     case 'none':
       return ''
     case 'flower':
-      return 'bloom'
+      return p.species === 'Silver Wattle' ? 'wattle' : 'bloom'
     case 'fruit':
       return 'apple'
     case 'cone':

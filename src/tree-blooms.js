@@ -13,6 +13,7 @@ const fruitProfiles = {
 import { Color } from 'three'
 import { frame } from './plants/surfaces.js'
 import { fruitShape } from './plants/catalog.js'
+import { gumBlossom } from './plants/australian-trees.js'
 
 const { PI, sin, cos } = Math
 const shift = (a, b, l) => a.clone().addScaledVector(b, l)
@@ -32,6 +33,23 @@ export function treeBloom(
   const form = p.shape
   const start = shift(base, dir, len * 0.2)
   tube(base, start, 0.018 * len, 0.012 * len, green)
+  if (gumBlossom(p)) {
+    const cup = shift(start, dir, len * 0.064)
+    bead(cup, dir, len * 0.136, len * 0.14, colour, compact ? 5 : 9, 4)
+    const count = compact ? 12 : 52
+    for (let i = 0; i < count; i++) {
+      const t = Math.sqrt((i + 0.5) / count)
+      const radial = around(phase + i * turn)
+      const foot = shift(cup, radial, len * 0.096 * t)
+      const tip = shift(cup, radial, len * 0.47 * t).addScaledVector(
+        dir,
+        len * (0.63 - 0.42 * t ** 2 + 0.052 * sin(5 * i)),
+      )
+      tube(foot, tip, len * (compact ? 0.023 : 0.011), len * 0.008, colour, 3)
+      bead(tip, dir, len * 0.019, len * 0.026, pollen, compact ? 3 : 5, 3)
+    }
+    return
+  }
   if (form === 'bloom' && p.species === 'Flame of the Forest') {
     const keel = around(phase)
     const calyx = shift(start, dir, len * 0.098)

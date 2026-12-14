@@ -1,4 +1,5 @@
 import { evergreenBark } from './plants/evergreen-bark.js'
+import { gumSkin, shedBark } from './plants/gum-bark.js'
 import { structure } from './bark-patterns.js'
 import { random } from './rules.js'
 
@@ -40,7 +41,9 @@ export function barkField(type, { noise, cells }, scars, settings = {}) {
   const scale = settings.grooveScale ?? 1,
     depth = settings.grooveDepth ?? 1
   const period = (n) => max(2, Math.round(n / scale))
-  const special = evergreenBark(type, settings, { noise, cells })
+  const special =
+    shedBark(gumSkin(type, settings.species), { noise }, settings) ??
+    evergreenBark(type, settings, { noise, cells })
   const sculpt = special ?? structure(type, { noise, cells }, settings)
   const sample = {}
   const aspen = type === 'lenticel' && settings.species === 'Quaking Aspen'
@@ -112,6 +115,7 @@ export function paintBark(p, field, tint, { albedo, orm, height, n }) {
   const type = p.barkType
   const plate = type === 'plate'
   const sample = barkField(type, field, p.scars, p)
+  const skin = gumSkin(type, p.species)
   const fineSkin =
     ['smooth', 'satin', 'lenticel', 'lace', 'spotted', 'scribbly'].includes(type) ||
     (type === 'paper' &&
@@ -193,6 +197,15 @@ export function paintBark(p, field, tint, { albedo, orm, height, n }) {
         ash = smooth(0.34 + 0.86 * drift + 0.58 * mottling + 0.93 * streak + 0.37 * flake) * (1 - cavity)
         value =
           1.02 + 0.38 * (face - 0.5) + 0.2 * grain + 0.2 * chip + striation + 0.13 * flake + 0.33 * chips
+      } else if (skin) {
+        // Pale new skin, grey older sheets and warm intermediate streaks.
+        const warm = skin.warm * (1 - underLayer)
+        const cool = skin.cool * smooth(underLayer)
+        layerTint = [1 + warm - cool * 0.54, 1 - 0.4 * warm, 1 - warm + cool]
+        h = 0.48 + relief - socket + 0.016 * fibre + 0.019 * streak + 0.017 * pore
+        cavity = groove * 0.57
+        exposed = 0.09 + 0.24 * groove
+        value = 0.987 + stain + 0.11 * drift + 0.061 * grain + 0.052 * streak + 0.033 * chip
       } else if (stain !== undefined) {
         const roughness = fineSkin ? 0.24 : 1
         const fissure = smooth((groove - 0.36) * 2.4)
@@ -223,8 +236,6 @@ export function paintBark(p, field, tint, { albedo, orm, height, n }) {
           layerTint = [0.975 + 0.041 * underLayer, 1, 0.982 + 0.041 * underLayer]
         if (type === 'lace' && p.species === 'American Sycamore')
           layerTint = [1, 0.96 + 0.071 * underLayer, 0.86 + 0.29 * underLayer]
-        if (type === 'spotted' && ['Snow Gum', 'River Red Gum', 'Spotted Gum'].includes(p.species))
-          layerTint = [1.06 - 0.142 * underLayer, 0.92 + 0.128 * underLayer, 0.92 + 0.218 * underLayer]
         if (type === 'satin' && p.species === 'Tibetan Cherry')
           layerTint = [1, 0.92 + 0.75 * underLayer, 0.89 + 0.93 * underLayer]
         if (type === 'scroll' && ['Paperbark Maple', 'Andean Polylepis'].includes(p.species))

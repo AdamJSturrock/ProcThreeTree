@@ -1,5 +1,6 @@
 import { evergreenPresets } from './plants/evergreens.js'
 import { broadleaves } from './plants/broadleaves.js'
+import { eucalypts } from './plants/australian-trees.js'
 import { bushLeaves } from './plants/bushes.js'
 import { countryLeaves } from './plants/countries/index.js'
 import { colombiaLeaves } from './plants/colombia.js'
@@ -299,6 +300,11 @@ export function foliageProfile(p) {
   if (native && petioles[donor] && (!p.leafForm || p.leafForm === 'native')) {
     profile.blade = donor
     profile.petiole = petioles[donor]
+  }
+  if (native && eucalypts[donor] && shape === 'lance' && (!p.leafForm || p.leafForm === 'native')) {
+    profile.blade = donor
+    profile.petiole ??= 0.105
+    profile.bend = Math.max(0.15, profile.bend ?? 0)
   }
   if (native && ['needle', 'pine', 'scale'].includes(shape)) {
     const shoot = branchletProfile(donor, presets[donor])

@@ -2,6 +2,7 @@ import { Color, Vector3 } from 'three'
 import { fruitShape } from './plants/catalog.js'
 import { surfaces } from './plants/surfaces.js'
 import { treeBloom } from './tree-blooms.js'
+import { gumBlossom } from './plants/australian-trees.js'
 
 // Build a small solid or cupped head once. Local +Z follows the shoot, with
 // its base at zero. The expensive macro versions stay on the nearest sprays.
@@ -12,7 +13,12 @@ function template(p, batch) {
   const green = new Color(p.leaf),
     colour = new Color(p.tips)
   const form = p.shape
-  if (fruitShape(form) || form === 'cone' || (form === 'bloom' && p.species === 'Flame of the Forest')) {
+  if (
+    fruitShape(form) ||
+    form === 'cone' ||
+    gumBlossom(p) ||
+    (form === 'bloom' && p.species === 'Flame of the Forest')
+  ) {
     treeBloom(brush, p, { base, dir, len: 1, green, tint: new Color(0xffffff), phase: 0 }, true)
     return
   }

@@ -1,5 +1,6 @@
 import { evergreenPresets } from './plants/evergreens.js'
 import { broadleaves } from './plants/broadleaves.js'
+import { australianDefaults } from './plants/australian-trees.js'
 import { arboretumPresets } from './plants/arboretum.js'
 import {
   bladeDefaults,
@@ -2255,6 +2256,7 @@ for (const [name, p] of Object.entries(presets)) {
     ...arboretumPresets[name],
     ...broadleaves[name]?.defaults,
     ...evergreenPresets[name],
+    ...australianDefaults[name],
   }
 }
 export const limits = {

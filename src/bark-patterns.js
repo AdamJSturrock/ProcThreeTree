@@ -41,9 +41,6 @@ const nativeBark = {
   'Small-leaved Lime': 'diamond',
   'Golden Ash': 'diamond',
   'American Sycamore': 'lace',
-  'River Red Gum': 'spotted',
-  'Snow Gum': 'spotted',
-  'Spotted Gum': 'spotted',
   'Scribbly Gum': 'scribbly',
   'Fiddle-leaf Fig': 'fine',
   Lancewood: 'fine',
@@ -151,13 +148,10 @@ export function structure(type, field, settings) {
       case 'patchy': {
         // Overlapping islands of shed bark. Use a separate low-frequency
         // field for the age of the exposed skin, so spots have several tones.
-        const plane = pattern === 'American Sycamore',
-          spotted = pattern === 'Spotted Gum'
+        const plane = pattern === 'American Sycamore'
         const track = pattern === 'Scribbly Gum'
         const patch =
-          noise(x, y, period(plane ? 8 : spotted ? 15 : 9), period(plane || spotted ? 11 : 5)) +
-          0.119 * chip +
-          0.042 * grit
+          noise(x, y, period(plane ? 8 : 9), period(plane ? 11 : 5)) + 0.119 * chip + 0.042 * grit
         const stage = clamp(patch) * 3.99
         const lip = cut(ridge(stage), 0.22)
         const tone = floor(stage) / 3
