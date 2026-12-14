@@ -21,6 +21,7 @@ import { referenceFrame, relativePose, restorePose } from './framing.js'
 import './theme.css'
 import { setupThemes } from './themes.js'
 import { modelEffects } from './effects.js'
+import { spritePanel } from './sprites/panel.js'
 import { setupLibrary } from './library.js'
 import { setupTreePrompt } from './tree-prompt/ui.js'
 import { closeExportMenu, setupExportMenu } from './export-menu.js'
@@ -1948,6 +1949,13 @@ $('rig').onclick = async () => {
   exportRig(tree, lod, filename())
 }
 const exportRoblox = robloxPanel(notify)
+const openSprites = spritePanel(renderer, scene, notify)
+$('sprites').onclick = async () => {
+  closeExportMenu()
+  if (!(await ready()) || document.body.inert || woods.active || document.querySelector('dialog[open]')) return
+  timeline?.pause()
+  openSprites(tree, filename(), { camera, wind, windSettings, effects: effects.snapshot() })
+}
 async function openLeaves() {
   if (!(await ready()) || document.querySelector('dialog[open]') || woods.active) return
   if (!tree.children[1].geometry.leafFrames?.length) return notify('Choose a tree or shrub with foliage')
@@ -2258,6 +2266,7 @@ invalidate()
 if (params.get('view') === 'grass' && !location.hash) openGrass()
 if (params.get('view') === 'effects' && !location.hash) $('effects').click()
 if (params.get('view') === 'rig' && !location.hash) $('rig').click()
+if (params.get('view') === 'sprites' && !location.hash) $('sprites').click()
 if (params.get('view') === 'roblox' && !location.hash) $('roblox').click()
 if (params.get('view') === 'leaves' && !location.hash) openLeaves()
 async function openLinkedProject() {

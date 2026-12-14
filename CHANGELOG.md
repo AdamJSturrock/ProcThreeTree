@@ -1,3 +1,30 @@
+# TreeGen Studio 2.12.0
+
+[Open the sprite exporter](https://samg-coder.github.io/ProcThreeTree/?view=sprites&species=English+Oak&seed=42) · [Animated guide](https://samg-coder.github.io/ProcThreeTree/docs/#sprites) · [Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.12.0/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.12.0/TreeGen-Engines.zip)
+
+## 2D sprites and animation sheets
+
+Select an individual model and open **Export → Sprite & sheet**. Export a transparent PNG, a wind loop or a series of camera directions. The camera scale and planting point stay fixed between frames.
+
+- Combine wind with season, environment and damage effects. Include or hide particles. Preview playback, scrub frames or inspect the complete sheet.
+- Choose Studio, pixel art, cel shading or ink print. Pixel art supports a shared palette, dithering, outlines and adjustable pixel blocks.
+- Set width and height independently from 16 to 2048 pixels per frame. Choose Nearest, Area, Bilinear, Bicubic or Lanczos 3. Pack up to 64 frames as a grid or strip.
+- Export a ZIP for the recipe, frame rectangles, timing and pivot. Optional maps include albedo, normals, front and back depth, ambient occlusion, leaf coverage and roughness.
+
+[View the export panel](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.12.0/docs/screens/sprites.png) · [Import instructions](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.12.0/docs/sprites.md)
+
+## Engine examples
+
+[Download the 2D examples](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.12.0/TreeGen-2D-examples.zip) and open **TreeGen-Sprite-Preview.html** to compare four animated styles and five resize filters offline. Each engine folder includes import instructions.
+
+- **RPG Maker MV / MZ** exports one map object with three poses and four matching rows. Keep the filename prefix and enable Stepping and Direction Fix.
+- **Godot 4** includes an AnimatedSprite2D scene. **Unity 6** includes importer metadata for pre-sliced frames. Keep the original GUID when updating an existing asset.
+- **GameMaker** uses a horizontal strip. **Phaser 3 / PixiJS** use a JSON atlas. **Construct / GDevelop** use numbered PNG frames.
+
+Import checks covered Godot 4.8, Unity 6000.6.7f1, Phaser 3.90 and PixiJS 8.23. RPG Maker MV checks used CoreScript's image classification, slicing and stepping functions. For MZ, GameMaker, Construct and GDevelop, validation covered the file format or image data only.
+
+[Changes since 2.11.0](https://github.com/SamG-Coder/ProcThreeTree/compare/v2.11.0...v2.12.0) · [Build checksums](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.12.0/SHA256SUMS) · [2D examples checksum](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.12.0/TreeGen-2D-examples.zip.sha256)
+
 # TreeGen Studio 2.11.0
 
 [Open Studio](https://samg-coder.github.io/ProcThreeTree/) · [Offline editor](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.11.0/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.11.0/TreeGen-Engines.zip) · [Illustrated guide](https://samg-coder.github.io/ProcThreeTree/docs/#roots)

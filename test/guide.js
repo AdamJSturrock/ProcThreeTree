@@ -53,6 +53,7 @@ try {
       'roots',
       'detail',
       'formats',
+      'sprites',
       'videos',
       'engines',
       'unity',

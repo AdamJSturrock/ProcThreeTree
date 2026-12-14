@@ -1,7 +1,7 @@
 import { svg } from './icons.js'
 
 // The order in each row matches the four components of the shader uniform.
-const rows = [
+export const effectRows = [
   ['Season', ['Spring', 'Summer', 'Autumn', 'Winter']],
   ['Environment', ['Rain', 'Snow', 'Mist', 'Moss'], ['CloudRain', 'Snowflake', 'CloudFog', 'Sprout']],
   ['Damage', ['Drought', 'Insects', 'Storm', 'Fire'], ['Sun', 'Bug', 'Wind', 'Flame']],
@@ -74,7 +74,7 @@ export function effectControls(uniforms, redraw) {
     divided = false,
     percent = 50
   let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches
-  const groups = rows.map(([label, options, icons], row) => {
+  const groups = effectRows.map(([label, options, icons], row) => {
     const section = document.createElement('section')
     section.className = 'effectGroup'
     section.innerHTML = `<div class="effectRow"><strong>${label}</strong>
@@ -147,7 +147,9 @@ export function effectControls(uniforms, redraw) {
     peek.setAttribute('aria-label', peek.title)
     peek.innerHTML = svg(original ? 'EyeOff' : 'Eye')
     trigger.classList.toggle('lit', !!visible)
-    trigger.title = names.length ? names.join(' · ') + ' — preview only' : 'Model effects · preview only'
+    trigger.title = names.length
+      ? names.join(' · ') + ' · sprite export'
+      : 'Model effects · preview and sprite export'
     const count = trigger.querySelector('b')
     count.hidden = !names.length
     count.textContent = names.length

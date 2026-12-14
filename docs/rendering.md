@@ -292,6 +292,7 @@ Use Chromium on PATH or set the `CHROME` environment variable to its executable.
 | `npm run test:gpu` | PBR channel export, mesh and impostor comparison, depth, lighting, LOD, instancing, seven atlas methods and bundle round trips |
 | `npm run build` then `npm run test:trace` | WebGL2 path tracing, sky and ground changes, HDR import, pause, PNG and species switching |
 | `npm run build` then `npm run test:editor` | Desktop workspace, mobile drawers, library sorting, rapid edits, exports and impostor baking |
+| `npm run build` then `npm run test:sprites` | Desktop and mobile sprite previews, RPG Maker sheets, wind loops, lighting maps, directional strips and frame sequences |
 | `npm run build` then `npm run test:forest` | Forest filters, model reuse, meshlet ZIP, recipe loading, theme and Mobile preview |
 | `npm run build` then `npm run test:exports` | Round-trip mesh exports and whole-plant geometry. Run `test:formats` or one of `test:models-1`, `test:models-2` and `test:models-3` to repeat a single browser job. |
 | `npm run build` then `npm run test:bridge` | Four local editor channels, Studio downloads and binary transfers |

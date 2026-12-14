@@ -4,7 +4,7 @@ import paint from './effect-surface.glsl?raw'
 const surface = noise + paint
 
 // Temporary materials share the editor's existing textures. They are attached
-// only for the synchronous viewport draw, never to a bake, snapshot or export.
+// only for a synchronous viewport or sprite draw.
 const varying = `
 varying vec3 fxPos;
 varying float fxUp;
@@ -25,6 +25,7 @@ if(flex>0.){
 
 function meshMaterial(mesh, uniforms, shadow) {
   const source = mesh.material
+  const depth = mesh.customDepthMaterial
   const m = shadow ? new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking }) : source.clone()
   const leaf = mesh.name === 'leaf'
   m.customProgramCacheKey = () => 'test-' + source.customProgramCacheKey() + (shadow ? '-shadow' : '')
@@ -67,6 +68,7 @@ function meshMaterial(mesh, uniforms, shadow) {
         outgoingLight=fxVeil(outgoingLight,fxPos);
         #include <opaque_fragment>`,
         )
+    if (shadow) depth?.onBeforeCompile(shader)
   }
   return m
 }
@@ -156,7 +158,7 @@ export function effectMaterials(uniforms) {
         mesh.material = pair.colour
         mesh.customDepthMaterial = pair.depth
       })
-      render()
+      return render()
     } finally {
       meshes.forEach((mesh, i) => {
         mesh.material = pairs[i].source

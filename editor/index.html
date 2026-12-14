@@ -95,6 +95,7 @@
               <h3>Textures &amp; images</h3>
               <button id="maps">@Images PBR textures <em>ZIP</em></button>
               <button id="atlas">@Layers2 Impostor atlas <em>ZIP</em></button>
+              <button id="sprites" aria-haspopup="dialog">@LayoutGrid Sprite &amp; sheet <em>PNG / ZIP</em></button>
             </div>
             <button id="forestGLB">@Box Forest scene <em>GLB</em></button>
             <button id="forestBuffers">@Boxes Forest meshlets <em>ZIP</em></button>
@@ -341,7 +342,7 @@
           </select>
           <button id="compare" title="Compare assets side by side" aria-label="Compare assets" aria-pressed="false">@ArrowLeftRight <span>Compare</span></button>
           <div id="effectDock" hidden>
-            <button id="effects" aria-expanded="false" aria-controls="effectMenu" aria-label="Model effects" title="Model effects · preview only">@Sparkles <span>Effects</span><b hidden></b> @ChevronDown</button>
+            <button id="effects" aria-expanded="false" aria-controls="effectMenu" aria-label="Model effects" title="Model effects · preview and sprite export">@Sparkles <span>Effects</span><b hidden></b> @ChevronDown</button>
             <button id="effectPeek" aria-label="Show original" title="Show original" hidden>@Eye</button>
           </div>
           <div id="forestCamera" role="group" aria-label="Forest camera">
@@ -363,7 +364,7 @@
             <strong>Model effects</strong>
             <button id="effectClear" title="Clear all effects">@RotateCcw Clear</button>
           </div>
-          <p>Preview only. Saves and exports stay unchanged.</p>
+          <p>Use Export → Sprite &amp; sheet to bake these effects.</p>
           <div id="effectGroups"></div>
           <div class="effectRow effectActions">
             <button id="effectMotion">@Pause Pause</button>

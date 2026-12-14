@@ -7,20 +7,23 @@ export function windUniforms() {
     force = { value: 0 },
     breeze = { value: new T.Vector2(1, 0) },
     flutter = { value: 1 },
-    flutterHz = { value: 0 }
+    flutterHz = { value: 0 },
+    period = { value: 0 }
   return {
     clock,
     force,
     breeze,
     flutter,
     flutterHz,
+    period,
     update(
       seconds,
       strength = 0.5,
-      { direction = 0, speed = 1, flutter: amount = 1, flutterHz: hz = 0 } = {},
+      { direction = 0, speed = 1, flutter: amount = 1, flutterHz: hz = 0, loopSeconds = 0 } = {},
     ) {
       if (
-        ![seconds, strength, direction, speed, amount, hz].every(Number.isFinite) ||
+        ![seconds, strength, direction, speed, amount, hz, loopSeconds].every(Number.isFinite) ||
+        loopSeconds < 0 ||
         hz < 0 ||
         hz > 12 ||
         strength < 0 ||
@@ -33,6 +36,7 @@ export function windUniforms() {
         throw RangeError('Invalid wind settings')
       const a = (direction * Math.PI) / 180
       clock.value = seconds * speed
+      period.value = loopSeconds * speed
       force.value = strength
       breeze.value.set(Math.cos(a), Math.sin(a))
       flutter.value = amount
@@ -49,6 +53,7 @@ export function windShader(material, state, height, attribute = '', sway = true)
     original.call(this, shader, renderer)
     Object.assign(shader.uniforms, {
       tgTime: state.clock,
+      tgPeriod: state.period,
       tgStrength: state.force,
       tgFlutter: state.flutter,
       tgFlutterHz: state.flutterHz,
@@ -59,6 +64,14 @@ export function windShader(material, state, height, attribute = '', sway = true)
       `
       uniform float tgTime,tgStrength,tgFlutter,tgHeight,tgFlutterHz;
       uniform vec2 tgBreeze;
+      uniform float tgPeriod;
+      // A sprite loop needs whole cycles of each oscillator, including the
+      // secondary flutter harmonic. Ordinary viewport wind stays continuous.
+      float tgAngle(float rate){
+        if(tgPeriod <= 0.)return tgTime*rate;
+        float cycles=max(1.,floor(.5+tgPeriod*rate/6.28318530718));
+        return fract(tgTime/tgPeriod)*6.28318530718*cycles;
+      }
       ${attribute ? 'attribute vec4 ' + attribute + ';' : ''}
     ` +
       shader.vertexShader.replace(
@@ -72,13 +85,13 @@ export function windShader(material, state, height, attribute = '', sway = true)
           tgOffset+=dot(instanceMatrix[3].xz,vec2(.21,.33));
           tgWind=vec2(dot(tgBreeze,normalize(instanceMatrix[0].xz)),dot(tgBreeze,normalize(instanceMatrix[2].xz)));
         #endif
-        float tgGust=sin(tgTime*1.72+tgOffset+dot(position.xz,vec2(.35,.22)));
+        float tgGust=sin(tgAngle(1.72)+tgOffset+dot(position.xz,vec2(.35,.22)));
         ${
           sway
             ? `
           float tgWeight=clamp(position.y/max(.001,tgHeight),0.,1.);
           float tgSway=tgStrength*tgWeight*tgWeight*min(1.,tgHeight*.55);
-          transformed.xz+=tgWind*tgSway*(.084+.112*tgGust+.047*sin(tgTime*2.45+position.y+tgOffset));
+          transformed.xz+=tgWind*tgSway*(.084+.112*tgGust+.047*sin(tgAngle(2.45)+position.y+tgOffset));
         `
             : ''
         }
@@ -88,9 +101,9 @@ export function windShader(material, state, height, attribute = '', sway = true)
           vec4 tgLeaf=${attribute};
           float tgPhase=6.283185*tgLeaf.y+tgOffset;
           float tgRate=tgFlutterHz>0.?6.283185*tgFlutterHz:(8.+tgLeaf.z*7.);
-          float tgT=tgTime*tgRate+tgPhase;
+          float tgT=tgAngle(tgRate)+tgPhase;
           float tgTip=tgLeaf.x*tgLeaf.x*tgLeaf.w*tgStrength*tgFlutter*(.055+.13*tgLeaf.z);
-          float tgWave=sin(tgT)+.34*sin(tgT*1.71+tgPhase);
+          float tgWave=sin(tgT)+.34*sin(tgAngle(tgRate*1.71)+2.71*tgPhase);
           transformed+=tgTip*(.78+.27*tgGust)*(normal*tgWave+vec3(tgWind.x,.35,tgWind.y)*.48*cos(tgT));
         `
             : ''

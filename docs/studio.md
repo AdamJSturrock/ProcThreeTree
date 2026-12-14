@@ -407,13 +407,15 @@ Open [**Effects**](https://samg-coder.github.io/ProcThreeTree/?view=effects) bes
 
 Choose one tile per row. Move its slider to adjust strength. Select the same tile again to remove that layer. The eye button shows the original without clearing the test. **Pause** freezes effect motion while you inspect a detail. Motion starts paused if your device requests reduced motion. Use the arrow keys on the split handle to move it or press **Escape** there to return to a single view. **Clear** removes all three layers.
 
-These are temporary visual tests. They never change a recipe, project link, undo step, mesh, PBR map, viewport PNG or impostor atlas. Reloading clears the test. For a tree condition you want to keep and export, choose **Shape → Growth form**.
+[Export → Sprite & sheet](sprites.md) can bake the selected layers into the sprite. Effects leave the recipe, project link, undo history, mesh, PBR maps, viewport PNG and impostor atlas unchanged. Reloading clears the test. For a condition stored in the recipe, choose **Shape → Growth form**.
 
 Effects run on real-time meshes, LOD previews and lit impostors. Forest, Compare, Path trace and impostor diagnostic views suspend them. An impostor uses its captured colours, normals and depth to estimate leaf coverage. It cannot reveal branches hidden by the foliage when it was baked. Use Mesh to inspect individual leaves and branches.
 
 ## Preview and export
 
-For wind and interaction, choose [**Export → Skeletal mesh**](https://samg-coder.github.io/ProcThreeTree/?view=rig&species=English+Oak&profile=game&v=2.11.0). Switch to three instances, push one branch and compare it with the others. The download contains one skinned model and an optional wind clip. [Read the skeletal mesh guide](skinning.md).
+For 2D games, open **Export → Textures & images → Sprite & sheet**. Choose a single image, wind animation or directional views. Set the frame resolution, resize filter, style and target engine. [Preview and import the exported sheet](sprites.md).
+
+For wind and interaction, choose [**Export → Skeletal mesh**](https://samg-coder.github.io/ProcThreeTree/?view=rig&species=English+Oak&profile=game&v=2.12.0). Switch to three instances, push one branch and compare it with the others. The download contains one skinned model and an optional wind clip. [Read the skeletal mesh guide](skinning.md).
 
 Use [**Export → Roblox Studio**](https://samg-coder.github.io/ProcThreeTree/?view=roblox&species=English+Oak) for an individual model. Choose a textured GLB or a blocky RBXMX with editable parts, then check the size in studs in the preview. [See both import workflows](exports.md#roblox-studio).
 

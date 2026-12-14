@@ -1,0 +1,356 @@
+#spriteDialog {
+  width: min(958px, 96vw);
+  padding: 12px 20px 18px;
+  max-height: 95dvh;
+  overflow: auto;
+}
+#spriteTitle {
+  gap: 10px;
+  font-size: 16px;
+}
+#spriteTitle svg,
+.spWind svg {
+  color: var(--accent);
+}
+#spClose {
+  padding: 0 7px;
+}
+.spLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 22px;
+  margin: 10px 0 16px;
+}
+.spLeft {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 10px;
+}
+.spView {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  overflow: hidden;
+  border-radius: 12px;
+  min-height: 310px;
+  position: relative;
+  container-type: size;
+}
+.spView[data-bg='check'],
+.spBackdrop button[data-bg='check'] {
+  background: repeating-conic-gradient(#e6e9e8 0 25%, #f3f5f4 0 50%) center/24px 24px;
+}
+.spView[data-bg='light'],
+.spBackdrop button[data-bg='light'] {
+  background: #f8f8f4;
+}
+.spView[data-bg='dark'],
+.spBackdrop button[data-bg='dark'] {
+  background: #222c31;
+}
+#spCanvas {
+  width: min(100cqw, calc(100cqh * var(--ratio, 1)));
+  height: auto;
+  display: block;
+}
+.spBackdrop {
+  display: flex;
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  gap: 7px;
+  border-radius: 8px;
+  padding: 6px 8px;
+  background: var(--base);
+  box-shadow: 0 2px 8px #152e2824;
+}
+.spBackdrop button {
+  min-height: 16px;
+  width: 16px;
+  border: 1px solid #61766765;
+  padding: 0;
+  border-radius: 4px;
+}
+.spBackdrop button[data-bg='check'] {
+  background-size: 8px 8px;
+}
+.spBackdrop button[aria-pressed='true'] {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.spInfo,
+#spPlayer,
+.spFooter,
+.spTarget,
+.spWind,
+.spCheck {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.spInfo,
+.spTarget {
+  justify-content: space-between;
+}
+#spScale,
+#spFrame,
+#spSettings output {
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+#spPlayer {
+  background: var(--well);
+  padding: 2px 12px 2px 0;
+  border-radius: 8px;
+}
+#spFrame {
+  min-width: 48px;
+  text-align: right;
+}
+#spSheet {
+  font-size: 12px;
+  gap: 5px;
+  padding: 0 7px;
+}
+#spSheet[aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--base);
+}
+#spPlayer:has(#spSheet[aria-pressed='true']) input {
+  opacity: 0.3;
+  cursor: default;
+}
+#spSettings {
+  margin: 0;
+  border: 0;
+  padding: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 12px;
+  font-weight: 520;
+}
+#spSettings .choiceFace {
+  max-width: 100%;
+  width: 100%;
+}
+#spSettings .spTarget .choiceFace {
+  width: 72%;
+}
+#spSettings select {
+  width: 100%;
+}
+#spSettings[inert] {
+  opacity: 0.7;
+}
+#spHint {
+  font-weight: 420;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+  min-height: 34px;
+}
+#spMode {
+  display: flex;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--well);
+}
+#spMode button {
+  flex: 1;
+  min-height: 29px;
+  border-radius: 6px;
+  padding: 0 5px;
+  font-size: 12px;
+}
+#spMode button[aria-pressed='true'] {
+  background: var(--base);
+  box-shadow: 0 1px 4px #16332424;
+  color: var(--accent);
+}
+.spFields {
+  display: flex;
+  gap: 9px;
+}
+.spPaletteLine {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+#spSwatches {
+  display: flex;
+  height: 16px;
+  flex: 1;
+  border-radius: 4px;
+  overflow: hidden;
+}
+#spSwatches i {
+  flex: 1;
+  margin: 0;
+  width: auto;
+  height: 100%;
+}
+#spPixel {
+  border-radius: 9px;
+  padding: 10px;
+  background: var(--well);
+}
+#spPixel .spFields label:first-child {
+  flex: 1.45;
+}
+#spPixel .spFields label:last-child {
+  flex: 0.9;
+}
+.spFields label {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 5px;
+  color: var(--label);
+}
+.spFields input {
+  height: 32px;
+  background: var(--control);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 0 8px;
+  font-variant-numeric: tabular-nums;
+}
+.spEffects {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 142px 1fr 36px;
+  gap: 6px 10px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  margin-top: 2px;
+}
+#spSettings input[type='range'] {
+  grid-row: auto;
+}
+#spSettings input:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+#spSettings output {
+  text-align: right;
+}
+.spCheck {
+  cursor: pointer;
+  gap: 8px;
+}
+.spCheck input {
+  accent-color: var(--accent);
+  margin: 0;
+  width: 15px;
+  height: 15px;
+}
+.spFooter {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+#spStatus {
+  flex: 1;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+#spStatus.spError {
+  color: light-dark(#aa3922, #ff9c83);
+}
+#spZip {
+  margin: 0;
+}
+#spPng,
+#spStop {
+  border: 1px solid var(--line);
+  min-height: 37px;
+}
+#spriteDialog [hidden] {
+  display: none;
+}
+@media (min-width: 761px) and (min-height: 560px) {
+  .spLayout {
+    max-height: calc(95dvh - 150px);
+  }
+  #spSettings {
+    overflow-y: auto;
+    min-height: 0;
+    padding-right: 4px;
+  }
+  #spSettings > * {
+    flex-shrink: 0;
+  }
+}
+@media (max-width: 760px) {
+  #spriteDialog {
+    padding: 8px 14px 14px;
+    max-width: 96vw;
+  }
+  .spLayout {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .spView {
+    min-height: clamp(190px, 33dvh, 380px);
+  }
+  .spFooter {
+    flex-wrap: wrap;
+    position: sticky;
+    bottom: -14px;
+    background: var(--base);
+    padding: 10px 0 14px;
+  }
+  #spStatus {
+    flex: 1 0 100%;
+  }
+  #spPng,
+  #spZip {
+    flex: 1;
+  }
+  .spEffects {
+    grid-template-columns: 133px 1fr 34px;
+  }
+}
+@media (max-width: 760px) and (min-height: 660px) {
+  #spriteDialog[open] {
+    display: flex;
+    flex-direction: column;
+    height: min(95dvh, 915px);
+  }
+  .spLayout {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    gap: 10px;
+    flex: 1;
+    margin: 6px 0 10px;
+  }
+  .spLeft {
+    gap: 6px;
+  }
+  .spView {
+    min-height: clamp(150px, 25dvh, 290px);
+  }
+  #spSettings {
+    overflow-y: auto;
+    min-height: 0;
+    flex: 1;
+    border-top: 1px solid var(--line);
+    padding: 12px 4px 8px 0;
+  }
+  #spSettings > * {
+    flex-shrink: 0;
+  }
+  .spFooter {
+    position: static;
+    padding: 8px 0 0;
+  }
+}

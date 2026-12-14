@@ -1,6 +1,7 @@
 uniform vec4 fxSeason, fxAir, fxHarm, fxPlant;
 uniform float fxTime, fxExtent, fxHeight, fxWoody;
 uniform vec3 fxRoot;
+uniform vec2 fxCycle;
 attribute vec3 anchor;
 attribute vec4 seed;
 varying vec2 tex;
@@ -11,6 +12,14 @@ void main(){
   tex=position.xy;
   key=seed.w;
   float a=seed.x, b=seed.y, c=seed.z, t=fxTime;
+  // For looping sheets each moving particle has its own hidden reset.
+  // Rain and falling leaves always move forward, even across frame zero.
+  float cycleOpacity = 1.;
+  if(fxCycle.y>0. && gl_InstanceID>=820 && gl_InstanceID<2160){
+    float age=fract(fxCycle.x+fract(key*59.37+a*11.3));
+    cycleOpacity=smoothstep(0.,.12,age)*(1.-smoothstep(.88,1.,age));
+    t=2.+age*fxCycle.y;
+  }
   vec3 p=(anchor-fxRoot)/fxExtent;
   vec2 size=vec2(.005);
   float angle=c*6.283185;
@@ -154,7 +163,7 @@ void main(){
     gl_Position=vec4(2.,2.,2.,1.);
     return;
   }
-  tint.a*=min(1.,(power-key)*22.);
+  tint.a*=cycleOpacity*min(1.,(power-key)*22.);
   float cs=cos(angle),sn=sin(angle);
   vec2 d=mat2(cs,sn,-sn,cs)*(position.xy*size)*fxExtent;
   vec4 view=modelViewMatrix*vec4(fxRoot+p*fxExtent,1.);

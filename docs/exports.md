@@ -8,13 +8,17 @@ Choose **Shape → Mesh detail → Close-up · 3D** for full geometry. The edito
 
 ![Full Apple Tree and Yellow Flag Iris patch in the editor with inspection off](specimens.webp)
 
+## Sprites and animation sheets
+
+Use **Export → Sprite & sheet** for the complete plant on transparent pixels. **Viewport** captures the current inspection view. The [sprite guide](sprites.md) covers the engine presets, resize filters, pixel art palettes, animation timing and optional lighting channels.
+
 ## Misc
 
 Open **Export → Misc** for **Leaf transforms** (JSON), **BlenderCLI** (.ptt), **USD package** (.usdz), **Vertex colours** (.ply) and **Triangle mesh** (.stl). **Leaf transforms** lists each leaf or shoot on each mesh LOD of the current tree. [Use the IDs in Three.js or draw and import your own blades](custom-leaves.md).
 
 ## Skeletal mesh
 
-Choose [**Export → Skeletal mesh**](https://samg-coder.github.io/ProcThreeTree/?view=rig&species=English+Oak&profile=game&v=2.11.0) for a tree or flexible plant. Inspect the joints, try pushing a branch and download a skinned GLB or glTF. Include a wind loop for ordinary animation playback or drive the bones in your engine. [Set up GPU instancing and contact in Three.js](skinning.md).
+Choose [**Export → Skeletal mesh**](https://samg-coder.github.io/ProcThreeTree/?view=rig&species=English+Oak&profile=game&v=2.12.0) for a tree or flexible plant. Inspect the joints, try pushing a branch and download a skinned GLB or glTF. Include a wind loop for ordinary animation playback or drive the bones in your engine. [Set up GPU instancing and contact in Three.js](skinning.md).
 
 ## Roblox Studio
 

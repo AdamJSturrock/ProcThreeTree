@@ -1,6 +1,6 @@
 # Grass tiles and ground
 
-[Open the tile designer](https://samg-coder.github.io/ProcThreeTree/?view=grass&v=2.11.0) from **Workspace**, **Projects**, the Shape or Material panel of a grass species, or the Grass and ground panel of a forest. Starting from a species uses its seed, height, colours and variation. Existing grass cards remain available for low-poly placement.
+[Open the tile designer](https://samg-coder.github.io/ProcThreeTree/?view=grass&v=2.12.0) from **Workspace**, **Projects**, the Shape or Material panel of a grass species, or the Grass and ground panel of a forest. Starting from a species uses its seed, height, colours and variation. Existing grass cards remain available for low-poly placement.
 
 ![Meadow in the tile designer](grass-tiles.webp)
 

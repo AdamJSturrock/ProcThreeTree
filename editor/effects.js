@@ -6,7 +6,8 @@ import { effectParticles } from './effect-particles.js'
 import { effectControls } from './effect-controls.js'
 import './effects.css'
 
-export function modelEffects(renderer, scene, sun, redraw) {
+// Each capture owns its clocks, particle buffers and material variants.
+export function effectLayer() {
   const groups = Array.from({ length: 3 }, () => ({ value: new T.Vector4(0, 0, 0, 0) }))
   const uniforms = {
     fxSeason: groups[0],
@@ -19,33 +20,10 @@ export function modelEffects(renderer, scene, sun, redraw) {
     fxHeight: { value: 1 },
     fxStride: { value: 0 },
     fxTime: { value: 2 },
+    fxCycle: { value: new T.Vector2() },
   }
   const materials = effectMaterials(uniforms)
-  let shadow, lastTime, geometry, particles
-  const ui = effectControls(groups, (updateShadows) => {
-    if (updateShadows) renderer.shadowMap.needsUpdate = true
-    redraw()
-  })
-  function release() {
-    if (!shadow) return
-    particles?.dispose()
-    particles = null
-    shadow.dispose()
-    shadow = null
-    materials.dispose()
-    geometry = null
-  }
-  function tick(time, available) {
-    ui.enable(available)
-    if (!available || !ui.selected) release()
-    const elapsed = Math.min(0.08, (time - (lastTime ?? time)) / 1000)
-    lastTime = time
-    if (ui.active && !ui.paused) {
-      uniforms.fxTime.value += elapsed
-      redraw()
-    }
-    return ui.active && !ui.paused
-  }
+  let geometry, particles
   function bind(tree, model) {
     const crown = tree.children[1].geometry
     if (geometry !== crown) {
@@ -79,10 +57,53 @@ export function modelEffects(renderer, scene, sun, redraw) {
       (leaf.userData.bladeStride ?? leaf.attributes.position.count / model.stats.leaves)
     uniforms.fxStride.value = Number.isInteger(stride) ? stride : 0
   }
+  return {
+    groups,
+    uniforms,
+    materials,
+    bind,
+    get particles() {
+      return particles
+    },
+    dispose() {
+      particles?.dispose()
+      particles = null
+      geometry = null
+      materials.dispose()
+    },
+  }
+}
+
+export function modelEffects(renderer, scene, sun, redraw) {
+  const layer = effectLayer()
+  const { groups, uniforms, materials } = layer
+  let shadow, lastTime
+  const ui = effectControls(groups, (updateShadows) => {
+    if (updateShadows) renderer.shadowMap.needsUpdate = true
+    redraw()
+  })
+  function release() {
+    if (!shadow) return
+    layer.dispose()
+    shadow.dispose()
+    shadow = null
+  }
+  function tick(time, available) {
+    ui.enable(available)
+    if (!available || !ui.selected) release()
+    const elapsed = Math.min(0.08, (time - (lastTime ?? time)) / 1000)
+    lastTime = time
+    if (ui.active && !ui.paused) {
+      uniforms.fxTime.value += elapsed
+      redraw()
+    }
+    return ui.active && !ui.paused
+  }
   const size = new T.Vector2()
   function draw(tree, model, render, closeup) {
     if (!ui.active) return render()
-    bind(tree, model)
+    layer.bind(tree, model)
+    const { particles } = layer
     const base = sun.shadow
     const update = renderer.shadowMap.needsUpdate
     const { x: w, y: h } = renderer.getSize(size)
@@ -120,6 +141,9 @@ export function modelEffects(renderer, scene, sun, redraw) {
   }
   return {
     enable: ui.enable,
+    snapshot() {
+      return groups.map(({ value }) => value.toArray())
+    },
     tick,
     draw,
     get active() {

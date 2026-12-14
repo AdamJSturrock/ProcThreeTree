@@ -53,7 +53,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [editor, forest, gpu, trace, formats, bridge, models-1, models-2, models-3]
+        suite: [editor, sprites, forest, gpu, trace, formats, bridge, models-1, models-2, models-3]
     steps:
       - uses: actions/checkout@v7
         with:

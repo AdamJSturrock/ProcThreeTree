@@ -863,6 +863,28 @@ footer {
     padding: 14px;
   }
 }
+.spriteLoop {
+  display: block;
+  width: min(192px, 100%);
+  margin: auto;
+  aspect-ratio: 3 / 4;
+  background: url('screens/english-oak-sprite.png') 0 0 / 400% 200% no-repeat;
+  image-rendering: pixelated;
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  .spriteLoop { animation: oakFrames 1.333333s steps(1, end) infinite; }
+  .spriteLoop:hover, .spriteLoop:focus { animation-play-state: paused; }
+}
+@keyframes oakFrames {
+  0% { background-position: 0 0; }
+  12.5% { background-position: 33.333333% 0; }
+  25% { background-position: 66.666667% 0; }
+  37.5% { background-position: 100% 0; }
+  50% { background-position: 0 100%; }
+  62.5% { background-position: 33.333333% 100%; }
+  75% { background-position: 66.666667% 100%; }
+  87.5% { background-position: 100% 100%; }
+}
 @media print {
   header,
   nav,
