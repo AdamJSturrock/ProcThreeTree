@@ -3311,12 +3311,12 @@ async function main() {
         const innerKeep = cellHash2.lessThan(float(1).sub(blendT))
         const outerKeep = cellHash2.lessThan(blendT).or(dist.greaterThan(90.0))
 
-        // Natural wild clumping density (lush dense wildflowers in meadows; organic scattered fern/grass tufts in forest!)
+        // Natural wild clumping density (lush dense wildflowers in meadows; rich organic fern/grass patches in forest — ZERO corn-rows!)
         const wmF = sampleWorldMap(wx, wz)
         const flF = sampleWorldFlow(wx, wz)
         const clear = clearingMaskTSL(wx, wz, wmF, flF)
-        const clumpPatch = texture(cloudWeatherTex, vec2(wx, wz).mul(1 / 28.0).add(vec2(0.31, 0.17))).level(0).r
-        const wildDensity = mix(clumpPatch.mul(0.62).add(0.08), float(0.92), clear)
+        const clumpPatch = texture(cloudWeatherTex, vec2(wx, wz).mul(1 / 26.0).add(vec2(0.31, 0.17))).level(0).r
+        const wildDensity = mix(clumpPatch.mul(0.72).add(0.22), float(0.96), clear)
         const clumpKeep = cellHash3.lessThan(wildDensity)
         const dryFlora = wmF.g.lessThan(0.03).and(wmF.b.lessThan(0.06)).and(wy.greaterThan(1.2)).or(u.waterEnabled.lessThan(0.5))
         const inRing = select(

@@ -387,9 +387,14 @@ export function buildWorldTerrain(seed = 4281) {
   const flowX = new Float32Array(total)
   const flowZ = new Float32Array(total)
 
-  // 1) Natural Priority-Flood Alpine Lakes (strictly valley basins below 140m where filled > h + 0.6m!)
+  // 1) Natural Priority-Flood Alpine Lakes (strictly valley basins below 140m, keeping sunlit Hero Meadow (0,0) dry!)
   for (let i = 0; i < total; i++) {
     if (h[i] > SEA_LEVEL && h[i] < 140) {
+      const ix = i % N
+      const iz = (i - ix) / N
+      const mwx = (ix + 0.5) * MAP_STEP - MAP_HALF
+      const mwz = (iz + 0.5) * MAP_STEP - MAP_HALF
+      if (mwx * mwx + mwz * mwz < 92 * 92) continue
       const lakeD = filled[i] - h[i]
       if (lakeD > 0.6) {
         waterDepth[i] = lakeD
