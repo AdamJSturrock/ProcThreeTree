@@ -19,7 +19,7 @@
         <a class="brand" href="https://samg-coder.github.io/ProcThreeTree/"
           ><img src="treegen.svg" width="32" height="34" alt="" /><b>TreeGen</b> Studio</a
         >
-        <span class="version">v2.9.0</span>
+        <span class="version">v2.10.0</span>
         <a class="repo" href="https://github.com/SamG-Coder/ProcThreeTree">GitHub ↗</a>
         <a class="download" href="#downloads">Downloads</a>
         <a
@@ -33,6 +33,7 @@
       <nav aria-label="Guide sections">
         <h2>Get started</h2>
         <a href="#start" aria-current="location">Your first tree</a>
+        <a href="#describe">Describe a tree</a>
         <a href="#detail">Compare LODs</a>
         <a href="#formats">Export formats</a>
         <h2>Engine tutorials</h2>
@@ -111,12 +112,36 @@
           <p class="note">
             <b>Prefer a ready-made test?</b>
             <a
-              href="https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.9.0/TreeGen-Oak.zip"
+              href="https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.10.0/TreeGen-Oak.zip"
               >Download the sample oak</a
             >
             and extract it. It includes a Mobile model with three mesh levels, a full Nanite source, a
             recipe and static exports. The screenshots above use the Studio defaults and Game preset.
           </p>
+        </section>
+        <section id="describe">
+          <p class="kicker">Local English model</p>
+          <h2>Combine trees from a description</h2>
+          <ol class="lesson">
+            <li>Open <b>Asset library → Describe a tree</b>. On a phone, tap the tree icon first.</li>
+            <li>Enter “A 12 m English Oak with Silver Birch bark and Japanese Maple leaves, seed 42”.
+              Check the shape, bark, leaves and seed in the preview.</li>
+            <li>Choose <b>Generate tree</b>. Open <b>Material</b> to change the bark or leaf source.
+              Use <b>Save</b> for an editable JSON recipe or <b>Export</b> for a mesh.</li>
+          </ol>
+          <div class="walk">
+            <a href="screens/hybrid.png" target="_blank" rel="noopener">
+              <img src="screens/hybrid.png" loading="lazy" width="1440" height="900"
+                alt="English Oak in Studio with Silver Birch bark and Japanese Maple foliage" />
+            </a>
+          </div>
+          <p>For a different silhouette, try “a moonlit tree shaped like a fountain”.
+            The browser runs the English model locally. It selects sources and settings, then
+            TreeGen builds the geometry and textures. Check the preview for missed details.
+            Use one tree per prompt.</p>
+          <p><a href="https://github.com/SamG-Coder/ProcThreeTree/blob/v2.10.0/scripts/tree-prompt/README.md">Model and training</a>
+            · <a href="https://github.com/SamG-Coder/ProcThreeTree/blob/v2.10.0/LICENSE">MIT code</a>
+            · <a href="https://github.com/SamG-Coder/ProcThreeTree/blob/v2.10.0/editor/tree-prompt/NOTICE.md">Apache 2.0 model</a></p>
         </section>
         <section id="detail">
           <p class="kicker">Geometry &amp; colour</p>
@@ -333,7 +358,7 @@
           <p>
             Extract the
             <a
-              href="https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.9.0/TreeGen-Engines.zip"
+              href="https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.10.0/TreeGen-Engines.zip"
               >complete engine kit</a
             >
             to a permanent folder. It contains all four plugins, the offline editor and the local server.
@@ -530,7 +555,7 @@
             <li>
               Extract the
               <a
-                href="https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.9.0/TreeGen-Engines.zip"
+                href="https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.10.0/TreeGen-Engines.zip"
                 >complete kit</a
               >. With Node.js 20 or newer, open a terminal in the folder containing
               <code>scripts</code> and <code>dist</code>. Start the bridge and leave it running.
@@ -671,7 +696,7 @@
           </details>
         </section>
         <section id="downloads">
-          <p class="kicker">Release 2.9.0</p>
+          <p class="kicker">Release 2.10.0</p>
           <h2>Downloads</h2>
           <p>
             Use the complete kit for live editing. Individual plugin downloads work for file imports.
@@ -679,7 +704,7 @@
           </p>
           <div class="files">
             <a
-              href="https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.9.0/TreeGen-Engines.zip"
+              href="https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.10.0/TreeGen-Engines.zip"
               ><strong>Complete engine kit</strong
               ><span
                 >All four source plugins, offline Studio, local bridge, BlenderCLI generator and
@@ -687,53 +712,53 @@
               ><small>TreeGen-Engines.zip ↓</small></a
             >
             <a
-              href="https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.9.0/TreeGen-Oak.zip"
+              href="https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.10.0/TreeGen-Oak.zip"
               ><strong>English Oak sample</strong
               ><span>Editable JSON, Mobile and Nanite sources, OBJ, FBX and PTT1.</span
               ><small>TreeGen-Oak.zip ↓</small></a
             >
             <a
-              href="https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.9.0/TreeGen-Unity.zip"
+              href="https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.10.0/TreeGen-Unity.zip"
               ><strong>Unity package</strong><span>Local UPM package with editor and runtime code.</span
               ><small>TreeGen-Unity.zip ↓</small></a
             >
             <a
-              href="https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.9.0/TreeGen-Unreal.zip"
+              href="https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.10.0/TreeGen-Unreal.zip"
               ><strong>Unreal plugin</strong
               ><span>C++ source for the runtime and editor modules. Compile for your engine build.</span
               ><small>TreeGen-Unreal.zip ↓</small></a
             >
             <a
-              href="https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.9.0/TreeGen-Godot.zip"
+              href="https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.10.0/TreeGen-Godot.zip"
               ><strong>Godot add-on</strong><span>Import plugin, material shader and scene driver.</span
               ><small>TreeGen-Godot.zip ↓</small></a
             >
             <a
-              href="https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.9.0/TreeGen-Blender.zip"
+              href="https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.10.0/TreeGen-Blender.zip"
               ><strong>Blender add-on</strong
               ><span>Python add-on and the compatible BlenderCLI generator.</span
               ><small>TreeGen-Blender.zip ↓</small></a
             >
             <a
-              href="https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.9.0/TreeGen-Guide.zip"
+              href="https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.10.0/TreeGen-Guide.zip"
               ><strong>Offline guide</strong
               ><span>This illustrated tutorial and the technical integration guide.</span
               ><small>TreeGen-Guide.zip ↓</small></a
             >
-            <a href="https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.9.0/TreeGen.zip"
+            <a href="https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.10.0/TreeGen.zip"
               ><strong>Offline editor</strong
               ><span>Extract and open TreeGen.html in a WebGL2 browser.</span
               ><small>TreeGen.zip ↓</small></a
             >
             <a
-              href="https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.9.0/threejs-tree-gen-2.9.0.tgz"
+              href="https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.10.0/threejs-tree-gen-2.10.0.tgz"
               ><strong>Three.js module</strong
               ><span>Install with Three.js r187 in your own project.</span
-              ><small>threejs-tree-gen-2.9.0.tgz ↓</small></a
+              ><small>threejs-tree-gen-2.10.0.tgz ↓</small></a
             >
           </div>
           <p>
-            <a href="https://github.com/SamG-Coder/ProcThreeTree/releases/tag/v2.9.0"
+            <a href="https://github.com/SamG-Coder/ProcThreeTree/releases/tag/v2.10.0"
               >Release notes and checksums ↗</a
             >
           </p>
@@ -802,7 +827,7 @@
             >
           </div>
         </section>
-        <footer><span>TreeGen Studio · v2.9.0</span><a href="#start">Back to top ↑</a></footer>
+        <footer><span>TreeGen Studio · v2.10.0</span><a href="#start">Back to top ↑</a></footer>
       </main>
     </div>
   </body>

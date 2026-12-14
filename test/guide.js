@@ -49,6 +49,7 @@ try {
       assert.ok(info[0].endsWith(name + '.png') && info[0] === info[1])
     }
     for (const anchor of [
+      'describe',
       'detail',
       'formats',
       'videos',

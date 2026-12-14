@@ -24,8 +24,15 @@ function archive(filename, files) {
   writeFileSync(join(output, filename), zipped)
   downloads.push(filename)
 }
+const modelNotices = {
+  'tree-prompt/LICENSE-2.0.txt': readFileSync('editor/tree-prompt/LICENSE-2.0.txt'),
+  'tree-prompt/NOTICE.md': readFileSync('editor/tree-prompt/NOTICE.md'),
+}
+if (!html.includes(readFileSync('editor/tree-prompt/english.bin').toString('base64')))
+  throw Error('The standalone editor is missing the trained tree model')
 archive('TreeGen.zip', {
   'TreeGen.html': html,
+  ...modelNotices,
   LICENSE: readFileSync('LICENSE'),
   'Field-references.md': readFileSync('src/studies/NOTICE.md'),
 })
@@ -54,6 +61,7 @@ archive('TreeGen-Guide.zip', { ...guide, ...readme })
 await import('./blender-bridge.js')
 const kit = {
   'dist/TreeGen.html': html,
+  ...modelNotices,
   'scripts/bridge.js': readFileSync('scripts/bridge.js'),
   'package.json': Buffer.from(
     JSON.stringify({ private: true, type: 'module', scripts: { bridge: 'node scripts/bridge.js' } }),

@@ -1,3 +1,21 @@
+# TreeGen Studio 2.10.0
+
+[Open Studio](https://samg-coder.github.io/ProcThreeTree/) · [Offline editor](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.10.0/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.10.0/TreeGen-Engines.zip) · [Tutorial](https://samg-coder.github.io/ProcThreeTree/docs/#describe)
+
+## Describe a tree
+
+In **Asset library → Describe a tree**, enter “A 12 m English Oak with Silver Birch bark and Japanese Maple leaves, seed 42”. Review the sources before generating. Edit the result, save the JSON recipe or export the mesh.
+
+- The English model recognises tree parts and predicts shape and material settings. It runs in JavaScript on the CPU. The 654,694-byte weights are embedded in the editor, including the offline build.
+- Combine named sources or describe a silhouette and colours. Try “a volcanic tree with a mushroom shaped crown”. TreeGen builds the geometry and texture maps locally.
+- **Bark source** now carries species-specific patterns and relief independently of the host tree. The inspector shows both bark and foliage sources for mixed trees.
+
+## Training and licences
+
+The [training pipeline](https://github.com/SamG-Coder/ProcThreeTree/tree/v2.10.0/scripts/tree-prompt) uses 216,000 generated English examples. TreeGen code uses the [MIT licence](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.10.0/LICENSE). The modified Google BERT-Tiny weights use [Apache 2.0](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.10.0/editor/tree-prompt/LICENSE-2.0.txt). Both editor archives include the [model notice](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.10.0/editor/tree-prompt/NOTICE.md).
+
+[Changes since 2.9.0](https://github.com/SamG-Coder/ProcThreeTree/compare/v2.9.0...v2.10.0) · [Archive checksums](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.10.0/SHA256SUMS)
+
 # TreeGen Studio 2.9.0
 
 [Open Studio](https://samg-coder.github.io/ProcThreeTree/) · [Offline editor](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.9.0/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.9.0/TreeGen-Engines.zip) · [Plugin downloads and tutorials](https://samg-coder.github.io/ProcThreeTree/docs/#downloads)

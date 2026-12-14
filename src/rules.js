@@ -3,6 +3,7 @@ import { broadleaves } from './plants/broadleaves.js'
 import { arboretumPresets } from './plants/arboretum.js'
 import {
   bladeDefaults,
+  barkKeys,
   designerDefaults,
   designerOptions,
   designerLimits,
@@ -2331,6 +2332,7 @@ export const options = {
   ],
   ...designerOptions,
   leafSource: ['native', ...sources.sort()],
+  barkSource: ['native', ...sources],
   habit: plantVariants.tree,
   resolution: [128, 256, 512, 1024, 2048],
   barkResolution: [0, 256, 512, 1024, 2048],
@@ -2348,6 +2350,11 @@ export function plantLimits(species, key) {
 // Two-needle Pinyon is a Pinus listed without "Pine" in its common name.
 export const pinePreset = (species) => species.endsWith(' Pine') || species === 'Two-needle Pinyon'
 
+export function barkPreset(species, barkSource) {
+  const donor = rules({ species: barkSource === 'native' ? species : barkSource })
+  return { barkSource, ...Object.fromEntries(barkKeys.map((k) => [k, donor[k]])) }
+}
+
 export function rules(input = {}) {
   if (isNature(input.species)) return natureRecipe(input, options)
   if (isRock(input.species)) return rockRules(input, options)
@@ -2358,6 +2365,8 @@ export function rules(input = {}) {
   // Depth-writing alpha cutout is the default. Explicit values below one
   // still select blended foliage in the viewer and glTF exports.
   if (woody && (!plantKind[species] || pinePreset(species))) r.leafOpacity = 1
+  if (woody && sources.includes(input.barkSource))
+    Object.assign(r, barkPreset(species, input.barkSource))
   // A sparse leafSource recipe gets the same blade as the inspector's source picker.
   if (woody && input.leafSource && sources.includes(input.leafSource)) {
     const donor = presets[input.leafSource]

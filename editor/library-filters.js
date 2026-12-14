@@ -267,10 +267,17 @@ export function setupFilters(params, refresh) {
     emptyFavourites: () => starred() && !favourites.size,
     identify(recipe) {
       $('seed').value = recipe.seed
-      if (current?.name === recipe.species) return
-      current = assetCatalog.find((item) => item.name === recipe.species)
+      const changed = current?.name !== recipe.species
+      if (changed) current = assetCatalog.find((item) => item.name === recipe.species)
+      const donors = []
+      for (const [key, part] of [['barkSource', 'bark'], ['leafSource', 'leaves']]) {
+        if (recipe[key] && recipe[key] !== 'native' && recipe[key] !== recipe.species)
+          donors.push(recipe[key] + ' ' + part)
+      }
+      $('latin').textContent = donors.length ? donors.join(' · ') : current.botanicalName
+      $('latin').classList.toggle('mixed', donors.length > 0)
+      if (!changed) return
       $('name').textContent = speciesLabel(current)
-      $('latin').textContent = current.botanicalName
       expanded = false
       updateStar()
       specimenTags()

@@ -14,7 +14,7 @@ Open **Export → Misc** for **Leaf transforms** (JSON), **BlenderCLI** (.ptt), 
 
 ## Skeletal mesh
 
-Choose [**Export → Skeletal mesh**](https://samg-coder.github.io/ProcThreeTree/?view=rig&species=English+Oak&profile=game&v=2.9.0) for a tree or flexible plant. Inspect the joints, try pushing a branch and download a skinned GLB or glTF. Include a wind loop for ordinary animation playback or drive the bones in your engine. [Set up GPU instancing and contact in Three.js](skinning.md).
+Choose [**Export → Skeletal mesh**](https://samg-coder.github.io/ProcThreeTree/?view=rig&species=English+Oak&profile=game&v=2.10.0) for a tree or flexible plant. Inspect the joints, try pushing a branch and download a skinned GLB or glTF. Include a wind loop for ordinary animation playback or drive the bones in your engine. [Set up GPU instancing and contact in Three.js](skinning.md).
 
 ## Roblox Studio
 

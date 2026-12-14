@@ -14,6 +14,11 @@ const choice = (values) => ({ type: typeof values[0], enum: values })
 const number = (minimum, maximum, type = 'number') => ({ type, minimum, maximum })
 const color = { type: 'string', pattern: '^#[0-9a-fA-F]{6}$' }
 const seed = number(0, 999999, 'integer')
+const donor = {
+  type: 'string',
+  maxLength: 100,
+  description: 'Native or exact name of a woody asset. Use lowercase native for reset.',
+}
 
 const fields = (source, fn) =>
   Object.fromEntries(Object.entries(source).map(([key, value]) => [key, fn(value, key)]))
@@ -27,11 +32,8 @@ const editable = {
     )
   }),
   ...fields(options, (vals) => choice(vals)),
-  leafSource: {
-    type: 'string',
-    maxLength: 100,
-    description: 'Native or exact name of a woody asset. Use lowercase native for reset.',
-  },
+  leafSource: donor,
+  barkSource: donor,
   height: number(0.001, 150),
   radius: number(0.002, 1),
   spread: number(0.01, 3),

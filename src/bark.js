@@ -28,6 +28,12 @@ function sockets(noise, amount) {
   return sites
 }
 
+// Several surfaces have species-specific grain, scars and colour patterns.
+// Keep their identity local to bark generation, independent of the host crown.
+export function barkSettings(p) {
+  return p.barkSource && p.barkSource !== 'native' ? { ...p, species: p.barkSource } : p
+}
+
 // Evaluate the same periodic ridge field in trunk space and texture space.
 // Reuse one sample per generator to avoid allocating objects for every texel.
 export function barkField(type, { noise, cells }, scars, settings = {}) {
@@ -101,6 +107,7 @@ export function barkField(type, { noise, cells }, scars, settings = {}) {
 }
 
 export function paintBark(p, field, tint, { albedo, orm, height, n }) {
+  p = barkSettings(p)
   const { noise, cells } = field
   const type = p.barkType
   const plate = type === 'plate'

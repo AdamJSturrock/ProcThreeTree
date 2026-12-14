@@ -157,6 +157,7 @@
       <aside id="library">
         <h2 class="panelBar">@GripVertical Asset library <small id="count" aria-live="polite" aria-atomic="true">…</small></h2>
         <div class="libraryBody">
+        <button id="describeTree" aria-haspopup="dialog" aria-controls="treePrompt">@Sparkles Describe a tree <small>Local AI</small></button>
         <div class="librarySearch">
         <div class="search">
           @Search<input
@@ -468,6 +469,26 @@
       <span id="timing"></span><i></i><span id="release">vTREEGEN_VERSION_TOKEN · r187</span>
       <button id="projectMenu" aria-label="Projects and recovery" title="Recent projects and sharing">@Clock3 <span>Projects</span></button>
     </footer>
+    <dialog id="treePrompt" aria-labelledby="treePromptTitle">
+      <div>
+        <h2 id="treePromptTitle">@Sparkles Describe a tree</h2>
+        <button id="closeTreePrompt" aria-label="Close tree description">@X</button>
+      </div>
+      <p id="treePromptHelp">Describe one tree in English. Mix the shape, bark and leaves of different trees. The model runs in this browser.</p>
+      <form id="treePromptForm">
+        <textarea id="treeDescription" aria-label="Tree description" aria-describedby="treePromptHelp" rows="3" maxlength="300" placeholder="A 12 m oak with silver birch bark and Japanese maple leaves" autofocus required></textarea>
+        <div id="treeExamples">
+          <button type="button" data-example="A 12 m English Oak with Silver Birch bark and Japanese Maple leaves, seed 42">Maple hybrid</button>
+          <button type="button" data-example="An ancient oak with twisted branches, a wide crown and exposed roots">Ancient oak</button>
+          <button type="button" data-example="A tall Scots Pine with snow on the branches, a narrow crown and cones">Snowy pine</button>
+        </div>
+        <div id="treeInterpretation" role="status" aria-atomic="true"></div>
+        <div class="promptActions">
+          <button type="button" id="cancelTreePrompt">Cancel</button>
+          <button class="primary" id="generateTree" disabled>@TreeDeciduous Generate tree</button>
+        </div>
+      </form>
+    </dialog>
     <dialog id="projects" aria-labelledby="projectsHeading">
       <div><h2 id="projectsHeading">Projects</h2><button id="closeProjects" aria-label="Close projects">@X</button></div>
       <p id="projectTitle"></p>

@@ -29,6 +29,10 @@ jobs:
       - run: npm test
       - run: npm run library:stats -- --check
       - run: npm run build
+      - name: Test offline English prompts and GLB export
+        run: node test/tree-prompt-ui.js
+        env:
+          CHROME: /usr/bin/google-chrome
       - name: Assemble the site and offline edition
         id: site
         run: |

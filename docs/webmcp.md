@@ -2,7 +2,7 @@
 
 The [editor bridges](engines.md#local-calls) expose the same registry on loopback. For `treegen_export`, use `objFile` for one OBJ or `obj` for a ZIP with materials. In Forest view, use `forestGLB` for the instanced stand and terrain or `forestBuffers` for the meshlet archive. Other model formats include `fbx`, `engine` and `nanite`. The tool opens **Export → Misc** automatically for `leafTransforms`, `usdz`, `ply`, `stl` and `ptt`. [Leaf transforms](custom-leaves.md) is available for trees and shrubs with procedural foliage. Use `treegen_pack` or `treegen_nanite` through the bridge for direct binary transfers.
 
-Open the [tool panel](https://samg-coder.github.io/ProcThreeTree/?view=webmcp&v=2.9.0) directly or choose **Workspace → WebMCP tools**. On a phone use **Projects → WebMCP**. The panel shows registration status and lets you search tool names, descriptions and input schemas. Close the panel before asking an agent to edit a model.
+Open the [tool panel](https://samg-coder.github.io/ProcThreeTree/?view=webmcp&v=2.10.0) directly or choose **Workspace → WebMCP tools**. On a phone use **Projects → WebMCP**. The panel shows registration status and lets you search tool names, descriptions and input schemas. Close the panel before asking an agent to edit a model.
 
 A browser with WebMCP and a compatible agent can call these tools while the editor tab is open. Try asking the agent to “Find Bearberry, grow a vase-shaped bush 0.8 metres high with seed 42, then bake an eight-view ring impostor and prepare the GLB.”
 

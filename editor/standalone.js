@@ -22,7 +22,8 @@ const licenses = [
   .join('\n')
 const notices =
   '\n<!--\n' +
-  (read('LICENSE') + '\n' + read('src/studies/NOTICE.md') + '\n' + licenses).replaceAll('--', '- -') +
+  [read('LICENSE'), read('src/studies/NOTICE.md'), read('editor/tree-prompt/NOTICE.md'),
+    read('editor/tree-prompt/LICENSE-2.0.txt'), licenses].join('\n').replaceAll('--', '- -') +
   '\n-->'
 writeFileSync('dist/index.html', read('dist/index.html') + notices)
 writeFileSync('dist/TreeGen.html', result + notices)

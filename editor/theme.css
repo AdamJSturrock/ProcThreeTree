@@ -514,6 +514,10 @@ em {
   font-style: italic;
   font-size: 12px;
 }
+#latin.mixed {
+  font-style: normal;
+  line-height: 1.4;
+}
 #star {
   color: var(--muted);
   border: 1px solid var(--line);

@@ -22,6 +22,7 @@ import './theme.css'
 import { setupThemes } from './themes.js'
 import { modelEffects } from './effects.js'
 import { setupLibrary } from './library.js'
+import { setupTreePrompt } from './tree-prompt/ui.js'
 import { closeExportMenu, setupExportMenu } from './export-menu.js'
 import './export-menu.css'
 import { conditionLabels, titleCase } from './library-filters.js'
@@ -874,6 +875,10 @@ $('bill').onclick = billboard
 $('shuffle').onclick = () => apply({ ...recipe, seed: Math.floor(Math.random() * 1000000) })
 $('seed').onchange = (e) => apply({ ...recipe, seed: +e.target.value })
 const library = setupLibrary(params, openAsset, () => woods.filtersChanged())
+setupTreePrompt((next) => {
+  apply({ ...presetOpacity(next.species), detail: specimenDetail(next.species), ...next })
+  $('library').classList.remove('open')
+})
 setupWorkspace(main, library)
 setupPreferences(notify)
 
@@ -1669,6 +1674,7 @@ function inspector() {
         const open = [...root.querySelectorAll('details')].map((el) => el.open)
         record()
         Object.assign(recipe, patch)
+        if ('barkSource' in patch || 'leafSource' in patch) syncLibrary()
         inspector()
         root.querySelectorAll('details').forEach((el, i) => {
           if (i < open.length) el.open = open[i]

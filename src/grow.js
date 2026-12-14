@@ -24,7 +24,7 @@ import * as T from 'three'
 import { montereyBranch } from './monterey.js'
 import { fitJunction, junction } from './junction.js'
 import { noiseSource } from './noise.js'
-import { barkField } from './bark.js'
+import { barkField, barkSettings } from './bark.js'
 import { surfaceRoots } from './surface-roots.js'
 import { foliageProfile } from './foliage.js'
 import { branchTiers, shootLayout, shootLength } from './shoot-layout.js'
@@ -177,9 +177,10 @@ export function grow(input = {}) {
     rows = p.detail === 'closeup' ? 3 : 2
   const bands = p.barkType === 'paper' || p.barkType === 'ringed'
   const surfaceNoise = noiseSource(p.seed + 13)
-  const nativeSkin = evergreenPresets[p.species]?.barkType === p.barkType
+  const surfaceRecipe = barkSettings(p)
+  const nativeSkin = evergreenPresets[surfaceRecipe.species]?.barkType === p.barkType
   const relief =
-    coarse.has(p.barkType) || nativeSkin ? barkField(p.barkType, surfaceNoise, p.scars, p) : null
+    coarse.has(p.barkType) || nativeSkin ? barkField(p.barkType, surfaceNoise, p.scars, surfaceRecipe) : null
   const young = new T.Color(p.youngBark)
   const old = new T.Color(p.bark)
   for (const c of ['r', 'g', 'b']) young[c] = Math.min(5, young[c] / Math.max(0.025, old[c]))

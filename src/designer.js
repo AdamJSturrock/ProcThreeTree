@@ -40,6 +40,7 @@ export const bladeDefaults = {
 export const designerDefaults = {
   ...bladeDefaults,
   leafSource: 'native',
+  barkSource: 'native',
   autumn: 0,
   autumnColour: '#c43e16',
   leafRoughness: 0.55,
@@ -203,7 +204,12 @@ export const leafMapKeys = [
   'organColour',
   'leafRoughness',
 ]
-export const barkMapKeys = ['grooveScale', 'grooveDepth', 'grainLean']
+// A bark donor supplies its surface and relief, never its tree dimensions or seed.
+export const barkKeys = (
+  'barkType bark barkScale ridges roughness grooveScale grooveDepth grainLean peelAmount peelLift ' +
+  'weathering lichen scars barkTransition twigSmooth youngBark'
+).split(' ')
+export const barkMapKeys = ['barkSource', 'grooveScale', 'grooveDepth', 'grainLean']
 export const geometryKeys = [
   ...leafMapKeys.filter((k) => !['leafRoughness', 'veinWidth', 'venation'].includes(k)),
   'arrangement',
@@ -216,9 +222,7 @@ export const geometryKeys = [
   'autumnColour',
   'organDensity',
   'organSize',
-  'grooveScale',
-  'grooveDepth',
-  'grainLean',
+  ...barkMapKeys,
   'peelLift',
   'peelAmount',
   'barkTransition',
