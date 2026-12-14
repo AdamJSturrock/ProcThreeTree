@@ -119,6 +119,19 @@ test('mounts use real limb surfaces, stay stable as density increases and leave 
   t.dispose()
   host.dispose()
 })
+test('adding surface root forks keeps mixed epiphytes on the same branches', () => {
+  const a = createTree({ ...source, epiphytes: true })
+  const b = createTree({ ...source, epiphytes: true, surfaceRoots: 0.8 })
+  assert.ok(mounts(a).length > 0)
+  assert.ok(b.stats.triangles > a.stats.triangles)
+  const plants = (t) => mounts(t).map(({ root, species, height }) => [root, species, height])
+  assert.deepEqual(plants(a), plants(b))
+  for (const attr of ['position', 'normal', 'color', 'wind'])
+    assert.deepEqual(crown(a).attributes[attr].array, crown(b).attributes[attr].array, attr)
+  a.dispose()
+  b.dispose()
+})
+
 test('each mount has a branch contact, preserves its habit and moves only flexible surfaces', () => {
   for (const species of attachmentSpecies) {
     const t = createTree({ ...source, epiphytes: { species, density: 1 / 12 } })

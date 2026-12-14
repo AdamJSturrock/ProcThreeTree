@@ -2,6 +2,7 @@ import { CatmullRomCurve3, Color, MathUtils, Vector3 } from 'three'
 import { random } from './rules.js'
 import { surface } from './junction.js'
 import { plantKind, shrubs } from './plants/catalog.js'
+import { countryTrees } from './plants/countries/index.js'
 import { isNature } from './nature/catalog.js'
 import { isRock } from './rocks/catalog.js'
 
@@ -13,6 +14,8 @@ const specialised = new Set([
   'Joshua Tree',
   "Dragon's Blood Tree",
   'Quiver Tree',
+  'Rhizophora racemosa',
+  'Bald Cypress',
 ])
 
 export function supportsSurfaceRoots(species, habit) {
@@ -23,6 +26,7 @@ export function supportsSurfaceRoots(species, habit) {
     !plantKind[species] &&
     !shrubs[species] &&
     !specialised.has(species) &&
+    !['frond', 'pleated'].includes(countryTrees[species]?.shape) &&
     !/ (Palm|Tree Fern|Mangrove)$/.test(species)
   )
 }

@@ -14,7 +14,15 @@ test('surface roots are optional, repeatable and isolated from the trunk and cro
   assert.equal(supportsSurfaceRoots('English Oak'), true)
   assert.equal(supportsSurfaceRoots('Silver Tree Fern'), false)
   assert.equal(supportsSurfaceRoots('Coconut Palm'), false)
-  assert.equal(supportsSurfaceRoots('Red Mangrove'), false)
+  for (const species of [
+    'Red Mangrove',
+    'Rhizophora racemosa',
+    'Bald Cypress',
+    'Iriartea deltoidea',
+    'Madagascar Cycad',
+    'Ravenea xerophila',
+  ])
+    assert.equal(supportsSurfaceRoots(species), false, species)
   assert.equal(supportsSurfaceRoots('Granite Boulder'), false)
   assert.equal(supportsSurfaceRoots('Hollow Log'), false)
   assert.equal(supportsSurfaceRoots('English Oak', 'uprooted'), false)

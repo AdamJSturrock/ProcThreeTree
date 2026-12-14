@@ -110,7 +110,7 @@ function sites(p, wood) {
 
 // Append nature grids after the host blades and their optional close-up
 // surfaces. The two original materials, leaf IDs and woody rig stay intact.
-export function attachPlants(p, wood, batch, Batch) {
+export function attachPlants(p, wood, batch, Batch, rootForks = 0) {
   const { species, scale } = p.epiphytes
   const choices = Object.hasOwn(sets, species) ? sets[species] : [species]
   const grids = [],
@@ -119,7 +119,7 @@ export function attachPlants(p, wood, batch, Batch) {
   for (let i = 0; i < base; i++) batch.uv[2 * i + 1] *= 0.875
   const pool = sites(p, wood)
   for (const site of pool) {
-    const seed = (p.seed + Math.imul(site.branch + 1, 27449)) % 1000000
+    const seed = (p.seed + Math.imul(site.branch - rootForks + 1, 27449)) % 1000000
     const rng = random(seed)
     const name = choices[Math.floor(rng() * choices.length)]
     const plant = naturePresets[name]

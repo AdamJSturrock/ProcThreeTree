@@ -648,8 +648,10 @@ export function grow(input = {}) {
     }
   }
   const roots = surfaceRoots(p, parent, grids, branches, joints)
-  for (let a = 0; a < (palm ? 5 : 9); a++) {
-    const d = ((a + 0.16 * r()) * PI * 2) / (palm ? 5 : 9)
+  const rootCount = palm ? 5 : 9
+  const rootStart = grids.length
+  for (let a = 0; a < rootCount; a++) {
+    const d = ((a + 0.16 * r()) * PI * 2) / rootCount
     // Spread anchoring roots against the prevailing load on exposed sites.
     const anchor = p.growth ? 1 + 0.52 * p.exposure * max(0, -cos(d)) : 1
     limb(
@@ -667,6 +669,8 @@ export function grow(input = {}) {
       roots,
     )
   }
+  // Root forks occupy extra mesh grids. Keep crown seeds independent of those grids.
+  const rootForks = (grids.length - rootStart) / 3 - rootCount
   // Avicennia sends pencil roots up from buried lateral roots. Their
   // bases belong to the pinned root system, independent of crown motion.
   const greyMangrove = p.species === 'Grey Mangrove' || p.species === 'Black Mangrove'
@@ -2176,7 +2180,7 @@ export function grow(input = {}) {
   if (strips) trunkMesh.userData.peelStrips = strips
   trunkMesh.userData.barkFocus = barkFocus
   if (forkFocus) trunkMesh.userData.forkFocus = forkFocus
-  const attached = p.epiphytes ? attachPlants(p, trunkMesh, foliage, Batch) : null
+  const attached = p.epiphytes ? attachPlants(p, trunkMesh, foliage, Batch, rootForks) : null
   const crown = foliage.geometry()
   crown.leafFrames = placements.finish()
   crown.rigLinks = Float32Array.from(blades)
