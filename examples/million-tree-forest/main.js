@@ -181,8 +181,8 @@ const state = {
   world: WORLDS[q.get('world')] ? q.get('world') : 'alpine',
   count: Number(q.get('trees') || 1000000),
   variants: qVar === 3 || qVar === 9 ? qVar : 6,
-  view: q.get('view') || 'meadow',
-  nav: q.get('nav') === 'fly' ? 'fly' : 'walk',
+  view: q.get('view') || 'valley',
+  nav: q.get('nav') === 'walk' ? 'walk' : 'fly',
   meshlets: q.get('meshlets') !== '0',
   hzb: q.get('hzb') !== '0',
   fly: q.get('fly') !== '0',
@@ -455,7 +455,11 @@ async function buildWorldAssets(worldDef, variantCount = 6) {
   setLoad(74, 'Generating meadow grasses, ferns & wildflowers…')
   await nextFrame()
   const floraData = worldDef.flora.map((f) => {
-    const plant = createForestModel({ species: f.species, seed: f.seed }, { detail: 1, resolution: 128, meshlets: false })
+    // 512x512 textures (16x sharper than 128px, only ~196ms total!) for razor-sharp blades & petals in 1.7m Walk mode
+    const plant = createForestModel({ species: f.species, seed: f.seed }, { detail: 1, resolution: 512, meshlets: false })
+    for (const c of plant.children) {
+      if (c.isMesh && c.material?.map) c.material.map.anisotropy = 4
+    }
     return { name: f.species, plant, scale: f.scale, height: plant.bounds.max.y - plant.bounds.min.y }
   })
 
@@ -2000,7 +2004,22 @@ async function main() {
 
         if (state.fly) {
           flyT += dt
-          if (state.view === 'closeup') {
+          if (state.nav === 'walk') {
+            // Scenic Walk Auto-Tour at realistic 4.5 m/s pace & 1.70 m human eye height through the wildflower meadow & Hero Grove!
+            const a = flyT * 0.16
+            const r = 27 + Math.sin(a * 2) * 5
+            const cx = Math.sin(a) * r
+            const cz = -16 + Math.cos(a) * r
+            const cy = terrainHeightJS(cx, cz) + 1.7 + Math.sin(flyT * 7.2) * 0.045
+            camera.position.set(cx, cy, cz)
+            // Look smoothly ahead along the trail while gently admiring the Hero Grove canopies
+            const aheadA = a + 0.38
+            const aheadR = 27 + Math.sin(aheadA * 2) * 5
+            const tx = Math.sin(aheadA) * aheadR * 0.55
+            const tz = -26 + Math.cos(aheadA) * aheadR * 0.45
+            const glanceUp = 4.2 + Math.sin(flyT * 0.45) * 2.4
+            syncAnglesFromLookAt(tx, terrainHeightJS(tx, tz) + glanceUp, tz)
+          } else if (state.view === 'closeup') {
             const a = flyT * 0.28
             const r = 15.5 + Math.sin(flyT * 0.45) * 4.5
             const cx = Math.sin(a) * r
@@ -2011,16 +2030,16 @@ async function main() {
             syncAnglesFromLookAt(0, ty + 7.2, -32)
           } else if (state.view === 'meadow') {
             const a = flyT * 0.14
-            const cx = Math.sin(a) * 26
-            const cz = Math.cos(a) * 24
-            const cy = terrainHeightJS(cx, cz) + 1.7 + Math.sin(flyT * 6.0) * 0.04
+            const cx = Math.sin(a) * 34
+            const cz = -12 + Math.cos(a) * 34
+            const cy = terrainHeightJS(cx, cz) + 12 + Math.sin(flyT * 0.35) * 3
             camera.position.set(cx, cy, cz)
-            syncAnglesFromLookAt(0, terrainHeightJS(0, -32) + 5.0, -32)
+            syncAnglesFromLookAt(0, terrainHeightJS(0, -32) + 6.5, -32)
           } else if (state.view === 'valley') {
-            const a = flyT * 0.1
+            const a = flyT * 0.09
             const cx = Math.sin(a) * 320
             const cz = Math.cos(a) * 320
-            const cy = terrainHeightJS(cx, cz) + 58
+            const cy = terrainHeightJS(cx, cz) + 56
             camera.position.set(cx, cy, cz)
             syncAnglesFromLookAt(Math.sin(a + 1.1) * 180, terrainHeightJS(0, 0) + 18, Math.cos(a + 1.1) * 180)
           } else if (state.view === 'canopy') {
@@ -2311,7 +2330,7 @@ async function main() {
       } else if (k === 'view') {
         applyView(v)
       } else if (k === 'nav') {
-        state.fly = false
+        // Switching Walk <-> Fly preserves Auto-Tour so you can seamlessly switch between Walk Auto-Tour & Fly Auto-Tour!
         applyNavMode(v)
       }
       applyLiveUniforms()
