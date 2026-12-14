@@ -3,10 +3,14 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>1,000,000 Procedural Trees &amp; Meadows — ProcThreeTree + Three.js WebGPU</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpolygon points='16,2 4,24 13,24 13,30 19,30 19,24 28,24' fill='%234ec982'/%3E%3C/svg%3E"
+    />
+    <title>1,000,000 Procedural Trees — Meshlets, HZB Occlusion &amp; BC3 Impostors · Three.js WebGPU</title>
     <style>
       :root {
-        --bg: rgba(12, 16, 22, 0.84);
+        --bg: rgba(12, 16, 22, 0.86);
         --border: rgba(255, 255, 255, 0.13);
         --text: #eef2f7;
         --muted: #9aa6b8;
@@ -21,7 +25,7 @@
         height: 100%;
         background: #0d1117;
         color: var(--text);
-        font: 13px/1.45 -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+        font: 13px/1.42 -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
         overflow: hidden;
       }
       canvas {
@@ -29,13 +33,13 @@
       }
       #hud {
         position: fixed;
-        top: 14px;
-        left: 14px;
-        width: 360px;
+        top: 12px;
+        left: 12px;
+        width: 382px;
         background: var(--bg);
         border: 1px solid var(--border);
         border-radius: 12px;
-        padding: 13px 15px;
+        padding: 12px 14px;
         backdrop-filter: blur(12px);
         -webkit-backdrop-filter: blur(12px);
         box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
@@ -49,27 +53,27 @@
       }
       .sub {
         color: var(--muted);
-        font-size: 11.5px;
-        margin: 0 0 10px;
+        font-size: 11px;
+        margin: 0 0 9px;
       }
       .hero-metrics {
         display: grid;
         grid-template-columns: 1fr 1fr 1fr;
         gap: 6px;
-        margin-bottom: 10px;
+        margin-bottom: 9px;
       }
       .metric {
         background: rgba(255, 255, 255, 0.05);
         border: 1px solid rgba(255, 255, 255, 0.07);
         border-radius: 8px;
-        padding: 7px 8px;
+        padding: 6px 8px;
       }
       .metric .val {
         font: 700 17px/1.1 ui-monospace, SFMono-Regular, Menlo, monospace;
         color: var(--accent);
       }
       .metric .lbl {
-        font-size: 10.5px;
+        font-size: 10px;
         color: var(--muted);
         margin-top: 2px;
       }
@@ -77,12 +81,12 @@
         display: flex;
         gap: 4px;
         flex-wrap: wrap;
-        margin: 6px 0;
+        margin: 5px 0;
         align-items: center;
       }
       .row > span {
-        width: 52px;
-        font-size: 11.5px;
+        width: 54px;
+        font-size: 11px;
         color: var(--muted);
         flex-shrink: 0;
       }
@@ -91,8 +95,8 @@
         color: var(--text);
         border: 1px solid rgba(255, 255, 255, 0.14);
         border-radius: 6px;
-        padding: 4px 7.5px;
-        font: 500 11.5px/1.2 inherit;
+        padding: 3.5px 7px;
+        font: 500 11px/1.2 inherit;
         cursor: pointer;
         transition: background 0.12s, border-color 0.12s;
       }
@@ -106,18 +110,19 @@
         font-weight: 700;
       }
       #details {
-        font: 11.5px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace;
+        font: 11px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
         color: #cdd6e4;
-        margin-top: 9px;
-        padding-top: 8px;
+        margin-top: 8px;
+        padding-top: 7px;
         border-top: 1px solid var(--border);
         white-space: pre;
       }
       #legend {
         display: none;
-        gap: 10px;
-        margin-top: 7px;
-        font-size: 11px;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 6px;
+        font-size: 10.5px;
         color: #d6deea;
       }
       #legend.show {
@@ -125,8 +130,8 @@
       }
       .dot {
         display: inline-block;
-        width: 9px;
-        height: 9px;
+        width: 8px;
+        height: 8px;
         border-radius: 50%;
         margin-right: 4px;
         vertical-align: -1px;
@@ -134,12 +139,12 @@
       #credits {
         position: fixed;
         bottom: 12px;
-        left: 14px;
+        left: 12px;
         background: var(--bg);
         border: 1px solid var(--border);
         border-radius: 8px;
         padding: 6px 10px;
-        font-size: 11.5px;
+        font-size: 11px;
         color: var(--muted);
         backdrop-filter: blur(8px);
         z-index: 10;
@@ -183,7 +188,7 @@
         width: 8%;
         height: 100%;
         background: var(--accent);
-        transition: width 0.16s ease-out;
+        transition: width 0.14s ease-out;
       }
       @media (max-width: 640px) {
         #hud {
@@ -203,7 +208,7 @@
     </div>
     <div id="hud">
       <h1>1,000,000 Procedural Trees</h1>
-      <div class="sub">ProcThreeTree + Three.js r187 WebGPU · Live Biomes &amp; Meadow Flora</div>
+      <div class="sub">ProcThreeTree + Three.js r187 WebGPU · Hero HD Meshlets, HZB Occlusion &amp; BC3</div>
       <div class="hero-metrics">
         <div class="metric">
           <div class="val" id="mFps">--</div>
@@ -240,21 +245,30 @@
       </div>
       <div class="row">
         <span>Camera</span>
-        <button data-k="view" data-v="meadow">Meadow Walk</button>
-        <button data-k="view" data-v="valley">Valley Fly</button>
+        <button data-k="view" data-v="closeup">Close-Up</button>
+        <button data-k="view" data-v="meadow">Meadow</button>
+        <button data-k="view" data-v="valley">Valley</button>
         <button data-k="view" data-v="canopy">Canopy</button>
         <button data-k="view" data-v="vista">1M Vista</button>
       </div>
       <div class="row">
-        <span>Mode</span>
-        <button data-k="fly" data-v="toggle">Auto-Fly</button>
+        <span>Tech</span>
+        <button data-k="meshlets" data-v="toggle">Meshlets</button>
+        <button data-k="hzb" data-v="toggle">HZB Occlusion</button>
         <button data-k="wind" data-v="toggle">Wind</button>
+        <button data-k="fly" data-v="toggle">Auto-Fly</button>
+      </div>
+      <div class="row">
+        <span>Inspect</span>
         <button data-k="tiers" data-v="toggle">Show Tiers</button>
+        <button data-k="clusters" data-v="toggle">Meshlet Clusters</button>
       </div>
       <div id="legend">
+        <span><i class="dot" style="background: #df5bff"></i>Hero HD</span>
         <span><i class="dot" style="background: #3be37c"></i>Near 3D</span>
         <span><i class="dot" style="background: #f5c344"></i>BC3 Impostor</span>
-        <span><i class="dot" style="background: #5cb6ff"></i>Far Splat</span>
+        <span><i class="dot" style="background: #5cb6ff"></i>Far BC3</span>
+        <span id="legCluster"><i class="dot" style="background: linear-gradient(135deg,#ff5e8a,#ffd65c,#50e3c2,#6ba8ff)"></i>64-Tri Clusters</span>
       </div>
       <div id="details">Building procedural species…</div>
     </div>
