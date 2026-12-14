@@ -1,12 +1,12 @@
 # Colombia
 
-[Mountain forest](https://samg-coder.github.io/ProcThreeTree/?collection=colombia-forest&species=Quind%C3%ADo+Wax+Palm) · [Páramo](https://samg-coder.github.io/ProcThreeTree/?collection=colombia-paramo&species=Frailej%C3%B3n) · [All 105 plants](https://samg-coder.github.io/ProcThreeTree/?collection=colombia&species=Red+Mangrove)
+[Mountain forest](https://samg-coder.github.io/ProcThreeTree/?collection=colombia-forest&species=Quind%C3%ADo+Wax+Palm) · [Páramo](https://samg-coder.github.io/ProcThreeTree/?collection=colombia-paramo&species=Frailej%C3%B3n) · [All 194 plants](https://samg-coder.github.io/ProcThreeTree/?collection=colombia&species=Red+Mangrove)
 
-For the eight newer models, see [Andean forest and tropical lowlands](countries.md#colombia). The full collection includes 105 plants. The **Native range · Kew** filter selects 104 of them.
+For the eight newer models, see [Andean forest and tropical lowlands](countries.md#colombia). The full collection includes 194 plants. The **Native range · Kew** filter selects 193 of them.
 
 ## Mountain forest and páramo
 
-In **All categories → Regional palettes**, select a habitat to see its three models. Choose **Forest** and set the species limit to **3** to place them together. Open **Shape → Field references** on any of the six additions for a photo link and the features to check. **Colombia** includes plants from other habitats, such as the coastal Red Mangrove.
+In **All categories → Regional palettes**, choose the three mountain forest presets or the eight páramo presets. The latter include five species shared with the [Ecuador collection](ecuador.md). Choose **Forest** and set the species limit to **3** to place three models together. Open **Shape → Field references** on any of the six additions for a photo link and the features to check. **Colombia** includes plants from other habitats, such as the coastal Red Mangrove.
 
 Each image shows three separately framed procedural models. The heights are editable recipe settings in metres. The linked photographs guided the silhouettes, colours and branching. The photos are separate from the generated textures. The tables give triangle counts for the first mesh of each profile at the default seed.
 

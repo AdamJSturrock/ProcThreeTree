@@ -1,8 +1,8 @@
 # Madagascar
 
-[Browse all 132 presets](https://samg-coder.github.io/ProcThreeTree/?collection=madagascar) · [131 native plants](https://samg-coder.github.io/ProcThreeTree/?collection=madagascar-native) · [80 recorded only in Madagascar](https://samg-coder.github.io/ProcThreeTree/?collection=madagascar-only) · [All countries](countries.md)
+[Browse all 136 presets](https://samg-coder.github.io/ProcThreeTree/?collection=madagascar) · [135 native plants](https://samg-coder.github.io/ProcThreeTree/?collection=madagascar-native) · [80 recorded only in Madagascar](https://samg-coder.github.io/ProcThreeTree/?collection=madagascar-only) · [All countries](countries.md)
 
-The library had five Madagascar tags. Checking older models against Kew added 27 more. IDs 1221–1320 add 100 native species across 12 groups. The country target is 130. All counts refer to distinct plant presets.
+The library had five Madagascar tags. Checking older models against Kew added 27 more. IDs 1221–1320 add 100 native species across 12 groups. Four more species from [Ecuador](ecuador.md) have native records here. The country target is 130. All counts refer to distinct plant presets.
 
 ## Reproduce the grove
 

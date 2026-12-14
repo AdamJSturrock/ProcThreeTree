@@ -2,20 +2,20 @@
 
 [Browse Brazil](https://samg-coder.github.io/ProcThreeTree/?collection=brazil) · [Kew native range](https://samg-coder.github.io/ProcThreeTree/?collection=brazil-native) · [All countries](countries.md)
 
-The collection contains **183 presets**. The country review found 24 existing models to add to the original 30 and introduced **128 new presets** at IDs 1093–1220. These include 67 trees and palms, 18 shrubs, 9 grasses, 6 wildflowers and 28 other plants. The [Madagascar collection](madagascar.md) added Black Speargrass, which also occurs in Brazil. Earlier IDs and seeds are unchanged.
+The collection contains **234 presets**. The country review found 24 existing models to add to the original 30 and introduced **128 new presets** at IDs 1093–1220. These include 67 trees and palms, 18 shrubs, 9 grasses, 6 wildflowers and 28 other plants. The [Madagascar collection](madagascar.md) added Black Speargrass, which also occurs in Brazil. Another 51 species from [Ecuador](ecuador.md) have native records in Brazil. Earlier IDs and seeds are unchanged.
 
 ## Choose a plant or a grove
 
-1. Open **All categories → Brazil biomes**. Select **Pantanal** to browse the 44 species with recorded native ranges there. Clear active tags if the list is shorter.
+1. Open **All categories → Brazil biomes**. Select **Pantanal** to browse the 49 species with recorded native ranges there. Clear active tags if the list is shorter.
 2. Open [Pantanal floodplain woodland](https://samg-coder.github.io/ProcThreeTree/?view=forest&collection=brazil-pantanal-floodplain-woodland&seed=734&count=36) or select **Country additions → Brazil / Pantanal floodplain woodland** and choose **Forest**. Set **Forest seed** to **734**, **Asset limit** to **4** and **Instances** to **36**. The mix lists the four models selected from the eight available. Under **Distribution → Geometry**, compare **High detail**, **Game** and **Mobile · low poly** with the same seed.
-3. For the water margin, switch to **Brazil / Pantanal marsh** and inspect **Pickerelweed**, **Giant Duck Potato** and **Water Poppy** separately. The editor does not infer water levels or host plants. Place floating plants at water level and mount epiphytes on branches in the destination scene.
+3. For the water margin, switch to **Brazil / Pantanal marsh** and inspect **Pickerelweed**, **Giant Duck Potato** and **Water Poppy** separately. Place floating plants at water level. To grow plants on branches, select a tree and enable [Shape → Epiphytes](ecuador.md#attach-plants-to-a-tree).
 4. In the tables below, select a model to load its preset. Use **Shape → Field references** and the source links to compare its habit, leaf shape, bark or flowers. The images show generated models at their default seeds. Each image is framed separately, so adjacent plants are not to scale.
 
 ![Pantanal floodplain woodland in the editor at Forest seed 734](brazil-grove.jpg)
 
 With the default two variants per asset, the example places 10 Caranday Palms, 10 *Vochysia divergens*, 9 *Pseudobombax longiflorum* and 7 Silver Trumpet Trees. The eight shared models shown in the inspector are the two variants of each of these four species.
 
-**Countries → Brazil** includes Sweet Orange and Sulphur Cosmos. **Native range · Kew → Brazil** returns the other 181 presets. The six biome filters require both a native Kew range and a native record with a named domain in Brazil's national flora. They include 176 distinct plants. A species may occur in several biomes. Each new model is shown once below in a selected habitat.
+**Countries → Brazil** includes Sweet Orange and Sulphur Cosmos. **Native range · Kew → Brazil** returns the other 232 presets. The six biome filters require both a native Kew range and a native record with a named domain in Brazil's national flora. They include 223 distinct plants. A species may occur in several biomes. Each new model is shown once below in a selected habitat.
 
 ## Export checks
 
@@ -27,12 +27,12 @@ To repeat a spot check, export **Walking Palm** and **Mandacaru** with the same 
 
 | Biome | New models | All recorded plants |
 | --- | ---: | ---: |
-| [Amazon](#amazon) | 24 | [88](https://samg-coder.github.io/ProcThreeTree/?collection=brazil-amazon&species=Red+Angelim) |
-| [Atlantic Forest](#atlantic-forest) | 24 | [115](https://samg-coder.github.io/ProcThreeTree/?collection=brazil-atlantic-forest&species=Brazilwood) |
-| [Cerrado](#cerrado) | 24 | [98](https://samg-coder.github.io/ProcThreeTree/?collection=brazil-cerrado&species=Pequi) |
-| [Caatinga](#caatinga) | 20 | [76](https://samg-coder.github.io/ProcThreeTree/?collection=brazil-caatinga&species=Umbu+Tree) |
-| [Pantanal](#pantanal) | 16 | [44](https://samg-coder.github.io/ProcThreeTree/?collection=brazil-pantanal&species=Vochysia+divergens) |
-| [Pampa](#pampa) | 20 | [59](https://samg-coder.github.io/ProcThreeTree/?collection=brazil-pampa&species=Cockspur+Coral+Tree) |
+| [Amazon](#amazon) | 24 | [130](https://samg-coder.github.io/ProcThreeTree/?collection=brazil-amazon&species=Red+Angelim) |
+| [Atlantic Forest](#atlantic-forest) | 24 | [141](https://samg-coder.github.io/ProcThreeTree/?collection=brazil-atlantic-forest&species=Brazilwood) |
+| [Cerrado](#cerrado) | 24 | [115](https://samg-coder.github.io/ProcThreeTree/?collection=brazil-cerrado&species=Pequi) |
+| [Caatinga](#caatinga) | 20 | [84](https://samg-coder.github.io/ProcThreeTree/?collection=brazil-caatinga&species=Umbu+Tree) |
+| [Pantanal](#pantanal) | 16 | [49](https://samg-coder.github.io/ProcThreeTree/?collection=brazil-pantanal&species=Vochysia+divergens) |
+| [Pampa](#pampa) | 20 | [66](https://samg-coder.github.io/ProcThreeTree/?collection=brazil-pampa&species=Cockspur+Coral+Tree) |
 
 ## Amazon
 

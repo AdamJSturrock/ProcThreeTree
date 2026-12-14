@@ -11,30 +11,31 @@ The first milestone sets a minimum for each country, counting a botanical preset
 3. Keep the seed fixed and compare **Geometry → High detail** and **Mobile · low poly**. Check the branching and open spaces between trees. To inspect an individual plant, return to the model and use **Shape → Field references**.
 4. To change country, clear the active tags before choosing the next group. Selecting a group filters the list. Choose a plant to change the viewport.
 
-The first ten country collections added 100 presets at IDs 993–1092. [Brazil](brazil.md) adds 128 more at IDs 1093–1220, with six biome filters and 15 habitat groups. [Madagascar](madagascar.md) adds 100 native plants at IDs 1221–1320 in 12 groups. The full catalogue has 1,242 plant presets. Multiple countries can share a species, so adding the rows together would count some species several times. The increase in a row also includes existing models with newly verified ranges.
+The first ten country collections added 100 presets at IDs 993–1092. [Brazil](brazil.md) adds 128 more at IDs 1093–1220, with six biome filters and 15 habitat groups. [Madagascar](madagascar.md) adds 100 native plants at IDs 1221–1320 in 12 groups. [Ecuador](ecuador.md) adds 120 native plants at IDs 1321–1440 in 12 groups, with separate mainland and Galápagos filters. The full catalogue has 1,362 plant presets. Multiple countries can share a species, so adding the rows together would count some species several times. The increase in a row also includes existing models with newly verified ranges.
 
 Use the country links to see the new renders. Click a total to open the filtered editor, or expand a reference table to compare one plant. The renders use the editor's Full profile. Photos informed the modelling choices and remain with the linked providers.
 
 ## Checking the exports
 
-Three local export passes covered the first 100 additions, the 128 [Brazil additions](brazil.md#export-checks) and the 100 [Madagascar additions](madagascar.md#export-checks). All used the **Game** profile. Godot 4.8 loaded the GLBs with leaf materials set to alpha cutout at 0.43. The [Godot bridge](../plugins/godot) imported three mesh levels per `.treegen` file. The checks covered level selection, indices, tangents, textures, leaf flutter attributes and wind strength. These checks exercised the imported data and scene logic in headless mode. Visual comparisons on this page use the editor renderer.
+Four local export passes covered the first 100 additions, the 128 [Brazil additions](brazil.md#export-checks), the 100 [Madagascar additions](madagascar.md#export-checks) and the 120 [Ecuador additions](ecuador.md#export-checks). All used the **Game** profile. Godot 4.8 loaded the GLBs with leaf materials set to alpha cutout at 0.43. The [Godot bridge](../plugins/godot) imported three mesh levels per `.treegen` file. The checks covered level selection, indices, tangents, textures, leaf flutter attributes and wind strength. These checks exercised the imported data and scene logic in headless mode. Visual comparisons on this page use the editor renderer.
 
 ## Coverage
 
 | Collection | Starting count | Minimum | Current | Kew native | New models |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| [United States](#united-states) | 213 | 300 | [308](https://samg-coder.github.io/ProcThreeTree/?collection=usa) | [305](https://samg-coder.github.io/ProcThreeTree/?collection=usa-native) | 26 |
+| [United States](#united-states) | 213 | 300 | [321](https://samg-coder.github.io/ProcThreeTree/?collection=usa) | [318](https://samg-coder.github.io/ProcThreeTree/?collection=usa-native) | 26 |
 | [Canada](#canada) | 95 | 170 | [176](https://samg-coder.github.io/ProcThreeTree/?collection=canada) | [173](https://samg-coder.github.io/ProcThreeTree/?collection=canada-native) | 8 |
-| [Mexico](#mexico) | 49 | 155 | [183](https://samg-coder.github.io/ProcThreeTree/?collection=mexico) | [182](https://samg-coder.github.io/ProcThreeTree/?collection=mexico-native) | 8 |
-| [Australia](#australia) | 116 | 145 | [149](https://samg-coder.github.io/ProcThreeTree/?collection=australia) | [138](https://samg-coder.github.io/ProcThreeTree/?collection=australia-native) | 10 |
-| [Japan](#japan) | 62 | 125 | [131](https://samg-coder.github.io/ProcThreeTree/?collection=japan) | [125](https://samg-coder.github.io/ProcThreeTree/?collection=japan-native) | 8 |
-| [China](#china) | 62 | 190 | [200](https://samg-coder.github.io/ProcThreeTree/?collection=china) | [197](https://samg-coder.github.io/ProcThreeTree/?collection=china-native) | 8 |
-| [Colombia](#colombia) | 52 | 60 | [105](https://samg-coder.github.io/ProcThreeTree/?collection=colombia) | [104](https://samg-coder.github.io/ProcThreeTree/?collection=colombia-native) | 8 |
-| [India](#india) | 41 | 90 | [98](https://samg-coder.github.io/ProcThreeTree/?collection=india) | [93](https://samg-coder.github.io/ProcThreeTree/?collection=india-native) | 8 |
-| [South Africa](#south-africa) | 40 | 75 | [90](https://samg-coder.github.io/ProcThreeTree/?collection=south-africa) | [89](https://samg-coder.github.io/ProcThreeTree/?collection=south-africa-native) | 8 |
+| [Mexico](#mexico) | 49 | 155 | [219](https://samg-coder.github.io/ProcThreeTree/?collection=mexico) | [218](https://samg-coder.github.io/ProcThreeTree/?collection=mexico-native) | 8 |
+| [Australia](#australia) | 116 | 145 | [153](https://samg-coder.github.io/ProcThreeTree/?collection=australia) | [142](https://samg-coder.github.io/ProcThreeTree/?collection=australia-native) | 10 |
+| [Japan](#japan) | 62 | 125 | [134](https://samg-coder.github.io/ProcThreeTree/?collection=japan) | [128](https://samg-coder.github.io/ProcThreeTree/?collection=japan-native) | 8 |
+| [China](#china) | 62 | 190 | [203](https://samg-coder.github.io/ProcThreeTree/?collection=china) | [200](https://samg-coder.github.io/ProcThreeTree/?collection=china-native) | 8 |
+| [Colombia](#colombia) | 52 | 60 | [194](https://samg-coder.github.io/ProcThreeTree/?collection=colombia) | [193](https://samg-coder.github.io/ProcThreeTree/?collection=colombia-native) | 8 |
+| [India](#india) | 41 | 90 | [102](https://samg-coder.github.io/ProcThreeTree/?collection=india) | [97](https://samg-coder.github.io/ProcThreeTree/?collection=india-native) | 8 |
+| [South Africa](#south-africa) | 40 | 75 | [94](https://samg-coder.github.io/ProcThreeTree/?collection=south-africa) | [93](https://samg-coder.github.io/ProcThreeTree/?collection=south-africa-native) | 8 |
 | [United Kingdom](#united-kingdom) | 34 | 105 | [108](https://samg-coder.github.io/ProcThreeTree/?collection=uk) | [104](https://samg-coder.github.io/ProcThreeTree/?collection=uk-native) | 8 |
-| [Brazil](brazil.md) | 30 | 180 | [183](https://samg-coder.github.io/ProcThreeTree/?collection=brazil) | [181](https://samg-coder.github.io/ProcThreeTree/?collection=brazil-native) | 128 |
-| [Madagascar](madagascar.md) | 5 | 130 | [132](https://samg-coder.github.io/ProcThreeTree/?collection=madagascar) | [131](https://samg-coder.github.io/ProcThreeTree/?collection=madagascar-native) | 100 |
+| [Brazil](brazil.md) | 30 | 180 | [234](https://samg-coder.github.io/ProcThreeTree/?collection=brazil) | [232](https://samg-coder.github.io/ProcThreeTree/?collection=brazil-native) | 128 |
+| [Madagascar](madagascar.md) | 5 | 130 | [136](https://samg-coder.github.io/ProcThreeTree/?collection=madagascar) | [135](https://samg-coder.github.io/ProcThreeTree/?collection=madagascar-native) | 100 |
+| [Ecuador](ecuador.md) | 1 | 190 | [190](https://samg-coder.github.io/ProcThreeTree/?collection=ecuador) | [190](https://samg-coder.github.io/ProcThreeTree/?collection=ecuador-native) | 120 |
 
 ## United States
 
@@ -278,7 +279,7 @@ Three local export passes covered the first 100 additions, the 128 [Brazil addit
 
 ## Range data
 
-Brazil started with 30 tagged plants and Madagascar with five before their respective range reviews. The other starting counts refer to [the previous catalogue](https://github.com/SamG-Coder/ProcThreeTree/tree/c4a89c0). The [country index](../src/plants/country-ranges.js) derives country groups and taxon identifiers from R. Govaerts, [World Checklist of Vascular Plants v16](https://doi.org/10.34885/egs6-cp24), Royal Botanic Gardens, Kew (2026), used under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Each record links the preset's botanical name to an accepted species. This does not establish the origin of a cultivar or local form.
+Brazil started with 30 tagged plants, Madagascar with five and Ecuador with one before their respective range reviews. The other starting counts refer to [the previous catalogue](https://github.com/SamG-Coder/ProcThreeTree/tree/c4a89c0). The [country index](../src/plants/country-ranges.js) derives country groups and taxon identifiers from R. Govaerts, [World Checklist of Vascular Plants v16](https://doi.org/10.34885/egs6-cp24), Royal Botanic Gardens, Kew (2026), used under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Each record links the preset's botanical name to an accepted species. This does not establish the origin of a cultivar or local form.
 
 Reproduce the index with `node scripts/country-ranges.js <folder> --check` after extracting the two WCVP v16 CSV files into that folder. Omit `--check` to update it. No network connection is required by the editor. The [script](../scripts/country-ranges.js) lists the geographical codes and reviewed synonyms. It excludes introduced, extinct and doubtful records. The US includes the 50 states and DC. Shared areas such as Ireland and the cross-border Himalayan areas are omitted, so some native plants may be missing.
 
