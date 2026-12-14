@@ -2,6 +2,7 @@ import * as T from 'three/webgpu'
 import {
   Fn,
   If,
+  Loop,
   attribute,
   atomicAdd,
   atomicLoad,
@@ -45,7 +46,7 @@ import {
   vertexIndex,
 } from 'three/tsl'
 import * as WGL from 'three'
-import { createForestModel, bakeImpostor, encodeBC3, buildMeshlets } from '../../src/index.js'
+import { createForestModel, bakeImpostor, encodeBC3, buildMeshlets, generateGroundMaps } from '../../src/index.js'
 
 const $ = (id) => document.getElementById(id)
 const nextFrame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)))
@@ -83,6 +84,11 @@ const WORLDS = {
     groundLow: [0.16, 0.25, 0.1],
     groundMeadow: [0.22, 0.31, 0.12],
     groundHigh: [0.24, 0.26, 0.22],
+    groundMeadowPreset: { preset: 'meadow', soil: 'loam', seed: 101, density: 135, dryness: 0.14 },
+    groundForestPreset: { preset: 'woodland', soil: 'litter', seed: 202, density: 70, dryness: 0.32 },
+    cloudCover: 0.54,
+    cloudLean: 1.0,
+    isAlien: false,
     tintBase: [0.86, 0.86, 0.86],
     tintRange: [0.28, 0.28, 0.28],
   },
@@ -112,6 +118,11 @@ const WORLDS = {
     groundLow: [0.24, 0.18, 0.09],
     groundMeadow: [0.3, 0.24, 0.11],
     groundHigh: [0.28, 0.22, 0.16],
+    groundMeadowPreset: { preset: 'pasture', soil: 'litter', seed: 413, density: 95, dryness: 0.72 },
+    groundForestPreset: { preset: 'woodland', soil: 'litter', seed: 514, density: 50, dryness: 0.78, green: '#7e632b' },
+    cloudCover: 0.5,
+    cloudLean: 1.15,
+    isAlien: false,
     tintBase: [0.95, 0.72, 0.58],
     tintRange: [0.25, 0.32, 0.2],
   },
@@ -141,6 +152,11 @@ const WORLDS = {
     groundLow: [0.11, 0.21, 0.08],
     groundMeadow: [0.17, 0.29, 0.1],
     groundHigh: [0.2, 0.25, 0.15],
+    groundMeadowPreset: { preset: 'sedge', soil: 'mud', seed: 701, density: 110, dryness: 0.08 },
+    groundForestPreset: { preset: 'woodland', soil: 'mud', seed: 719, density: 80, dryness: 0.12, green: '#2e5d24' },
+    cloudCover: 0.62,
+    cloudLean: 0.85,
+    isAlien: false,
     tintBase: [0.85, 0.9, 0.8],
     tintRange: [0.25, 0.24, 0.22],
   },
@@ -170,21 +186,33 @@ const WORLDS = {
     groundLow: [0.14, 0.09, 0.14],
     groundMeadow: [0.22, 0.12, 0.18],
     groundHigh: [0.18, 0.14, 0.22],
+    groundMeadowPreset: { preset: 'alpine', soil: 'gravel', seed: 808, density: 95, dryness: 0.22, green: '#7c3d6a', tips: '#cf74a5' },
+    groundForestPreset: { preset: 'alpine', soil: 'gravel', seed: 822, density: 65, dryness: 0.28, green: '#4a2444', tips: '#8c4470' },
+    cloudCover: 0.58,
+    cloudLean: 1.35,
+    isAlien: true,
     tintBase: [1.05, 0.48, 0.62],
     tintRange: [0.35, 0.35, 0.45],
   },
 }
 
+const TOD_HOURS = { dawn: 6.35, day: 9.75, sunset: 17.85, night: 23.0 }
 const q = new URLSearchParams(location.search)
 const qVar = Number(q.get('variants') || 6)
+const qTod = TOD_HOURS[q.get('tod')] != null ? q.get('tod') : 'day'
 const state = {
   world: WORLDS[q.get('world')] ? q.get('world') : 'alpine',
   count: Number(q.get('trees') || 1000000),
   variants: qVar === 3 || qVar === 9 ? qVar : 6,
   view: q.get('view') || 'canopy',
   nav: q.get('nav') === 'walk' ? 'walk' : 'fly',
+  tod: qTod,
+  hour: q.get('hour') != null ? Number(q.get('hour')) : TOD_HOURS[qTod],
+  cycle: q.get('cycle') === '1',
   meshlets: q.get('meshlets') !== '0',
   hzb: q.get('hzb') !== '0',
+  shadows: q.get('shadows') !== '0',
+  clouds: q.get('clouds') !== '0',
   fly: q.get('fly') !== '0',
   wind: q.get('wind') !== '0',
   tiers: q.get('tiers') === '1',
@@ -194,9 +222,11 @@ const state = {
 const MAX_TREES = 1000000
 const HERO_CAP_PER_SPECIES = 48
 const NEAR_CAP_PER_SPECIES = 280
-const MID_CAP = 320000
+const MID_CAP = 460000
 const FAR_CAP = 850000
 const WORLD_HALF = 2350
+const SHADOW_SIZE = 1024
+const SHADOW_HALF = 115
 
 // 8x8 grid (64 baked hemisphere angles) of 128px tiles = 1024x1024 exact power-of-two
 const IMPOSTOR_GRID = 8
@@ -472,7 +502,17 @@ async function buildWorldAssets(worldDef, variantCount = 6) {
     return { name: f.species, plant, scale: f.scale, height: plant.bounds.max.y - plant.bounds.min.y }
   })
 
-  setLoad(80, 'Encoding 4× compressed BC3 mipmapped texture arrays…')
+  setLoad(76, 'Generating 512px procedural ground PBR textures…')
+  await nextFrame()
+  const meadowGround = generateGroundMaps(worldDef.groundMeadowPreset, 512)
+  const forestGround = generateGroundMaps(worldDef.groundForestPreset, 512)
+  for (const maps of [meadowGround, forestGround]) {
+    for (const tex of [maps.albedo, maps.normal, maps.orm]) {
+      tex.anisotropy = 4
+    }
+  }
+
+  setLoad(81, 'Encoding 4× compressed BC3 mipmapped texture arrays…')
   await nextFrame()
   const numMips = perSpeciesColourMips[0].length
   const S = treeSpecs.length
@@ -504,7 +544,17 @@ async function buildWorldAssets(worldDef, variantCount = 6) {
     rawTotalBytes += rgbaLevel.byteLength
   }
 
-  return { speciesData, floraData, bc3Mipmaps, rgbaMipmaps, surfaceMipmaps, bc3TotalBytes, rawTotalBytes }
+  return {
+    speciesData,
+    floraData,
+    meadowGround,
+    forestGround,
+    bc3Mipmaps,
+    rgbaMipmaps,
+    surfaceMipmaps,
+    bc3TotalBytes,
+    rawTotalBytes,
+  }
 }
 
 async function main() {
@@ -687,14 +737,22 @@ async function main() {
       state.world = worldKey
       const worldDef = WORLDS[worldKey]
       const assets = await buildWorldAssets(worldDef, state.variants)
-      const { speciesData, floraData, bc3Mipmaps, rgbaMipmaps, surfaceMipmaps } = assets
+      const { speciesData, floraData, meadowGround, forestGround, bc3Mipmaps, rgbaMipmaps, surfaceMipmaps } = assets
       const S = speciesData.length
       const F = floraData.length
 
-      setLoad(86, 'Uploading GPU meshlet, HZB & BC3 buffers…')
+      setLoad(86, 'Uploading GPU meshlet, HZB, Shadow, Ground & BC3 buffers…')
       await nextFrame()
 
       const owned = []
+      owned.push(() => {
+        for (const maps of [meadowGround, forestGround]) {
+          maps.albedo.dispose()
+          maps.normal.dispose()
+          maps.orm.dispose()
+          maps.mask.dispose()
+        }
+      })
       let colourArrayTex
       if (hasBC) {
         colourArrayTex = new T.CompressedArrayTexture(bc3Mipmaps, ATLAS_SIZE, ATLAS_SIZE, S)
@@ -736,6 +794,21 @@ async function main() {
       })
       owned.push(() => occluderRT.dispose())
 
+      // 1024x1024 16-bit RG-packed linear ortho shadow map following camera (zero swim, 8mm precision!)
+      const shadowScene = new T.Scene()
+      shadowScene.background = new T.Color(1, 1, 1)
+      const shadowRT = new T.RenderTarget(SHADOW_SIZE, SHADOW_SIZE, {
+        type: T.UnsignedByteType,
+        format: T.RGBAFormat,
+        depthBuffer: true,
+        minFilter: T.NearestFilter,
+        magFilter: T.NearestFilter,
+        generateMipmaps: false,
+      })
+      owned.push(() => shadowRT.dispose())
+      const shadowCam = new T.OrthographicCamera(-SHADOW_HALF, SHADOW_HALF, SHADOW_HALF, -SHADOW_HALF, 10, 560)
+      const shadowProjView = new T.Matrix4()
+
       const sunDir = new T.Vector3(...worldDef.sunDir).normalize()
       const sunCol = new T.Color(worldDef.sunColor).multiplyScalar(worldDef.sunPower)
       const skyCol = new T.Color(worldDef.hemiSky).multiplyScalar(worldDef.hemiPower)
@@ -749,18 +822,32 @@ async function main() {
         projX: uniform(1.2),
         projY: uniform(2.14),
         projView: uniform(new T.Matrix4()),
+        shadowProjView: uniform(new T.Matrix4()),
         time: uniform(0),
         windStrength: uniform(state.wind ? 0.65 : 0),
         showTiers: uniform(state.tiers ? 1 : 0),
         showClusters: uniform(state.clusters ? 1 : 0),
         hzbEnabled: uniform(state.hzb ? 1 : 0),
+        shadowsEnabled: uniform(state.shadows ? 1 : 0),
+        cloudsEnabled: uniform(state.clouds ? 1 : 0),
+        cloudCover: uniform(worldDef.cloudCover ?? 0.54),
+        cloudLean: uniform(worldDef.cloudLean ?? 1.0),
         camPos: uniform(new T.Vector3()),
         floraInnerOrigin: uniform(new T.Vector2()),
         floraOuterOrigin: uniform(new T.Vector2()),
         sunDir: uniform(sunDir),
+        moonDir: uniform(sunDir.clone().negate()),
+        lightDir: uniform(sunDir.clone()),
         sunCol: uniform(sunCol),
         skyCol: uniform(skyCol),
         groundCol: uniform(groundCol),
+        bounceCol: uniform(new T.Color(0x5a6e32)),
+        skyTopCol: uniform(new T.Color(worldDef.skyTop)),
+        skyHorCol: uniform(new T.Color(worldDef.skyHorizon)),
+        sunGlowCol: uniform(new T.Color(worldDef.sunColor)),
+        cloudLitCol: uniform(new T.Color(0xfff6e8)),
+        cloudDarkCol: uniform(new T.Color(0x6e85a4)),
+        starVis: uniform(0),
         fogCol: uniform(fogColor),
         fogDensity: uniform(worldDef.fogDensity),
         tintBase: uniform(new T.Vector3(...worldDef.tintBase)),
@@ -768,16 +855,105 @@ async function main() {
         planes: Array.from({ length: 6 }, () => uniform(new T.Vector4())),
       }
 
-      // ── Unified Lighting + Fog (IDENTICAL across ALL 4 Tree Tiers + Flora!) ─
-      const shadeCanopy = (linearAlb, nWorld, dist) => {
-        const nl = max(float(0), dot(nWorld, u.sunDir))
-        const back = max(float(0), dot(nWorld, u.sunDir).negate()).mul(0.24)
-        const hemiL = mix(u.groundCol, u.skyCol, nWorld.y.mul(0.5).add(0.5))
-        const directL = u.sunCol.mul(nl.mul(0.76).add(0.12).add(back))
-        const lit = linearAlb.mul(hemiL.add(directL)).mul(0.31831)
+      // ── Fast Procedural 2D/3D Value Noise for Volumetric Clouds + Cloud Shadows ─
+      const hash2 = (p) => fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453))
+      const vNoise2 = (p) => {
+        const i = floor(p)
+        const f = fract(p)
+        const u2 = f.mul(f).mul(float(3).sub(f.mul(2)))
+        const a = hash2(i)
+        const b = hash2(i.add(vec2(1, 0)))
+        const c = hash2(i.add(vec2(0, 1)))
+        const d = hash2(i.add(vec2(1, 1)))
+        return mix(mix(a, b, u2.x), mix(c, d, u2.x), u2.y)
+      }
+      const cloudFbm2 = (p) => {
+        const n1 = vNoise2(p)
+        const p2 = vec2(p.x.mul(1.6).sub(p.y.mul(1.2)), p.x.mul(1.2).add(p.y.mul(1.6)))
+        const n2 = vNoise2(p2)
+        const p3 = vec2(p2.x.mul(1.7).add(p2.y.mul(1.1)), p2.y.mul(1.7).sub(p2.x.mul(1.1)))
+        const n3 = vNoise2(p3)
+        return n1.mul(0.55).add(n2.mul(0.3)).add(n3.mul(0.15))
+      }
+
+      // Live rolling cloud shadow factor on the ground & canopy (matches volumetric sky clouds!)
+      const cloudShadowAt = (wx, wz) => {
+        const ly = max(u.lightDir.y, float(0.22))
+        const hitX = wx.add(u.lightDir.x.div(ly).mul(920.0))
+        const hitZ = wz.add(u.lightDir.z.div(ly).mul(920.0))
+        const drift = u.time.mul(0.012)
+        const uvC = vec2(hitX.mul(0.00062).add(drift), hitZ.mul(0.00062).add(drift.mul(0.55)))
+        const n1 = vNoise2(uvC)
+        const n2 = vNoise2(uvC.mul(2.1).add(vec2(3.7, -2.1)))
+        const dens = clamp(n1.mul(0.65).add(n2.mul(0.35)).sub(float(1.06).sub(u.cloudCover)).mul(3.2), 0, 1)
+        return mix(float(1), float(0.46), dens.mul(u.cloudsEnabled))
+      }
+
+      // 4-tap PCF Directional Shadow Lookup (16-bit RG-packed linear ortho depth!)
+      const sampleTreeShadow = (wp, nl) => {
+        const sc = u.shadowProjView.mul(vec4(wp, 1))
+        const su = sc.x.mul(0.5).add(0.5)
+        const sv = float(0.5).sub(sc.y.mul(0.5))
+        const curZ = sc.z
+        const inBounds = su
+          .greaterThan(0.01)
+          .and(su.lessThan(0.99))
+          .and(sv.greaterThan(0.01))
+          .and(sv.lessThan(0.99))
+          .and(curZ.greaterThan(0.0))
+          .and(curZ.lessThan(0.995))
+        const bias = mix(float(0.0042), float(0.0018), clamp(nl, 0, 1))
+        const texel = 1.25 / SHADOW_SIZE
+        const tap = (ox, oy) => {
+          const s = texture(shadowRT.texture, clamp(vec2(su.add(ox), sv.add(oy)), vec2(0.001), vec2(0.999)))
+          const mapZ = s.r.add(s.g.div(255.0))
+          return select(curZ.sub(bias).greaterThan(mapZ), float(0), float(1))
+        }
+        const pcf = tap(-texel, -texel)
+          .add(tap(texel, -texel))
+          .add(tap(-texel, texel))
+          .add(tap(texel, texel))
+          .mul(0.25)
+        // Smooth edge fadeout so the 230m shadow frustum border is completely invisible!
+        const edgeD = max(su.sub(0.5).abs(), sv.sub(0.5).abs())
+        const edgeFade = float(1).sub(clamp(edgeD.sub(0.38).div(0.11), 0, 1))
+        const rawSh = select(inBounds, mix(float(1), pcf, edgeFade), float(1))
+        return mix(float(1), rawSh, u.shadowsEnabled)
+      }
+
+      // ── Unified Global Illumination + Directional & Cloud Shadows + Atmospheric Fog ─
+      // IDENTICAL across Terrain, Hero HD, Near 3D, Mid BC3 Impostors, Far BC3 & Meadow Flora!
+      const shadeCanopy = (linearAlb, nWorld, wp, dist, isFoliage = true) => {
+        const nl = max(float(0), dot(nWorld, u.lightDir))
+        const back = max(float(0), dot(nWorld, u.lightDir).negate()).mul(0.22)
+        const treeSh = sampleTreeShadow(wp, nl)
+        const cloudSh = cloudShadowAt(wp.x, wp.z)
+        const visLight = treeSh.mul(cloudSh)
+
+        // Canopy Sky-Occlusion GI: clearings receive full open-sky GI, deep forest under-canopy stays moody & rich
+        const clear = clearingMaskTSL(wp.x, wp.z)
+        const skyOcc = mix(float(0.76), float(1.0), clear)
+        const skyGI = mix(u.groundCol, u.skyCol, nWorld.y.mul(0.5).add(0.5)).mul(skyOcc)
+        // Warm Sunlit Ground-Bounce GI (light bouncing upward off sunlit grass/leaves onto branch undersides!)
+        const downFactor = clamp(nWorld.y.negate().mul(0.5).add(0.5), 0, 1)
+        const bounceGI = u.bounceCol.mul(downFactor).mul(cloudSh.mul(0.65).add(0.35))
+        // Direct sunlight/moonlight modulated by real tree shadows + rolling volumetric cloud shadows
+        const directL = u.sunCol.mul(nl.mul(0.86).add(0.06).add(back)).mul(visLight)
+        // Back-lit subsurface foliage glow (leaves blaze golden at sunrise/sunset!)
+        let totalL = skyGI.add(bounceGI).add(directL)
+        if (isFoliage) {
+          const viewD = normalize(wp.sub(u.camPos))
+          const sss = max(float(0), dot(viewD, u.lightDir)).pow(4.0).mul(0.38)
+          totalL = totalL.add(u.sunCol.mul(sss).mul(visLight))
+        }
+        const lit = linearAlb.mul(totalL).mul(0.31831)
         const f = u.fogDensity.mul(dist)
         const fogFactor = float(1).sub(f.mul(f).negate().exp())
-        return mix(lit, u.fogCol, clamp(fogFactor, 0, 1))
+        // Sun-side warm atmospheric in-scattering haze!
+        const viewDir = normalize(wp.sub(u.camPos))
+        const inScat = max(float(0), dot(viewDir, u.sunDir)).pow(6.0).mul(0.22)
+        const fogColLit = u.fogCol.add(u.sunGlowCol.mul(inScat))
+        return mix(lit, fogColLit, clamp(fogFactor, 0, 1))
       }
 
       // Bright, distinguishable per-meshlet cluster colour with 3D directional shading
@@ -788,22 +964,108 @@ async function main() {
         return vec3(h1.mul(0.72).add(0.22), h2.mul(0.72).add(0.22), h3.mul(0.72).add(0.22))
       }
 
-      // ── Sky Dome (follows camera so far plane never clips) ────────────────
+      // ── Epic Volumetric Raymarched Cloud Skybox + Day/Night Atmosphere + Stars + Sun & Moon ─
       let skyDome
       {
-        const skyGeo = new T.SphereGeometry(6200, 32, 16)
+        const skyGeo = new T.SphereGeometry(6200, 40, 24)
         const skyMat = new T.MeshBasicNodeMaterial({ side: T.BackSide, depthWrite: false, fog: false })
-        const topC = uniform(new T.Color(worldDef.skyTop))
-        const horC = uniform(new T.Color(worldDef.skyHorizon))
-        const sunGlowC = uniform(new T.Color(worldDef.sunColor))
         const dir = varying(normalize(positionGeometry))
         skyMat.colorNode = Fn(() => {
           const d = normalize(dir)
-          const t = clamp(d.y, 0, 1).pow(0.55)
-          const base = mix(horC, topC, t)
+          const tSky = clamp(d.y, 0, 1).pow(0.52)
+          const sky = mix(u.skyHorCol, u.skyTopCol, tSky).toVar()
+
+          // Sun disc + Rayleigh/Mie forward-scattering golden halo (clamped cleanly to avoid horizon band blow-out)
           const sDot = max(float(0), dot(d, u.sunDir))
-          const halo = sDot.pow(18).mul(0.35).add(sDot.pow(360).mul(1.8))
-          return vec4(base.add(sunGlowC.mul(halo)), 1)
+          const sunUp = clamp(u.sunDir.y.add(0.06).div(0.2), 0, 1)
+          const sunHalo = min(sDot.pow(12).mul(0.28).add(sDot.pow(120).mul(0.65)).add(sDot.pow(1800).mul(3.8)), float(3.2))
+          sky.addAssign(u.sunGlowCol.mul(sunHalo).mul(sunUp))
+
+          // Glowing Silver Moon opposite the sun at twilight/night
+          const mDot = max(float(0), dot(d, u.moonDir))
+          const moonUp = clamp(u.moonDir.y.add(0.05).div(0.25), 0, 1)
+          const moonGlow = mDot.pow(40).mul(0.16).add(mDot.pow(1800).mul(3.2))
+          sky.addAssign(vec3(0.75, 0.86, 1.0).mul(moonGlow).mul(moonUp).mul(u.starVis))
+
+          // Razor-sharp 3D spherical pinpoint twinkling stars (zero horizon stretching!)
+          If(u.starVis.greaterThan(0.01).and(d.y.greaterThan(0.02)), () => {
+            const sp = d.mul(190.0)
+            const sc = floor(sp)
+            const sf = fract(sp).sub(0.5)
+            const stH = hash2(sc.xy.add(sc.z.mul(vec2(17.3, 31.7))))
+            const twinkle = sin(u.time.mul(3.2).add(stH.mul(62.0))).mul(0.35).add(0.65)
+            const pt = clamp(float(0.22).sub(sf.length()).div(0.16), 0, 1)
+            const isStar = select(stH.greaterThan(0.988), pt, float(0))
+            const starFade = clamp(d.y.mul(3.5), 0, 1)
+            sky.addAssign(vec3(0.85, 0.92, 1.0).mul(isStar).mul(twinkle).mul(u.starVis).mul(starFade).mul(2.2))
+          })
+
+          // 3D Raymarched Volumetric Cumulus Cloud Deck + Beer-Powder + Silver Lining + Cirrus Wisps
+          If(u.cloudsEnabled.greaterThan(0.5).and(d.y.greaterThan(0.015)), () => {
+            const baseH = float(720.0)
+            const topH = float(1420.0)
+            const t0 = baseH.div(d.y)
+            const t1 = min(topH.div(d.y), float(16000.0))
+            const stepDt = t1.sub(t0).div(12.0)
+            const jit = fract(float(52.9829189).mul(fract(dot(floor(screenCoordinate.xy), vec2(0.06711056, 0.00583715)))))
+            const drift = u.time.mul(0.012)
+            const cosL = dot(d, u.lightDir)
+            const hg = float(0.28).div(float(1.52).sub(cosL.mul(1.38)).pow(1.5))
+
+            const sumCol = vec3(0).toVar()
+            const trans = float(1).toVar()
+            const curT = t0.add(stepDt.mul(jit)).toVar()
+
+            Loop(12, () => {
+              If(trans.greaterThan(0.03), () => {
+                const p = u.camPos.add(d.mul(curT))
+                const h = clamp(p.y.sub(baseH).div(topH.sub(baseH)), 0, 1)
+                const hMask = clamp(h.div(0.2), 0, 1).mul(clamp(float(1).sub(h).div(0.5), 0, 1))
+                const lean = h.mul(u.cloudLean).mul(0.14)
+                const uvC = vec2(p.x.mul(0.00062).add(drift).add(lean), p.z.mul(0.00062).add(drift.mul(0.55)).add(lean.mul(0.5)))
+                const fbm = cloudFbm2(uvC)
+                // Crisp sculptural cumulus towers with open blue sky rifts between them
+                const thresh = float(1.06).sub(u.cloudCover)
+                const dens = max(float(0), fbm.sub(thresh)).mul(hMask).mul(3.4)
+
+                If(dens.greaterThan(0.006), () => {
+                  const pSun = p.add(u.lightDir.mul(190.0))
+                  const hSun = clamp(pSun.y.sub(baseH).div(topH.sub(baseH)), 0, 1)
+                  const lSun = hSun.mul(u.cloudLean).mul(0.14)
+                  const uvS = vec2(
+                    pSun.x.mul(0.00062).add(drift).add(lSun),
+                    pSun.z.mul(0.00062).add(drift.mul(0.55)).add(lSun.mul(0.5)),
+                  )
+                  const dSun = max(float(0), cloudFbm2(uvS).sub(thresh)).mul(3.0)
+                  const beer = dSun.mul(-2.8).exp()
+                  const powder = float(1).sub(dens.mul(-3.6).exp().mul(0.5))
+                  const lightEnergy = clamp(beer.mul(powder).mul(float(0.68).add(hg.mul(0.7))), 0, 1.85)
+                  const stepCol = mix(u.cloudDarkCol, u.cloudLitCol, clamp(lightEnergy, 0, 1)).add(
+                    u.sunGlowCol.mul(max(float(0), lightEnergy.sub(0.85)).mul(0.5)),
+                  )
+                  const alphaStep = float(1).sub(dens.mul(stepDt).mul(-0.0028).exp())
+                  sumCol.addAssign(stepCol.mul(alphaStep).mul(trans))
+                  trans.mulAssign(float(1).sub(alphaStep))
+                })
+                curT.addAssign(stepDt)
+              })
+            })
+
+            // High-altitude streaked cirrus wisps above the cumulus layer
+            const cDist = float(3200.0).div(max(d.y, float(0.08)))
+            const cPos = u.camPos.xz.add(d.xz.mul(cDist))
+            const cUv = vec2(cPos.x.mul(0.00018).add(drift.mul(1.8)), cPos.y.mul(0.00055).add(drift.mul(0.4)))
+            const cirrus = clamp(cloudFbm2(cUv).sub(0.62).mul(2.8), 0, 1).mul(0.32).mul(trans)
+            sumCol.addAssign(u.cloudLitCol.mul(cirrus))
+            trans.mulAssign(float(1).sub(cirrus))
+
+            // Melt distant horizon clouds smoothly into atmospheric horizon haze
+            const horizFade = clamp(d.y.sub(0.015).div(0.14), 0, 1)
+            const finalCloudA = float(1).sub(trans).mul(horizFade)
+            sky.assign(mix(sky, sumCol.div(max(float(1).sub(trans), float(0.001))), finalCloudA))
+          })
+
+          return vec4(sky, 1)
         })()
         skyDome = new T.Mesh(skyGeo, skyMat)
         skyDome.frustumCulled = false
@@ -814,7 +1076,7 @@ async function main() {
         })
       }
 
-      // ── Organic Rolling Terrain (Main Scene + Linear-Depth Occluder Scene) ─
+      // ── Organic Rolling Terrain (ProcThreeTree 512px PBR Ground Maps + Shadows + GI!) ─
       {
         const segs = 380
         const geo = new T.PlaneGeometry(WORLD_HALF * 2.35, WORLD_HALF * 2.35, segs, segs)
@@ -825,42 +1087,61 @@ async function main() {
         const mat = new T.MeshBasicNodeMaterial({ fog: false })
         const wp = varying(positionGeometry)
         const wn = varying(normalGeometry)
-        const cLow = uniform(new T.Vector3(...worldDef.groundLow))
-        const cMeadow = uniform(new T.Vector3(...worldDef.groundMeadow))
-        const cHigh = uniform(new T.Vector3(...worldDef.groundHigh))
         mat.colorNode = Fn(() => {
-          const n = normalize(wn)
+          const nBase = normalize(wn)
           const clearing = clearingMaskTSL(wp.x, wp.z)
           const elev = clamp(wp.y.sub(30).div(170), 0, 1)
-          const macro = sin(wp.x.mul(0.03)).mul(cos(wp.z.mul(0.027))).mul(0.08).add(1.0)
-          // Rotated multi-octave organic meadow soil/grass shading (zero grid/plaid weave)
-          const u1 = wp.x.mul(0.8).add(wp.z.mul(0.6))
-          const v1 = wp.z.mul(0.8).sub(wp.x.mul(0.6))
-          const u2 = wp.x.mul(0.35).sub(wp.z.mul(0.93))
-          const v2 = wp.x.mul(0.93).add(wp.z.mul(0.35))
-          const g1 = sin(u1.mul(0.085)).mul(cos(v1.mul(0.095)))
-          const g2 = sin(u2.mul(0.24)).mul(cos(v2.mul(0.27)))
-          const g3 = sin(wp.x.mul(0.63).add(wp.z.mul(0.41))).mul(cos(wp.z.mul(0.59).sub(wp.x.mul(0.37))))
-          const grassDetail = g1.mul(0.09).add(g2.mul(0.06)).add(g3.mul(0.04)).add(1.0)
-          const canopyAO = mix(float(0.62), float(1.0), clearing)
-          const soil = mix(mix(cLow, cHigh, elev), cMeadow, clearing).mul(macro).mul(grassDetail).mul(canopyAO)
+
+          // Dual-scale rotated UVs (7.5m fine pebble/litter/grass detail + 31m macro variation -> ZERO visible tiling!)
+          const uvNear = wp.xz.mul(1 / 7.5)
+          const uvFar = vec2(wp.x.mul(0.8).add(wp.z.mul(0.6)), wp.z.mul(0.8).sub(wp.x.mul(0.6))).mul(1 / 31.0)
           const dist = cameraPosition.sub(wp).length()
-          return vec4(shadeCanopy(soil, n, dist), 1)
+          const farMix = clamp(dist.sub(45).div(140), 0, 0.55)
+
+          const mAlb = mix(texture(meadowGround.albedo, uvNear).rgb, texture(meadowGround.albedo, uvFar).rgb, farMix)
+          const fAlb = mix(texture(forestGround.albedo, uvNear).rgb, texture(forestGround.albedo, uvFar).rgb, farMix)
+          const mOrm = texture(meadowGround.orm, uvNear)
+          const fOrm = texture(forestGround.orm, uvNear)
+          const mNrm = texture(meadowGround.normal, uvNear).xyz.mul(2).sub(1)
+          const fNrm = texture(forestGround.normal, uvNear).xyz.mul(2).sub(1)
+
+          // Blend lush meadow ground in sunlit clearings with forest leaf-litter/rocky soil under the trees
+          const soilMix = clamp(clearing.mul(1.15).sub(elev.mul(0.28)), 0, 1)
+          const rawAlb = mix(fAlb, mAlb, soilMix)
+          const microAO = mix(float(1), mix(fOrm.r, mOrm.r, soilMix), 0.55)
+          const nMap = mix(fNrm, mNrm, soilMix)
+          const nStrength = float(0.65).mul(float(1).sub(farMix))
+          const nWorld = normalize(vec3(nBase.x.add(nMap.x.mul(nStrength)), nBase.y, nBase.z.add(nMap.y.mul(nStrength))))
+          const macro = sin(wp.x.mul(0.025)).mul(cos(wp.z.mul(0.022))).mul(0.08).add(1.0)
+          const canopyAO = mix(float(0.66), float(1.0), clearing)
+          const soil = rawAlb.mul(microAO).mul(macro).mul(canopyAO)
+          return vec4(shadeCanopy(soil, nWorld, wp, dist, false), 1)
         })()
         const terrain = new T.Mesh(geo, mat)
         scene.add(terrain)
 
-        // Terrain occluder writes linear camera-forward depth (clip.w / HZB_FAR)
+        // Terrain HZB occluder (linear camera depth)
         const occMat = new T.MeshBasicNodeMaterial({ fog: false })
         const vLinZ = varying(u.projView.mul(vec4(positionGeometry, 1)).w.div(HZB_FAR))
         occMat.colorNode = vec4(clamp(vLinZ, 0, 1), 0, 0, 1)
         const terrainOcc = new T.Mesh(geo, occMat)
         occluderScene.add(terrainOcc)
 
+        // Terrain Shadow caster (16-bit RG-packed linear ortho shadow depth -> mountains cast real sunset shadows!)
+        const shMat = new T.MeshBasicNodeMaterial({ fog: false })
+        const vShZ = varying(u.shadowProjView.mul(vec4(positionGeometry, 1)).z)
+        shMat.colorNode = Fn(() => {
+          const z255 = clamp(vShZ, 0, 0.9999).mul(255.0)
+          return vec4(floor(z255).div(255.0), fract(z255), 0, 1)
+        })()
+        const terrainSh = new T.Mesh(geo, shMat)
+        shadowScene.add(terrainSh)
+
         owned.push(() => {
           geo.dispose()
           mat.dispose()
           occMat.dispose()
+          shMat.dispose()
         })
       }
 
@@ -1113,13 +1394,12 @@ async function main() {
       })().compute(1)
 
       // 4-Tier Complementary IGN Cross-Fade Thresholds (army.mjs style: incoming dither < t, outgoing dither >= t!)
-      // Tight brisk bands + complementary pixels = ZERO billboard-slicing through 3D trees & ZERO sky holes!
       const HERO_LO = 355.0
       const HERO_HI = 395.0
       const NEAR_LO = 156.0
       const NEAR_HI = 178.0
-      const FAR_LO = 7.8
-      const FAR_HI = 10.2
+      const FAR_LO = 6.5
+      const FAR_HI = 9.5
 
       // ── Main 1,000,000-Tree GPU Sort + Frustum + HZB Occlusion Pass ───────
       // Uses ONLY 6 storage buffers regardless of species count!
@@ -1456,15 +1736,13 @@ async function main() {
           const vCol = varying(vc)
           const vTint = varying(p.tint).setInterpolation('flat', 'either')
           const vDist = varying(dist)
-          const vWpDist = varying(
-            vec3(
-              p.x.add(pu.x.mul(cs).add(pu.z.mul(sn)).mul(p.scaleXZ)),
-              p.y.add(pu.y.mul(p.scaleY)),
-              p.z.add(pu.z.mul(cs).sub(pu.x.mul(sn)).mul(p.scaleXZ)),
-            )
-              .sub(u.camPos)
-              .length(),
+          const wpExpr = vec3(
+            p.x.add(pu.x.mul(cs).add(pu.z.mul(sn)).mul(p.scaleXZ)),
+            p.y.add(pu.y.mul(p.scaleY)),
+            p.z.add(pu.z.mul(cs).sub(pu.x.mul(sn)).mul(p.scaleXZ)),
           )
+          const vWp = varying(wpExpr)
+          const vWpDist = varying(wpExpr.sub(u.camPos).length())
           const vPx = varying(pxH).setInterpolation('flat', 'either')
           const vKeepSolid = varying(keepSolid).setInterpolation('flat', 'either')
           const clusterKey = mIdx.add(treeId.mul(uint(37))).add(uint(gi * 131))
@@ -1474,8 +1752,8 @@ async function main() {
             const tex = texture(albTex, vUv)
             const ao = ormTex ? mix(float(1), texture(ormTex, vUv).r, 0.55) : float(1)
             const nW = normalize(vWorldN)
-            const lit = shadeCanopy(tex.rgb.mul(vCol).mul(ao).mul(vTint), nW, vDist)
-            const cShade = max(float(0), dot(nW, u.sunDir)).mul(0.55).add(0.45)
+            const lit = shadeCanopy(tex.rgb.mul(vCol).mul(ao).mul(vTint), nW, vWp, vDist, isLeaf)
+            const cShade = max(float(0), dot(nW, u.lightDir)).mul(0.55).add(0.45)
             // When Show Tiers is ON: show tier hue modulated subtly by meshlet cluster so you see BOTH tiers & clusters!
             const tierClusterCol = tierCol.mul(vCluster.mul(0.45).add(0.68)).mul(cShade)
             const afterTiers = mix(lit, tierClusterCol, u.showTiers.mul(0.82))
@@ -1547,22 +1825,20 @@ async function main() {
           const vCol = varying(attribute('color', 'vec3'))
           const vTint = varying(p.tint).setInterpolation('flat', 'either')
           const vDist = varying(dist)
-          const vWpDistW = varying(
-            vec3(
-              p.x.add(positionGeometry.x.mul(cs).add(positionGeometry.z.mul(sn)).mul(p.scaleXZ)),
-              p.y.add(positionGeometry.y.mul(p.scaleY)),
-              p.z.add(positionGeometry.z.mul(cs).sub(positionGeometry.x.mul(sn)).mul(p.scaleXZ)),
-            )
-              .sub(u.camPos)
-              .length(),
+          const wpExprW = vec3(
+            p.x.add(positionGeometry.x.mul(cs).add(positionGeometry.z.mul(sn)).mul(p.scaleXZ)),
+            p.y.add(positionGeometry.y.mul(p.scaleY)),
+            p.z.add(positionGeometry.z.mul(cs).sub(positionGeometry.x.mul(sn)).mul(p.scaleXZ)),
           )
+          const vWpW = varying(wpExprW)
+          const vWpDistW = varying(wpExprW.sub(u.camPos).length())
           const vPxW = varying(pxH).setInterpolation('flat', 'either')
           const vKeepSolidW = varying(keepSolidW).setInterpolation('flat', 'either')
 
           mat.colorNode = Fn(() => {
             const tex = texture(albTex, vUv)
             const ao = ormTex ? mix(float(1), texture(ormTex, vUv).r, 0.55) : float(1)
-            const lit = shadeCanopy(tex.rgb.mul(vCol).mul(ao).mul(vTint), normalize(vWorldN), vDist)
+            const lit = shadeCanopy(tex.rgb.mul(vCol).mul(ao).mul(vTint), normalize(vWorldN), vWpW, vDist, isLeaf)
             const cov = isLeaf
               ? clamp(tex.a.sub(0.42).div(max(fwidth(tex.a), 0.001)).add(0.5), 0, 1)
               : float(1)
@@ -1641,12 +1917,14 @@ async function main() {
             .mul(sin(u.time.mul(1.8).add(dot(vec2(p.x, p.z), vec2(0.17, 0.23)))).mul(0.24).add(0.14)),
           float(0),
         )
-        mat.positionNode = center
+        const midWpExpr = center
           .add(right.mul(positionGeometry.x.mul(radXZ)))
           .add(up.mul(positionGeometry.y.mul(radY)))
           .add(vec3(windSway, 0, windSway.mul(0.45)))
+        mat.positionNode = midWpExpr
 
         const vUv = varying(uv())
+        const vWpMid = varying(midWpExpr)
         const vPoint = varying(localPoint)
         const vLocalRay = varying(localRay).setInterpolation('flat', 'either')
         const vBase = varying(baseTile).setInterpolation('flat', 'either')
@@ -1713,11 +1991,11 @@ async function main() {
             vec3(nLoc.x.mul(cY).add(nLoc.z.mul(sY)), nLoc.y, nLoc.z.mul(cY).sub(nLoc.x.mul(sY))),
           )
 
-          const lit = shadeCanopy(linearAlb, nWorld, vDist)
+          const lit = shadeCanopy(linearAlb, nWorld, vWpMid, vDist, true)
           const tierCol = vec3(0.96, 0.76, 0.27)
           const raised = alpha.mul(mip.mul(0.22).add(1.0))
           const sharp = clamp(raised.sub(0.38).div(max(fwidth(raised), 0.06)).add(0.5), 0, 1)
-          const cov = mix(sharp, clamp(raised.mul(1.35), 0, 1), clamp(mip.sub(1.5).mul(0.45), 0, 1))
+          const cov = mix(sharp, clamp(raised.mul(1.45), 0, 1), clamp(mip.sub(1.5).mul(0.45), 0, 1))
           return vec4(mix(lit, tierCol, u.showTiers.mul(0.75)), cov)
         })()
 
@@ -1790,6 +2068,56 @@ async function main() {
           occGeo.dispose()
           occMat.dispose()
         })
+
+        // ── Sun-Facing 64-Angle BC3 Shadow Casters (Hero + Near + Mid -> ultra-fast dappled forest shadows!) ─
+        const addTreeShadowCaster = (listReadNode, baseOffset, counterIdx, cap) => {
+          const sGeo = new T.PlaneGeometry(2, 2)
+          const sMat = new T.MeshBasicNodeMaterial({ side: T.DoubleSide, fog: false })
+          const sId = listReadNode.element(uint(baseOffset).add(instanceIndex)).bitAnd(uint(0xfffff))
+          const sp = treePose(sId)
+          const sSpC = spCenters.element(sp.sp)
+          const sRadXZ = spRadii.element(sp.sp).mul(sp.scaleXZ)
+          const sRadY = spRadii.element(sp.sp).mul(sp.scaleY)
+          const sCenter = vec3(sp.x, sp.y.add(sSpC.y.mul(sp.scaleY)), sp.z)
+          const toL = normalize(u.lightDir).toVar()
+          const lRight = select(toL.y.abs().greaterThan(0.999), vec3(1, 0, 0), normalize(cross(vec3(0, 1, 0), toL))).toVar()
+          const lUp = cross(toL, lRight)
+          const sCs = cos(sp.yaw)
+          const sSn = sin(sp.yaw)
+          const locLight = normalize(
+            vec3(
+              toL.x.mul(sCs).sub(toL.z.mul(sSn)),
+              max(float(0.02), toL.y),
+              toL.x.mul(sSn).add(toL.z.mul(sCs)),
+            ),
+          )
+          const sL1 = locLight.x.abs().add(locLight.y.abs()).add(locLight.z.abs())
+          const sOct = locLight.div(sL1)
+          const sTile = clamp(
+            floor(vec2(sOct.x.add(sOct.z), sOct.x.sub(sOct.z)).mul(0.5).add(0.5).mul(IMPOSTOR_GRID - 1).add(0.5)),
+            vec2(0),
+            vec2(IMPOSTOR_GRID - 1),
+          )
+          const sWp = sCenter
+            .add(lRight.mul(positionGeometry.x.mul(sRadXZ)))
+            .add(lUp.mul(positionGeometry.y.mul(sRadY)))
+          sMat.positionNode = sWp
+          const sTileUv = varying(clamp(uv(), vec2(0.03), vec2(0.97)).add(sTile).div(IMPOSTOR_GRID))
+          const sSp = varying(sp.sp).setInterpolation('flat', 'either')
+          const sShZ = varying(u.shadowProjView.mul(vec4(sWp, 1)).z)
+          sMat.maskNode = texture(colourArrayTex, sTileUv).depth(sSp).level(float(1.0)).a.greaterThan(0.36)
+          sMat.colorNode = Fn(() => {
+            const z255 = clamp(sShZ, 0, 0.9999).mul(255.0)
+            return vec4(floor(z255).div(255.0), fract(z255), 0, 1)
+          })()
+          const sMesh = new T.Mesh(sGeo, sMat)
+          registerIndirect(sMesh, counterIdx, cap, shadowScene)
+        }
+        for (let s = 0; s < S; s++) {
+          addTreeShadowCaster(heroRead, s * HERO_CAP_PER_SPECIES, HERO_C_BASE + s, HERO_CAP_PER_SPECIES)
+          addTreeShadowCaster(nearRead, s * NEAR_CAP_PER_SPECIES, NEAR_C_BASE + s, NEAR_CAP_PER_SPECIES)
+        }
+        addTreeShadowCaster(midRead, 0, MID_C, MID_CAP)
       }
 
       // ── TIER 2: Horizon 1-Tap BC3 Tree Silhouettes (NO giant circular dots!) ─
@@ -1835,14 +2163,16 @@ async function main() {
           vec2(IMPOSTOR_GRID - 1),
         )
 
-        mat.positionNode = center
+        const farWpExpr = center
           .add(right.mul(positionGeometry.x.mul(rFinalXZ)))
           .add(up.mul(positionGeometry.y.mul(rFinalY)))
+        mat.positionNode = farWpExpr
 
         const pad = 0.5 / 8.0 // 8x8 texels per tile at mip 4
         const tileUv = clamp(uv(), vec2(pad), vec2(1 - pad)).add(nearTile).div(IMPOSTOR_GRID)
         const vTileUv = varying(tileUv)
         const vUv = varying(uv())
+        const vWpFar = varying(farWpExpr)
         const vSp = varying(p.sp).setInterpolation('flat', 'either')
         const vTint = varying(p.tint).setInterpolation('flat', 'either')
         const vDist = varying(dist)
@@ -1856,9 +2186,9 @@ async function main() {
           const linearAlb = alb.mul(alb).mul(vTint)
           const d = vUv.sub(0.5).mul(2)
           const fakeN = normalize(vec3(d.x.mul(0.5), d.y.mul(0.55).add(0.45), 0.7))
-          const lit = shadeCanopy(linearAlb, fakeN, vDist)
+          const lit = shadeCanopy(linearAlb, fakeN, vWpFar, vDist, true)
           const tierCol = vec3(0.36, 0.71, 1.0)
-          const cov = clamp(c.a.mul(1.85), 0, 1)
+          const cov = clamp(c.a.mul(1.65), 0, 1)
           return vec4(mix(lit, tierCol, u.showTiers.mul(0.75)), cov)
         })()
         {
@@ -1920,19 +2250,17 @@ async function main() {
         const vUv = varying(uv())
         const vCol = varying(attribute('color', 'vec3'))
         const vDist = varying(dist)
-        const vVertDistF = varying(
-          vec3(
-            wx.add(positionGeometry.x.mul(cs).add(positionGeometry.z.mul(sn)).mul(finalSc)),
-            wy.add(positionGeometry.y.mul(finalSc)),
-            wz.add(positionGeometry.z.mul(cs).sub(positionGeometry.x.mul(sn)).mul(finalSc)),
-          )
-            .sub(u.camPos)
-            .length(),
+        const floraWpExpr = vec3(
+          wx.add(positionGeometry.x.mul(cs).add(positionGeometry.z.mul(sn)).mul(finalSc)),
+          wy.add(positionGeometry.y.mul(finalSc)),
+          wz.add(positionGeometry.z.mul(cs).sub(positionGeometry.x.mul(sn)).mul(finalSc)),
         )
+        const vWpF = varying(floraWpExpr)
+        const vVertDistF = varying(floraWpExpr.sub(u.camPos).length())
         const albTex = srcMat.map
         mat.colorNode = Fn(() => {
           const tex = texture(albTex, vUv)
-          const lit = shadeCanopy(tex.rgb.mul(vCol), vec3(0, 1, 0), vDist)
+          const lit = shadeCanopy(tex.rgb.mul(vCol), vec3(0, 1, 0), vWpF, vDist, true)
           const cov = clamp(tex.a.sub(0.38).div(max(fwidth(tex.a), 0.001)).add(0.5), 0, 1)
           return vec4(lit, cov)
         })()
@@ -1963,7 +2291,99 @@ async function main() {
       await nextFrame()
       await renderer.compileAsync(scene, camera)
       await renderer.compileAsync(occluderScene, camera)
+      await renderer.compileAsync(shadowScene, shadowCam)
       $('loading').style.display = 'none'
+
+      // ── Dynamic Day / Night Atmosphere & Global Illumination Engine ────────
+      const daySkyTop = new T.Color(worldDef.skyTop)
+      const daySkyHor = new T.Color(worldDef.skyHorizon)
+      const dayFog = new T.Color(worldDef.fog)
+      const daySunCol = new T.Color(worldDef.sunColor)
+      const dayHemiSky = new T.Color(worldDef.hemiSky)
+      const dayHemiGnd = new T.Color(worldDef.hemiGround)
+      const gndMeadowC = new T.Color(...worldDef.groundMeadow)
+      const sunsetTop = new T.Color(worldDef.isAlien ? 0x22103c : 0x2c3663)
+      const sunsetHor = new T.Color(worldDef.isAlien ? 0xc44864 : 0xe87b46)
+      const sunsetSun = new T.Color(0xff8c48)
+      const nightTop = new T.Color(0x050916)
+      const nightHor = new T.Color(0x131d36)
+      const nightFog = new T.Color(0x0c1428)
+      const moonCol = new T.Color(0x7ca2db)
+      const nightSkyGI = new T.Color(0x283f6b)
+      const nightGndGI = new T.Color(0x0d1522)
+      const tmpC = new T.Color()
+      const shadowCenter = new T.Vector3()
+      const shadowUp = new T.Vector3(0, 1, 0)
+      const shadowRight = new T.Vector3()
+      const shadowFwd = new T.Vector3()
+
+      function updateAtmosphere(hour) {
+        const h = ((hour % 24) + 24) % 24
+        const hh = Math.floor(h)
+        const mm = Math.floor((h - hh) * 60)
+        $('clockTxt').textContent = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`
+
+        // Solar arc: 6:00 sunrise (+X), 12:00 zenith (south-tilted), 18:00 sunset (-X), 0:00 nadir
+        const ang = ((h - 6) / 24) * Math.PI * 2
+        const sx = Math.cos(ang) * 0.88
+        const sy = Math.sin(ang) * 0.82
+        const sz = 0.44
+        u.sunDir.value.set(sx, sy, sz).normalize()
+        u.moonDir.value.copy(u.sunDir.value).negate()
+
+        const sunElev = u.sunDir.value.y
+        const dayFactor = T.MathUtils.smoothstep(sunElev, -0.06, 0.28)
+        const golden = Math.exp(-Math.pow((sunElev - 0.06) / 0.17, 2))
+        const nightFactor = 1 - T.MathUtils.smoothstep(sunElev, -0.14, 0.08)
+
+        // Active shadow/direct light switches smoothly to Moon at night (always kept >= 0.16 elevation for clean shadows!)
+        if (sunElev >= -0.04) {
+          u.lightDir.value.copy(u.sunDir.value)
+          u.lightDir.value.y = Math.max(0.16, u.lightDir.value.y)
+          u.lightDir.value.normalize()
+        } else {
+          u.lightDir.value.copy(u.moonDir.value)
+          u.lightDir.value.y = Math.max(0.22, u.lightDir.value.y)
+          u.lightDir.value.normalize()
+        }
+
+        // Sky dome & fog colours
+        u.skyTopCol.value.copy(daySkyTop).lerp(sunsetTop, golden * 0.85).lerp(nightTop, nightFactor)
+        u.skyHorCol.value.copy(daySkyHor).lerp(sunsetHor, golden * 0.92).lerp(nightHor, nightFactor)
+        u.fogCol.value.copy(dayFog).lerp(sunsetHor, golden * 0.62).lerp(nightFog, nightFactor)
+        scene.background = u.fogCol.value
+        u.sunGlowCol.value.copy(daySunCol).lerp(sunsetSun, golden * 0.9)
+        u.starVis.value = T.MathUtils.smoothstep(-sunElev, -0.05, 0.22)
+
+        // Direct Sun (day) vs Cool Moonlight (night)
+        const sunPower = worldDef.sunPower * (0.28 + 0.72 * dayFactor)
+        const moonPower = 0.72 * nightFactor
+        if (sunElev >= -0.04) {
+          u.sunCol.value.copy(daySunCol).lerp(sunsetSun, golden * 0.85).multiplyScalar(sunPower)
+        } else {
+          u.sunCol.value.copy(moonCol).multiplyScalar(moonPower)
+        }
+
+        // Global Illumination: Sky GI + Ground GI + Warm Sunlit Bounce GI
+        const hemiScale = worldDef.hemiPower * (0.22 + 0.78 * dayFactor)
+        u.skyCol.value.copy(dayHemiSky).lerp(sunsetHor, golden * 0.45).multiplyScalar(hemiScale)
+        u.skyCol.value.lerp(nightSkyGI, nightFactor * 0.88)
+        u.groundCol.value.copy(dayHemiGnd).multiplyScalar(hemiScale).lerp(nightGndGI, nightFactor * 0.88)
+        // Warm bounced sunlight reflecting up from sunlit grass/leaves onto canopy undersides
+        tmpC.copy(gndMeadowC).multiply(u.sunCol.value).multiplyScalar(0.55 * (1 - nightFactor * 0.7))
+        u.bounceCol.value.copy(tmpC)
+
+        // Volumetric Cloud Lit & Belly colours
+        u.cloudLitCol.value
+          .setHex(0xfffaf2)
+          .lerp(sunsetHor, golden * 0.82)
+          .lerp(new T.Color(0x3a4d74), nightFactor)
+        u.cloudDarkCol.value
+          .setHex(0x6c82a3)
+          .lerp(new T.Color(0x52345c), golden * 0.8)
+          .lerp(new T.Color(0x0e1629), nightFactor)
+      }
+      updateAtmosphere(state.hour)
 
       const frustum = new T.Frustum()
       const projView = new T.Matrix4()
@@ -2139,9 +2559,41 @@ async function main() {
           Math.floor((camera.position.x + dirX * outerLead) / FLORA_OUTER_STEP),
           Math.floor((camera.position.z + dirZ * outerLead) / FLORA_OUTER_STEP),
         )
+        // Advance Day/Night cycle when enabled (full 24h cycle in ~45 seconds!)
+        if (state.cycle) {
+          state.hour = (state.hour + dt * 0.52) % 24
+        }
+        updateAtmosphere(state.hour)
+
         // Resolution-independent focal length (normalized to 720p viewport fraction) so LOD distances & caps stay 100% consistent on 1080p/1440p/4K displays!
         u.focal.value = (720 * 0.5) / Math.tan(T.MathUtils.degToRad(camera.fov * 0.5))
         u.time.value = now * 0.001
+
+        // Texel-snapped directional shadow camera following 38m ahead of viewer (zero shadow edge shimmer!)
+        if (state.shadows) {
+          shadowCenter.set(
+            camera.position.x + dirX * 38,
+            terrainHeightJS(camera.position.x + dirX * 38, camera.position.z + dirZ * 38) + 12,
+            camera.position.z + dirZ * 38,
+          )
+          shadowFwd.copy(u.lightDir.value)
+          shadowRight.crossVectors(shadowUp, shadowFwd).normalize()
+          const sUp = moveDelta.crossVectors(shadowFwd, shadowRight).normalize()
+          const texelW = (SHADOW_HALF * 2) / SHADOW_SIZE
+          const snapR = Math.floor(shadowCenter.dot(shadowRight) / texelW) * texelW
+          const snapU = Math.floor(shadowCenter.dot(sUp) / texelW) * texelW
+          const snapF = shadowCenter.dot(shadowFwd)
+          shadowCenter
+            .set(0, 0, 0)
+            .addScaledVector(shadowRight, snapR)
+            .addScaledVector(sUp, snapU)
+            .addScaledVector(shadowFwd, snapF)
+          shadowCam.position.copy(shadowCenter).addScaledVector(shadowFwd, 260)
+          shadowCam.lookAt(shadowCenter)
+          shadowCam.updateMatrixWorld()
+          shadowProjView.multiplyMatrices(shadowCam.projectionMatrix, shadowCam.matrixWorldInverse)
+          u.shadowProjView.value.copy(shadowProjView)
+        }
 
         const t0 = performance.now()
         // 1) Half-res GPU Occluder Depth Prepass + 9-level HZB Max Pyramid
@@ -2159,7 +2611,16 @@ async function main() {
         if (state.meshlets) passes.push(...expandPasses)
         passes.push(finishPass)
         renderer.compute(passes)
-        // 3) Main Indirect Draw Render
+        // 3) 1024x1024 Directional Sun/Moon Shadow Map Pass (Terrain + Hero/Near/Mid BC3 casters!)
+        if (state.shadows) {
+          const savedTM = renderer.toneMapping
+          renderer.toneMapping = T.NoToneMapping
+          renderer.setRenderTarget(shadowRT)
+          renderer.render(shadowScene, shadowCam)
+          renderer.setRenderTarget(null)
+          renderer.toneMapping = savedTM
+        }
+        // 4) Main Indirect Draw Render
         renderer.render(scene, camera)
         cpus.push(performance.now() - t0)
         if (cpus.length > 90) cpus.shift()
@@ -2296,6 +2757,8 @@ async function main() {
     activeWorld.u.showTiers.value = state.tiers ? 1 : 0
     activeWorld.u.showClusters.value = state.clusters ? 1 : 0
     activeWorld.u.hzbEnabled.value = state.hzb ? 1 : 0
+    activeWorld.u.shadowsEnabled.value = state.shadows ? 1 : 0
+    activeWorld.u.cloudsEnabled.value = state.clouds ? 1 : 0
     activeWorld.syncMeshletVis()
   }
 
@@ -2333,6 +2796,10 @@ async function main() {
       } else if (k === 'nav') {
         // Switching Walk <-> Fly preserves Auto-Tour so you can seamlessly switch between Walk Auto-Tour & Fly Auto-Tour!
         applyNavMode(v)
+      } else if (k === 'tod') {
+        state.tod = v
+        state.hour = TOD_HOURS[v]
+        state.cycle = false
       }
       applyLiveUniforms()
       syncButtons()
@@ -2358,6 +2825,16 @@ async function main() {
       activeWorld.u.gridSide.value = Math.ceil(Math.sqrt(state.count))
     }
     if (opts.view) applyView(opts.view)
+    if (opts.nav) applyNavMode(opts.nav)
+    if (opts.tod && TOD_HOURS[opts.tod] != null) {
+      state.tod = opts.tod
+      state.hour = TOD_HOURS[opts.tod]
+      state.cycle = false
+    }
+    if (opts.hour != null) state.hour = opts.hour
+    if (opts.cycle != null) state.cycle = opts.cycle
+    if (opts.shadows != null) state.shadows = opts.shadows
+    if (opts.clouds != null) state.clouds = opts.clouds
     if (opts.fly != null) state.fly = opts.fly
     if (opts.wind != null) state.wind = opts.wind
     if (opts.meshlets != null) state.meshlets = opts.meshlets

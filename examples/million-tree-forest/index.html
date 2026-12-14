@@ -208,7 +208,7 @@
     </div>
     <div id="hud">
       <h1>1,000,000 Procedural Trees</h1>
-      <div class="sub">ProcThreeTree + Three.js r187 WebGPU · Hero HD Meshlets, HZB Occlusion &amp; BC3</div>
+      <div class="sub">ProcThreeTree + Three.js r187 WebGPU · Meshlets, HZB, Shadows, GI &amp; Volumetric Clouds</div>
       <div class="hero-metrics">
         <div class="metric">
           <div class="val" id="mFps">--</div>
@@ -259,9 +259,20 @@
         <button data-k="fly" data-v="toggle">Auto-Tour</button>
       </div>
       <div class="row">
+        <span>Time</span>
+        <button data-k="tod" data-v="dawn">Dawn</button>
+        <button data-k="tod" data-v="day">Day</button>
+        <button data-k="tod" data-v="sunset">Sunset</button>
+        <button data-k="tod" data-v="night">Night</button>
+        <button data-k="cycle" data-v="toggle">Cycle</button>
+        <span id="clockTxt" style="width:auto;margin-left:auto;font:600 11px ui-monospace,monospace;color:#cdd6e4">09:30</span>
+      </div>
+      <div class="row">
         <span>Tech</span>
         <button data-k="meshlets" data-v="toggle">Meshlets</button>
-        <button data-k="hzb" data-v="toggle">HZB Occlusion</button>
+        <button data-k="hzb" data-v="toggle">HZB</button>
+        <button data-k="shadows" data-v="toggle">Shadows</button>
+        <button data-k="clouds" data-v="toggle">Clouds</button>
         <button data-k="wind" data-v="toggle">Wind</button>
       </div>
       <div class="row">
