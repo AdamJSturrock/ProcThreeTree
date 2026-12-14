@@ -3,7 +3,10 @@
   "version": "2.12.1",
   "license": "MIT",
   "type": "module",
-  "exports": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./webgpu": "./src/webgpu.js"
+  },
   "files": [
     "src"
   ],
