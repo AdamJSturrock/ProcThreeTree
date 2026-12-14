@@ -12,6 +12,7 @@ import * as T from 'three'
 import { noiseSource } from './noise.js'
 import { foliageProfile, leaflet, needles } from './foliage.js'
 import { paintConifer } from './conifer.js'
+import { autumnMix, parchment } from './autumn.js'
 import { paintBark } from './bark.js'
 import { random, rules } from './rules.js'
 const { abs, sin, cos, pow, floor, PI, exp } = Math
@@ -141,6 +142,7 @@ export function bladeContours(p, rows) {
 }
 
 function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
+  const season = autumnMix(p)
   const organ = organShape(p),
     extra = customOrgan(p)
   const shrubBloom = shrubs[p.species]?.bloom
@@ -729,6 +731,11 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         rough = 0.44 + 0.07 * grain
       }
       rust = freckles * 0.84
+      // Colour breaks unevenly between veins. Preserve the organ tiles.
+      const age =
+        season && !flower
+          ? smooth(sat(0.61 + mottle * 9 + (f - 0.65) * 0.67 + 0.38 * x - 1.65 * vein))
+          : 0
       for (let c = 0; c < 3; c++) {
         let colour = mix(tint[c], tip[c], t)
         if (p.shape === 'bloom' && flower)
@@ -779,6 +786,10 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         if (extra && flower) colour = organTint[c]
         if (!flower && profile.youth)
           colour = mix(colour, c === 2 ? 0.13 : c === 1 ? 0.71 : 0.67, profile.youth * 0.56)
+        if (season && !flower) {
+          const fade = c === 0 ? 0.91 + 0.12 * age : 1.19 - (c === 1 ? 0.46 : 0.61) * age
+          colour = mix(colour, parchment[c] * (0.93 + 0.17 * t + mottle) * fade, season)
+        }
         colour = mix(colour, c === 0 ? 0.47 : c === 1 ? 0.25 : 0.106, rust)
         albedo[i * 4 + c] = 255 * value * colour
       }

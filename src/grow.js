@@ -15,6 +15,7 @@ import { evergreenPresets } from './plants/evergreens.js'
 import { broadleaves } from './plants/broadleaves.js'
 import { branchReach, woodlandCrowns } from './plants/woodlands.js'
 import { detailCanopy } from './canopy.js'
+import { autumnLeaves } from './autumn.js'
 import { growFlowers } from './plants/flowers.js'
 import { growCards, emptyBark } from './plants/cards.js'
 import { plantKind, shrubs, isCard, isPatchMesh, isTreeMesh } from './plants/catalog.js'
@@ -922,6 +923,7 @@ export function grow(input = {}) {
   const bloom = p.organ === 'native' && p.shape === 'bloom'
   const flowerShape = ['flame', 'magnolia', 'floss'].includes(p.shape)
   const organAtlas = mixedFlowers || plumes || bloom || flowerShape
+  const turn = autumnLeaves(p, surfaceNoise.noise, organAtlas && !extra)
   const organRand = random(p.seed + 4127)
   function blade(
     base,
@@ -999,6 +1001,7 @@ export function grow(input = {}) {
     if (detail && variant === 3) variant = 2
 
     const organTile = variant >= 2 && organAtlas && p.organ === 'native'
+    if (turn && !blossom && !organTile) turn(base, roll, color, shade)
     placements.add(
       base,
       dir,

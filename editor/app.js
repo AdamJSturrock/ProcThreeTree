@@ -1119,7 +1119,7 @@ function field(
     editing ? record : null,
     editing ? flush : null,
     fallback,
-    key === 'leafOpacity' ? 100 : 1,
+    key === 'leafOpacity' || key === 'autumn' ? 100 : 1,
   )
 }
 function tint(parent, title, key) {

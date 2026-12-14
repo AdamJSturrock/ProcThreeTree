@@ -1,5 +1,6 @@
 import { geometryKeys, leafMapKeys, barkMapKeys } from '../src/designer.js'
 import { conditionMaterial } from '../src/conditions.js'
+import { autumnMix } from '../src/autumn.js'
 import { growthParameters } from '../src/growth.js'
 import * as T from 'three'
 import { meshAtlas } from '../src/plants/catalog.js'
@@ -52,6 +53,8 @@ export function partKey(part, recipe) {
   if (part === 'bark' && recipe.planes) return 'cutout'
   recipe = growthParameters(recipe)
   if (part !== 'geometry') recipe = conditionMaterial(recipe)
+  // Later autumn edits change vertex colours only. Reuse the leaf atlas.
+  if (part === 'leaf' && recipe.autumn) recipe = { ...recipe, autumn: autumnMix(recipe) }
   const keys =
     fields[part] +
     (recipe.planes
