@@ -25,7 +25,7 @@ function partition(plan, adaptive) {
   return batches.values()
 }
 
-function batchFor(tree, instances, atlas) {
+function batchFor(tree, instances, atlas, options) {
   const matrices = new Float32Array(instances.length * 16)
   const colours = new Float32Array(instances.length * 4)
   const matrix = new T.Matrix4(),
@@ -40,7 +40,7 @@ function batchFor(tree, instances, atlas) {
     colours[4 * i + 3] = 1
   }
   const data = { model: instances[0].model, matrices, colours }
-  if (atlas) return { ...data, ...distanceBatch(tree, atlas, matrices, colours) }
+  if (atlas) return { ...data, ...distanceBatch(tree, atlas, matrices, colours, options) }
   const draws = []
   for (const {
     geometry,
@@ -68,7 +68,7 @@ function batchFor(tree, instances, atlas) {
 
 // Assemble borrowed models, allowing an application to cache geometry across
 // many different layouts. Only the per-cell instances belong to the group.
-export function assembleForest(plan, models, atlases) {
+export function assembleForest(plan, models, atlases, options = {}) {
   const forest = new T.Group()
   forest.name = 'Forest'
   forest.plan = plan
@@ -83,7 +83,7 @@ export function assembleForest(plan, models, atlases) {
   })
   for (const instances of partition(plan, atlases)) {
     const tree = models[instances[0].model]
-    const batch = batchFor(tree, instances, atlases?.[instances[0].model])
+    const batch = batchFor(tree, instances, atlases?.[instances[0].model], options)
     if (atlases && !tree.recipe.planes && !batch.far) throw Error('Missing forest atlas')
     forest.batches.push(batch)
     for (const mesh of batch.draws) {
@@ -124,7 +124,7 @@ export function createForest(query = {}, options = {}) {
       models.forEach((tree, id) => {
         if (!tree.recipe.planes) atlases[id] = bakeImpostor(options.renderer, tree, forestAtlasOptions)
       })
-    const forest = assembleForest(plan, models, atlases)
+    const forest = assembleForest(plan, models, atlases, options)
     const disposeInstances = forest.dispose
     forest.dispose = () => {
       disposeInstances()

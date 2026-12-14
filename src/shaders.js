@@ -39,8 +39,13 @@ void main(){
  n=normalize(n*max(map.z,.01)+(t*map.x+b*map.y)*inv*normalStrength);
  if(leaf&&c.a<captureCutoff)discard;
  if(leaf){ ${leafCoverage} }
+ #ifdef USE_REVERSED_DEPTH_BUFFER
+ float capDepth=1.-gl_FragCoord.z;
+ #else
+ float capDepth=gl_FragCoord.z;
+ #endif
  baseOut=vec4(sqrt(c.rgb*tint*mix(1.,prop.r,occlusion)),1.);
- dataOut=vec4(oct(n),gl_FragCoord.z,prop.g);
+ dataOut=vec4(oct(n),capDepth,prop.g);
 }`
 export const resolveFragment = `
 ${encodeNormal}
@@ -71,6 +76,10 @@ flat varying mat3 rotation;
 flat varying vec3 eyeCenter;
 flat varying float extent;
 flat varying vec3 tint;
+#if defined(USE_SHADOWMAP) && !defined(DEPTH_ONLY) && NUM_DIR_LIGHT_SHADOWS > 0
+flat varying mat3 worldRotation;
+flat varying vec3 worldCenter;
+#endif
 mat3 basis(vec3 d){
  vec3 right=abs(d.y)>.99999?vec3(1,0,0):normalize(cross(vec3(0,1,0),d));
  return mat3(right,cross(d,right),d);
@@ -95,6 +104,15 @@ void main(){
  float scale=length(mv[0].xyz);
  extent=scale*radius;
  rotation=mat3(mv)/scale;
+ #if defined(USE_SHADOWMAP) && !defined(DEPTH_ONLY) && NUM_DIR_LIGHT_SHADOWS > 0
+ mat4 wm=modelMatrix;
+ #ifdef USE_INSTANCING
+ wm=wm*instanceMatrix;
+ #endif
+ worldCenter=(wm*vec4(center,1.)).xyz;
+ float wScale=length(wm[0].xyz);
+ worldRotation=mat3(wm)/max(1e-6,wScale);
+ #endif
  #ifdef USE_FOG
  vFogDepth=-eyeCenter.z;
  #endif
@@ -115,8 +133,16 @@ export const viewFragment =
   common +
   `
 #include <fog_pars_fragment>
+#if defined(USE_SHADOWMAP) && !defined(DEPTH_ONLY) && NUM_DIR_LIGHT_SHADOWS > 0
+#ifndef PI2
+#define PI2 6.283185307179586
+#endif
+#include <packing>
+#include <shadowmap_pars_fragment>
+uniform mat4 directionalShadowMatrix[NUM_DIR_LIGHT_SHADOWS];
+#endif
 uniform sampler2D pigment,details;
-uniform float yaw,pitch,parallaxScale,cutoff,softness,brightness,saturation,backlight,specularScale,roughnessBias;
+uniform float yaw,pitch,parallaxScale,cutoff,softness,brightness,saturation,backlight,specularScale,roughnessBias,fade;
 uniform int diagnostic;
 uniform mat4 projectionMatrix;
 uniform vec3 ambientLightColor;
@@ -286,6 +312,11 @@ void main(){
  threshold=clamp(cutoff+softness*((rank+.5)/16.-.5),.005,.995);
  #endif
  if(coverage<.004)discard;
+ if(fade<1.){
+  vec2 fp=floor(gl_FragCoord.xy);
+  float frank=4.*bayer2(fp)+bayer2(floor(fp*.5));
+  if((frank+.5)/16.>fade)discard;
+ }
  #ifdef DEPTH_ONLY
  if(coverage<threshold)discard;
  #else
@@ -303,18 +334,37 @@ void main(){
  }
  #endif
  #if NUM_DIR_LIGHTS > 0
+ #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
+ vec3 hitW=worldCenter+extent*worldRotation*(point+ray*(depthSum/coverage));
+ vec3 nW=normalize(transpose(inverse(worldRotation))*normalSum);
+ #endif
+ #pragma unroll_loop_start
  for(int i=0;i<NUM_DIR_LIGHTS;i++){
   DirectionalLight l=directionalLights[i];
+  float sh=1.;
+  #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
+  #if UNROLLED_LOOP_INDEX < NUM_DIR_LIGHT_SHADOWS
+  {
+   DirectionalLightShadow ds=directionalLightShadows[i];
+   float nBias=max(ds.shadowNormalBias,extent*.035);
+   vec4 sc=directionalShadowMatrix[i]*vec4(hitW+nW*nBias,1.);
+   sh=getShadow(directionalShadowMap[i],ds.shadowMapSize,ds.shadowIntensity,ds.shadowBias,ds.shadowRadius,sc);
+  }
+  #endif
+  #endif
   float nl=max(0.,dot(n,l.direction));
-  light+=l.color*(.125+.74*nl+backlight*max(0.,-dot(n,l.direction)));
-  spec+=l.color*.014*nl*pow(max(0.,dot(n,normalize(V+l.direction))),2./pow(rough,4.));
+  light+=l.color*sh*(.125+.74*nl+backlight*max(0.,-dot(n,l.direction)));
+  spec+=l.color*sh*.014*nl*pow(max(0.,dot(n,normalize(V+l.direction))),2./pow(rough,4.));
  }
+ #pragma unroll_loop_end
  #endif
  #endif
  vec3 hit=eyeCenter+extent*rotation*(point+ray*(depthSum/coverage));
  vec4 clip=projectionMatrix*vec4(hit,1.);
  #ifdef PLANE_DEPTH
  gl_FragDepth=gl_FragCoord.z;
+ #elif defined(USE_REVERSED_DEPTH_BUFFER)
+ gl_FragDepth=clamp(clip.z/clip.w,0.,1.);
  #else
  gl_FragDepth=clamp(.5+.5*clip.z/clip.w,0.,1.);
  #endif

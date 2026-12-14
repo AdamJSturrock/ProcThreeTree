@@ -5,8 +5,13 @@ import { createImpostor } from '../impostor.js'
 // available to meshlet consumers and the shadow pass uses the full stand.
 const nearBudget = 80
 
-export function distanceBatch(tree, atlas, matrices, colours) {
-  const far = createImpostor(atlas, { matrices, castShadow: true, adaptive: true })
+export function distanceBatch(tree, atlas, matrices, colours, options = {}) {
+  const far = createImpostor(atlas, {
+    matrices,
+    castShadow: true,
+    receiveShadow: Boolean(options.impostorReceiveShadow),
+    adaptive: true,
+  })
   const tint = new T.Color()
   for (let i = 0; i < far.count; i++) far.setColorAt(i, tint.fromArray(colours, 4 * i))
   far.instanceColor.setUsage(T.DynamicDrawUsage)
