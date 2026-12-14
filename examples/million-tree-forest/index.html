@@ -5,78 +5,332 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link
       rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpolygon points='16,2 4,24 13,24 13,30 19,30 19,24 28,24' fill='%234ec982'/%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpolygon points='16,2 4,24 13,24 13,30 19,30 19,24 28,24' fill='%2334d399'/%3E%3C/svg%3E"
     />
     <title>1,000,000 Procedural Trees — Meshlets, HZB Occlusion &amp; BC3 Impostors · Three.js WebGPU</title>
     <style>
       :root {
-        --bg: rgba(12, 16, 22, 0.86);
-        --border: rgba(255, 255, 255, 0.13);
-        --text: #eef2f7;
-        --muted: #9aa6b8;
-        --accent: #4ec982;
+        --bg-glass: rgba(6, 11, 17, 0.72);
+        --bg-glass-strong: rgba(7, 13, 21, 0.86);
+        --bg-surface: rgba(255, 255, 255, 0.05);
+        --border: rgba(148, 226, 200, 0.18);
+        --border-strong: rgba(148, 226, 200, 0.3);
+        --text: #e8f5f0;
+        --muted: #8ea8a1;
+        --accent: #34d399;
+        --accent-dim: rgba(52, 211, 153, 0.16);
+        --cyan: #38bdf8;
+        --font-sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+        --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+        --ease-cinematic: cubic-bezier(0.22, 1, 0.36, 1);
       }
+
       * {
         box-sizing: border-box;
       }
+
       html,
       body {
         margin: 0;
         height: 100%;
-        background: #0d1117;
+        background: #02050a;
         color: var(--text);
-        font: 13px/1.42 -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+        font: 13px/1.42 var(--font-sans);
         overflow: hidden;
+        -webkit-font-smoothing: antialiased;
       }
+
       canvas {
         display: block;
       }
-      #hud {
+
+      /* =====================================================================
+         Top-Left Compact Frosted-Glass Pill Bar
+         ===================================================================== */
+      #hudTogglePill {
         position: fixed;
         top: 12px;
         left: 12px;
-        width: 382px;
-        background: var(--bg);
+        z-index: 20;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        min-height: 36px;
+        max-width: calc(100vw - 24px);
+        padding: 4px 6px 4px 12px;
+        border-radius: 999px;
+        background: var(--bg-glass);
         border: 1px solid var(--border);
-        border-radius: 12px;
-        padding: 10px 12px;
-        backdrop-filter: blur(12px);
-        -webkit-backdrop-filter: blur(12px);
-        box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
-        z-index: 10;
+        backdrop-filter: blur(18px) saturate(140%);
+        -webkit-backdrop-filter: blur(18px) saturate(140%);
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.07),
+          0 10px 30px rgba(0, 0, 0, 0.45);
+        user-select: none;
       }
+
+      .pill-brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        white-space: nowrap;
+      }
+
+      .brand-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--accent);
+        box-shadow: 0 0 10px var(--accent);
+        flex-shrink: 0;
+      }
+
+      .pill-title {
+        font: 700 11.5px/1 var(--font-mono);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--text);
+      }
+
+      .pill-sep {
+        width: 1px;
+        height: 16px;
+        background: rgba(148, 226, 200, 0.18);
+        flex-shrink: 0;
+      }
+
+      .pill-metrics {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font: 600 11px/1 var(--font-mono);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+
+      .pill-metric {
+        display: inline-flex;
+        align-items: baseline;
+        gap: 3px;
+      }
+
+      #pillFps {
+        color: var(--accent);
+      }
+
+      #pillAlt {
+        color: var(--cyan);
+      }
+
+      .pill-unit {
+        font-size: 9.5px;
+        color: var(--muted);
+        text-transform: uppercase;
+      }
+
+      .pill-btn {
+        appearance: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        height: 26px;
+        padding: 0 9px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(148, 226, 200, 0.2);
+        color: var(--text);
+        font: 600 11px/1 var(--font-sans);
+        cursor: pointer;
+        white-space: nowrap;
+        transition:
+          background 0.14s ease,
+          border-color 0.14s ease,
+          color 0.14s ease;
+      }
+
+      .pill-btn:hover {
+        background: rgba(255, 255, 255, 0.13);
+        border-color: var(--border-strong);
+      }
+
+      .pill-btn:focus-visible,
+      .pill-select:focus-visible,
+      #hud button:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+
+      .pill-select {
+        appearance: none;
+        height: 26px;
+        padding: 0 22px 0 9px;
+        border-radius: 999px;
+        border: 1px solid rgba(148, 226, 200, 0.2);
+        background:
+          rgba(255, 255, 255, 0.06)
+          url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238ea8a1' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+          no-repeat right 8px center;
+        color: var(--text);
+        font: 600 11px/1 var(--font-sans);
+        cursor: pointer;
+        transition:
+          background-color 0.14s ease,
+          border-color 0.14s ease;
+      }
+
+      .pill-select:hover {
+        background-color: rgba(255, 255, 255, 0.13);
+        border-color: var(--border-strong);
+      }
+
+      .pill-select option {
+        background: #0a121b;
+        color: var(--text);
+      }
+
+      #btnToggleHud {
+        background: var(--accent-dim);
+        border-color: rgba(52, 211, 153, 0.44);
+        color: #c9fae5;
+        padding: 0 10px;
+      }
+
+      #btnToggleHud:hover {
+        background: rgba(52, 211, 153, 0.26);
+        border-color: var(--accent);
+        color: #ffffff;
+      }
+
+      #btnToggleHud[aria-expanded='true'] {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #051b11;
+      }
+
+      #btnToggleHud .chev {
+        display: inline-block;
+        font-size: 9px;
+        transition: transform 0.22s var(--ease-cinematic);
+      }
+
+      #btnToggleHud[aria-expanded='true'] .chev {
+        transform: rotate(180deg);
+      }
+
+      #btnToggleHud kbd {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 15px;
+        height: 15px;
+        padding: 0 3px;
+        border-radius: 4px;
+        font: 700 9.5px/1 var(--font-mono);
+        background: rgba(0, 0, 0, 0.28);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        color: inherit;
+        opacity: 0.85;
+      }
+
+      #btnToggleHud[aria-expanded='true'] kbd {
+        background: rgba(5, 27, 17, 0.18);
+        border-color: rgba(5, 27, 17, 0.3);
+      }
+
+      /* =====================================================================
+         Collapsible Full Controls HUD Drawer
+         ===================================================================== */
+      #hud {
+        position: fixed;
+        top: 56px;
+        left: 12px;
+        width: 392px;
+        max-height: calc(100vh - 106px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        background: var(--bg-glass-strong);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 12px 13px;
+        backdrop-filter: blur(20px) saturate(145%);
+        -webkit-backdrop-filter: blur(20px) saturate(145%);
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.07),
+          0 16px 44px rgba(0, 0, 0, 0.55);
+        z-index: 15;
+        transform-origin: top left;
+        opacity: 1;
+        transform: translateY(0) scale(1);
+        visibility: visible;
+        transition:
+          opacity 0.24s var(--ease-cinematic),
+          transform 0.24s var(--ease-cinematic),
+          visibility 0.24s linear;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(148, 226, 200, 0.25) transparent;
+      }
+
+      #hud.collapsed {
+        opacity: 0;
+        transform: translateY(-10px) scale(0.98);
+        visibility: hidden;
+        pointer-events: none;
+      }
+
+      #hud::-webkit-scrollbar {
+        width: 5px;
+      }
+
+      #hud::-webkit-scrollbar-track {
+        background: transparent;
+      }
+
+      #hud::-webkit-scrollbar-thumb {
+        background: rgba(148, 226, 200, 0.22);
+        border-radius: 999px;
+      }
+
       #hud h1 {
-        font-size: 15px;
+        font-size: 14.5px;
         font-weight: 700;
         margin: 0 0 2px;
         letter-spacing: -0.01em;
+        color: var(--text);
       }
+
       .sub {
         color: var(--muted);
         font-size: 11px;
-        margin: 0 0 9px;
+        margin: 0 0 10px;
       }
+
       .hero-metrics {
         display: grid;
         grid-template-columns: 1fr 1fr 1fr;
         gap: 6px;
-        margin-bottom: 9px;
+        margin-bottom: 10px;
       }
+
       .metric {
-        background: rgba(255, 255, 255, 0.05);
-        border: 1px solid rgba(255, 255, 255, 0.07);
-        border-radius: 8px;
+        background: var(--bg-surface);
+        border: 1px solid rgba(148, 226, 200, 0.12);
+        border-radius: 9px;
         padding: 6px 8px;
       }
+
       .metric .val {
-        font: 700 17px/1.1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        font: 700 17px/1.1 var(--font-mono);
+        font-variant-numeric: tabular-nums;
         color: var(--accent);
       }
+
       .metric .lbl {
         font-size: 10px;
         color: var(--muted);
         margin-top: 2px;
+        letter-spacing: 0.03em;
       }
+
       .row {
         display: flex;
         gap: 4px;
@@ -84,50 +338,224 @@
         margin: 5px 0;
         align-items: center;
       }
+
       .row > span {
-        width: 54px;
+        width: 56px;
         font-size: 11px;
         color: var(--muted);
         flex-shrink: 0;
       }
-      button {
-        background: rgba(255, 255, 255, 0.07);
+
+      #hud button {
+        background: rgba(255, 255, 255, 0.06);
         color: var(--text);
-        border: 1px solid rgba(255, 255, 255, 0.14);
+        border: 1px solid rgba(148, 226, 200, 0.16);
         border-radius: 6px;
         padding: 3.5px 7px;
-        font: 500 11px/1.2 inherit;
+        font: 500 11px/1.2 var(--font-sans);
         cursor: pointer;
-        transition: background 0.12s, border-color 0.12s;
+        transition:
+          background 0.12s ease,
+          border-color 0.12s ease,
+          color 0.12s ease;
       }
-      button:hover {
-        background: rgba(255, 255, 255, 0.15);
+
+      #hud button:hover {
+        background: rgba(255, 255, 255, 0.14);
+        border-color: var(--border-strong);
       }
-      button.on {
+
+      #hud button.on {
         background: var(--accent);
-        color: #081a10;
+        color: #051b11;
         border-color: var(--accent);
         font-weight: 700;
       }
-      #details {
-        font: 10.5px/1.38 ui-monospace, SFMono-Regular, Menlo, monospace;
-        color: #cdd6e4;
-        margin-top: 6px;
-        padding-top: 6px;
-        border-top: 1px solid var(--border);
-        white-space: pre;
+
+      .hud-mono-tag {
+        width: auto !important;
+        font: 600 11px/1 var(--font-mono);
+        font-variant-numeric: tabular-nums;
+        color: #cdd6e4 !important;
       }
+
+      #altTxt {
+        color: var(--cyan) !important;
+      }
+
+      /* =====================================================================
+         Planet Sandbox Range Sliders (Modern Native Range Styling)
+         ===================================================================== */
+      .sandbox-section {
+        margin-top: 9px;
+        padding-top: 8px;
+        border-top: 1px solid var(--border);
+      }
+
+      .section-title {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 6px;
+        font: 700 10px/1 var(--font-mono);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .section-title::after {
+        content: 'LIVE';
+        font-size: 9px;
+        letter-spacing: 0.08em;
+        padding: 1.5px 6px;
+        border-radius: 999px;
+        color: var(--accent);
+        background: var(--accent-dim);
+        border: 1px solid rgba(52, 211, 153, 0.3);
+      }
+
+      .slider-grid {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .slider-row {
+        display: grid;
+        grid-template-columns: 68px 1fr 48px;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .slider-row label {
+        font-size: 11px;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+
+      .slider-val {
+        text-align: right;
+        font: 600 10.5px/1 var(--font-mono);
+        font-variant-numeric: tabular-nums;
+        color: #d6efe5;
+        white-space: nowrap;
+      }
+
+      .sandbox-slider {
+        --slider-track-size: 4px;
+        --slider-thumb-size: 13px;
+        --slider-track-radius: 999px;
+        --slider-thumb-radius: 50%;
+        --slider-track-color: rgba(148, 226, 200, 0.28);
+        --slider-fill-color: var(--accent);
+        --slider-thumb-color: #6ee7b7;
+        --slider-direction: to right;
+
+        --attr-min: attr(min type(<number>), 0);
+        --attr-max: attr(max type(<number>), 100);
+        --control-value: attr(value type(<number>), 50);
+        --slider-progress: calc(progress(var(--control-value), var(--attr-min), var(--attr-max)) * 100%);
+
+        appearance: none;
+        inline-size: 100%;
+        block-size: 22px;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        accent-color: var(--accent);
+        cursor: pointer;
+      }
+
+      @supports not (opacity: progress(1, 0, 100)) {
+        .sandbox-slider {
+          --slider-progress: calc(
+            (var(--control-value) - var(--attr-min)) / (var(--attr-max) - var(--attr-min)) * 100%
+          );
+        }
+      }
+
+      .sandbox-slider:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+        border-radius: 4px;
+      }
+
+      /* WebKit/Blink slider track & thumb */
+      .sandbox-slider::-webkit-slider-runnable-track {
+        block-size: var(--slider-track-size);
+        border: 0;
+        border-radius: var(--slider-track-radius);
+        background: linear-gradient(
+          var(--slider-direction),
+          var(--slider-fill-color) var(--slider-progress),
+          var(--slider-track-color) var(--slider-progress)
+        );
+      }
+
+      .sandbox-slider::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        inline-size: var(--slider-thumb-size);
+        block-size: var(--slider-thumb-size);
+        margin-block-start: calc((var(--slider-track-size) - var(--slider-thumb-size)) / 2);
+        border: 2px solid #051b11;
+        border-radius: var(--slider-thumb-radius);
+        background: var(--slider-thumb-color);
+        box-shadow: 0 0 8px rgba(52, 211, 153, 0.55);
+        transition: transform 0.12s ease, background 0.12s ease;
+      }
+
+      .sandbox-slider:hover::-webkit-slider-thumb {
+        transform: scale(1.14);
+        background: #a7f3d0;
+      }
+
+      /* Firefox slider track, fill & thumb */
+      .sandbox-slider::-moz-range-track {
+        block-size: var(--slider-track-size);
+        border: 0;
+        border-radius: var(--slider-track-radius);
+        background: var(--slider-track-color);
+      }
+
+      .sandbox-slider::-moz-range-progress {
+        block-size: var(--slider-track-size);
+        border-radius: var(--slider-track-radius);
+        background: var(--slider-fill-color);
+      }
+
+      .sandbox-slider::-moz-range-thumb {
+        inline-size: var(--slider-thumb-size);
+        block-size: var(--slider-thumb-size);
+        border: 2px solid #051b11;
+        border-radius: var(--slider-thumb-radius);
+        background: var(--slider-thumb-color);
+        box-shadow: 0 0 8px rgba(52, 211, 153, 0.55);
+      }
+
+      .sandbox-slider:hover::-moz-range-thumb {
+        transform: scale(1.14);
+        background: #a7f3d0;
+      }
+
+      /* =====================================================================
+         Legend, Telemetry & Errors
+         ===================================================================== */
       #legend {
         display: none;
         gap: 8px;
         flex-wrap: wrap;
-        margin-top: 6px;
+        margin-top: 7px;
         font-size: 10.5px;
         color: #d6deea;
       }
+
       #legend.show {
         display: flex;
       }
+
       .dot {
         display: inline-block;
         width: 8px;
@@ -136,26 +564,89 @@
         margin-right: 4px;
         vertical-align: -1px;
       }
+
+      #details {
+        font: 10.5px/1.38 var(--font-mono);
+        color: #cdd6e4;
+        margin-top: 8px;
+        padding-top: 7px;
+        border-top: 1px solid var(--border);
+        white-space: pre;
+        overflow-x: auto;
+      }
+
+      #err {
+        display: none;
+        position: fixed;
+        top: 58px;
+        right: 12px;
+        max-width: 380px;
+        z-index: 40;
+        padding: 8px 12px;
+        border-radius: 10px;
+        background: rgba(38, 10, 14, 0.9);
+        border: 1px solid rgba(248, 113, 113, 0.45);
+        color: #fecaca;
+        font: 11.5px/1.4 var(--font-mono);
+        backdrop-filter: blur(12px);
+      }
+
+      #err:not(:empty) {
+        display: block;
+      }
+
+      /* =====================================================================
+         Bottom Hint & Credits Bar
+         ===================================================================== */
+      #hint,
+      .hint {
+        position: fixed;
+        bottom: 12px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 10;
+        padding: 5px 13px;
+        border-radius: 999px;
+        background: rgba(6, 11, 17, 0.56);
+        border: 1px solid rgba(148, 226, 200, 0.14);
+        color: rgba(232, 245, 240, 0.78);
+        font: 500 11px/1.2 var(--font-sans);
+        letter-spacing: 0.01em;
+        white-space: nowrap;
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        pointer-events: none;
+        user-select: none;
+      }
+
       #credits {
         position: fixed;
         bottom: 12px;
         left: 12px;
-        background: var(--bg);
-        border: 1px solid var(--border);
-        border-radius: 8px;
-        padding: 6px 10px;
-        font-size: 11px;
-        color: var(--muted);
-        backdrop-filter: blur(8px);
         z-index: 10;
+        background: rgba(6, 11, 17, 0.56);
+        border: 1px solid rgba(148, 226, 200, 0.14);
+        border-radius: 999px;
+        padding: 5px 11px;
+        font-size: 10.5px;
+        color: var(--muted);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        white-space: nowrap;
       }
+
       #credits a {
-        color: #8cc4ff;
+        color: #7dd3fc;
         text-decoration: none;
       }
+
       #credits a:hover {
         text-decoration: underline;
       }
+
+      /* =====================================================================
+         Loading Overlay
+         ===================================================================== */
       #loading {
         position: fixed;
         inset: 0;
@@ -163,39 +654,76 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        background: rgba(13, 17, 23, 0.94);
+        background: rgba(6, 11, 17, 0.94);
         z-index: 30;
         gap: 10px;
         padding: 24px;
         text-align: center;
       }
+
       #loading h2 {
         margin: 0;
         font-size: 18px;
+        letter-spacing: -0.01em;
       }
+
       #loadMsg {
         color: var(--muted);
-        font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+        font: 13px/1.4 var(--font-mono);
       }
+
       .bar-wrap {
         width: 280px;
         height: 6px;
-        background: rgba(255, 255, 255, 0.1);
+        background: rgba(148, 226, 200, 0.12);
         border-radius: 99px;
         overflow: hidden;
       }
+
       #bar {
         width: 8%;
         height: 100%;
         background: var(--accent);
         transition: width 0.14s ease-out;
       }
-      @media (max-width: 640px) {
+
+      @media (max-width: 1080px) {
+        #credits {
+          display: none;
+        }
+      }
+
+      @media (max-width: 720px) {
+        #hudTogglePill {
+          gap: 5px;
+          padding: 4px 5px 4px 9px;
+        }
+        .pill-title,
+        #btnPillAscent,
+        #pillCamJump {
+          display: none;
+        }
         #hud {
           width: calc(100vw - 24px);
-          top: 10px;
+          top: 54px;
           left: 12px;
-          padding: 10px 12px;
+          max-height: calc(100vh - 96px);
+        }
+        #hint {
+          max-width: calc(100vw - 24px);
+          overflow: hidden;
+          text-overflow: ellipsis;
+          font-size: 10px;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        #hud,
+        #btnToggleHud .chev,
+        .pill-btn,
+        #hud button,
+        #bar {
+          transition: none;
         }
       }
     </style>
@@ -206,7 +734,49 @@
       <div class="bar-wrap"><div id="bar"></div></div>
       <div id="loadMsg">Initialising WebGPU…</div>
     </div>
-    <div id="hud">
+
+    <div id="hudTogglePill" role="toolbar" aria-label="Scene quick controls">
+      <div class="pill-brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="pill-title">1M Trees · Planet</span>
+      </div>
+      <span class="pill-sep" aria-hidden="true"></span>
+      <div class="pill-metrics" aria-label="Live telemetry">
+        <span class="pill-metric"><span id="pillFps">--</span><span class="pill-unit">fps</span></span>
+        <span class="pill-metric"><span id="pillAlt">28 m</span></span>
+      </div>
+      <span class="pill-sep" aria-hidden="true"></span>
+      <button type="button" id="btnPillAscent" class="pill-btn" title="Ground-to-Orbit ascent tour">Ground→Orbit</button>
+      <select id="pillCamJump" class="pill-select" aria-label="Quick camera jump" title="Jump camera view">
+        <option value="ascent">Ground→Orbit</option>
+        <option value="closeup">Close-Up</option>
+        <option value="meadow" selected>Meadow</option>
+        <option value="lake">Lake</option>
+        <option value="gorge">Gorge</option>
+        <option value="coast">Coast</option>
+        <option value="valley">Valley</option>
+        <option value="ridge">Ridge</option>
+        <option value="canopy">Canopy</option>
+        <option value="vista">Vista</option>
+        <option value="clouds">Cloud Surf</option>
+        <option value="sky">Sky</option>
+        <option value="leo">LEO</option>
+        <option value="orbit">Orbit</option>
+      </select>
+      <button type="button" id="btnPillWeather" class="pill-btn" title="Cycle weather">Clear</button>
+      <button
+        type="button"
+        id="btnToggleHud"
+        class="pill-btn"
+        aria-expanded="false"
+        aria-controls="hud"
+        title="Toggle full controls panel (H)"
+      >
+        Controls <span class="chev" aria-hidden="true">▾</span> <kbd>H</kbd>
+      </button>
+    </div>
+
+    <div id="hud" class="collapsed">
       <h1>1,000,000 Procedural Trees</h1>
       <div class="sub">ProcThreeTree + Three.js r187 WebGPU · Ground-to-Orbit Planet, 1M Trees, Reflections &amp; Clouds</div>
       <div class="hero-metrics">
@@ -233,7 +803,7 @@
       <div class="row">
         <span>Seed</span>
         <button id="btnNewSeed" data-k="seed" data-v="random">🎲 New World</button>
-        <span id="seedTxt" style="width:auto;margin-left:4px;font:600 11px ui-monospace,monospace;color:#cdd6e4">#4281</span>
+        <span id="seedTxt" class="hud-mono-tag" style="margin-left: 4px">#4281</span>
       </div>
       <div class="row">
         <span>Trees</span>
@@ -279,8 +849,15 @@
         <button data-k="tod" data-v="sunset">Sunset</button>
         <button data-k="tod" data-v="night">Night</button>
         <button id="btnCycle" data-k="cycle" data-v="toggle">▶ Play</button>
-        <span id="clockTxt" style="width:auto;margin-left:auto;font:600 11px ui-monospace,monospace;color:#cdd6e4">09:45</span>
-        <span id="altTxt" style="width:auto;margin-left:6px;font:600 10.5px ui-monospace,monospace;color:#8cc4ff">28m</span>
+        <span id="clockTxt" class="hud-mono-tag" style="margin-left: auto">09:45</span>
+        <span id="altTxt" class="hud-mono-tag" style="margin-left: 6px; font-size: 10.5px">28m</span>
+      </div>
+      <div class="row">
+        <span>Weather</span>
+        <button data-k="weather" data-v="clear" class="on">Clear</button>
+        <button data-k="weather" data-v="rain">🌧 Rain</button>
+        <button data-k="weather" data-v="snow">❄ Snow</button>
+        <button data-k="weather" data-v="leaves">🍂 Leaves</button>
       </div>
       <div class="row">
         <span>Tech</span>
@@ -297,19 +874,236 @@
         <button data-k="tiers" data-v="toggle">Show Tiers</button>
         <button data-k="clusters" data-v="toggle">Meshlet Clusters</button>
       </div>
+
+      <div class="sandbox-section" aria-label="Planet Sandbox parameters">
+        <div class="section-title">Planet Sandbox</div>
+        <div class="slider-grid">
+          <div class="slider-row">
+            <label for="sliderSea">Sea Level</label>
+            <input
+              type="range"
+              id="sliderSea"
+              class="sandbox-slider"
+              data-param="seaLevel"
+              min="-24"
+              max="24"
+              step="0.5"
+              value="0"
+              aria-valuetext="0 m"
+            />
+            <span id="valSea" class="slider-val">0 m</span>
+          </div>
+          <div class="slider-row">
+            <label for="sliderMtn">Mountains</label>
+            <input
+              type="range"
+              id="sliderMtn"
+              class="sandbox-slider"
+              data-param="mtnScale"
+              min="0.4"
+              max="1.8"
+              step="0.05"
+              value="1.0"
+              aria-valuetext="1.00×"
+            />
+            <span id="valMtn" class="slider-val">1.00×</span>
+          </div>
+          <div class="slider-row">
+            <label for="sliderSnow">Snowline</label>
+            <input
+              type="range"
+              id="sliderSnow"
+              class="sandbox-slider"
+              data-param="snowOffset"
+              min="-140"
+              max="160"
+              step="5"
+              value="0"
+              aria-valuetext="0 m"
+            />
+            <span id="valSnow" class="slider-val">0 m</span>
+          </div>
+          <div class="slider-row">
+            <label for="sliderClouds">Clouds</label>
+            <input
+              type="range"
+              id="sliderClouds"
+              class="sandbox-slider"
+              data-param="cloudCover"
+              min="0.0"
+              max="1.0"
+              step="0.02"
+              value="0.54"
+              aria-valuetext="54%"
+            />
+            <span id="valClouds" class="slider-val">54%</span>
+          </div>
+          <div class="slider-row">
+            <label for="sliderWind">Wind</label>
+            <input
+              type="range"
+              id="sliderWind"
+              class="sandbox-slider"
+              data-param="windSpeed"
+              min="0.0"
+              max="2.5"
+              step="0.05"
+              value="1.0"
+              aria-valuetext="1.00×"
+            />
+            <span id="valWind" class="slider-val">1.00×</span>
+          </div>
+        </div>
+      </div>
+
       <div id="legend">
         <span><i class="dot" style="background: #df5bff"></i>Hero HD</span>
         <span><i class="dot" style="background: #3be37c"></i>Near 3D</span>
         <span><i class="dot" style="background: #f5c344"></i>BC3 Impostor</span>
         <span><i class="dot" style="background: #5cb6ff"></i>Far BC3</span>
-        <span id="legCluster"><i class="dot" style="background: linear-gradient(135deg,#ff5e8a,#ffd65c,#50e3c2,#6ba8ff)"></i>64-Tri Clusters</span>
+        <span id="legCluster">
+          <i class="dot" style="background: linear-gradient(135deg, #ff5e8a, #ffd65c, #50e3c2, #6ba8ff)"></i>64-Tri
+          Clusters
+        </span>
       </div>
       <div id="details">Building procedural species…</div>
     </div>
+
+    <div id="err" role="alert" aria-live="assertive"></div>
+
     <div id="credits">
-      Built on <a href="https://github.com/SamG-Coder/ProcThreeTree" target="_blank">ProcThreeTree</a> +
-      <a href="https://threejs.org/" target="_blank">Three.js r187 WebGPU</a> · Drag to look/orbit · WASD to walk/fly (Shift = sprint, Q/E = altitude)
+      <a href="https://github.com/SamG-Coder/ProcThreeTree" target="_blank" rel="noopener">ProcThreeTree</a> +
+      <a href="https://threejs.org/" target="_blank" rel="noopener">Three.js r187 WebGPU</a>
     </div>
+
+    <div id="hint" class="hint">
+      Drag to look/orbit · Scroll Ground↔Orbit · Double-click planet to land · WASD fly/walk · H toggles HUD
+    </div>
+
+    <script>
+      (() => {
+        const hud = document.getElementById('hud')
+        const btnToggle = document.getElementById('btnToggleHud')
+
+        function setHudOpen(open) {
+          hud.classList.toggle('collapsed', !open)
+          btnToggle.setAttribute('aria-expanded', String(open))
+        }
+
+        btnToggle.addEventListener('click', () => {
+          btnToggle.blur()
+          setHudOpen(hud.classList.contains('collapsed'))
+        })
+
+        addEventListener('keydown', (e) => {
+          if (e.metaKey || e.ctrlKey || e.altKey) return
+          const t = e.target
+          if (
+            t &&
+            (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)
+          ) {
+            return
+          }
+          if (e.code === 'KeyH' || e.key === 'h' || e.key === 'H') {
+            setHudOpen(hud.classList.contains('collapsed'))
+          }
+        })
+
+        // Keep top-left compact pill metrics synced with HUD telemetry
+        const mirrorText = (srcId, dstId) => {
+          const src = document.getElementById(srcId)
+          const dst = document.getElementById(dstId)
+          if (!src || !dst) return
+          const sync = () => {
+            if (dst.textContent !== src.textContent) dst.textContent = src.textContent
+          }
+          sync()
+          new MutationObserver(sync).observe(src, { childList: true, characterData: true, subtree: true })
+        }
+        mirrorText('mFps', 'pillFps')
+        mirrorText('altTxt', 'pillAlt')
+
+        // Quick pill shortcuts delegate directly to canonical #hud buttons
+        const btnPillAscent = document.getElementById('btnPillAscent')
+        const pillCamJump = document.getElementById('pillCamJump')
+        const btnPillWeather = document.getElementById('btnPillWeather')
+        const WEATHER_CYCLE = [
+          { v: 'clear', label: 'Clear' },
+          { v: 'rain', label: '🌧 Rain' },
+          { v: 'snow', label: '❄ Snow' },
+          { v: 'leaves', label: '🍂 Leaves' },
+        ]
+        let weatherIdx = 0
+
+        btnPillAscent?.addEventListener('click', () => {
+          btnPillAscent.blur()
+          hud.querySelector('button[data-k="view"][data-v="ascent"]')?.click()
+        })
+
+        pillCamJump?.addEventListener('change', () => {
+          const v = pillCamJump.value
+          pillCamJump.blur()
+          hud.querySelector(`button[data-k="view"][data-v="${v}"]`)?.click()
+        })
+
+        btnPillWeather?.addEventListener('click', () => {
+          btnPillWeather.blur()
+          weatherIdx = (weatherIdx + 1) % WEATHER_CYCLE.length
+          const next = WEATHER_CYCLE[weatherIdx]
+          btnPillWeather.textContent = next.label
+          hud.querySelector(`button[data-k="weather"][data-v="${next.v}"]`)?.click()
+        })
+
+        // Sync pill dropdown & weather chip when #hud active buttons change
+        new MutationObserver(() => {
+          const activeView = hud.querySelector('button[data-k="view"].on')
+          if (activeView && pillCamJump && pillCamJump.value !== activeView.dataset.v) {
+            pillCamJump.value = activeView.dataset.v
+          }
+          const activeWeather = hud.querySelector('button[data-k="weather"].on')
+          if (activeWeather && btnPillWeather) {
+            const idx = WEATHER_CYCLE.findIndex((w) => w.v === activeWeather.dataset.v)
+            if (idx !== -1) {
+              weatherIdx = idx
+              btnPillWeather.textContent = WEATHER_CYCLE[idx].label
+            }
+          }
+        }).observe(hud, { attributes: true, attributeFilter: ['class'], subtree: true })
+
+        // Sync native range slider fill track custom properties & live readouts
+        const SLIDER_FMT = {
+          sliderSea: (v) => `${Number(v) > 0 ? '+' : ''}${Number(v).toFixed(Number(v) % 1 ? 1 : 0)} m`,
+          sliderMtn: (v) => `${Number(v).toFixed(2)}×`,
+          sliderSnow: (v) => `${Number(v) > 0 ? '+' : ''}${Math.round(Number(v))} m`,
+          sliderClouds: (v) => `${Math.round(Number(v) * 100)}%`,
+          sliderWind: (v) => `${Number(v).toFixed(2)}×`,
+        }
+        const SLIDER_VAL_IDS = {
+          sliderSea: 'valSea',
+          sliderMtn: 'valMtn',
+          sliderSnow: 'valSnow',
+          sliderClouds: 'valClouds',
+          sliderWind: 'valWind',
+        }
+
+        document.querySelectorAll('.sandbox-slider').forEach((slider) => {
+          const syncSlider = () => {
+            slider.style.setProperty('--attr-min', slider.min || 0)
+            slider.style.setProperty('--attr-max', slider.max || 100)
+            slider.style.setProperty('--control-value', slider.value)
+            const fmt = SLIDER_FMT[slider.id]
+            if (fmt) {
+              const txt = fmt(slider.value)
+              slider.setAttribute('aria-valuetext', txt)
+              const out = document.getElementById(SLIDER_VAL_IDS[slider.id])
+              if (out) out.textContent = txt
+            }
+          }
+          syncSlider()
+          slider.addEventListener('input', syncSlider)
+        })
+      })()
+    </script>
     <script type="module" src="./main.js"></script>
   </body>
 </html>

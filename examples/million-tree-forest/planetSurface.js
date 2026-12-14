@@ -28,6 +28,7 @@ import {
   vec4,
 } from 'three/tsl'
 import { MAP_SPAN, MAP_HALF, HEIGHT_BIAS, SEA_LEVEL } from './worldGen.js'
+import { applyWeatherToSurfaceTSL } from './weatherSystem.js'
 
 export { MAP_SPAN, MAP_HALF, HEIGHT_BIAS, SEA_LEVEL }
 
@@ -981,7 +982,11 @@ export function createPlanetSurfaceShaderTSL(deps = {}) {
     return mix(nearOut, mix(rayleighLimb, twiCol.mul(1.12), twiBand.mul(0.82)), limbVis)
   }
 
-  const evalElevation = (nSphereIn) => evalPlanetElevationTSL(nSphereIn, sampleWorldMap, uSeed)
+  const evalElevation = (nSphereIn) => {
+    const rawElev = evalPlanetElevationTSL(nSphereIn, sampleWorldMap, uSeed)
+    if (!u?.mtnScale) return rawElev
+    return select(rawElev.greaterThan(SEA_LEVEL), float(SEA_LEVEL).add(rawElev.sub(SEA_LEVEL).mul(u.mtnScale)), rawElev)
+  }
 
   const evalWorldPos = (nSphereIn, elevOpt = null) => {
     const n = normalize(nSphereIn)
@@ -1376,6 +1381,18 @@ export function createPlanetSurfaceShaderTSL(deps = {}) {
         })
       }
 
+      // Apply live Weather & Seasons surface effects (rain wetness/puddles + winter snow accumulation!)
+      if (u?.wetness && u?.snowAccum) {
+        const wSurf = applyWeatherToSurfaceTSL(landAlb, upCos, elev, u.wetness, u.snowAccum, microBio.sub(0.5))
+        landAlb.assign(wSurf.albedo)
+        surfRough.assign(clamp(surfRough.add(wSurf.roughnessBoost), 0.14, 0.96))
+        const rainPuddleW = u.wetness.mul(ssTSL(0.74, 0.96, upCos)).mul(float(1.0).sub(wSurf.snowMask)).mul(nearGroundW)
+        const rainHalf = normalize(u.lightDir.add(viewFromFrag))
+        const rainSpec = max(float(0.0), dot(nBase, rainHalf)).pow(72.0).mul(0.32)
+        const rainFres = float(1.0).sub(max(float(0.0), dot(nBase, viewFromFrag))).pow(4.0).mul(0.22)
+        wetGlint.addAssign(u.sunCol.mul(rainSpec).add(u.skyHorCol.mul(rainFres)).mul(rainPuddleW))
+      }
+
       const nWorld = normalize(nBase.add(frame.east.mul(nPerturbEast)).add(frame.south.mul(nPerturbSouth)))
 
       // ── Unified Spherical Sun/Sky Lighting (Matches shadeCanopy 1:1 across 0..18 km!) ─
@@ -1460,7 +1477,8 @@ export function createPlanetSurfaceShaderTSL(deps = {}) {
         .add(cityCol.mul(cityGlow).mul(1.3))
 
       // ── Built-In Spherical Ocean & Alpine Lake Shading (1:1 Match with waterMeshes!) ─
-      const waterDepth = max(heroWaterDepth.mul(wHero), max(float(0.0), float(SEA_LEVEL).sub(elev)))
+      const effSeaLevel = u?.seaLevelOffset ? float(SEA_LEVEL).add(u.seaLevelOffset) : float(SEA_LEVEL)
+      const waterDepth = max(heroWaterDepth.mul(wHero), max(float(0.0), effSeaLevel.sub(elev)))
       const litSurface = litLand.toVar()
 
       If(u.waterEnabled.greaterThan(0.5).and(waterDepth.greaterThan(0.02)), () => {

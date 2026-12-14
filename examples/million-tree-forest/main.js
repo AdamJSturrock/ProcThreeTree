@@ -76,6 +76,14 @@ import {
   evalHullVertexTSL,
 } from './impostorSilhouettes.js'
 import { WIND_DIR, evalEffectiveWindTSL, sampleWorldAudioEnv, ProceduralWorldAudio } from './spatialWindAndAudio.js'
+import {
+  WEATHER_MODES,
+  createWeatherUniforms,
+  createWeatherState,
+  stepWeatherState,
+  evalRainRipplesTSL,
+  createWeatherParticleSystem,
+} from './weatherSystem.js'
 
 const $ = (id) => document.getElementById(id)
 const nextFrame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)))
@@ -269,6 +277,7 @@ const TOD_HOURS = { dawn: 6.35, day: 9.75, sunset: 17.85, night: 23.0 }
 const q = new URLSearchParams(location.search)
 const qVar = Number(q.get('variants') || 6)
 const qTod = TOD_HOURS[q.get('tod')] != null ? q.get('tod') : 'day'
+const qWeather = WEATHER_MODES.includes(q.get('weather')) ? q.get('weather') : 'clear'
 const state = {
   world: WORLDS[q.get('world')] ? q.get('world') : 'alpine',
   seed: Number(q.get('seed') || 4281),
@@ -279,6 +288,12 @@ const state = {
   tod: qTod,
   hour: q.get('hour') != null ? Number(q.get('hour')) : TOD_HOURS[qTod],
   cycle: q.get('cycle') === '1',
+  weather: qWeather,
+  seaLevel: Number(q.get('sea') || 0),
+  mtnScale: Number(q.get('mtn') || 1.0),
+  snowOffset: Number(q.get('snow') || 0),
+  cloudCover: q.get('cloudCover') != null ? Number(q.get('cloudCover')) : null,
+  windSpeed: Number(q.get('windSpeed') || 1.0),
   meshlets: q.get('meshlets') !== '0',
   hzb: q.get('hzb') !== '0',
   shadows: q.get('shadows') !== '0',
@@ -625,33 +640,38 @@ const ssTSL = (e0, e1, x) => {
 
 // Active seeded hydraulically-eroded world heightmap & watershed (regenerated on every new seed!)
 let worldTerrain = null
+function scaleElevJS(rawElev) {
+  return rawElev > SEA_LEVEL ? SEA_LEVEL + (rawElev - SEA_LEVEL) * state.mtnScale : rawElev
+}
 function terrainHeightJS(x, z) {
   if (!worldTerrain) return 38
   const n = tangentToNormalJS(x, z)
-  const elev = evalPlanetElevationJS(n, worldTerrain, state.seed)
+  const elev = scaleElevJS(evalPlanetElevationJS(n, worldTerrain, state.seed))
   return evalPlanetWorldPosJS(n, elev).y
 }
 function terrainElevJS(x, z) {
   if (!worldTerrain) return 38
-  return evalPlanetElevationJS(tangentToNormalJS(x, z), worldTerrain, state.seed)
+  return scaleElevJS(evalPlanetElevationJS(tangentToNormalJS(x, z), worldTerrain, state.seed))
 }
 function waterLevelJS(x, z) {
-  if (!worldTerrain) return SEA_LEVEL
+  const effSea = SEA_LEVEL + state.seaLevel
+  if (!worldTerrain) return effSea
   const n = tangentToNormalJS(x, z)
   const r = Math.hypot(x, z)
   if (r < 3400) {
-    const wy = worldTerrain.sampleJS(x, z).waterY
-    return evalPlanetWorldPosJS(n, wy).y
+    const wy = scaleElevJS(worldTerrain.sampleJS(x, z).waterY)
+    return evalPlanetWorldPosJS(n, Math.max(effSea, wy)).y
   }
-  const elev = evalPlanetElevationJS(n, worldTerrain, state.seed)
-  return evalPlanetWorldPosJS(n, Math.max(SEA_LEVEL, elev)).y
+  const elev = scaleElevJS(evalPlanetElevationJS(n, worldTerrain, state.seed))
+  return evalPlanetWorldPosJS(n, Math.max(effSea, elev)).y
 }
 function planetCamMetricsJS(wx, wy, wz) {
   const nCam = worldToNormalJS(wx, wy, wz)
-  const surfElev = worldTerrain ? evalPlanetElevationJS(nCam, worldTerrain, state.seed) : 0
+  const surfElev = worldTerrain ? scaleElevJS(evalPlanetElevationJS(nCam, worldTerrain, state.seed)) : 0
   const rCam = Math.hypot(wx, wy + R_PLANET, wz)
+  const effSea = SEA_LEVEL + state.seaLevel
   const seaAlt = rCam - R_PLANET
-  const groundAlt = Math.max(0, rCam - (R_PLANET + Math.max(SEA_LEVEL, surfElev)))
+  const groundAlt = Math.max(0, rCam - (R_PLANET + Math.max(effSea, surfElev)))
   const blend = T.MathUtils.smoothstep(seaAlt, 6000, 18000)
   const camAlt = groundAlt * (1 - blend) + Math.max(0, seaAlt) * blend
   return { nCam, surfElev, rCam, seaAlt, groundAlt, camAlt }
@@ -991,6 +1011,11 @@ async function main() {
   const worldAudio = new ProceduralWorldAudio()
   if (state.sound) worldAudio.setEnabled(true)
   let ascentT = 0
+  // Double-click Click-to-Land Anywhere flight state across the 6,371 km globe!
+  let landingFlight = null
+  const raycaster = new T.Raycaster()
+  const ndcPtr = new T.Vector2()
+  const planetCenterV = new T.Vector3(0, -R_PLANET, 0)
   const camMat4 = new T.Matrix4()
   const camRightV = new T.Vector3()
   const camUpV = new T.Vector3()
@@ -1091,6 +1116,7 @@ async function main() {
     'wheel',
     (e) => {
       e.preventDefault()
+      landingFlight = null
       if (state.fly) {
         state.fly = false
         syncButtons()
@@ -1100,6 +1126,44 @@ async function main() {
     },
     { passive: false },
   )
+
+  // Double-Click Anywhere on the 6,371 km Planet -> Smoothly Fly Down & Land Right There!
+  canvas.addEventListener('dblclick', (e) => {
+    const rect = canvas.getBoundingClientRect()
+    ndcPtr.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -(((e.clientY - rect.top) / rect.height) * 2 - 1))
+    raycaster.setFromCamera(ndcPtr, camera)
+    const ro = raycaster.ray.origin
+    const rd = raycaster.ray.direction
+    const ocx = ro.x - planetCenterV.x
+    const ocy = ro.y - planetCenterV.y
+    const ocz = ro.z - planetCenterV.z
+    const b = ocx * rd.x + ocy * rd.y + ocz * rd.z
+    const c = ocx * ocx + ocy * ocy + ocz * ocz - R_PLANET * R_PLANET
+    const disc = b * b - c
+    if (disc < 0) return
+    const tHit = -b - Math.sqrt(disc)
+    if (tHit <= 0) return
+    const hx = ro.x + rd.x * tHit
+    const hy = ro.y + rd.y * tHit
+    const hz = ro.z + rd.z * tHit
+    const nHit = worldToNormalJS(hx, hy, hz)
+    const hitElev = worldTerrain ? scaleElevJS(evalPlanetElevationJS(nHit, worldTerrain, state.seed)) : 0
+    const endAlt = Math.max(SEA_LEVEL + state.seaLevel, hitElev) + 52
+    const startM = planetCamMetricsJS(camera.position.x, camera.position.y, camera.position.z)
+    landingFlight = {
+      t: 0,
+      dur: 2.85,
+      startN: new T.Vector3(startM.nCam.x, startM.nCam.y, startM.nCam.z).normalize(),
+      endN: new T.Vector3(nHit.x, nHit.y, nHit.z).normalize(),
+      startAlt: Math.max(12, startM.rCam - R_PLANET),
+      endAlt,
+      startPitch: camPitch,
+      endPitch: -0.24,
+    }
+    state.fly = false
+    dollyVel = 0
+    syncButtons()
+  })
 
   const NAV_KEYS = new Set([
     'KeyW',
@@ -1388,7 +1452,12 @@ async function main() {
       const groundCol = new T.Color(worldDef.hemiGround).multiplyScalar(worldDef.hemiPower)
 
       // ── Shared Uniforms ───────────────────────────────────────────────────
+      const weatherU = createWeatherUniforms(state.weather)
+      const weatherState = createWeatherState(state.weather, weatherU)
       const u = {
+        ...weatherU,
+        seaLevelOffset: uniform(state.seaLevel),
+        mtnScale: uniform(state.mtnScale),
         count: uniform(state.count),
         seed: uniform(state.seed),
         gridSide: uniform(Math.ceil(Math.sqrt(state.count))),
@@ -1614,7 +1683,12 @@ async function main() {
           totalL = totalL.add(u.sunCol.mul(sss).mul(visLight))
         }
         const lit = linearAlb.mul(totalL).mul(0.31831)
-        return applyAerialPerspective(lit, wp, dist)
+        // Live winter snow dusting on upward-facing tree boughs + rain-wet sheen
+        const snowDust = ssTSL(0.28, 0.78, nWorld.y).mul(u.snowAccum).mul(isFoliage ? 0.82 : 0.45)
+        const snowCol = vec3(0.86, 0.91, 0.97).mul(u.skyCol.mul(0.55).add(u.sunCol.mul(0.32))).mul(0.31831)
+        const wetTint = mix(float(1.0), float(0.84), u.wetness)
+        const weathered = mix(lit.mul(wetTint), snowCol, snowDust)
+        return applyAerialPerspective(weathered, wp, dist)
       }
 
       // Exact sRGB -> Linear cubic decode (matches hardware SRGBColorSpace on Hero/Near 3D bit-for-bit -> ZERO BC3 brightness pop!)
@@ -1723,6 +1797,14 @@ async function main() {
         })
       }
 
+      const weatherSystem = createWeatherParticleSystem({
+        u,
+        weatherU,
+        evalWindTSL: evalEffectiveWindTSL,
+      })
+      scene.add(weatherSystem.mesh)
+      owned.push(() => weatherSystem.dispose())
+
       // ── NEAR-HERO WATER DETAIL OVERLAY (Live Mirror Reflections, Gorge Rapids & Ocean Swells -> Seamless Spherical Dissolve!) ─
       const waterMeshes = []
       {
@@ -1757,12 +1839,13 @@ async function main() {
           const wwV = sampleWorldWater(softClampHeroCoordTSL(wx0), softClampHeroCoordTSL(wz0))
           const bedYV = surfaceShader.evalElevation(nW0)
           const fluxV = wmV.b.mul(wHero0)
-          const isOceanV = ssTSL(1.5, -0.5, bedYV).mul(float(1).sub(ssTSL(0.08, 0.28, fluxV)))
+          const effSeaV = float(SEA_LEVEL).add(u.seaLevelOffset)
+          const isOceanV = ssTSL(1.5, -0.5, bedYV.sub(u.seaLevelOffset)).mul(float(1).sub(ssTSL(0.08, 0.28, fluxV)))
           // Flat-extrapolated water surface elevation from worldWaterTex: stays 100% RAZOR FLAT across
           // lakes, rivers & 45 m horizontally into canyon cliffs -> hardware Z-buffer cuts a crisp shoreline!
-          const flatWaterY = wwV.r.add(HEIGHT_BIAS)
-          const hasNearWater = wwV.g.greaterThan(0.08).or(bedYV.lessThan(float(SEA_LEVEL).add(0.4)))
-          const depthV = max(float(0.0), mix(flatWaterY, float(SEA_LEVEL), isOceanV).sub(bedYV))
+          const flatWaterY = max(effSeaV, wwV.r.add(HEIGHT_BIAS))
+          const hasNearWater = wwV.g.greaterThan(0.08).or(bedYV.lessThan(effSeaV.add(0.4)))
+          const depthV = max(float(0.0), mix(flatWaterY, effSeaV, isOceanV).sub(bedYV))
           const swellV = sin(wx0.mul(0.032).sub(wz0.mul(0.095)).sub(u.time.mul(1.5)))
             .mul(0.32)
             .add(sin(wx0.mul(-0.075).sub(wz0.mul(0.115)).sub(u.time.mul(1.9))).mul(0.18))
@@ -1770,7 +1853,7 @@ async function main() {
             .mul(isOceanV)
             .mul(wHero0)
 
-          const rawSurfY = mix(flatWaterY, float(SEA_LEVEL), isOceanV)
+          const rawSurfY = mix(flatWaterY, effSeaV, isOceanV)
           const buriedY = bedYV.sub(14.0)
           const finalSurfY = select(hasNearWater, rawSurfY.add(swellV), buriedY)
           const wpExpr = evalPlanetWorldPosTSL(nW0, finalSurfY)
@@ -1794,10 +1877,11 @@ async function main() {
             const wwF = sampleWorldWater(softClampHeroCoordTSL(wx), softClampHeroCoordTSL(wz))
             const bedY = surfaceShader.evalElevation(tangentToNormalTSL(wx, wz))
             const flux = wmF.b.mul(wHeroF)
+            const effSeaF = float(SEA_LEVEL).add(u.seaLevelOffset)
             const isStream = ssTSL(0.04, 0.22, flux)
-            const isOcean = ssTSL(1.2, -0.4, bedY).mul(float(1).sub(isStream))
+            const isOcean = ssTSL(1.2, -0.4, bedY.sub(u.seaLevelOffset)).mul(float(1).sub(isStream))
             const isLake = float(1).sub(max(isOcean, isStream))
-            const surfY = mix(wwF.r.add(HEIGHT_BIAS), float(SEA_LEVEL), isOcean)
+            const surfY = mix(max(effSeaF, wwF.r.add(HEIGHT_BIAS)), effSeaF, isOcean)
             // Exact geometric water depth = flat water surface minus exact CDLOD riverbed (ZERO hillside bleed!)
             const depth = max(float(0.0), surfY.sub(bedY)).mul(select(wwF.g.greaterThan(0.08).or(isOcean.greaterThan(0.1)), float(1.0), float(0.0)))
             const dist = vWp.sub(u.camPos).length()
@@ -1877,7 +1961,8 @@ async function main() {
               .add(rmMix.rg.mul(2).sub(1).mul(0.11).mul(microFade))
 
             const toksvig = float(1).sub(clamp(dist.sub(260).div(2800), 0, 0.72))
-            const n2D = nOcean.mul(isOcean).add(nLake.mul(isLake)).add(nStream.mul(isStream)).mul(toksvig)
+            const rainRipples = evalRainRipplesTSL(wx, wz, u.time, u.rainAmount).mul(float(1).sub(clamp(dist.sub(90).div(320), 0, 1)))
+            const n2D = nOcean.mul(isOcean).add(nLake.mul(isLake)).add(nStream.mul(isStream)).mul(toksvig).add(rainRipples)
             const nW = normalize(vec3(n2D.x, float(1.0), n2D.y))
 
             const ndv = max(float(0.001), dot(nW, viewDir))
@@ -3513,9 +3598,10 @@ async function main() {
         u.sunGlowCol.value.copy(daySunCol).lerp(sunsetSun, golden * 0.9)
         u.starVis.value = T.MathUtils.smoothstep(-sunElev, -0.05, 0.22)
 
-        // Direct Sun (day) vs Cool Moonlight (night)
-        const sunPower = worldDef.sunPower * (0.28 + 0.72 * dayFactor)
-        const moonPower = 0.72 * nightFactor
+        // Direct Sun (day) vs Cool Moonlight (night), modulated by Storm/Rain/Snow overcast dim!
+        const wDim = weatherState.lightDim
+        const sunPower = worldDef.sunPower * (0.28 + 0.72 * dayFactor) * wDim
+        const moonPower = 0.72 * nightFactor * wDim
         if (sunElev >= -0.04) {
           u.sunCol.value.copy(daySunCol).lerp(sunsetSun, golden * 0.85).multiplyScalar(sunPower)
         } else {
@@ -3523,7 +3609,7 @@ async function main() {
         }
 
         // Global Illumination: Sky GI + Ground GI + Warm Sunlit Bounce GI
-        const hemiScale = worldDef.hemiPower * (0.22 + 0.78 * dayFactor)
+        const hemiScale = worldDef.hemiPower * (0.22 + 0.78 * dayFactor) * (0.72 + 0.28 * wDim)
         u.skyCol.value.copy(dayHemiSky).lerp(sunsetHor, golden * 0.45).multiplyScalar(hemiScale)
         u.skyCol.value.lerp(nightSkyGI, nightFactor * 0.88)
         u.groundCol.value.copy(dayHemiGnd).multiplyScalar(hemiScale).lerp(nightGndGI, nightFactor * 0.88)
@@ -3531,13 +3617,22 @@ async function main() {
         tmpC.copy(gndMeadowC).multiply(u.sunCol.value).multiplyScalar(0.55 * (1 - nightFactor * 0.7))
         u.bounceCol.value.copy(tmpC)
 
-        // Crisp sunlit bright-white cloud crowns & rich cool slate-blue undersides
+        // Storm cloud cover, wind gust boost & overcast mist density
+        const baseCover = state.cloudCover != null ? state.cloudCover : (worldDef.cloudCover ?? 0.54)
+        u.cloudCover.value = T.MathUtils.clamp(baseCover + weatherState.cloudBoost, 0.02, 0.96)
+        u.fogDensity.value = worldDef.fogDensity * (1.0 + weatherState.fogBoost * 2.2)
+        u.peakStart.value = Math.max(15, worldDef.peakStart + state.snowOffset)
+        u.windStrength.value = state.wind ? 0.65 * state.windSpeed * weatherState.windBoost : 0
+
+        // Crisp sunlit bright-white cloud crowns & rich cool slate-blue undersides (darkened during rainstorms)
         u.cloudLitCol.value
           .setHex(0xffffff)
+          .lerp(new T.Color(0x9fb0c2), weatherState.rain * 0.45)
           .lerp(sunsetHor, golden * 0.78)
           .lerp(new T.Color(0x3a4d74), nightFactor)
         u.cloudDarkCol.value
           .setHex(0x56739c)
+          .lerp(new T.Color(0x283546), weatherState.rain * 0.62)
           .lerp(new T.Color(0x4c3058), golden * 0.8)
           .lerp(new T.Color(0x0d1528), nightFactor)
       }
@@ -3603,7 +3698,21 @@ async function main() {
         }
         let walkingActive = false
 
-        if (state.fly) {
+        if (landingFlight) {
+          // Smooth double-click Click-to-Land Anywhere glide across the 6,371 km sphere!
+          landingFlight.t = Math.min(1, landingFlight.t + dt / landingFlight.dur)
+          const k = landingFlight.t
+          const ease = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2
+          const curN = landingFlight.startN.clone().lerp(landingFlight.endN, ease).normalize()
+          const logAlt =
+            Math.log(Math.max(10, landingFlight.startAlt)) * (1 - ease) +
+            Math.log(Math.max(10, landingFlight.endAlt)) * ease
+          const curR = R_PLANET + Math.exp(logAlt)
+          camera.position.set(curN.x * curR, curN.y * curR - R_PLANET, curN.z * curR)
+          camPitch = targetPitch = landingFlight.startPitch + (landingFlight.endPitch - landingFlight.startPitch) * ease
+          applySphericalCameraOrientation(camYaw, camPitch)
+          if (landingFlight.t >= 1) landingFlight = null
+        } else if (state.fly) {
           flyT += dt
           if (state.nav === 'walk') {
             // Scenic Walk Auto-Tour at realistic 4.5 m/s pace & 1.70 m human eye height through the wildflower meadow & Hero Grove!
@@ -3973,11 +4082,13 @@ async function main() {
           Math.floor((camera.position.x + dirX * outerLead) / FLORA_OUTER_STEP),
           Math.floor((camera.position.z + dirZ * outerLead) / FLORA_OUTER_STEP),
         )
-        // Advance Day/Night cycle when enabled (full 24h cycle in ~45 seconds!)
+        // Advance Weather & Seasons smooth transitions + Day/Night cycle
+        stepWeatherState(weatherState, state.weather, dt)
         if (state.cycle) {
           state.hour = (state.hour + dt * 0.52) % 24
         }
         updateAtmosphere(state.hour)
+        weatherSystem.update(camAlt)
 
         // Resolution-independent focal length (normalized to 720p viewport fraction) so LOD distances & caps stay 100% consistent on 1080p/1440p/4K displays!
         u.focal.value = (720 * 0.5) / Math.tan(T.MathUtils.degToRad(camera.fov * 0.5))
@@ -4103,6 +4214,8 @@ async function main() {
 
               waterMeshes.forEach((m) => (m.visible = false))
               floraMeshes.forEach((m) => (m.visible = false))
+              const savedWeatherVis = weatherSystem.mesh.visible
+              weatherSystem.mesh.visible = false
               u.camPos.value.copy(reflectCam.position)
               planetQuadtree.update(reflectCam)
               atmo.update(reflectCam, Math.max(0, reflectCam.position.y - waterRefY))
@@ -4119,6 +4232,7 @@ async function main() {
               u.camPos.value.copy(camera.position)
               planetQuadtree.update(camera)
               atmo.update(camera, camAlt)
+              weatherSystem.mesh.visible = savedWeatherVis
               syncSceneVisibility(showTrees, showWaterDetail)
             }
           }
@@ -4275,9 +4389,27 @@ async function main() {
     if (btnC) btnC.textContent = state.cycle ? '⏸ Pause' : '▶ Play'
   }
 
+  function syncSliders() {
+    const defCover = WORLDS[state.world]?.cloudCover ?? 0.54
+    const curCover = state.cloudCover != null ? state.cloudCover : defCover
+    const setS = (id, v, valId, fmt) => {
+      const el = $(id)
+      if (el) el.value = String(v)
+      const ve = $(valId)
+      if (ve) ve.textContent = fmt(v)
+    }
+    setS('sliderSea', state.seaLevel, 'valSea', (v) => `${v >= 0 ? '+' : ''}${Number(v).toFixed(1).replace(/\.0$/, '')} m`)
+    setS('sliderMtn', state.mtnScale, 'valMtn', (v) => `${Number(v).toFixed(2)}×`)
+    setS('sliderSnow', state.snowOffset, 'valSnow', (v) => `${v >= 0 ? '+' : ''}${Math.round(v)} m`)
+    setS('sliderClouds', curCover, 'valClouds', (v) => `${Math.round(v * 100)}%`)
+    setS('sliderWind', state.windSpeed, 'valWind', (v) => `${Number(v).toFixed(2)}×`)
+  }
+
   function applyLiveUniforms() {
     if (!activeWorld) return
-    activeWorld.u.windStrength.value = state.wind ? 0.65 : 0
+    activeWorld.u.seaLevelOffset.value = state.seaLevel
+    activeWorld.u.mtnScale.value = state.mtnScale
+    activeWorld.u.windStrength.value = state.wind ? 0.65 * state.windSpeed : 0
     activeWorld.u.showTiers.value = state.tiers ? 1 : 0
     activeWorld.u.showClusters.value = state.clusters ? 1 : 0
     activeWorld.u.hzbEnabled.value = state.hzb ? 1 : 0
@@ -4286,6 +4418,7 @@ async function main() {
     activeWorld.u.waterEnabled.value = state.water ? 1 : 0
     worldAudio.setEnabled(Boolean(state.sound))
     activeWorld.syncMeshletVis()
+    syncSliders()
   }
 
   document.querySelectorAll('#hud button[data-k]').forEach((b) =>
@@ -4331,11 +4464,28 @@ async function main() {
         state.tod = v
         state.hour = TOD_HOURS[v]
         state.cycle = false
+      } else if (k === 'weather') {
+        state.weather = WEATHER_MODES.includes(v) ? v : 'clear'
       }
       applyLiveUniforms()
       syncButtons()
     }),
   )
+
+  // Planet Sandbox Sliders (Sea Level, Mountains, Snowline, Clouds, Wind)
+  document.querySelectorAll('#hud input.sandbox-slider[data-param]').forEach((sl) => {
+    sl.addEventListener('input', () => {
+      const p = sl.dataset.param
+      const val = Number(sl.value)
+      if (p === 'seaLevel') state.seaLevel = val
+      else if (p === 'mtnScale') state.mtnScale = val
+      else if (p === 'snowOffset') state.snowOffset = val
+      else if (p === 'cloudCover') state.cloudCover = val
+      else if (p === 'windSpeed') state.windSpeed = val
+      applyLiveUniforms()
+    })
+  })
+  syncSliders()
 
   addEventListener('resize', () => {
     camera.aspect = innerWidth / innerHeight
@@ -4367,6 +4517,12 @@ async function main() {
     }
     if (opts.hour != null) state.hour = opts.hour
     if (opts.cycle != null) state.cycle = opts.cycle
+    if (opts.weather && WEATHER_MODES.includes(opts.weather)) state.weather = opts.weather
+    if (opts.seaLevel != null) state.seaLevel = Number(opts.seaLevel)
+    if (opts.mtnScale != null) state.mtnScale = Number(opts.mtnScale)
+    if (opts.snowOffset != null) state.snowOffset = Number(opts.snowOffset)
+    if (opts.cloudCover != null) state.cloudCover = Number(opts.cloudCover)
+    if (opts.windSpeed != null) state.windSpeed = Number(opts.windSpeed)
     if (opts.shadows != null) state.shadows = opts.shadows
     if (opts.clouds != null) state.clouds = opts.clouds
     if (opts.water != null) state.water = opts.water
