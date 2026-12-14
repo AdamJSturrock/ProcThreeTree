@@ -1,3 +1,25 @@
+# TreeGen Studio 2.8.0
+
+[Open Studio](https://samg-coder.github.io/ProcThreeTree/) · [Offline editor](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.8.0/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.8.0/TreeGen-Engines.zip) · [Installation and downloads](https://samg-coder.github.io/ProcThreeTree/docs/#downloads)
+
+## Country collections
+
+- Browse 1,362 plant presets, 54 scenery assets and 25 rocks. The [country guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.8.0/docs/countries.md) covers 448 additions across 13 countries and 67 groups, with model comparisons, reference photos and native ranges.
+- Filter by [Brazilian biome](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.8.0/docs/brazil.md), [Madagascar collections](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.8.0/docs/madagascar.md) or [mainland Ecuador and Galápagos](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.8.0/docs/ecuador.md).
+- Includes the Kutch and Colombian additions since 2.7.0, revised bark and foliage on older models, and updated grass, palm, conifer and broadleaf geometry.
+
+## Branch attachments
+
+Open [Polylepis with nine bromeliads](https://samg-coder.github.io/ProcThreeTree/?collection=ecuador&species=Polylepis+reticulata&epiphytes=Guzmania+conifera&epiphyteScale=1.32&epiphyteDensity=0.75&epiphyteMaxAngle=63). Under **Shape → Epiphytes**, choose a plant or mix and adjust density, height, angle and scale. Attachments follow the branch through mesh reduction and rigging. The [tutorial](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.8.0/docs/ecuador.md#attach-plants-to-a-tree) includes the editable recipe and a forest example.
+
+## Export changes
+
+- Pine foliage defaults to 100% opacity with alpha cutout. Saved foliage preferences let you override opacity for game exports.
+- **Export → Misc → Leaf transforms** provides per-leaf base positions, rotations, scale and stable IDs for replacing the foliage on reduced meshes. See the [export guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.8.0/docs/exports.md).
+- Download the combined kit or individual Unity, Unreal, Godot and Blender plugins. The Unreal plugin includes C++ source for compilation in your editor. The [sample oak](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.8.0/TreeGen-Oak.zip) includes conventional and Nanite import examples.
+
+The release includes the Three.js library archive, offline tutorials and `SHA256SUMS`. The [recorded grove](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.7.0/TreeGen-Grove.zip) used in the video tutorials remains available with 2.7.0.
+
 # TreeGen Studio 2.7.0
 
 [Open Studio](https://samg-coder.github.io/ProcThreeTree/) · [Illustrated tutorials](https://samg-coder.github.io/ProcThreeTree/docs/) · [All four plugins and live bridge](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.7.0/TreeGen-Engines.zip) · [Example oak](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.7.0/TreeGen-Oak.zip)
