@@ -192,8 +192,8 @@ const state = {
 }
 
 const MAX_TREES = 1000000
-const HERO_CAP_PER_SPECIES = 28
-const NEAR_CAP_PER_SPECIES = 260
+const HERO_CAP_PER_SPECIES = 48
+const NEAR_CAP_PER_SPECIES = 280
 const MID_CAP = 320000
 const FAR_CAP = 850000
 const WORLD_HALF = 2350
@@ -991,8 +991,8 @@ async function main() {
         If(u.hzbEnabled.greaterThan(0.5), () => {
           const clip = u.projView.mul(vec4(center, 1)).toVar()
           const viewZ = clip.w
-          // Never HZB-occlude foreground Hero/Near trees (<65m) so close-up trees/meshlets NEVER pop!
-          If(viewZ.greaterThan(max(float(65.0), rad.mul(2.0).add(12.0))), () => {
+          // Never HZB-occlude foreground Hero/Near trees (<95m) so close-up trees & meshlets NEVER flicker!
+          If(viewZ.greaterThan(max(float(95.0), rad.mul(2.0).add(14.0))), () => {
             const ndcX = clip.x.div(viewZ)
             const ndcY = clip.y.div(viewZ)
             const halfU = rad.mul(u.projX).div(viewZ).mul(0.5)
@@ -1231,11 +1231,13 @@ async function main() {
                 vis.assign(0)
               })
             }
-            If(vis.greaterThan(0.5), () => {
-              If(isHzbOccluded(wc, wr, float(0.0003)), () => {
-                vis.assign(0)
+            if (!g.isHero) {
+              If(vis.greaterThan(0.5), () => {
+                If(isHzbOccluded(wc, wr, float(0.0003)), () => {
+                  vis.assign(0)
+                })
               })
-            })
+            }
 
             If(vis.greaterThan(0.5), () => {
               atomicAdd(counters.element(uint(MESHLETS_DRAWN_C)), uint(1))
@@ -2137,7 +2139,8 @@ async function main() {
           Math.floor((camera.position.x + dirX * outerLead) / FLORA_OUTER_STEP),
           Math.floor((camera.position.z + dirZ * outerLead) / FLORA_OUTER_STEP),
         )
-        u.focal.value = (innerHeight * 0.5) / Math.tan(T.MathUtils.degToRad(camera.fov * 0.5))
+        // Resolution-independent focal length (normalized to 720p viewport fraction) so LOD distances & caps stay 100% consistent on 1080p/1440p/4K displays!
+        u.focal.value = (720 * 0.5) / Math.tan(T.MathUtils.degToRad(camera.fov * 0.5))
         u.time.value = now * 0.001
 
         const t0 = performance.now()
