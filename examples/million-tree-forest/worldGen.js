@@ -471,6 +471,10 @@ export function buildWorldTerrain(seed = 4281) {
           const dSeg = Math.hypot(nx - projX, nz - projZ)
           if (dSeg > bankW) continue
           const ni = nz * N + nx
+          // Keep central sunlit Hero Meadow & Hero Grove dry for Close-Up / Walk Meadow presets!
+          const mwx = (nx + 0.5) * MAP_STEP - MAP_HALF
+          const mwz = (nz + 0.5) * MAP_STEP - MAP_HALF
+          if (mwx * mwx + mwz * mwz < 78 * 78) continue
           const u = 1 - dSeg / bankW
           const prof = u * u * (3 - 2 * u)
           const sY = p0.y + (p1.y - p0.y) * tSeg
