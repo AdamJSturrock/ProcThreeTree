@@ -44,7 +44,6 @@ import {
   vec4,
   vertexIndex,
 } from 'three/tsl'
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import * as WGL from 'three'
 import { createForestModel, bakeImpostor, encodeBC3, buildMeshlets } from '../../src/index.js'
 
@@ -513,101 +512,150 @@ async function main() {
   const hasBC = renderer.backend.hasFeature?.('texture-compression-bc') ?? false
 
   const camera = new T.PerspectiveCamera(50, innerWidth / innerHeight, 0.35, 7800)
-  const controls = new OrbitControls(camera, renderer.domElement)
-  controls.enableDamping = true
-  controls.dampingFactor = 0.08
-  controls.zoomToCursor = true
-  controls.minDistance = 1.5
-  controls.maxDistance = 2600
-  controls.maxPolarAngle = Math.PI * 0.85
-  controls.addEventListener('start', () => {
-    state.fly = false
-    syncButtons()
-  })
+  camera.rotation.order = 'YXZ'
+  const canvas = renderer.domElement
+  canvas.style.cursor = 'grab'
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault())
 
-  // Free-fly WASD / Arrow / QE + Shift keyboard navigation so you can fly right up to ANY tree in Hero HD!
+  // True FPS / Free-Fly camera state (zero OrbitControls fighting!)
+  let camYaw = 0
+  let camPitch = 0
+  let targetYaw = 0
+  let targetPitch = 0
+  let walkPhase = 0
+  let dollyVel = 0
+  let dragging = false
+  let lastPtrX = 0
+  let lastPtrY = 0
+  const moveFwd = new T.Vector3()
+  const moveRight = new T.Vector3()
+  const moveDelta = new T.Vector3()
   const keys = new Set()
-  addEventListener('keydown', (e) => {
-    const code = e.code
-    if (
-      code === 'KeyW' ||
-      code === 'KeyA' ||
-      code === 'KeyS' ||
-      code === 'KeyD' ||
-      code === 'KeyQ' ||
-      code === 'KeyE' ||
-      code === 'ArrowUp' ||
-      code === 'ArrowDown' ||
-      code === 'ArrowLeft' ||
-      code === 'ArrowRight' ||
-      code === 'ShiftLeft' ||
-      code === 'ShiftRight'
-    ) {
-      keys.add(code)
+
+  function syncAnglesFromLookAt(tx, ty, tz) {
+    camera.lookAt(tx, ty, tz)
+    camYaw = targetYaw = camera.rotation.y
+    camPitch = targetPitch = T.MathUtils.clamp(camera.rotation.x, -1.42, 1.42)
+    camera.rotation.set(camPitch, camYaw, 0, 'YXZ')
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 && e.button !== 2) return
+    dragging = true
+    lastPtrX = e.clientX
+    lastPtrY = e.clientY
+    canvas.style.cursor = 'grabbing'
+    try {
+      canvas.setPointerCapture(e.pointerId)
+    } catch {}
+    if (state.fly) {
+      state.fly = false
+      syncButtons()
+    }
+  })
+  canvas.addEventListener('pointermove', (e) => {
+    if (!dragging) return
+    const dx = e.clientX - lastPtrX
+    const dy = e.clientY - lastPtrY
+    lastPtrX = e.clientX
+    lastPtrY = e.clientY
+    const sens = 0.0032
+    targetYaw -= dx * sens
+    targetPitch = T.MathUtils.clamp(targetPitch - dy * sens, -1.42, 1.42)
+  })
+  const endDrag = (e) => {
+    if (!dragging) return
+    dragging = false
+    canvas.style.cursor = 'grab'
+    try {
+      if (e?.pointerId != null) canvas.releasePointerCapture(e.pointerId)
+    } catch {}
+  }
+  canvas.addEventListener('pointerup', endDrag)
+  canvas.addEventListener('pointercancel', endDrag)
+  canvas.addEventListener(
+    'wheel',
+    (e) => {
+      e.preventDefault()
       if (state.fly) {
         state.fly = false
         syncButtons()
       }
+      // Negative deltaY = scroll up = glide forward toward what you're looking at!
+      dollyVel += Math.sign(-e.deltaY) * Math.min(Math.abs(e.deltaY), 120) * 0.03
+    },
+    { passive: false },
+  )
+
+  const NAV_KEYS = new Set([
+    'KeyW',
+    'KeyA',
+    'KeyS',
+    'KeyD',
+    'KeyQ',
+    'KeyE',
+    'KeyC',
+    'Space',
+    'ArrowUp',
+    'ArrowDown',
+    'ArrowLeft',
+    'ArrowRight',
+    'ShiftLeft',
+    'ShiftRight',
+  ])
+  addEventListener('keydown', (e) => {
+    if (!NAV_KEYS.has(e.code)) return
+    if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault()
+    keys.add(e.code)
+    if (state.fly) {
+      state.fly = false
+      syncButtons()
     }
   })
   addEventListener('keyup', (e) => keys.delete(e.code))
-  addEventListener('blur', () => keys.clear())
-  const moveFwd = new T.Vector3()
-  const moveRight = new T.Vector3()
-  const moveDelta = new T.Vector3()
+  addEventListener('blur', () => {
+    keys.clear()
+    dragging = false
+    canvas.style.cursor = 'grab'
+  })
 
   function applyNavMode(mode) {
     state.nav = mode
+    dollyVel = 0
     if (mode === 'walk') {
-      // Human eye height = 1.70 m, look-around pivot 3.5 m ahead so mouse-drag turns your head naturally!
-      const gy = terrainHeightJS(camera.position.x, camera.position.z)
-      camera.position.y = gy + 1.7
-      camera.getWorldDirection(moveFwd)
-      controls.target.copy(camera.position).addScaledVector(moveFwd, 3.5)
-      controls.enableZoom = false
-      controls.enablePan = false
-      controls.rotateSpeed = -0.55
-      controls.maxPolarAngle = Math.PI * 0.88
-      controls.minPolarAngle = Math.PI * 0.12
-    } else {
-      controls.enableZoom = true
-      controls.enablePan = true
-      controls.rotateSpeed = 0.8
-      controls.maxPolarAngle = Math.PI * 0.85
-      controls.minPolarAngle = 0.05
+      camera.position.y = terrainHeightJS(camera.position.x, camera.position.z) + 1.7
     }
-    controls.update()
   }
 
   function applyView(v) {
     state.view = v
+    dollyVel = 0
     if (v === 'closeup') {
       const ty = terrainHeightJS(0, -32)
       const cy = terrainHeightJS(2.4, -14.5)
       camera.position.set(2.4, cy + 5.4, -14.5)
-      controls.target.set(0, ty + 7.2, -32)
+      syncAnglesFromLookAt(0, ty + 7.2, -32)
       applyNavMode('fly')
     } else if (v === 'meadow') {
       const y = terrainHeightJS(0, 26)
       camera.position.set(0, y + 1.7, 26)
-      controls.target.set(0, terrainHeightJS(0, -32) + 5.0, -32)
+      syncAnglesFromLookAt(0, terrainHeightJS(0, -32) + 5.0, -32)
       applyNavMode('walk')
     } else if (v === 'valley') {
       const y = terrainHeightJS(0, 380)
       camera.position.set(0, y + 65, 380)
-      controls.target.set(0, y + 18, -220)
+      syncAnglesFromLookAt(0, y + 18, -220)
       applyNavMode('fly')
     } else if (v === 'canopy') {
       const y = terrainHeightJS(120, 140)
       camera.position.set(120, y + 28, 140)
-      controls.target.set(220, y + 22, -40)
+      syncAnglesFromLookAt(220, y + 22, -40)
       applyNavMode('fly')
     } else {
       camera.position.set(0, 360, 1450)
-      controls.target.set(0, 45, -450)
+      syncAnglesFromLookAt(0, 45, -450)
       applyNavMode('fly')
     }
-    controls.update()
   }
 
   let activeWorld = null
@@ -866,7 +914,9 @@ async function main() {
           u.tintBase.y.add(t1.mul(u.tintRange.y)),
           u.tintBase.z.add(t0.mul(0.5).add(t1.mul(0.5)).mul(u.tintRange.z)),
         ).mul(ageBright)
-        return { x, y, z, yaw, scale, scaleXZ, scaleY, sp, tint }
+        // Deterministic per-tree LOD stagger (+/-14%, from crossing-lab?scene=army) so no LOD wave front sweeps the forest!
+        const lodJit = hash(id.mul(uint(113)).add(uint(41))).mul(0.28).add(0.86)
+        return { x, y, z, yaw, scale, scaleXZ, scaleY, sp, tint, lodJit }
       }
 
       const dither = () => {
@@ -1049,7 +1099,7 @@ async function main() {
         for (let i = 0; i < COUNTER_COUNT; i++) atomicStore(counters.element(uint(i)), uint(0))
       })().compute(1)
 
-      // 4-Tier Adaptive Screen-Height Thresholds (sized so HERO/NEAR caps NEVER overflow = ZERO random swapping!)
+      // 4-Tier Overlap-Solid IGN Cross-Fade Thresholds (all 3 boundaries: incoming 0->1 while outgoing stays 1, then outgoing 1->0 while incoming stays 1!)
       const HERO_LO = 340.0
       const HERO_MID = 385.0
       const HERO_HI = 430.0
@@ -1057,7 +1107,8 @@ async function main() {
       const NEAR_MID = 170.0
       const NEAR_HI = 188.0
       const FAR_LO = 7.5
-      const FAR_HI = 11.0
+      const FAR_MID = 9.5
+      const FAR_HI = 11.5
 
       // ── Main 1,000,000-Tree GPU Sort + Frustum + HZB Occlusion Pass ───────
       // Uses ONLY 6 storage buffers regardless of species count!
@@ -1088,7 +1139,7 @@ async function main() {
                 atomicAdd(counters.element(uint(OCCLUDED_C)), uint(1))
               }).Else(() => {
                 const dist = max(float(1), center.sub(u.camPos).length())
-                const px = spHeights.element(p.sp).mul(p.scaleY).mul(u.focal).div(dist)
+                const px = spHeights.element(p.sp).mul(p.scaleY).mul(u.focal).div(dist).mul(p.lodJit)
 
                 const heroAccepted = float(0).toVar()
                 If(px.greaterThanEqual(HERO_LO), () => {
@@ -1361,7 +1412,7 @@ async function main() {
           const spC = spCenters.element(uint(g.s))
           const center = vec3(p.x, p.y.add(spC.y.mul(p.scaleY)), p.z)
           const dist = max(float(1), center.sub(u.camPos).length())
-          const pxH = float(sp.height).mul(p.scaleY).mul(u.focal).div(dist)
+          const pxH = float(sp.height).mul(p.scaleY).mul(u.focal).div(dist).mul(p.lodJit)
           const fade = computeFade(pxH, keepSolid)
 
           mat.positionNode = Fn(() => {
@@ -1452,7 +1503,7 @@ async function main() {
           const spC = spCenters.element(uint(g.s))
           const center = vec3(p.x, p.y.add(spC.y.mul(p.scaleY)), p.z)
           const dist = max(float(1), center.sub(u.camPos).length())
-          const pxH = float(sp.height).mul(p.scaleY).mul(u.focal).div(dist)
+          const pxH = float(sp.height).mul(p.scaleY).mul(u.focal).div(dist).mul(p.lodJit)
           const fade = computeFade(pxH, keepSolidW)
 
           mat.positionNode = Fn(() => {
@@ -1532,7 +1583,7 @@ async function main() {
         const radY = spRadii.element(p.sp).mul(p.scaleY)
         const center = vec3(p.x, p.y.add(spC.y.mul(p.scaleY)), p.z)
         const dist = max(float(1), center.sub(u.camPos).length())
-        const pxH = spHeights.element(p.sp).mul(p.scaleY).mul(u.focal).div(dist)
+        const pxH = spHeights.element(p.sp).mul(p.scaleY).mul(u.focal).div(dist).mul(p.lodJit)
 
         const toCam = normalize(cameraPosition.sub(center)).toVar()
         const right = select(toCam.y.abs().greaterThan(0.9999), vec3(1, 0, 0), normalize(cross(vec3(0, 1, 0), toCam))).toVar()
@@ -1576,7 +1627,8 @@ async function main() {
           .add(right.mul(positionGeometry.x.mul(radXZ).add(windShift)))
           .add(up.mul(positionGeometry.y.mul(radY)))
 
-        const fadeIn = clamp(pxH.sub(FAR_LO).div(FAR_HI - FAR_LO), 0, 1)
+        // Mid dissolves in across [FAR_LO..FAR_MID] while Far stays solid; dissolves out [NEAR_MID..NEAR_HI] while Near is solid!
+        const fadeIn = clamp(pxH.sub(FAR_LO).div(FAR_MID - FAR_LO), 0, 1)
         const fadeOut = select(
           midKeepSolid.greaterThan(0.5),
           float(1),
@@ -1753,8 +1805,9 @@ async function main() {
         const radY = spRadii.element(p.sp).mul(p.scaleY)
         const center = vec3(p.x, p.y.add(spC.y.mul(p.scaleY)), p.z)
         const dist = max(float(1), center.sub(u.camPos).length())
-        const pxH = spHeights.element(p.sp).mul(p.scaleY).mul(u.focal).div(dist)
-        const farFade = float(1).sub(clamp(pxH.sub(FAR_LO).div(FAR_HI - FAR_LO), 0, 1))
+        const pxH = spHeights.element(p.sp).mul(p.scaleY).mul(u.focal).div(dist).mul(p.lodJit)
+        // Far stays 100% solid until FAR_MID (once Mid is solid), then dissolves out [FAR_MID..FAR_HI] -> ZERO sky holes!
+        const farFade = float(1).sub(clamp(pxH.sub(FAR_MID).div(FAR_HI - FAR_MID), 0, 1))
 
         // Exact tree silhouette scale (never oversized polka dots!)
         const minWorld = dist.mul(0.8).div(u.focal)
@@ -1955,81 +2008,87 @@ async function main() {
             const ty = terrainHeightJS(0, -32)
             const cy = terrainHeightJS(cx, cz) + 4.5 + Math.sin(flyT * 0.35) * 2.2
             camera.position.set(cx, cy, cz)
-            controls.target.set(0, ty + 7.2, -32)
+            syncAnglesFromLookAt(0, ty + 7.2, -32)
           } else if (state.view === 'meadow') {
             const a = flyT * 0.14
             const cx = Math.sin(a) * 26
             const cz = Math.cos(a) * 24
             const cy = terrainHeightJS(cx, cz) + 1.7 + Math.sin(flyT * 6.0) * 0.04
             camera.position.set(cx, cy, cz)
-            controls.target.set(0, terrainHeightJS(0, -32) + 5.0, -32)
+            syncAnglesFromLookAt(0, terrainHeightJS(0, -32) + 5.0, -32)
           } else if (state.view === 'valley') {
             const a = flyT * 0.1
             const cx = Math.sin(a) * 320
             const cz = Math.cos(a) * 320
             const cy = terrainHeightJS(cx, cz) + 58
             camera.position.set(cx, cy, cz)
-            controls.target.set(Math.sin(a + 1.1) * 180, terrainHeightJS(0, 0) + 18, Math.cos(a + 1.1) * 180)
+            syncAnglesFromLookAt(Math.sin(a + 1.1) * 180, terrainHeightJS(0, 0) + 18, Math.cos(a + 1.1) * 180)
           } else if (state.view === 'canopy') {
             const a = flyT * 0.12
             const cx = 140 + Math.sin(a) * 180
             const cz = 120 + Math.cos(a) * 180
             const cy = terrainHeightJS(cx, cz) + 25
             camera.position.set(cx, cy, cz)
-            controls.target.set(cx + Math.cos(a) * 120, cy - 3, cz - Math.sin(a) * 120)
+            syncAnglesFromLookAt(cx + Math.cos(a) * 120, cy - 3, cz - Math.sin(a) * 120)
           } else {
             const a = flyT * 0.08
             camera.position.set(Math.sin(a) * 1450, 350 + Math.sin(a * 2) * 35, Math.cos(a) * 1450)
-            controls.target.set(0, 45, 0)
+            syncAnglesFromLookAt(0, 45, 0)
           }
-        }
-        if (keys.size > 0) {
-          camera.getWorldDirection(moveFwd)
+        } else {
+          // Smooth damped FPS / Free-Fly head rotation
+          const rotLerp = 1 - Math.exp(-22 * dt)
+          camYaw += (targetYaw - camYaw) * rotLerp
+          camPitch += (targetPitch - camPitch) * rotLerp
+          camera.rotation.set(camPitch, camYaw, 0, 'YXZ')
+
+          // Compute exact forward & right vectors from current yaw/pitch
+          const sinY = Math.sin(camYaw)
+          const cosY = Math.cos(camYaw)
+          const cosP = Math.cos(camPitch)
+          const sinP = Math.sin(camPitch)
           if (state.nav === 'walk') {
-            moveFwd.y = 0
-            if (moveFwd.lengthSq() > 1e-6) moveFwd.normalize()
+            moveFwd.set(-sinY, 0, -cosY)
+          } else {
+            moveFwd.set(-sinY * cosP, sinP, -cosY * cosP)
           }
-          moveRight.crossVectors(moveFwd, camera.up).normalize()
+          moveRight.set(cosY, 0, -sinY)
+
+          const groundY = terrainHeightJS(camera.position.x, camera.position.z)
+          const alt = Math.max(0, camera.position.y - groundY)
           const sprint = keys.has('ShiftLeft') || keys.has('ShiftRight')
-          const spd = (state.nav === 'walk' ? (sprint ? 9.6 : 4.8) : sprint ? 98 : 28) * dt
+          const baseFlySpd = T.MathUtils.clamp(16 + alt * 0.42, 16, 220)
+          const spd = (state.nav === 'walk' ? (sprint ? 11.0 : 5.2) : baseFlySpd * (sprint ? 3.0 : 1.0)) * dt
+
           moveDelta.set(0, 0, 0)
           if (keys.has('KeyW') || keys.has('ArrowUp')) moveDelta.addScaledVector(moveFwd, spd)
           if (keys.has('KeyS') || keys.has('ArrowDown')) moveDelta.addScaledVector(moveFwd, -spd)
           if (keys.has('KeyD') || keys.has('ArrowRight')) moveDelta.addScaledVector(moveRight, spd)
           if (keys.has('KeyA') || keys.has('ArrowLeft')) moveDelta.addScaledVector(moveRight, -spd)
           if (state.nav === 'fly') {
-            if (keys.has('KeyE')) moveDelta.y += spd * 0.7
-            if (keys.has('KeyQ')) moveDelta.y -= spd * 0.7
+            if (keys.has('KeyE') || keys.has('Space')) moveDelta.y += spd * 0.85
+            if (keys.has('KeyQ') || keys.has('KeyC')) moveDelta.y -= spd * 0.85
           }
+          if (Math.abs(dollyVel) > 0.001) {
+            const dStep = dollyVel * (state.nav === 'walk' ? 2.2 : baseFlySpd * 0.22) * dt
+            moveDelta.addScaledVector(moveFwd, dStep)
+            dollyVel *= Math.exp(-10 * dt)
+          }
+
           camera.position.add(moveDelta)
-          controls.target.add(moveDelta)
+          // Keep within the 4.7km world bounds
+          camera.position.x = T.MathUtils.clamp(camera.position.x, -WORLD_HALF + 30, WORLD_HALF - 30)
+          camera.position.z = T.MathUtils.clamp(camera.position.z, -WORLD_HALF + 30, WORLD_HALF - 30)
+
+          const newGroundY = terrainHeightJS(camera.position.x, camera.position.z)
           if (state.nav === 'walk') {
-            const moving = moveDelta.lengthSq() > 1e-6
-            const bob = moving ? Math.sin(now * (sprint ? 0.014 : 0.009)) * 0.055 : 0
-            const targetEyeY = terrainHeightJS(camera.position.x, camera.position.z) + 1.7 + bob
-            const dy = targetEyeY - camera.position.y
-            camera.position.y = targetEyeY
-            controls.target.y += dy
+            const horizMoved = Math.hypot(moveDelta.x, moveDelta.z)
+            if (horizMoved > 0.0005) walkPhase += horizMoved * 1.9
+            const bob = horizMoved > 0.0005 ? Math.sin(walkPhase) * 0.045 : 0
+            camera.position.y = newGroundY + 1.7 + bob
           } else {
-            const minY = terrainHeightJS(camera.position.x, camera.position.z) + 1.4
-            if (camera.position.y < minY) {
-              const lift = minY - camera.position.y
-              camera.position.y = minY
-              controls.target.y += lift
-            }
+            if (camera.position.y < newGroundY + 1.2) camera.position.y = newGroundY + 1.2
           }
-        }
-        controls.update()
-        if (state.nav === 'walk' && !state.fly) {
-          const eyeY = terrainHeightJS(camera.position.x, camera.position.z) + 1.7
-          if (Math.abs(camera.position.y - eyeY) > 0.15) {
-            const dy = eyeY - camera.position.y
-            camera.position.y = eyeY
-            controls.target.y += dy
-          }
-        } else {
-          const minCamY = terrainHeightJS(camera.position.x, camera.position.z) + 1.2
-          if (camera.position.y < minCamY) camera.position.y = minCamY
         }
         camera.updateMatrixWorld()
         skyDome.position.copy(camera.position)
@@ -2044,19 +2103,22 @@ async function main() {
           u.planes[k].value.set(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant)
         }
         u.camPos.value.copy(camera.position)
-        // Center dense inner flora 18m ahead of camera, and wide outer flora toward view focus!
-        const fxDir = controls.target.x - camera.position.x
-        const fzDir = controls.target.z - camera.position.z
-        const fLen = Math.hypot(fxDir, fzDir) || 1
-        const innerLead = Math.min(20, fLen * 0.65)
-        const outerLead = Math.min(115, fLen * 0.85)
+        // Center dense inner flora & wide outer flora along the camera's ground look direction
+        camera.getWorldDirection(moveFwd)
+        const hLen = Math.hypot(moveFwd.x, moveFwd.z)
+        const dirX = hLen > 0.05 ? moveFwd.x / hLen : -Math.sin(camYaw)
+        const dirZ = hLen > 0.05 ? moveFwd.z / hLen : -Math.cos(camYaw)
+        const camAlt = Math.max(0, camera.position.y - terrainHeightJS(camera.position.x, camera.position.z))
+        const lookDist = moveFwd.y < -0.15 ? Math.min(115, camAlt / -moveFwd.y) : 115
+        const innerLead = Math.min(20, lookDist * 0.6)
+        const outerLead = Math.min(115, lookDist * 0.85)
         u.floraInnerOrigin.value.set(
-          Math.floor((camera.position.x + (fxDir / fLen) * innerLead) / FLORA_INNER_STEP),
-          Math.floor((camera.position.z + (fzDir / fLen) * innerLead) / FLORA_INNER_STEP),
+          Math.floor((camera.position.x + dirX * innerLead) / FLORA_INNER_STEP),
+          Math.floor((camera.position.z + dirZ * innerLead) / FLORA_INNER_STEP),
         )
         u.floraOuterOrigin.value.set(
-          Math.floor((camera.position.x + (fxDir / fLen) * outerLead) / FLORA_OUTER_STEP),
-          Math.floor((camera.position.z + (fzDir / fLen) * outerLead) / FLORA_OUTER_STEP),
+          Math.floor((camera.position.x + dirX * outerLead) / FLORA_OUTER_STEP),
+          Math.floor((camera.position.z + dirZ * outerLead) / FLORA_OUTER_STEP),
         )
         u.focal.value = (innerHeight * 0.5) / Math.tan(T.MathUtils.degToRad(camera.fov * 0.5))
         u.time.value = now * 0.001
@@ -2219,6 +2281,7 @@ async function main() {
 
   document.querySelectorAll('#hud button[data-k]').forEach((b) =>
     b.addEventListener('click', () => {
+      b.blur()
       if (switching) return
       const k = b.dataset.k,
         v = b.dataset.v
@@ -2288,6 +2351,14 @@ async function main() {
     activeWorld.dts.length = activeWorld.gpus.length = activeWorld.cpus.length = 0
     syncButtons()
   }
+  window.__camPose = () => ({
+    x: +camera.position.x.toFixed(2),
+    y: +camera.position.y.toFixed(2),
+    z: +camera.position.z.toFixed(2),
+    yaw: +camYaw.toFixed(3),
+    pitch: +camPitch.toFixed(3),
+    nav: state.nav,
+  })
   window.__readHzb = () => activeWorld?.readHzbSample()
 
   await loadWorld(state.world)
