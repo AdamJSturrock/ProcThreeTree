@@ -6,6 +6,7 @@ export {
   diagnosticViews,
 } from './impostor-settings.js'
 import * as T from 'three'
+import { bc3ByteLength, encodeBC3 } from './bc3.js'
 import { captureVertex, captureFragment, resolveFragment, viewVertex, viewFragment } from './shaders.js'
 
 const up = new T.Vector3(0, 1, 0)
@@ -315,6 +316,63 @@ export function createTreeLOD(
   return lod
 }
 
+function makeBC3Texture(data, size) {
+  const texture = new T.CompressedTexture(
+    [{ data, width: size, height: size }],
+    size,
+    size,
+    T.RGBA_S3TC_DXT5_Format,
+  )
+  texture.minFilter = texture.magFilter = T.LinearFilter
+  texture.generateMipmaps = false
+  texture.flipY = false
+  texture.needsUpdate = true
+  return texture
+}
+
+export function supportsBC3(renderer) {
+  if (!renderer) return false
+  if (renderer.extensions?.has?.('WEBGL_compressed_texture_s3tc')) return true
+  if (renderer.backend?.hasFeature?.('texture-compression-bc')) return true
+  return false
+}
+
+// Read back a baked impostor and BC3-compress its colour+coverage texture (4x
+// smaller in VRAM and downloads), keeping the surface map RGBA8 so depth and
+// octahedral normal precision stay lossless.
+export function compressImpostorAtlas(renderer, atlas) {
+  const { size } = atlas
+  if (size % 4 !== 0) throw RangeError('BC3 compression requires atlas dimensions divisible by 4')
+  const rawBytes = size * size * 4
+  const colourRGBA = new Uint8Array(rawBytes)
+  const surfaceRGBA = new Uint8Array(rawBytes)
+  renderer.readRenderTargetPixels(atlas.target, 0, 0, size, size, colourRGBA, 0, 0)
+  renderer.readRenderTargetPixels(atlas.target, 0, 0, size, size, surfaceRGBA, 0, 1)
+  const colourBC3 = encodeBC3(colourRGBA, size, size, { premultiplied: true })
+  const useBC3 = supportsBC3(renderer)
+  const colourTex = useBC3 ? makeBC3Texture(colourBC3, size) : new T.DataTexture(colourRGBA, size, size)
+  if (!useBC3) {
+    colourTex.minFilter = colourTex.magFilter = T.LinearFilter
+    colourTex.needsUpdate = true
+  }
+  const surfaceTex = new T.DataTexture(surfaceRGBA, size, size)
+  surfaceTex.minFilter = surfaceTex.magFilter = T.LinearFilter
+  surfaceTex.needsUpdate = true
+  const textures = [colourTex, surfaceTex]
+  const colourBytes = useBC3 ? colourBC3.byteLength : rawBytes
+  return {
+    ...atlas,
+    colourFormat: useBC3 ? 'bc3' : 'rgba8',
+    colourBytes,
+    rawColourBytes: rawBytes,
+    bytes: colourBytes + rawBytes,
+    encodedColour: colourBC3,
+    encodedSurface: surfaceRGBA,
+    target: { textures },
+    dispose: () => textures.forEach((t) => t.dispose()),
+  }
+}
+
 // Reuse editor exports in a forest without generating or retaining the source mesh.
 export function loadAtlas(metadata, colour, surface) {
   const settings = impostorSettings({ ...metadata.settings, grid: metadata.grid, tile: metadata.tile })
@@ -328,16 +386,29 @@ export function loadAtlas(metadata, colour, surface) {
     !metadata.center.every(Number.isFinite)
   )
     throw Error('Invalid atlas metadata')
-  const textures = [colour, surface].map((data) => {
-    if (!(data instanceof Uint8Array) || data.byteLength !== info.bytes / 2)
-      throw Error('Invalid atlas byte length')
-    const texture = new T.DataTexture(data, info.size, info.size)
-    texture.minFilter = texture.magFilter = T.LinearFilter
-    texture.needsUpdate = true
-    return texture
-  })
+  const colourFormat = metadata.colourFormat ?? 'rgba8'
+  if (colourFormat !== 'rgba8' && colourFormat !== 'bc3') throw Error('Unsupported atlas colour format')
+  const expectedColour = colourFormat === 'bc3' ? bc3ByteLength(info.size, info.size) : info.bytes / 2
+  if (!(colour instanceof Uint8Array) || colour.byteLength !== expectedColour)
+    throw Error('Invalid atlas byte length')
+  if (!(surface instanceof Uint8Array) || surface.byteLength !== info.bytes / 2)
+    throw Error('Invalid atlas byte length')
+  const colourTex =
+    colourFormat === 'bc3'
+      ? makeBC3Texture(colour, info.size)
+      : new T.DataTexture(colour, info.size, info.size)
+  if (colourFormat !== 'bc3') {
+    colourTex.minFilter = colourTex.magFilter = T.LinearFilter
+    colourTex.needsUpdate = true
+  }
+  const surfaceTex = new T.DataTexture(surface, info.size, info.size)
+  surfaceTex.minFilter = surfaceTex.magFilter = T.LinearFilter
+  surfaceTex.needsUpdate = true
+  const textures = [colourTex, surfaceTex]
   return {
     ...info,
+    colourFormat,
+    bytes: expectedColour + info.bytes / 2,
     settings,
     target: { textures },
     center: new T.Vector3().fromArray(metadata.center),
