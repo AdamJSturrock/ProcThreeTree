@@ -185,7 +185,7 @@ export function buildPatchVertexTSL(evalElevationTSL = null, opts = DEFAULT_PATC
   const relSeaApprox = relCamCenter.add(deltaSea)
   const elev = evalElevationTSL ? evalElevationTSL(N, relSeaApprox) : float(0.0)
 
-  const skirtDrop = max(float(8.0), patchSpan.mul(0.018))
+  const skirtDrop = max(float(28.0), patchSpan.mul(0.055))
   const finalElev = elev.sub(skirt.mul(skirtDrop))
 
   // Group local spherical displacement + radial elevation before adding camera-relative patch anchor
@@ -296,7 +296,7 @@ export function evalPatchVertexJS(
   }
   const unitDir = { x: nx, y: ny, z: nz }
   const elev = evalElevJS ? f32(evalElevJS(unitDir, relSeaApprox)) : 0.0
-  const skirtDrop = f32(Math.max(8.0, f32(patchSpan * f32(0.018))))
+  const skirtDrop = f32(Math.max(28.0, f32(patchSpan * f32(0.055))))
   const finalElev = f32(elev - f32(skirtF * skirtDrop))
 
   const dispX = f32(dSeaX + f32(nx * finalElev))
@@ -580,7 +580,7 @@ export class PlanetQuadtree {
     }
   }
 
-  update(camera, elevBoundsFn = null) {
+  update(camera, elevBoundsFn = null, splitScaleOverride = null) {
     if (typeof camera.updateMatrixWorld === 'function') {
       camera.updateMatrixWorld()
     }
@@ -685,40 +685,7 @@ export class PlanetQuadtree {
           if (dotCamPatch < Math.cos(maxVisAngle)) return
         }
 
-        // 2) Camera-relative frustum cull:
-        //    - Outer bounding sphere (centerRelCam, patchChordRadius * 1.12 + 4500)
-        //    - Exact radial capsule ([P_low, P_high], patchChordRadius * 1.12 + 32) so small
-        //      patches behind the camera are culled cleanly without clipping tall peaks!
-        const patchWorldSpan = (2.0 * halfUV * R_PLANET) / Lc
-        const skirtDrop = Math.max(8.0, patchWorldSpan * 0.018)
-        const seaRelX = ncx * R_PLANET - camX
-        const seaRelY = -R_PLANET + ncy * R_PLANET - camY
-        const seaRelZ = ncz * R_PLANET - camZ
-
-        const sphereRadius = patchChordRadius * 1.12 + Math.max(4500.0, Math.abs(maxElev) + 1000.0)
-        const lowShift = minElev - skirtDrop
-        const highShift = Math.max(3500.0, maxElev)
-        const lowX = seaRelX + ncx * lowShift
-        const lowY = seaRelY + ncy * lowShift
-        const lowZ = seaRelZ + ncz * lowShift
-        const highX = seaRelX + ncx * highShift
-        const highY = seaRelY + ncy * highShift
-        const highZ = seaRelZ + ncz * highShift
-        const capRadius = patchChordRadius * 1.12 + 32.0
-
-        for (let p = 0; p < 24; p += 4) {
-          const pnx = planes[p]
-          const pny = planes[p + 1]
-          const pnz = planes[p + 2]
-          const pd = planes[p + 3]
-          const distCenter = pnx * seaRelX + pny * seaRelY + pnz * seaRelZ + pd
-          if (distCenter < -sphereRadius) return
-          const distLow = pnx * lowX + pny * lowY + pnz * lowZ + pd
-          const distHigh = pnx * highX + pny * highY + pnz * highZ + pd
-          if (distLow < -capRadius && distHigh < -capRadius) return
-        }
-
-        // 3) Exact Float64 closest-point surface distance for subdivision decision
+        // 2) Exact Float64 closest-point surface distance (used for near-plane guard & subdivision)
         const wProj = relCX * ox + relCY * oy + relCZ * oz
         let uNear = uC
         let vNear = vC
@@ -749,6 +716,44 @@ export class PlanetQuadtree {
           -R_PLANET + nny * nearWorldR - camY,
           nnz * nearWorldR - camZ,
         )
+
+        // 3) Crack-proof camera-relative frustum cull:
+        //    - Inflated outer bounding sphere (patchChordRadius * 1.32 + max(5500, |maxElev| + 1500))
+        //    - Inflated radial capsule (patchChordRadius * 1.32 + 96) with deepened skirt bounds
+        //    - Never near-plane cull (p === 16, plane index 4) foreground/mid-altitude patches within
+        //      patchChordRadius * 2.2 of the camera so curved patches cannot open square holes!
+        const patchWorldSpan = (2.0 * halfUV * R_PLANET) / Lc
+        const skirtDrop = Math.max(28.0, patchWorldSpan * 0.055)
+        const seaRelX = ncx * R_PLANET - camX
+        const seaRelY = -R_PLANET + ncy * R_PLANET - camY
+        const seaRelZ = ncz * R_PLANET - camZ
+        const seaRelDist = Math.hypot(seaRelX, seaRelY, seaRelZ)
+        const skipNearPlane =
+          distToPatchSurface64 <= patchChordRadius * 2.2 || seaRelDist <= patchChordRadius * 2.2
+
+        const sphereRadius = patchChordRadius * 1.32 + Math.max(5500.0, Math.abs(maxElev) + 1500.0)
+        const lowShift = minElev - skirtDrop
+        const highShift = Math.max(3500.0, maxElev)
+        const lowX = seaRelX + ncx * lowShift
+        const lowY = seaRelY + ncy * lowShift
+        const lowZ = seaRelZ + ncz * lowShift
+        const highX = seaRelX + ncx * highShift
+        const highY = seaRelY + ncy * highShift
+        const highZ = seaRelZ + ncz * highShift
+        const capRadius = patchChordRadius * 1.32 + 96.0
+
+        for (let p = 0; p < 24; p += 4) {
+          if (p === 16 && skipNearPlane) continue
+          const pnx = planes[p]
+          const pny = planes[p + 1]
+          const pnz = planes[p + 2]
+          const pd = planes[p + 3]
+          const distCenter = pnx * seaRelX + pny * seaRelY + pnz * seaRelZ + pd
+          if (distCenter < -sphereRadius) return
+          const distLow = pnx * lowX + pny * lowY + pnz * lowZ + pd
+          const distHigh = pnx * highX + pny * highY + pnz * highZ + pd
+          if (distLow < -capRadius && distHigh < -capRadius) return
+        }
 
         const subdivSpan = (2.0 * halfUV * R_PLANET) / Math.min(Lc, Ln)
         const splitDist = subdivSpan * splitFactor
@@ -782,7 +787,11 @@ export class PlanetQuadtree {
     }
 
     // Adaptive splitScale: never drop leaf patches (0 holes even in extreme wide-FOV views)
-    let effSplit = this.splitScale
+    const baseSplit =
+      typeof splitScaleOverride === 'number' && Number.isFinite(splitScaleOverride) && splitScaleOverride > 0.0
+        ? splitScaleOverride
+        : this.splitScale
+    let effSplit = baseSplit
     let count = traverseWithSplit(effSplit)
     let attempts = 0
     while (count > this.maxPatches && attempts < 8 && effSplit > 0.45) {
@@ -826,10 +835,10 @@ export class PlanetQuadtree {
 
       let morphStartDist = 0.0
       let morphInvRange = 0.0
-      if (level > 0 && parentSplitDist > 0.0) {
-        // Deterministic level-based morph range guarantees zero morphK mismatch across u=0 / v=0 cube seams
+      if (level > 0) {
+        // Strictly deterministic level-based morph range guarantees identical morphK on shared edges (zero cracks!)
         const nominalParentSpan = (2.0 * R_PLANET) / Math.pow(2.0, level - 1)
-        const sharedSplitDist = Math.max(parentSplitDist, nominalParentSpan * effSplit)
+        const sharedSplitDist = nominalParentSpan * effSplit
         morphStartDist = sharedSplitDist * 0.64
         const morphEndDist = sharedSplitDist * 0.98
         morphInvRange = 1.0 / Math.max(1e-3, morphEndDist - morphStartDist)

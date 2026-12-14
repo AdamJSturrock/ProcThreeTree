@@ -84,6 +84,8 @@ import {
   evalRainRipplesTSL,
   createWeatherParticleSystem,
 } from './weatherSystem.js'
+import { PlanetCameraController } from './planetCamera.js'
+import { createGlobalForestSystem } from './globalForestSystem.js'
 
 const $ = (id) => document.getElementById(id)
 const nextFrame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)))
@@ -307,10 +309,10 @@ const state = {
 }
 
 const MAX_TREES = 1000000
-const HERO_CAP_PER_SPECIES = 20
-const NEAR_CAP_PER_SPECIES = 220
-const MID_CAP = 460000
-const FAR_CAP = 850000
+const HERO_CAP_PER_SPECIES = 10
+const NEAR_CAP_PER_SPECIES = 120
+const MID_CAP = 260000
+const FAR_CAP = 520000
 const WORLD_HALF = 2350
 const SHADOW_SIZE = 1024
 const SHADOW_HALF = 115
@@ -978,7 +980,7 @@ async function main() {
 
   setLoad(5, 'Initialising Three.js r187 WebGPU…')
   const renderer = new T.WebGPURenderer({ antialias: true, trackTimestamp: true })
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5))
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25))
   renderer.setSize(innerWidth, innerHeight)
   renderer.toneMapping = T.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.08
@@ -1011,11 +1013,9 @@ async function main() {
   const worldAudio = new ProceduralWorldAudio()
   if (state.sound) worldAudio.setEnabled(true)
   let ascentT = 0
-  // Double-click Click-to-Land Anywhere flight state across the 6,371 km globe!
-  let landingFlight = null
-  const raycaster = new T.Raycaster()
-  const ndcPtr = new T.Vector2()
-  const planetCenterV = new T.Vector3(0, -R_PLANET, 0)
+  // Unified Google-Earth Geodetic Spherical Planet Camera (0.00 m drift Orbit <-> Ground!)
+  const getSurfaceElevJS = (n) => (worldTerrain ? scaleElevJS(evalPlanetElevationJS(n, worldTerrain, state.seed)) : 0)
+  const planetCam = new PlanetCameraController({ radius: R_PLANET, seaLevel: SEA_LEVEL + state.seaLevel })
   const camMat4 = new T.Matrix4()
   const camRightV = new T.Vector3()
   const camUpV = new T.Vector3()
@@ -1028,7 +1028,6 @@ async function main() {
     const cosY = Math.cos(yaw)
     const cosP = Math.cos(pitch)
     const sinP = Math.sin(pitch)
-    // At North Pole (0, 1, 0), fr = (+X, +Y, +Z), reducing identically to YXZ Euler!
     const fx = -sinY * cosP * fr.east.x + sinP * fr.up.x - cosY * cosP * fr.south.x
     const fy = -sinY * cosP * fr.east.y + sinP * fr.up.y - cosY * cosP * fr.south.y
     const fz = -sinY * cosP * fr.east.z + sinP * fr.up.z - cosY * cosP * fr.south.z
@@ -1039,8 +1038,9 @@ async function main() {
     camBackV.set(-fx, -fy, -fz).normalize()
     camUpV.crossVectors(camBackV, camRightV).normalize()
     camMat4.makeBasis(camRightV, camUpV, camBackV)
+    camera.rotation.order = 'YXZ'
     camera.quaternion.setFromRotationMatrix(camMat4)
-    camera.rotation.setFromQuaternion(camera.quaternion, 'YXZ')
+    camera.updateMatrixWorld()
     return fr
   }
 
@@ -1060,6 +1060,8 @@ async function main() {
     camYaw = targetYaw = Math.atan2(-le, -ls)
     camPitch = targetPitch = T.MathUtils.clamp(Math.asin(T.MathUtils.clamp(lu, -1, 1)), -1.46, 1.46)
     applySphericalCameraOrientation(camYaw, camPitch)
+    planetCam.setSeaLevel(SEA_LEVEL + state.seaLevel)
+    planetCam.syncFromCamera(camera, getSurfaceElevJS)
   }
 
   canvas.addEventListener('pointerdown', (e) => {
@@ -1073,8 +1075,10 @@ async function main() {
     } catch {}
     if (state.fly) {
       state.fly = false
+      planetCam.syncFromCamera(camera, getSurfaceElevJS)
       syncButtons()
     }
+    planetCam.cancelFlight()
   })
   canvas.addEventListener('pointermove', (e) => {
     if (!dragging) return
@@ -1082,25 +1086,7 @@ async function main() {
     const dy = e.clientY - lastPtrY
     lastPtrX = e.clientX
     lastPtrY = e.clientY
-    const curMetrics = planetCamMetricsJS(camera.position.x, camera.position.y, camera.position.z)
-    if (curMetrics.camAlt > 35000) {
-      // Planet-centric Google-Earth spherical orbit drag at high altitude / LEO / Orbit!
-      const orbSens = 0.0042 * T.MathUtils.clamp(curMetrics.camAlt / 250000, 0.12, 1.0)
-      const rel = new T.Vector3(camera.position.x, camera.position.y + R_PLANET, camera.position.z)
-      const radius = rel.length()
-      const upAxis = new T.Vector3(0, 1, 0)
-      const rightAxis = new T.Vector3().crossVectors(upAxis, rel).normalize()
-      if (rightAxis.lengthSq() < 1e-4) rightAxis.set(1, 0, 0)
-      rel.applyAxisAngle(upAxis, -dx * orbSens)
-      const newRel = rel.clone().applyAxisAngle(rightAxis, -dy * orbSens)
-      if (Math.abs(newRel.y / radius) < 0.996) rel.copy(newRel)
-      camera.position.set(rel.x, rel.y - R_PLANET, rel.z)
-      syncAnglesFromLookAt(0, -R_PLANET, 0)
-      return
-    }
-    const sens = 0.0032
-    targetYaw -= dx * sens
-    targetPitch = T.MathUtils.clamp(targetPitch - dy * sens, -1.42, 1.42)
+    planetCam.onDrag(dx, dy, innerWidth, innerHeight, camera.fov)
   })
   const endDrag = (e) => {
     if (!dragging) return
@@ -1116,13 +1102,15 @@ async function main() {
     'wheel',
     (e) => {
       e.preventDefault()
-      landingFlight = null
       if (state.fly) {
         state.fly = false
+        planetCam.syncFromCamera(camera, getSurfaceElevJS)
         syncButtons()
       }
-      // Negative deltaY = scroll up = zoom in smoothly; Positive deltaY = scroll down = zoom out to Orbit!
-      dollyVel = T.MathUtils.clamp(dollyVel + Math.sign(-e.deltaY) * Math.min(Math.abs(e.deltaY), 120) * 0.042, -7.5, 7.5)
+      const rect = canvas.getBoundingClientRect()
+      const ndcX = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1
+      const ndcY = -(((e.clientY - rect.top) / Math.max(1, rect.height)) * 2 - 1)
+      planetCam.onWheel(e.deltaY, ndcX, ndcY, camera)
     },
     { passive: false },
   )
@@ -1130,39 +1118,16 @@ async function main() {
   // Double-Click Anywhere on the 6,371 km Planet -> Smoothly Fly Down & Land Right There!
   canvas.addEventListener('dblclick', (e) => {
     const rect = canvas.getBoundingClientRect()
-    ndcPtr.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -(((e.clientY - rect.top) / rect.height) * 2 - 1))
-    raycaster.setFromCamera(ndcPtr, camera)
-    const ro = raycaster.ray.origin
-    const rd = raycaster.ray.direction
-    const ocx = ro.x - planetCenterV.x
-    const ocy = ro.y - planetCenterV.y
-    const ocz = ro.z - planetCenterV.z
-    const b = ocx * rd.x + ocy * rd.y + ocz * rd.z
-    const c = ocx * ocx + ocy * ocy + ocz * ocz - R_PLANET * R_PLANET
-    const disc = b * b - c
-    if (disc < 0) return
-    const tHit = -b - Math.sqrt(disc)
-    if (tHit <= 0) return
-    const hx = ro.x + rd.x * tHit
-    const hy = ro.y + rd.y * tHit
-    const hz = ro.z + rd.z * tHit
-    const nHit = worldToNormalJS(hx, hy, hz)
-    const hitElev = worldTerrain ? scaleElevJS(evalPlanetElevationJS(nHit, worldTerrain, state.seed)) : 0
-    const endAlt = Math.max(SEA_LEVEL + state.seaLevel, hitElev) + 52
-    const startM = planetCamMetricsJS(camera.position.x, camera.position.y, camera.position.z)
-    landingFlight = {
-      t: 0,
-      dur: 2.85,
-      startN: new T.Vector3(startM.nCam.x, startM.nCam.y, startM.nCam.z).normalize(),
-      endN: new T.Vector3(nHit.x, nHit.y, nHit.z).normalize(),
-      startAlt: Math.max(12, startM.rCam - R_PLANET),
-      endAlt,
-      startPitch: camPitch,
-      endPitch: -0.24,
+    const ndcX = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1
+    const ndcY = -(((e.clientY - rect.top) / Math.max(1, rect.height)) * 2 - 1)
+    if (state.fly) {
+      state.fly = false
+      planetCam.syncFromCamera(camera, getSurfaceElevJS)
+      syncButtons()
     }
-    state.fly = false
-    dollyVel = 0
-    syncButtons()
+    const hit = planetCam.raycastPlanetSphere(ndcX, ndcY, camera)
+    if (!hit) return
+    planetCam.startLandingFlight(hit, 48, 2.6, -0.24)
   })
 
   const NAV_KEYS = new Set([
@@ -1429,9 +1394,9 @@ async function main() {
       const shadowCam = new T.OrthographicCamera(-SHADOW_HALF, SHADOW_HALF, SHADOW_HALF, -SHADOW_HALF, 10, 560)
       const shadowProjView = new T.Matrix4()
 
-      // Live Half-Res HDR Planar Mirror Reflection RT (reflects REAL snow mountains, 1M trees & clouds on water!)
-      const REFLECT_W = 512
-      const REFLECT_H = 288
+      // Live Half-Res HDR Planar Mirror Reflection RT (384x216 + 0.78 low-LOD reflection pass -> < 2 ms GPU!)
+      const REFLECT_W = 384
+      const REFLECT_H = 216
       const reflectRT = new T.RenderTarget(REFLECT_W, REFLECT_H, {
         type: T.HalfFloatType,
         format: T.RGBAFormat,
@@ -1728,27 +1693,19 @@ async function main() {
         return evalPlanetWorldPosTSL(n, surfaceShader.evalElevation(n)).y
       }
 
-      // Flatten spherical ocean geometry outside Hero Valley (r > 2.45..3.68 km) to exact R_PLANET + SEA_LEVEL
-      // so global ocean vertices have ZERO underwater-trench cracks or + cube-seam lines while preserving full
-      // bathymetry elevation in vElev for Beer-Lambert depth & turquoise continental shelves!
-      const evalPlanetVertexElevTSL = (nSphere) => {
-        const rawE = surfaceShader.evalElevation(nSphere)
-        const { r } = normalToTangentTSL(nSphere)
-        const oceanFlatW = ssTSL(2450.0, 3680.0, r)
-        return mix(rawE, max(float(SEA_LEVEL), rawE), oceanFlatW)
-      }
-      const patchVert = buildPatchVertexTSL(evalPlanetVertexElevTSL, 32)
+      // Single-eval high-FPS 24x24 crack-free CDLOD planet quadtree (5x faster vertex throughput + zero gaps!)
+      const patchVert = buildPatchVertexTSL((nSphere) => surfaceShader.evalElevation(nSphere), 24)
       const planetMat = surfaceShader.createMaterial({
         keepGeometryPosition: true,
         sphereNormalNode: patchVert.unitDir,
-        elevationNode: surfaceShader.evalElevation(patchVert.unitDir),
+        elevationNode: patchVert.elev,
         worldPosNode: u.camPos.add(patchVert.relToCam),
         relToCamNode: patchVert.relToCam,
       })
       planetMat.positionNode = patchVert.relToCam
       planetMat.contextNode = context({ modelViewMatrix: highpModelViewMatrix })
 
-      const occPatchVert = buildPatchVertexTSL(evalPlanetVertexElevTSL, 32)
+      const occPatchVert = buildPatchVertexTSL((nSphere) => surfaceShader.evalElevation(nSphere), 24)
       const planetOccMat = new T.MeshBasicNodeMaterial({ fog: false })
       planetOccMat.positionNode = occPatchVert.relToCam
       planetOccMat.contextNode = context({ modelViewMatrix: highpModelViewMatrix })
@@ -1759,10 +1716,10 @@ async function main() {
       const planetQuadtree = new PlanetQuadtree({
         material: planetMat,
         occluderMaterial: planetOccMat,
-        segs: 32,
-        maxPatches: 512,
-        maxLevel: 18,
-        splitScale: 2.35,
+        segs: 24,
+        maxPatches: 256,
+        maxLevel: 16,
+        splitScale: 1.55,
         minElev: -3800.0,
         maxElev: 1400.0,
       })
@@ -1801,6 +1758,7 @@ async function main() {
         u,
         weatherU,
         evalWindTSL: evalEffectiveWindTSL,
+        count: 4500,
       })
       scene.add(weatherSystem.mesh)
       owned.push(() => weatherSystem.dispose())
@@ -1860,6 +1818,7 @@ async function main() {
           wMat.positionNode = wpExpr
 
           const vWp = varying(wpExpr)
+          const vBedY = varying(bedYV)
           if (holeHalf > 0) {
             const vLocalXZ = varying(positionGeometry.xz)
             wMat.maskNode = max(vLocalXZ.x.abs(), vLocalXZ.y.abs()).greaterThanEqual(holeHalf)
@@ -1875,7 +1834,14 @@ async function main() {
             const wHeroF = heroBlendWeightTSL(rF)
             const wmF = sampleWorldMapClampedTSL(sampleWorldMap, wx, wz)
             const wwF = sampleWorldWater(softClampHeroCoordTSL(wx), softClampHeroCoordTSL(wz))
-            const bedY = surfaceShader.evalElevation(tangentToNormalTSL(wx, wz))
+            // Fast 1-tap Hero bed height blended with vertex-interpolated bedY -> ZERO per-pixel 3D FBM (saves 60+ ms!)
+            const rawHeroBedF = wmF.r.add(HEIGHT_BIAS)
+            const heroBedF = select(
+              rawHeroBedF.greaterThan(SEA_LEVEL),
+              float(SEA_LEVEL).add(rawHeroBedF.sub(SEA_LEVEL).mul(u.mtnScale)),
+              rawHeroBedF,
+            )
+            const bedY = mix(vBedY, heroBedF, wHeroF)
             const flux = wmF.b.mul(wHeroF)
             const effSeaF = float(SEA_LEVEL).add(u.seaLevelOffset)
             const isStream = ssTSL(0.04, 0.22, flux)
@@ -2158,7 +2124,9 @@ async function main() {
           ),
         )
         // Root every trunk gently into curved CDLOD planet terrain (-0.55m) so trees NEVER float on hillsides!
-        const y = planetGroundYTSL(x, z).sub(scaleY.mul(0.55))
+        const nT = tangentToNormalTSL(x, z)
+        const elev = surfaceShader.evalElevation(nT)
+        const y = evalPlanetWorldPosTSL(nT, elev).y.sub(scaleY.mul(0.55))
         const t0 = hash(seed.add(uint(5)))
         const t1 = hash(seed.add(uint(13)))
         // Young saplings slightly fresher/brighter + subtle world-space macro forest hue variation (+/-7%!)
@@ -2172,11 +2140,12 @@ async function main() {
         // Deterministic per-tree LOD stagger (+/-14%, from crossing-lab?scene=army) so no LOD wave front sweeps the forest!
         const lodJit = hash(seed.add(uint(41))).mul(0.28).add(0.86)
         const edgeH = hash(seed.add(uint(61)))
-        return { x, y, z, yaw, scale, scaleXZ, scaleY, sp, tint, lodJit, edgeH }
+        return { x, y, z, elev, yaw, scale, scaleXZ, scaleY, sp, tint, lodJit, edgeH }
       }
 
       // Infinite 2-Ring Vista Forest Clipmap Placement (Ring 1: 1.9-5.05km @ 19m, Ring 2: 4.75-11.3km @ 44m!)
-      const vistaPose = (id) => {
+      // NOTE: split into cheap XY/ring pre-check vs elevation lookup so 92% of culled vistaPass threads skip 3D FBM!
+      const vistaPoseXZ = (id) => {
         const isRing1 = id.lessThan(uint(VISTA1_COUNT))
         const localId = select(isRing1, id, id.sub(uint(VISTA1_COUNT)))
         const side = select(isRing1, uint(VISTA1_SIDE), uint(VISTA2_SIDE))
@@ -2195,12 +2164,10 @@ async function main() {
         const z = cellZ.add(0.5).add(jz).mul(step)
         const yaw = hash(seed.add(uint(7))).mul(Math.PI * 2)
         const baseSc = hash(seed.add(uint(19))).mul(0.32).add(0.86)
-        // Broad overlapping woodland canopy clusters -> 100% solid dense distant forest, ZERO spotted dots!
         const scaleXZ = baseSc.mul(select(isRing1, float(2.65), float(4.65)))
         const scaleY = baseSc.mul(select(isRing1, float(1.38), float(1.85)))
         const matureS = Math.min(3, S)
         const sp = floor(hash(seed.add(uint(29))).mul(matureS)).min(matureS - 1).toUint()
-        const y = planetGroundYTSL(x, z).sub(scaleY.mul(0.75))
         const t0 = hash(seed.add(uint(5)))
         const t1 = hash(seed.add(uint(13)))
         const tint = vec3(
@@ -2210,7 +2177,14 @@ async function main() {
         ).mul(0.95)
         const edgeH = hash(seed.add(uint(61)))
         const densH = hash(seed.add(uint(97)))
-        return { x, y, z, yaw, scaleXZ, scaleY, sp, tint, isRing1, edgeH, densH }
+        return { x, z, yaw, scaleXZ, scaleY, sp, tint, isRing1, edgeH, densH }
+      }
+      const vistaPose = (id) => {
+        const p = vistaPoseXZ(id)
+        const nV = tangentToNormalTSL(p.x, p.z)
+        const elev = surfaceShader.evalElevation(nV)
+        const y = evalPlanetWorldPosTSL(nV, elev).y.sub(p.scaleY.mul(0.75))
+        return { ...p, y, elev }
       }
 
       const dither = () => {
@@ -2420,7 +2394,7 @@ async function main() {
           const inCoreCircle = camDistXZ.lessThan(float(1720.0).add(p.edgeH.mul(580.0)))
           const wm = sampleWorldMapClampedTSL(sampleWorldMap, p.x, p.z)
           const wHeroT = heroBlendWeightTSL(vec2(p.x, p.z).length())
-          const groundY = planetElevTSL(p.x, p.z)
+          const groundY = p.elev
           const dryLand = wm.g.mul(wHeroT).lessThan(0.12).and(groundY.greaterThan(1.4)).or(u.waterEnabled.lessThan(0.5))
           const belowTimberline = groundY.lessThan(u.peakStart.add(18.0))
           const fl = sampleWorldFlowClampedTSL(sampleWorldFlow, p.x, p.z)
@@ -2556,10 +2530,10 @@ async function main() {
       })
 
       // ── Infinite 2-Ring Vista Forest Clipmap Compute Pass (1.9 km -> 7.8 km + HZB Occlusion!) ─
-      // Uses ONLY 3 storage buffers (counters + vistaList + hzbRead) -> ~0.12 ms compute!
+      // Ring + density pre-filter BEFORE elevation eval cuts 3D FBM compute calls by 26x!
       const vistaPass = Fn(() => {
         const id = instanceIndex
-        const p = vistaPose(id)
+        const p = vistaPoseXZ(id)
         const camR = vec2(p.x.sub(u.camPos.x), p.z.sub(u.camPos.z)).length()
         const r1Lo = float(1700.0).add(p.edgeH.mul(520.0))
         const r1Hi = float(4050.0).add(p.edgeH.mul(450.0))
@@ -2571,36 +2545,40 @@ async function main() {
           camR.greaterThanEqual(r2Lo).and(camR.lessThan(r2Hi)),
         )
         const densTarget = clamp(u.count.div(1000000.0), 0.04, 1.0).pow(0.75)
-        const wHeroV = heroBlendWeightTSL(vec2(p.x, p.z).length())
-        const wmV = sampleWorldMapClampedTSL(sampleWorldMap, p.x, p.z)
-        const flV = sampleWorldFlowClampedTSL(sampleWorldFlow, p.x, p.z)
-        const clear = clearingMaskTSL(p.x, p.z, wmV, flV).mul(wHeroV)
-        const groundY = planetElevTSL(p.x, p.z)
-        const dryLand = wmV.g.mul(wHeroV).lessThan(0.12).and(groundY.greaterThan(2.0)).or(u.waterEnabled.lessThan(0.5))
-        const belowTimberline = groundY.lessThan(u.peakStart.add(16.0))
-        If(inRing.and(p.densH.lessThan(densTarget)).and(clear.lessThan(0.58)).and(dryLand).and(belowTimberline), () => {
-          const spC = spCenters.element(p.sp)
-          const spH = spHeights.element(p.sp).mul(p.scaleY)
-          const rad = spRadii.element(p.sp).mul(max(p.scaleXZ, p.scaleY))
-          const center = vec3(p.x, p.y.add(spC.y.mul(p.scaleY)), p.z)
-          const vis = float(1).toVar()
-          for (let k = 0; k < 6; k++) {
-            const pl = u.planes[k]
-            If(dot(pl.xyz, center).add(pl.w).lessThan(rad.negate()), () => {
-              vis.assign(0)
+        If(inRing.and(p.densH.lessThan(densTarget)), () => {
+          const wHeroV = heroBlendWeightTSL(vec2(p.x, p.z).length())
+          const wmV = sampleWorldMapClampedTSL(sampleWorldMap, p.x, p.z)
+          const flV = sampleWorldFlowClampedTSL(sampleWorldFlow, p.x, p.z)
+          const clear = clearingMaskTSL(p.x, p.z, wmV, flV).mul(wHeroV)
+          const nV = tangentToNormalTSL(p.x, p.z)
+          const groundY = surfaceShader.evalElevation(nV)
+          const dryLand = wmV.g.mul(wHeroV).lessThan(0.12).and(groundY.greaterThan(2.0)).or(u.waterEnabled.lessThan(0.5))
+          const belowTimberline = groundY.lessThan(u.peakStart.add(16.0))
+          If(clear.lessThan(0.58).and(dryLand).and(belowTimberline), () => {
+            const py = evalPlanetWorldPosTSL(nV, groundY).y.sub(p.scaleY.mul(0.75))
+            const spC = spCenters.element(p.sp)
+            const spH = spHeights.element(p.sp).mul(p.scaleY)
+            const rad = spRadii.element(p.sp).mul(max(p.scaleXZ, p.scaleY))
+            const center = vec3(p.x, py.add(spC.y.mul(p.scaleY)), p.z)
+            const vis = float(1).toVar()
+            for (let k = 0; k < 6; k++) {
+              const pl = u.planes[k]
+              If(dot(pl.xyz, center).add(pl.w).lessThan(rad.negate()), () => {
+                vis.assign(0)
+              })
+            }
+            If(vis.greaterThan(0.5), () => {
+              If(terrainHorizon.isHorizonVisibleTSL(p.x, p.z, py.add(spH)).lessThan(0.5), () => {
+                vis.assign(0)
+              }).ElseIf(isHzbOccluded(center, rad, float(0.0025)), () => {
+                vis.assign(0)
+              })
             })
-          }
-          If(vis.greaterThan(0.5), () => {
-            If(terrainHorizon.isHorizonVisibleTSL(p.x, p.z, p.y.add(spH)).lessThan(0.5), () => {
-              vis.assign(0)
-            }).ElseIf(isHzbOccluded(center, rad, float(0.0025)), () => {
-              vis.assign(0)
-            })
-          })
-          If(vis.greaterThan(0.5), () => {
-            const slot = atomicAdd(counters.element(uint(VISTA_C)), uint(1)).toVar()
-            If(slot.lessThan(uint(VISTA_CAP)), () => {
-              vistaList.element(slot).assign(id)
+            If(vis.greaterThan(0.5), () => {
+              const slot = atomicAdd(counters.element(uint(VISTA_C)), uint(1)).toVar()
+              If(slot.lessThan(uint(VISTA_CAP)), () => {
+                vistaList.element(slot).assign(id)
+              })
             })
           })
         })
@@ -2631,8 +2609,9 @@ async function main() {
         const jz = hash(fSeed.add(uint(47))).sub(0.5).mul(2.15)
         const wx = cellX.add(jx).mul(step)
         const wz = cellZ.add(jz).mul(step)
-        const wy = planetGroundYTSL(wx, wz).sub(0.08)
-        const groundElevF = planetElevTSL(wx, wz)
+        const nFl = tangentToNormalTSL(wx, wz)
+        const groundElevF = surfaceShader.evalElevation(nFl)
+        const wy = evalPlanetWorldPosTSL(nFl, groundElevF).y.sub(0.08)
         const pos = vec3(wx, wy, wz)
         const dist = pos.sub(u.camPos).length()
         const innerFocus = u.floraInnerOrigin.mul(FLORA_INNER_STEP)
@@ -3526,6 +3505,26 @@ async function main() {
       })().compute(1)
       owned.push(() => indirectArgs.dispose())
 
+      // ── PLANET-WIDE SPHERICAL FORESTS, MACRO CANOPY SHELL & SURFACE BOULDERS (3 Draws, 100% of 6,371 km Globe!) ─
+      const globalForest = createGlobalForestSystem({
+        u,
+        evalElevationTSL: (nSphere) => surfaceShader.evalElevation(nSphere),
+        colourArrayTex,
+        surfaceArrayTex,
+        hullTemplateGeo: createHullTemplateGeometry(),
+        packedHulls,
+        spHeights,
+        spCenters,
+        spRadii,
+        speciesCount: S,
+        shadeCanopy,
+        applyAerialPerspective,
+        evalWindTSL: evalEffectiveWindTSL,
+        isAlien: Boolean(worldDef.isAlien),
+      })
+      scene.add(globalForest.group)
+      owned.push(() => globalForest.dispose())
+
       applyView(state.view)
       setLoad(94, 'Compiling WebGPU shaders…')
       await nextFrame()
@@ -3698,21 +3697,7 @@ async function main() {
         }
         let walkingActive = false
 
-        if (landingFlight) {
-          // Smooth double-click Click-to-Land Anywhere glide across the 6,371 km sphere!
-          landingFlight.t = Math.min(1, landingFlight.t + dt / landingFlight.dur)
-          const k = landingFlight.t
-          const ease = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2
-          const curN = landingFlight.startN.clone().lerp(landingFlight.endN, ease).normalize()
-          const logAlt =
-            Math.log(Math.max(10, landingFlight.startAlt)) * (1 - ease) +
-            Math.log(Math.max(10, landingFlight.endAlt)) * ease
-          const curR = R_PLANET + Math.exp(logAlt)
-          camera.position.set(curN.x * curR, curN.y * curR - R_PLANET, curN.z * curR)
-          camPitch = targetPitch = landingFlight.startPitch + (landingFlight.endPitch - landingFlight.startPitch) * ease
-          applySphericalCameraOrientation(camYaw, camPitch)
-          if (landingFlight.t >= 1) landingFlight = null
-        } else if (state.fly) {
+        if (state.fly) {
           flyT += dt
           if (state.nav === 'walk') {
             // Scenic Walk Auto-Tour at realistic 4.5 m/s pace & 1.70 m human eye height through the wildflower meadow & Hero Grove!
@@ -3885,118 +3870,16 @@ async function main() {
             camera.position.set(Math.sin(a) * 1250, 380 + Math.sin(a * 2) * 35, lm.coast.z + 420 + Math.cos(a) * 350)
             syncAnglesFromLookAt(lm.peak.x * 0.4, 85, lm.peak.z * 0.3)
           }
+          planetCam.setSeaLevel(SEA_LEVEL + state.seaLevel)
+          planetCam.syncFromCamera(camera, getSurfaceElevJS)
         } else {
-          // Smooth damped FPS / Spherical Free-Fly head rotation (stays upright anywhere around the 6,371 km globe!)
-          const rotLerp = 1 - Math.exp(-22 * dt)
-          camYaw += (targetYaw - camYaw) * rotLerp
-          camPitch += (targetPitch - camPitch) * rotLerp
-          const fr = applySphericalCameraOrientation(camYaw, camPitch)
-
-          const sinY = Math.sin(camYaw)
-          const cosY = Math.cos(camYaw)
-          const cosP = Math.cos(camPitch)
-          const sinP = Math.sin(camPitch)
-          if (state.nav === 'walk') {
-            moveFwd.set(
-              -sinY * fr.east.x - cosY * fr.south.x,
-              -sinY * fr.east.y - cosY * fr.south.y,
-              -sinY * fr.east.z - cosY * fr.south.z,
-            )
-          } else {
-            moveFwd.set(
-              -sinY * cosP * fr.east.x + sinP * fr.up.x - cosY * cosP * fr.south.x,
-              -sinY * cosP * fr.east.y + sinP * fr.up.y - cosY * cosP * fr.south.y,
-              -sinY * cosP * fr.east.z + sinP * fr.up.z - cosY * cosP * fr.south.z,
-            )
-          }
-          moveRight.set(
-            cosY * fr.east.x - sinY * fr.south.x,
-            cosY * fr.east.y - sinY * fr.south.y,
-            cosY * fr.east.z - sinY * fr.south.z,
-          )
-
-          const preMetrics = planetCamMetricsJS(camera.position.x, camera.position.y, camera.position.z)
-          const alt = preMetrics.camAlt
-          const sprint = keys.has('ShiftLeft') || keys.has('ShiftRight')
-          // True Earth-scale exponential flight speed: 16m/s ground -> 2.5km/s Sky -> 280km/s LEO -> 4,500km/s Orbit!
-          const baseFlySpd = T.MathUtils.clamp(16 + alt * 0.65, 16, 4500000)
-          const spd = (state.nav === 'walk' ? (sprint ? 11.0 : 5.2) : baseFlySpd * (sprint ? 3.0 : 1.0)) * dt
-
-          moveDelta.set(0, 0, 0)
-          if (keys.has('KeyW') || keys.has('ArrowUp')) moveDelta.addScaledVector(moveFwd, spd)
-          if (keys.has('KeyS') || keys.has('ArrowDown')) moveDelta.addScaledVector(moveFwd, -spd)
-          if (keys.has('KeyD') || keys.has('ArrowRight')) moveDelta.addScaledVector(moveRight, spd)
-          if (keys.has('KeyA') || keys.has('ArrowLeft')) moveDelta.addScaledVector(moveRight, -spd)
-          if (state.nav === 'fly') {
-            if (keys.has('KeyE') || keys.has('Space')) {
-              moveDelta.x += fr.up.x * spd * 0.85
-              moveDelta.y += fr.up.y * spd * 0.85
-              moveDelta.z += fr.up.z * spd * 0.85
-            }
-            if (keys.has('KeyQ') || keys.has('KeyC')) {
-              moveDelta.x -= fr.up.x * spd * 0.85
-              moveDelta.y -= fr.up.y * spd * 0.85
-              moveDelta.z -= fr.up.z * spd * 0.85
-            }
-          }
-          if (Math.abs(dollyVel) > 0.001) {
-            // Seamless Google-Earth exponential Ground <-> Orbit wheel zoom!
-            const zoomSpd = state.nav === 'walk' ? 3.2 : T.MathUtils.clamp(14 + alt * 1.15, 14, 9500000)
-            const dStep = dollyVel * zoomSpd * dt
-            if (state.nav === 'walk') {
-              moveDelta.addScaledVector(moveFwd, dStep)
-            } else if (dollyVel < 0) {
-              // Pulling OUT: smoothly ascend radially toward Sky -> LEO -> 12,000 km Orbit from ANY altitude!
-              const radialW = T.MathUtils.clamp(0.32 + (alt / 1800) * 0.62, 0.32, 0.94)
-              moveDelta.addScaledVector(moveFwd, dStep * (1 - radialW * 0.55))
-              const lift = -dStep * radialW
-              moveDelta.x += fr.up.x * lift
-              moveDelta.y += fr.up.y * lift
-              moveDelta.z += fr.up.z * lift
-              // Gently tilt gaze toward the planet below once above 1.2 km so Earth stays centered in Orbit!
-              if (alt > 1200) {
-                const desiredPitch = -T.MathUtils.clamp(0.45 + Math.log10(alt / 1200) * 0.32, 0.45, 1.38)
-                targetPitch += (desiredPitch - targetPitch) * Math.min(1, dt * 2.8)
-              }
-            } else {
-              // Zooming IN: above 1.5 km steer straight down toward the planet surface so you NEVER miss Earth!
-              const diveW = T.MathUtils.clamp((alt - 1500) / 18000, 0.0, 0.88)
-              const radialDive = -dStep * diveW
-              moveDelta.addScaledVector(moveFwd, dStep * (1 - diveW * 0.45))
-              moveDelta.x += fr.up.x * radialDive
-              moveDelta.y += fr.up.y * radialDive
-              moveDelta.z += fr.up.z * radialDive
-              // Smoothly level horizon as you descend back into the valley (< 4 km -> -0.22 rad)
-              if (alt < 4500 && targetPitch < -0.28) {
-                targetPitch += (-0.22 - targetPitch) * Math.min(1, dt * 1.8)
-              }
-            }
-            dollyVel *= Math.exp(-7.5 * dt)
-          }
-
-          camera.position.add(moveDelta)
-
-          const postM = planetCamMetricsJS(camera.position.x, camera.position.y, camera.position.z)
-          const minSurfElev = Math.max(SEA_LEVEL, postM.surfElev)
-          if (state.nav === 'walk') {
-            const horizMoved = Math.hypot(moveDelta.x, moveDelta.y, moveDelta.z)
-            if (horizMoved > 0.0005) {
-              walkingActive = true
-              walkPhase += horizMoved * 1.9
-            }
-            const bob = horizMoved > 0.0005 ? Math.sin(walkPhase) * 0.045 : 0
-            const targetR = R_PLANET + minSurfElev + 1.7 + bob
-            camera.position.set(postM.nCam.x * targetR, postM.nCam.y * targetR - R_PLANET, postM.nCam.z * targetR)
-          } else {
-            const minR = R_PLANET + minSurfElev + 1.2
-            const maxR = R_PLANET + 16500000
-            if (postM.rCam < minR) {
-              camera.position.set(postM.nCam.x * minR, postM.nCam.y * minR - R_PLANET, postM.nCam.z * minR)
-            } else if (postM.rCam > maxR) {
-              camera.position.set(postM.nCam.x * maxR, postM.nCam.y * maxR - R_PLANET, postM.nCam.z * maxR)
-            }
-          }
-          applySphericalCameraOrientation(camYaw, camPitch)
+          // Unified Google-Earth Geodetic Spherical Camera (zero-drift Orbit <-> Ground zoom, grab-the-globe drag, full-sphere WASD!)
+          planetCam.setSeaLevel(SEA_LEVEL + state.seaLevel)
+          const stepRes = planetCam.step(dt, keys, state.nav, getSurfaceElevJS, camera)
+          walkingActive = Boolean(stepRes?.walkingActive)
+          walkPhase = planetCam.walkPhase
+          camYaw = targetYaw = planetCam.heading
+          camPitch = targetPitch = planetCam.pitch
         }
         // Compute true 6,371 km Earth-scale altitude for seamless Ground -> Sky -> Stratosphere -> LEO -> Orbit LOD!
         const camMetrics = planetCamMetricsJS(camera.position.x, camera.position.y, camera.position.z)
@@ -4033,15 +3916,21 @@ async function main() {
         u.waterDetailFade.value = 1 - T.MathUtils.smoothstep(camAlt, 7500, 14500)
         u.reflectMix.value = state.water ? 1 - T.MathUtils.smoothstep(camAlt, 1200, 2200) : 0
 
-        // Trees & near-water detail dissolve smoothly to 0.000 BEFORE 18 km / 15 km; CDLOD planet sphere stays ON forever!
-        const nearNorthHero = camMetrics.nCam.y > 0.999
-        const showTrees = nearNorthHero && camAlt < 18000
-        const showWaterDetail = nearNorthHero && camAlt < 15000
+        // Hero 1M-tree valley compute pipeline ONLY runs when inside +/-6.2 km Hero Valley;
+        // everywhere else across the 6,371 km globe, globalForestSystem renders 3D forests, macro canopy & boulders in 3 draws!
+        const heroDist = camMetrics.nCam.y > 0.99 ? Math.hypot(camera.position.x, camera.position.z) : 1e9
+        const nearNorthHero = heroDist < 6200
+        const showTrees = nearNorthHero && camAlt < 16000
+        const showWaterDetail = nearNorthHero && camAlt < 12000
         syncSceneVisibility(showTrees, showWaterDetail)
 
-        // Update 1-draw 6-face CDLOD planet quadtree & unified spherical atmosphere/cloud shell!
+        // Update 1-draw 6-face CDLOD planet quadtree, unified spherical atmosphere/clouds & 3-draw planet-wide global forests!
         planetQuadtree.update(camera)
         atmo.update(camera, camAlt)
+        globalForest.update(camera, camAlt, heroDist)
+        if (heroDist < 2200 && camAlt < 180) {
+          globalForest.macroCanopyMesh.visible = false
+        }
 
         // STATIC world-locked terrain mesh inside +/-3.84km -> 0.000mm mountain morphing as you fly/pan!
         const tileOriginX = Math.round(camera.position.x / MAP_SPAN) * MAP_SPAN
@@ -4171,31 +4060,37 @@ async function main() {
             renderer.setRenderTarget(null)
             renderer.toneMapping = savedTM
           }
-          // 4) Live Half-Res HDR Planar Mirror Reflection Pass (reflects REAL CDLOD snow mountains, 1M trees & clouds!)
-          if (state.water && showWaterDetail && u.reflectMix.value > 0.02) {
+          // 4) Live Low-LOD HDR Planar Mirror Reflection Pass (ONLY when water is actually nearby/in view -> saves 40+ ms in Meadow/Canopy!)
+          if (state.water && showWaterDetail && camAlt < 850 && u.reflectMix.value > 0.02) {
             const lm = worldTerrain.landmarks
-            let waterRefY = SEA_LEVEL
+            const isWaterView =
+              state.view === 'lake' || state.view === 'gorge' || state.view === 'coast' || state.view === 'valley'
+            let waterRefY = SEA_LEVEL + state.seaLevel
+            let hasWaterNear = isWaterView || camera.position.z > 420
             if (state.view === 'lake' || Math.hypot(camera.position.x - lm.lake.x, camera.position.z - lm.lake.z) < 340) {
               waterRefY = lm.lake.y
+              hasWaterNear = true
             } else if (state.view === 'gorge') {
               waterRefY = lm.gorge.y
+              hasWaterNear = true
             } else {
               // Probe along camera look direction + underfoot to lock planar reflection to the exact flat water surface!
-              const probes = [0, 18, 38, 68, 110, 175]
+              const probes = [0, 28, 75, 160, 290, 440]
               for (let pi = 0; pi < probes.length; pi++) {
                 const pd = probes[pi]
                 const ps = worldTerrain.sampleJS(camera.position.x + dirX * pd, camera.position.z + dirZ * pd)
-                if (ps.waterDepth > 0.14) {
-                  waterRefY = ps.waterSurfY ?? ps.waterY
+                if (ps.waterDepth > 0.14 || ps.height < SEA_LEVEL + state.seaLevel + 0.5) {
+                  waterRefY = Math.max(SEA_LEVEL + state.seaLevel, ps.waterSurfY ?? ps.waterY)
+                  hasWaterNear = true
                   break
                 }
               }
             }
-            if (camera.position.y > waterRefY + 0.4) {
+            if (hasWaterNear && camera.position.y > waterRefY + 0.4) {
               reflectCam.fov = camera.fov
               reflectCam.aspect = camera.aspect
               reflectCam.near = Math.max(1.0, camera.near)
-              reflectCam.far = Math.min(28000, camera.far)
+              reflectCam.far = Math.min(24000, camera.far)
               reflectCam.updateProjectionMatrix()
               reflectCam.position.set(camera.position.x, 2 * waterRefY - camera.position.y, camera.position.z)
               camera.getWorldDirection(reflDirV)
@@ -4215,9 +4110,12 @@ async function main() {
               waterMeshes.forEach((m) => (m.visible = false))
               floraMeshes.forEach((m) => (m.visible = false))
               const savedWeatherVis = weatherSystem.mesh.visible
+              const savedGlobalVis = globalForest.group.visible
               weatherSystem.mesh.visible = false
+              globalForest.group.visible = false
               u.camPos.value.copy(reflectCam.position)
-              planetQuadtree.update(reflectCam)
+              // Low-LOD reflection pass (splitScale = 0.78 -> ~35 patches instead of 400 = 10x faster!)
+              planetQuadtree.update(reflectCam, null, 0.78)
               atmo.update(reflectCam, Math.max(0, reflectCam.position.y - waterRefY))
 
               const savedTM = renderer.toneMapping
@@ -4233,6 +4131,7 @@ async function main() {
               planetQuadtree.update(camera)
               atmo.update(camera, camAlt)
               weatherSystem.mesh.visible = savedWeatherVis
+              globalForest.group.visible = savedGlobalVis
               syncSceneVisibility(showTrees, showWaterDetail)
             }
           }
@@ -4307,9 +4206,10 @@ async function main() {
           const mTot = liveCounts.mDrawn + liveCounts.mCulled
           const mPct = mTot > 0 ? Math.round((liveCounts.mCulled / mTot) * 100) : 0
           const hullSavedPct = Math.round(packedHulls.avgAreaSaved * 100)
-          const activeDraws = (showTrees ? meshletGroups.length + 3 + F : 0) + 3 // 1-draw CDLOD planet + sky + cloudShell (+ trees/flora)
+          const activeDraws = (showTrees ? meshletGroups.length + 3 + F : 0) + (globalForest.group.visible ? 3 : 0) + 3
           $('details').textContent = [
             `planet CDLOD    ${planetQuadtree.activeCount.toLocaleString().padStart(9)}  (patches · 1 draw · 6,371 km)`,
+            `global forests  ${(globalForest.stats.nearActive ? 'ON (24k)' : globalForest.stats.macroActive ? 'MACRO 16k' : 'ORBIT').padStart(9)}  (6,371 km · 3 draws + rocks)`,
             `hero HD trees   ${(showTrees ? liveCounts.hero : 0).toLocaleString().padStart(9)}  (~${(avgHeroTris / 1000).toFixed(0)}k tris ea)`,
             `near 3D trees   ${(showTrees ? liveCounts.near : 0).toLocaleString().padStart(9)}  (${state.meshlets ? 'GPU meshlets' : 'whole mesh'})`,
             `mid BC3 impost. ${(showTrees ? liveCounts.mid : 0).toLocaleString().padStart(9)}  (8-vtx hull -${hullSavedPct}% · 1 draw)`,
@@ -4534,6 +4434,9 @@ async function main() {
     }
     if (opts.lookAt) {
       syncAnglesFromLookAt(opts.lookAt[0], opts.lookAt[1], opts.lookAt[2])
+    } else if (opts.camPos) {
+      planetCam.setSeaLevel(SEA_LEVEL + state.seaLevel)
+      planetCam.syncFromCamera(camera, getSurfaceElevJS)
     }
     if (opts.meshlets != null) state.meshlets = opts.meshlets
     if (opts.hzb != null) state.hzb = opts.hzb

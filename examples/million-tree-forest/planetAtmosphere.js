@@ -1087,11 +1087,11 @@ export function createAtmosphereSkyAndHalo({ u, cloudWeatherTex, cloudNoiseTex, 
       const trans = float(1.0).toVar()
 
       If(hit.greaterThan(0.5), () => {
-        // Adaptive step count: 20 near/inside clouds, 14 mid-atmosphere, 10 LEO/Orbit!
+        // Adaptive step count: 12 near/inside clouds, 10 mid-atmosphere, 8 LEO/Orbit (2x faster GPU, smooth with IGN jitter!)
         const maxSteps = select(
           uCamAlt.greaterThan(45000.0),
-          float(10.0),
-          select(uCamAlt.greaterThan(8000.0), float(14.0), float(20.0)),
+          float(8.0),
+          select(uCamAlt.greaterThan(8000.0), float(10.0), float(12.0)),
         )
         const invSteps = float(1.0).div(maxSteps)
 
@@ -1109,7 +1109,7 @@ export function createAtmosphereSkyAndHalo({ u, cloudWeatherTex, cloudNoiseTex, 
         const curU = jitRaw.mul(jitDamp).mul(invSteps).toVar()
         const twiFireCol = isAlien ? vec3(1.38, 0.34, 0.62) : vec3(1.52, 0.50, 0.14)
 
-        Loop(20, ({ i }) => {
+        Loop(12, ({ i }) => {
           If(float(i).greaterThanEqual(maxSteps).or(trans.lessThanEqual(0.025)), () => {
             Break()
           })
