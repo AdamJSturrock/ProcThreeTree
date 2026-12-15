@@ -461,8 +461,8 @@ export class PlanetQuadtree {
     maxPatches = MAX_PATCHES,
     maxLevel = MAX_LEVEL,
     splitScale = 2.15,
-    minElev = -4000.0,
-    maxElev = 3800.0,
+    minElev = -6000.0,
+    maxElev = 7200.0,
   } = {}) {
     this.segs = segs
     this.maxPatches = maxPatches
@@ -600,8 +600,8 @@ export class PlanetQuadtree {
     const camUnitZ = camDistCenter > 1e-6 ? relCZ * invCamR : 0.0
     const camSeaAlt = camDistCenter - R_PLANET
 
-    // Spherical horizon angle around an inner occluding sphere below deepest ocean basins (R_PLANET - 4200 m)
-    const rOcc = R_PLANET - 4200.0
+    // Spherical horizon angle around an inner occluding sphere below deepest ocean basins (R_PLANET - 6000 m)
+    const rOcc = R_PLANET - 6000.0
     const thetaCam = camDistCenter > rOcc ? Math.acos(rOcc / camDistCenter) : 0.0
 
     const planes = this._frustumPlanes
@@ -676,8 +676,8 @@ export class PlanetQuadtree {
           }
         }
 
-        // 1) Conservative back-hemisphere spherical horizon cull (+3500 m minimum peak margin)
-        const peakRadius = R_PLANET + Math.max(3500.0, maxElev) + 1000.0
+        // 1) Conservative back-hemisphere spherical horizon cull (+7000 m peak margin for Earth-scale Himalayas)
+        const peakRadius = R_PLANET + Math.max(7000.0, maxElev) + 1200.0
         const thetaPeak = peakRadius > rOcc ? Math.acos(rOcc / peakRadius) : 0.0
         const maxVisAngle = thetaCam + thetaPeak + patchAngularRadius + 0.035
         if (maxVisAngle < Math.PI) {
@@ -733,7 +733,7 @@ export class PlanetQuadtree {
 
         const sphereRadius = patchChordRadius * 1.32 + Math.max(5500.0, Math.abs(maxElev) + 1500.0)
         const lowShift = minElev - skirtDrop
-        const highShift = Math.max(3500.0, maxElev)
+        const highShift = Math.max(7000.0, maxElev)
         const lowX = seaRelX + ncx * lowShift
         const lowY = seaRelY + ncy * lowShift
         const lowZ = seaRelZ + ncz * lowShift

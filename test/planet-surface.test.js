@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import * as T from 'three/webgpu'
 import { uniform, vec3, float, normalize, positionGeometry, texture } from 'three/tsl'
 import { buildWorldTerrain, MAP_HALF, SEA_LEVEL } from '../examples/million-tree-forest/worldGen.js'
@@ -141,14 +142,14 @@ test('evalPlanetElevationJS matches heroHeightFn 100% inside r < 3,350 m and tra
   assert.equal(softClampHeroCoordJS(3350), 3350)
   assert.ok(Math.abs(softClampHeroCoordJS(20000)) < MAP_HALF)
 
-  // 2. Continuous C1 elevation across HERO_INNER_RADIUS..HERO_OUTER_RADIUS transition (step delta < 1.5 m per 10 m sample)
+  // 2. Continuous C1 elevation across Hero transition and regional bridge up to r = 9,800 m (step delta < 1.5 m per 10 m)
   let maxStepDelta = 0.0
   for (let deg = 0; deg < 360; deg += 10) {
     const ang = (deg * Math.PI) / 180.0
     const ca = Math.cos(ang)
     const sa = Math.sin(ang)
     const rStart = HERO_INNER_RADIUS - 50.0
-    const rEnd = HERO_OUTER_RADIUS + 200.0
+    const rEnd = 9800.0
     let prevH = evalPlanetElevationJS(tangentToNormalJS(ca * rStart, sa * rStart), smoothHeroHeightFn, seed)
     for (let r = rStart + 10.0; r <= rEnd; r += 10.0) {
       const h = evalPlanetElevationJS(tangentToNormalJS(ca * r, sa * r), smoothHeroHeightFn, seed)
@@ -162,6 +163,19 @@ test('evalPlanetElevationJS matches heroHeightFn 100% inside r < 3,350 m and tra
     }
   }
   assert.ok(maxStepDelta > 0.01 && maxStepDelta < 1.5)
+
+  // 2b. Regional cordillera north of Hero Valley rises into majestic 1,600-2,800 m snow-capped alpine peaks
+  let maxCordillera = -Infinity
+  for (let tx = -18000; tx <= 18000; tx += 1000) {
+    for (let tz = -26000; tz <= -10000; tz += 1000) {
+      const e = evalMacroElevationJS(tangentToNormalJS(tx, tz), seed)
+      if (e > maxCordillera) maxCordillera = e
+    }
+  }
+  assert.ok(
+    maxCordillera >= 1600.0 && maxCordillera <= 3200.0,
+    `expected regional cordillera peaks in [1600, 3200] m north of Hero Valley, got ${maxCordillera.toFixed(1)} m`,
+  )
 
   // 3. Preserves ocean (elev < 0) south of z = +1,200 m and land (elev > 0) north of z = -500 m across regional bridge
   for (let tx = -12000; tx <= 12000; tx += 400) {
@@ -224,11 +238,15 @@ test('evalPlanetElevationJS integrates seamlessly with real hydraulic-eroded bui
   }
 })
 
-test('global planet elevation stays strictly within [-3,800 m, +1,280 m] across 10,000 random unit-sphere points', () => {
+test('global planet elevation stays strictly within Earth-scale [-5,800 m, +6,800 m] with dramatic >2,500 m alpine peaks', () => {
+  assert.equal(MACRO_ELEV_MIN, -5800.0)
+  assert.equal(MACRO_ELEV_MAX, 6800.0)
+
   const rnd = mulberry32(20261214)
   const seed = 4281
   let minElev = Infinity
   let maxElev = -Infinity
+  let highPeakCount = 0
 
   for (let i = 0; i < 10000; i++) {
     // Uniform random point on unit sphere S^2
@@ -243,17 +261,18 @@ test('global planet elevation stays strictly within [-3,800 m, +1,280 m] across 
     assert.ok(Number.isFinite(elev), `non-finite elevation at point ${i}`)
     if (elev < minElev) minElev = elev
     if (elev > maxElev) maxElev = elev
+    if (elev > 2500.0) highPeakCount++
 
     assert.ok(
-      elev >= -3800.0 && elev <= MACRO_ELEV_MAX,
-      `elevation ${elev.toFixed(2)} m out of [-3800, +1280] bounds at (${nx.toFixed(3)}, ${ny.toFixed(3)}, ${nz.toFixed(3)})`,
+      elev >= MACRO_ELEV_MIN && elev <= MACRO_ELEV_MAX,
+      `elevation ${elev.toFixed(2)} m out of [${MACRO_ELEV_MIN}, ${MACRO_ELEV_MAX}] bounds at (${nx.toFixed(3)}, ${ny.toFixed(3)}, ${nz.toFixed(3)})`,
     )
-    assert.ok(elev >= MACRO_ELEV_MIN, `elevation ${elev.toFixed(2)} m below MACRO_ELEV_MIN (-3600 m)`)
   }
 
-  // Ensure both deep ocean basins and high alpine mountains actually exist
-  assert.ok(minElev < -2000.0, `expected deep ocean < -2000 m, got minElev=${minElev.toFixed(1)} m`)
-  assert.ok(maxElev > 650.0, `expected alpine ranges > +650 m, got maxElev=${maxElev.toFixed(1)} m`)
+  // Ensure deep Earth-scale abyssal ocean basins and dramatic continental alpine ranges (> 2,500 m) actually exist
+  assert.ok(minElev < -3600.0, `expected deep ocean abyss < -3600 m, got minElev=${minElev.toFixed(1)} m`)
+  assert.ok(maxElev > 2500.0, `expected dramatic alpine peaks > +2500 m, got maxElev=${maxElev.toFixed(1)} m`)
+  assert.ok(highPeakCount >= 20, `expected substantial >2500 m mountain belts, got only ${highPeakCount} samples`)
 })
 
 test('5,000 Fibonacci-sphere samples have realistic continent/ocean coverage (22%..48% land) and seed determinism', () => {
@@ -357,7 +376,11 @@ test('TSL elevation, normal, and unified planet surface shader builders construc
     riverCol: uniform(new T.Color(0x0f3b46)),
     waterSSSCol: uniform(new T.Color(0x1aa89c)),
     sunDir: uniform(new T.Vector3(-0.55, 0.58, 0.6).normalize()),
+    moonDir: uniform(new T.Vector3(0.55, -0.58, -0.6).normalize()),
     lightDir: uniform(new T.Vector3(-0.55, 0.58, 0.6).normalize()),
+    camSubmerged: uniform(0),
+    camAlt: uniform(120),
+    waterDetailFade: uniform(1),
     sunCol: uniform(new T.Color(0xfff0d4)),
     skyCol: uniform(new T.Color(0xd5eaff)),
     groundCol: uniform(new T.Color(0x475234)),
@@ -409,7 +432,7 @@ test('TSL elevation, normal, and unified planet surface shader builders construc
     builder.build()
 
     assert.ok(builder.vertexShader.length > 500 && builder.vertexShader.length < 48000)
-    assert.ok(builder.fragmentShader.length > 1000 && builder.fragmentShader.length < 48000)
+    assert.ok(builder.fragmentShader.length > 1000 && builder.fragmentShader.length < 80000)
     assert.ok(builder.vertexShader.includes('374761393u'), 'expected integer-lattice hash primes in WGSL vertex shader')
 
     // Verify WebGPU WGSL uniformity invariant: zero implicit-derivative textureSample() calls inside non-uniform if()
@@ -435,4 +458,13 @@ test('TSL elevation, normal, and unified planet surface shader builders construc
 
   mat.dispose()
   dummyTex.dispose()
+})
+
+test('planetSurface is 100% natural world (zero fake city lights, unified sun/moon lighting, underwater support)', () => {
+  const src = readFileSync(new URL('../examples/million-tree-forest/planetSurface.js', import.meta.url), 'utf8')
+  for (const forbidden of ['cityRegion', 'cityCluster', 'cityWeb', 'cityCore', 'cityArtery', 'cityGlow', 'cityCol', 'orbitalMix']) {
+    assert.ok(!src.includes(forbidden), `planetSurface.js must not contain removed identifier: ${forbidden}`)
+  }
+  assert.ok(src.includes('u.moonDir') || src.includes('u?.moonDir'), 'expected natural moonlight using u.moonDir')
+  assert.ok(src.includes('camSubmerged'), 'expected underwater seabed/fog support via u.camSubmerged')
 })

@@ -1,7 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import * as T from 'three/webgpu'
-import { float, uniform, vec3 } from 'three/tsl'
+import { context, float, uniform, vec3 } from 'three/tsl'
 
 import {
   R_PLANET,
@@ -9,12 +12,17 @@ import {
   CLOUD_TOP_ALT,
   ATMO_TOP_ALT,
   CLOUD_DEPTH_TEST_MAX_ALT,
+  coriolisFactorJS,
+  coriolisFactorTSL,
   computeAtmosphereCameraState,
   sphericalAltitudeJS,
   intersectCloudShellJS,
   intersectCloudShellF64,
   intersectCloudShellTSL,
+  applyUnderwaterOpticsTSL,
   applySphericalAtmosphereTSL,
+  evalSynopticWeatherTSL,
+  evalUnifiedGlobalWeatherTSL,
   globalCloudShadowAtTSL,
   sampleGlobalCloudTSL,
   evalSkyReflectTSL,
@@ -436,4 +444,174 @@ test('WebGPU TSL factories createAtmosphereSkyAndHalo & createTerrainHorizon con
   cloudWeatherTex.dispose()
   cloudNoiseTex.dispose()
   worldMapTex.dispose()
+})
+
+test('C-infinity smooth Coriolis factor & unified spherical weather have ZERO n.z = 0 meridian seam or synMix split', () => {
+  // 1) Smooth C-infinity Coriolis algebraic properties across n.z = 0 (North Pole Hero Valley!)
+  assert.equal(coriolisFactorJS(0.0), 0.0)
+  const eps = 1e-4
+  const pos = coriolisFactorJS(eps)
+  const neg = coriolisFactorJS(-eps)
+  assert.ok(Math.abs(pos + neg) < 1e-12, 'Coriolis factor must be strictly odd-symmetric')
+  assert.ok(Math.abs(pos - neg) < 0.001, `Expected smooth continuity across n.z=0, got jump ${Math.abs(pos - neg)}`)
+
+  // Verify derivative at n.z = 0 matches exact analytic slope 3.5 and monotonicity across [-1, 1]
+  const slope0 = (coriolisFactorJS(1e-5) - coriolisFactorJS(-1e-5)) / 2e-5
+  assert.ok(Math.abs(slope0 - 3.5) < 1e-4, `Expected slope 3.5 at n.z=0, got ${slope0}`)
+  let prev = -2.0
+  for (let i = -20; i <= 20; i++) {
+    const val = coriolisFactorJS(i / 20)
+    assert.ok(val > prev, `Expected strictly monotonic Coriolis at nz=${i / 20}`)
+    assert.ok(Math.abs(val) < 1.0)
+    prev = val
+  }
+
+  // Verify TSL node helper builds cleanly
+  assert.ok(coriolisFactorTSL(float(0.0)))
+
+  // 2) Source-level seam & unification invariants on planetAtmosphere.js
+  const __dirname = path.dirname(fileURLToPath(import.meta.url))
+  const src = fs.readFileSync(
+    path.resolve(__dirname, '../examples/million-tree-forest/planetAtmosphere.js'),
+    'utf8',
+  )
+  assert.equal(/select\(\s*n\.[xz]/.test(src), false, 'Must not contain discontinuous select(n.z/n.x) meridian seam')
+  assert.equal(/\batan2?\s*\(/.test(src), false, 'Must not contain atan/atan2 longitude seam')
+  assert.equal(/\bconst\s+synMix\b/.test(src), false, 'Must not split ground/orbit clouds via synMix')
+  assert.equal(/\bnorthPoleDistanceTSL\b/.test(src), false, 'Must not gate weather by northPoleDistanceTSL')
+  assert.ok(src.includes('evalUnifiedGlobalWeatherTSL'), 'Must define unified global spherical weather evaluator')
+  assert.ok(src.includes('applyUnderwaterOpticsTSL'), 'Must export applyUnderwaterOpticsTSL')
+})
+
+test('applyUnderwaterOpticsTSL, unified global weather, skyDome, cloudShellMesh & limbHaloMesh compile cleanly to WGSL', () => {
+  const mockRenderer = {
+    backend: {
+      isWebGPUBackend: true,
+      hasFeature: () => true,
+      getMaxAnisotropy: () => 16,
+      compatibilityMode: false,
+      utils: { getTextureSampleData: () => ({ primarySamples: 1 }) },
+    },
+    hasFeature: () => true,
+    coordinateSystem: T.WebGPUCoordinateSystem,
+    toneMapping: T.NoToneMapping,
+    outputColorSpace: T.SRGBColorSpace,
+    shadowMap: { enabled: false, type: T.PCFShadowMap },
+    lighting: { enabled: false },
+    debug: { diagnostics: { keywords: false } },
+    getOutputRenderTarget: () => null,
+    getRenderTarget: () => null,
+    getDrawingBufferSize: (v) => v.set(1280, 720),
+    getPixelRatio: () => 1,
+    isWebGPURenderer: true,
+    library: new T.StandardNodeLibrary(),
+    nodes: { getForRenderCacheKey: () => null },
+    contextNode: context({}),
+    _currentRenderContext: null,
+  }
+
+  function compileWGSL(mesh, label) {
+    const builder = new T.WGSLNodeBuilder(mesh, mockRenderer)
+    builder.camera = new T.PerspectiveCamera()
+    builder.build()
+    const vert = builder.vertexShader || ''
+    const frag = builder.fragmentShader || ''
+    assert.ok(vert.includes('@vertex'), `${label} missing WGSL @vertex stage`)
+    assert.ok(frag.includes('@fragment'), `${label} missing WGSL @fragment stage`)
+    return { vert, frag }
+  }
+
+  const u = {
+    sunDir: uniform(new T.Vector3(-0.55, 0.58, 0.6).normalize()),
+    moonDir: uniform(new T.Vector3(0.55, -0.58, -0.6).normalize()),
+    lightDir: uniform(new T.Vector3(-0.55, 0.58, 0.6).normalize()),
+    sunCol: uniform(new T.Color(0xfff0d4)),
+    sunGlowCol: uniform(new T.Color(0xfff0d4)),
+    skyTopCol: uniform(new T.Color(0x4f7db8)),
+    skyHorCol: uniform(new T.Color(0xb6cde3)),
+    fogCol: uniform(new T.Color(0xa9c3db)),
+    fogDensity: uniform(0.00016),
+    cloudCover: uniform(0.54),
+    cloudLean: uniform(1.0),
+    cloudLitCol: uniform(new T.Color(0xfff6e8)),
+    cloudDarkCol: uniform(new T.Color(0x6e85a4)),
+    cloudsEnabled: uniform(1.0),
+    starVis: uniform(0.0),
+    time: uniform(12.5),
+    planetSeedOff: uniform(new T.Vector3(0.13, 0.29, 0.47)),
+    isReflectPass: uniform(0.0),
+    spaceFactor: uniform(0.0),
+    camPos: uniform(new T.Vector3(0, 1.7, 0)),
+    camSubmerged: uniform(0.0),
+    camSubmergeDepth: uniform(0.0),
+    waterLevel: uniform(0.0),
+  }
+
+  const cloudWeatherTex = new T.DataTexture(new Uint8Array(16 * 16 * 4), 16, 16)
+  const cloudNoiseTex = new T.Data3DTexture(new Uint8Array(8 * 8 * 8 * 4), 8, 8, 8)
+  const atmo = createAtmosphereSkyAndHalo({ u, cloudWeatherTex, cloudNoiseTex, isAlien: false })
+
+  // 1) Core atmosphere meshes compile to valid WGSL
+  const skyWgsl = compileWGSL(atmo.skyDome, 'skyDome')
+  const cloudWgsl = compileWGSL(atmo.cloudShellMesh, 'cloudShellMesh')
+  const haloWgsl = compileWGSL(atmo.limbHaloMesh, 'limbHaloMesh')
+  assert.ok(skyWgsl.frag.length > 1000)
+  assert.ok(cloudWgsl.frag.length > 2000)
+  assert.ok(haloWgsl.frag.length > 1000)
+
+  // 2) Standalone applyUnderwaterOpticsTSL compiles to valid WGSL with Beer-Lambert absorption coefficients
+  const uwMat = new T.MeshBasicNodeMaterial()
+  uwMat.colorNode = applyUnderwaterOpticsTSL(
+    vec3(0.8, 0.4, 0.2),
+    float(14.0),
+    float(6.5),
+    float(11.0),
+    vec3(0.0, -0.2, -0.98),
+    u,
+  )
+  const boxGeo = new T.BoxGeometry()
+  const uwWgsl = compileWGSL(new T.Mesh(boxGeo, uwMat), 'applyUnderwaterOpticsTSL')
+  assert.ok(uwWgsl.frag.includes('-0.22') || uwWgsl.frag.includes('0.22'), 'Expected red Beer-Lambert coefficient')
+  assert.ok(uwWgsl.frag.includes('0.068'), 'Expected green Beer-Lambert coefficient')
+  assert.ok(uwWgsl.frag.includes('0.028'), 'Expected blue Beer-Lambert coefficient')
+
+  // 3) applySphericalAtmosphereTSL with u.camSubmerged automatically compiles integrated underwater optics path
+  const atmoMat = new T.MeshBasicNodeMaterial()
+  atmoMat.colorNode = applySphericalAtmosphereTSL(
+    vec3(0.3, 0.5, 0.2),
+    vec3(20.0, -4.0, -150.0),
+    vec3(0.0, 1.0, 0.0),
+    float(151.4),
+  )
+  const atmoWgsl = compileWGSL(new T.Mesh(boxGeo, atmoMat), 'applySphericalAtmosphereTSL')
+  assert.ok(atmoWgsl.frag.includes('0.068'), 'Expected integrated underwater Beer-Lambert path when u.camSubmerged exists')
+
+  // 4) Unified global weather, synoptic weather, cloud shadow & water reflection TSL nodes compile cleanly
+  const synNode = evalSynopticWeatherTSL(vec3(0.05, 0.998, 0.0))
+  assert.ok(synNode.cov && synNode.maxH && synNode.detail)
+  const uniNode = evalUnifiedGlobalWeatherTSL(vec3(0.05, 0.998, 0.0), float(2200.0))
+  assert.ok(uniNode.cov && uniNode.maxH && uniNode.synCov)
+
+  const uniMat = new T.MeshBasicNodeMaterial()
+  uniMat.colorNode = vec3(uniNode.cov, uniNode.maxH, uniNode.synCov)
+  compileWGSL(new T.Mesh(boxGeo, uniMat), 'evalUnifiedGlobalWeatherTSL')
+
+  const shMat = new T.MeshBasicNodeMaterial()
+  shMat.colorNode = vec3(globalCloudShadowAtTSL(vec3(0.0, 1.0, 0.0), float(40.0), float(-30.0)))
+  compileWGSL(new T.Mesh(boxGeo, shMat), 'globalCloudShadowAtTSL')
+
+  const reflMat = new T.MeshBasicNodeMaterial()
+  reflMat.colorNode = evalSkyReflectTSL(vec3(0.15, 0.65, -0.74), float(10.0), float(-20.0))
+  compileWGSL(new T.Mesh(boxGeo, reflMat), 'evalSkyReflectTSL')
+
+  // Cleanup
+  boxGeo.dispose()
+  uwMat.dispose()
+  atmoMat.dispose()
+  uniMat.dispose()
+  shMat.dispose()
+  reflMat.dispose()
+  atmo.dispose()
+  cloudWeatherTex.dispose()
+  cloudNoiseTex.dispose()
 })

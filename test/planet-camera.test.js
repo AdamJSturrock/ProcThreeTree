@@ -8,6 +8,9 @@ import {
   MAX_ALTITUDE,
   WALK_EYE_HEIGHT,
   FLY_MIN_ALTITUDE,
+  LOOK_PITCH_MIN,
+  LOOK_PITCH_MAX,
+  DRAG_GLOBE_ALTITUDE,
   NADIR_PITCH,
   DESCENT_LEVEL_PITCH,
   slerpUnit,
@@ -276,11 +279,11 @@ test('Dragging at 11,000 km grabs and rotates the globe without losing Earth; dr
   assert.ok(Math.abs(lowCtrl.heading - lowCtrl.targetHeading) < 0.01)
   assert.ok(Math.abs(lowCtrl.pitch - lowCtrl.targetPitch) < 0.01)
 
-  // Extreme vertical drag clamps safely to [-1.42, 1.42] (no gimbal lock)
+  // Extreme vertical drag clamps safely to [LOOK_PITCH_MIN, LOOK_PITCH_MAX] (no gimbal lock)
   lowCtrl.onDrag(0, 5000, 1280, 720)
-  assert.equal(lowCtrl.targetPitch, -1.42)
+  assert.equal(lowCtrl.targetPitch, LOOK_PITCH_MIN)
   lowCtrl.onDrag(0, -10000, 1280, 720)
-  assert.equal(lowCtrl.targetPitch, 1.42)
+  assert.equal(lowCtrl.targetPitch, LOOK_PITCH_MAX)
 })
 
 test('Full-globe WASD / Arrow / Q / E movement works identically at North Pole, Equator, and South Pole', () => {
@@ -432,4 +435,215 @@ test('syncFromCamera accurately round-trips external presets and nadir lookAt wi
   const mid = slerpUnit({ x: 0, y: 1, z: 0 }, { x: 0, y: -1, z: 0 }, 0.5)
   assert.ok(Math.abs(Math.hypot(mid.x, mid.y, mid.z) - 1.0) < 1e-12)
   assert.ok(Math.abs(mid.y) < 1e-12, 'Midpoint of antipodal slerp should lie on equator')
+})
+
+test('onDrag look/globe/auto modes allow tilting down (-1.45 rad) and up at 50 km, 420 km LEO, and 11,000 km Orbit', () => {
+  const camera = makeCamera()
+  assert.equal(DRAG_GLOBE_ALTITUDE, 120000.0)
+  assert.equal(LOOK_PITCH_MIN, -1.52)
+  assert.equal(LOOK_PITCH_MAX, 1.48)
+
+  // 1. Explicit 'look' mode tilts straight down (<= -1.45 rad) and up at every altitude without drifting surfaceN
+  for (const alt of [50_000, 420_000, 11_000_000]) {
+    const startN = { x: 0, y: 1, z: 0 }
+    const ctrl = new PlanetCameraController({
+      surfaceN: startN,
+      altitude: alt,
+      heading: 0,
+      pitch: 0,
+    })
+
+    // Drag down enough to exceed -1.45 rad (dy = +460 -> -1.472 rad)
+    ctrl.onDrag(60, 460, 1280, 720, 50, 'look')
+    assert.ok(
+      ctrl.targetPitch <= -1.45 && ctrl.targetPitch >= LOOK_PITCH_MIN,
+      `alt=${alt}: expected targetPitch <= -1.45 rad, got ${ctrl.targetPitch}`,
+    )
+    assert.equal(planetSurfaceDistance(startN, ctrl.surfaceN), 0, `alt=${alt}: look mode must not drift surfaceN`)
+
+    stepFrames(ctrl, 60, 1 / 60, null, 'fly', null, camera)
+    assert.ok(ctrl.pitch <= -1.45, `alt=${alt}: expected settled pitch <= -1.45 rad, got ${ctrl.pitch}`)
+
+    // Drag up past horizon (+dy negative -> pitch increases)
+    ctrl.onDrag(0, -800, 1280, 720, 50, 'look')
+    stepFrames(ctrl, 60, 1 / 60, null, 'fly', null, camera)
+    assert.ok(ctrl.pitch > 0.8, `alt=${alt}: expected upward tilt > 0.8 rad, got ${ctrl.pitch}`)
+    assert.equal(planetSurfaceDistance(startN, ctrl.surfaceN), 0, `alt=${alt}: upward look must not drift surfaceN`)
+  }
+
+  // 2. Default 'auto' mode: free-look at 50 km (< 120 km), globe-spin at 11,000 km (> 120 km)
+  const skyStartN = { x: 0, y: 1, z: 0 }
+  const skyCtrl = new PlanetCameraController({ surfaceN: skyStartN, altitude: 50_000, heading: 0, pitch: -0.2 })
+  skyCtrl.onDrag(80, 300, 1280, 720, 50, 'auto')
+  assert.equal(planetSurfaceDistance(skyStartN, skyCtrl.surfaceN), 0, '50 km auto drag should free-look, not globe pan')
+  assert.ok(skyCtrl.targetPitch < -1.1, `50 km auto drag should tilt down, got ${skyCtrl.targetPitch}`)
+
+  // Explicit 'globe' override still globe-pans at 50 km
+  skyCtrl.onDrag(200, 0, 1280, 720, 50, 'globe')
+  assert.ok(planetSurfaceDistance(skyStartN, skyCtrl.surfaceN) > 5_000, 'Explicit globe mode should pan even at 50 km')
+
+  const orbitStartN = { x: 0, y: 1, z: 0 }
+  const orbitCtrl = new PlanetCameraController({
+    surfaceN: orbitStartN,
+    altitude: 11_000_000,
+    heading: 0,
+    pitch: NADIR_PITCH,
+  })
+  const pitchBefore = orbitCtrl.targetPitch
+  orbitCtrl.onDrag(180, 0, 1280, 720, 50, 'auto')
+  assert.ok(
+    planetSurfaceDistance(orbitStartN, orbitCtrl.surfaceN) > 500_000,
+    '11,000 km auto drag should spin the globe',
+  )
+  assert.equal(orbitCtrl.targetPitch, pitchBefore, 'Globe spin must not modify pitch')
+})
+
+test('KeyR / KeyF smoothly tilt camera up and down at any altitude and clamp within [LOOK_PITCH_MIN, LOOK_PITCH_MAX]', () => {
+  const camera = makeCamera()
+  const ctrl = new PlanetCameraController({
+    surfaceN: { x: 0, y: 1, z: 0 },
+    altitude: 420_000,
+    heading: 0,
+    pitch: 0,
+  })
+
+  // Hold KeyF (tilt down) for 1 second (~ -1.15 rad/s)
+  stepFrames(ctrl, 60, 1 / 60, new Set(['KeyF']), 'fly', null, camera)
+  assert.ok(ctrl.targetPitch < -1.1 && ctrl.targetPitch > -1.2, `Expected ~ -1.15 rad targetPitch, got ${ctrl.targetPitch}`)
+  assert.ok(ctrl.pitch < -1.0, `Expected damped pitch to tilt down below -1.0 rad, got ${ctrl.pitch}`)
+
+  // Hold KeyF longer to verify clamp at LOOK_PITCH_MIN
+  stepFrames(ctrl, 60, 1 / 60, new Set(['KeyF']), 'fly', null, camera)
+  assert.equal(ctrl.targetPitch, LOOK_PITCH_MIN)
+
+  // Hold KeyR (tilt up) for 3 seconds to reach LOOK_PITCH_MAX
+  stepFrames(ctrl, 180, 1 / 60, new Set(['KeyR']), 'fly', null, camera)
+  assert.equal(ctrl.targetPitch, LOOK_PITCH_MAX)
+  stepFrames(ctrl, 60, 1 / 60, null, 'fly', null, camera)
+  assert.ok(Math.abs(ctrl.pitch - LOOK_PITCH_MAX) < 0.01)
+})
+
+test('Seamless underwater diving: Q and pitch-down W submerge below seaLevel, clamp above seabed, swim laterally, and resurface via Space and onWheel(+)', () => {
+  const camera = makeCamera()
+  const seabedElev = -80.0
+  const oceanElev = () => seabedElev
+  const ctrl = new PlanetCameraController({
+    surfaceN: { x: 0, y: 1, z: 0 },
+    altitude: 5.0,
+    heading: 0,
+    pitch: 0,
+  })
+  ctrl.applyToCamera(camera, oceanElev)
+
+  const initWater = ctrl.getWaterState(oceanElev)
+  assert.equal(initWater.submerged, false)
+  assert.equal(initWater.depth, 0)
+  assert.equal(initWater.waterColumnDepth, 80.0)
+  assert.ok(Math.abs(initWater.altitudeAboveSea - 5.0) < 1e-6)
+
+  // 1. Dive down via KeyQ straight through the ocean surface
+  stepFrames(ctrl, 120, 1 / 60, new Set(['KeyQ']), 'fly', oceanElev, camera)
+  const midWater = ctrl.getWaterState(oceanElev)
+  assert.equal(midWater.submerged, true, 'Expected camera to submerge below seaLevel via KeyQ')
+  assert.ok(midWater.depth > 10.0, `Expected depth > 10 m after diving, got ${midWater.depth.toFixed(2)} m`)
+  assert.ok(Math.abs(midWater.altitudeAboveSea + midWater.depth) < 1e-6)
+  const rMid = Math.hypot(camera.position.x, camera.position.y + R_PLANET, camera.position.z)
+  assert.ok(rMid < R_PLANET + ctrl.seaLevel - 10.0, 'World camera position must be physically below seaLevel')
+
+  // 2. Swim laterally underwater (KeyW + KeyD) while remaining submerged
+  const nBeforeSwim = { ...ctrl.surfaceN }
+  const depthBeforeSwim = ctrl.submergeDepth
+  stepFrames(ctrl, 60, 1 / 60, new Set(['KeyW', 'KeyD']), 'fly', oceanElev, camera)
+  const swimDist = planetSurfaceDistance(nBeforeSwim, ctrl.surfaceN)
+  assert.ok(swimDist > 10.0, `Expected lateral underwater swimming > 10 m, got ${swimDist.toFixed(2)} m`)
+  assert.ok(Math.abs(ctrl.submergeDepth - depthBeforeSwim) < 0.5, 'Horizontal underwater swim should hold depth')
+
+  // 3. Dive all the way to the seabed — must clamp strictly at seabed + FLY_MIN_ALTITUDE
+  stepFrames(ctrl, 360, 1 / 60, new Set(['KeyC']), 'fly', oceanElev, camera)
+  const maxAllowedDepth = ctrl.seaLevel - seabedElev - FLY_MIN_ALTITUDE
+  assert.ok(
+    Math.abs(ctrl.submergeDepth - maxAllowedDepth) < 1e-6,
+    `Expected seabed clamp at ${maxAllowedDepth} m, got ${ctrl.submergeDepth}`,
+  )
+  const rSeabed = Math.hypot(camera.position.x, camera.position.y + R_PLANET, camera.position.z)
+  assert.ok(
+    rSeabed >= R_PLANET + seabedElev + FLY_MIN_ALTITUDE - 1e-4,
+    'Underwater camera must never clip below seabed + FLY_MIN_ALTITUDE',
+  )
+
+  // 4. syncFromCamera round-trips an underwater camera accurately
+  const syncedCtrl = new PlanetCameraController()
+  syncedCtrl.syncFromCamera(camera, oceanElev)
+  assert.ok(
+    Math.abs(syncedCtrl.submergeDepth - ctrl.submergeDepth) < 1e-3,
+    `syncFromCamera should preserve underwater depth (${ctrl.submergeDepth}), got ${syncedCtrl.submergeDepth}`,
+  )
+  assert.equal(syncedCtrl.altitude, FLY_MIN_ALTITUDE)
+
+  // 5. Resurface smoothly via Space back into the sky
+  stepFrames(ctrl, 360, 1 / 60, new Set(['Space']), 'fly', oceanElev, camera)
+  assert.equal(ctrl.submergeDepth, 0, 'Holding Space should breach back out of the water')
+  assert.ok(ctrl.altitude > 10.0, `Expected camera to rise above waves after breaching, got ${ctrl.altitude.toFixed(2)} m`)
+  assert.equal(ctrl.getWaterState(oceanElev).submerged, false)
+
+  // 6. Dive via looking down (pitch = -0.95) + KeyW (no Q/C pressed!)
+  ctrl.altitude = ctrl.targetAltitude = 2.0
+  ctrl.pitch = ctrl.targetPitch = -0.95
+  stepFrames(ctrl, 90, 1 / 60, new Set(['KeyW']), 'fly', oceanElev, camera)
+  assert.ok(ctrl.submergeDepth > 8.0, `Expected pitch-down KeyW to plunge underwater, got depth=${ctrl.submergeDepth}`)
+
+  // 7. Resurface via onWheel(+) smoothly without huge elevation jumps
+  for (let i = 0; i < 4; i++) ctrl.onWheel(100, 0, 0, camera)
+  assert.equal(ctrl.targetSubmergeDepth, 0, 'Wheel zoom-out while submerged must target resurfacing')
+  stepFrames(ctrl, 60, 1 / 60, null, 'fly', oceanElev, camera)
+  assert.equal(ctrl.submergeDepth, 0, 'Wheel zoom-out should smoothly resurface to submergeDepth === 0')
+  assert.ok(ctrl.altitude > 5.0, `Expected wheel zoom-out to lift into the sky, got ${ctrl.altitude.toFixed(2)} m`)
+})
+
+test('stepOrbitalRotation preserves unit length and continuous heading across a full 2*pi rotation', () => {
+  const startN = { x: 0, y: 0.8, z: 0.6 } // non-equatorial point relative to Z axis
+  const ctrl = new PlanetCameraController({
+    surfaceN: startN,
+    altitude: 11_000_000,
+    heading: 0.45,
+    pitch: NADIR_PITCH,
+  })
+
+  // 1. Full 2*pi orbit around default (0, 0, 1) spin axis in 360 small steps
+  const steps = 360
+  const speed = 2 * Math.PI // 1 full revolution per second
+  const dt = 1 / steps
+  let maxHeadingStep = 0
+  let prevHeading = ctrl.heading
+
+  for (let i = 0; i < steps; i++) {
+    ctrl.stepOrbitalRotation(dt, speed)
+    const lenN = Math.hypot(ctrl.surfaceN.x, ctrl.surfaceN.y, ctrl.surfaceN.z)
+    const lenTgt = Math.hypot(ctrl.targetSurfaceN.x, ctrl.targetSurfaceN.y, ctrl.targetSurfaceN.z)
+    assert.ok(Math.abs(lenN - 1.0) < 1e-12, `surfaceN drifted from unit length: ${lenN}`)
+    assert.ok(Math.abs(lenTgt - 1.0) < 1e-12, `targetSurfaceN drifted from unit length: ${lenTgt}`)
+    assert.ok(Number.isFinite(ctrl.heading) && Number.isFinite(ctrl.targetHeading))
+    maxHeadingStep = Math.max(maxHeadingStep, Math.abs(ctrl.heading - prevHeading))
+    prevHeading = ctrl.heading
+  }
+
+  assert.ok(maxHeadingStep < 0.1, `Heading jumped discontinuously during orbital rotation: max step ${maxHeadingStep}`)
+  assert.ok(
+    planetSurfaceDistance(startN, ctrl.surfaceN) < 1.0,
+    `Full 2*pi rotation should return to startN within 1 m, got ${planetSurfaceDistance(startN, ctrl.surfaceN)} m`,
+  )
+
+  // 2. Custom tilted spin axis (unnormalized input) works cleanly and preserves axial projection
+  const tiltedAxis = { x: 0, y: -0.44, z: 0.898 }
+  const axisLen = Math.hypot(tiltedAxis.x, tiltedAxis.y, tiltedAxis.z)
+  const k = { x: tiltedAxis.x / axisLen, y: tiltedAxis.y / axisLen, z: tiltedAxis.z / axisLen }
+  const dotBefore = ctrl.surfaceN.x * k.x + ctrl.surfaceN.y * k.y + ctrl.surfaceN.z * k.z
+  for (let i = 0; i < 120; i++) {
+    ctrl.stepOrbitalRotation(1 / 60, 0.25, tiltedAxis)
+  }
+  const dotAfter = ctrl.surfaceN.x * k.x + ctrl.surfaceN.y * k.y + ctrl.surfaceN.z * k.z
+  assert.ok(
+    Math.abs(dotAfter - dotBefore) < 1e-12,
+    `Rotation around custom axis must preserve dot(surfaceN, axis): ${dotBefore} vs ${dotAfter}`,
+  )
 })

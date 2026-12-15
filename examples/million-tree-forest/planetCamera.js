@@ -11,13 +11,14 @@ export const MIN_ALTITUDE = 1.2
 export const MAX_ALTITUDE = 16500000.0
 export const WALK_EYE_HEIGHT = 1.7
 export const FLY_MIN_ALTITUDE = 1.5
-export const PITCH_MIN = -1.5
-export const PITCH_MAX = 1.44
-export const LOOK_PITCH_MIN = -1.42
-export const LOOK_PITCH_MAX = 1.42
-export const DRAG_GLOBE_ALTITUDE = 20000.0
+export const PITCH_MIN = -1.54
+export const PITCH_MAX = 1.5
+export const LOOK_PITCH_MIN = -1.52
+export const LOOK_PITCH_MAX = 1.48
+export const DRAG_GLOBE_ALTITUDE = 120000.0
 export const NADIR_PITCH = -1.46
 export const DESCENT_LEVEL_PITCH = -0.22
+export const KEY_PITCH_SPEED = 1.15
 
 const WHEEL_ZOOM_SCALE = 0.0052
 const WHEEL_MAX_STEP = 0.65
@@ -155,6 +156,21 @@ function wrapAngleDelta(delta) {
   return d - Math.PI
 }
 
+function rotateAroundAxis(v, axis, angle) {
+  const c = Math.cos(angle)
+  const s = Math.sin(angle)
+  const kDotV = axis.x * v.x + axis.y * v.y + axis.z * v.z
+  const cx = axis.y * v.z - axis.z * v.y
+  const cy = axis.z * v.x - axis.x * v.z
+  const cz = axis.x * v.y - axis.y * v.x
+  const omc = 1.0 - c
+  return normalizeUnit(
+    v.x * c + cx * s + axis.x * kDotV * omc,
+    v.y * c + cy * s + axis.y * kDotV * omc,
+    v.z * c + cz * s + axis.z * kDotV * omc,
+  )
+}
+
 /**
  * Parallel-transport a camera heading angle along the great-circle step from nOld to nNew
  * so globe panning and cross-polar flight experience zero sudden horizon twist or 2*pi wraps.
@@ -227,6 +243,10 @@ export class PlanetCameraController {
     this.pitch = initPitch
     this.targetPitch = initPitch
 
+    const initSubmerge = Math.max(0, Number.isFinite(options.submergeDepth) ? options.submergeDepth : 0)
+    this.submergeDepth = initSubmerge
+    this.targetSubmergeDepth = initSubmerge
+
     this.zoomVel = 0.0
     this.flight = null
     this.walkPhase = 0.0
@@ -268,9 +288,32 @@ export class PlanetCameraController {
     )
   }
 
+  getWaterState(getSurfaceElevFn = null) {
+    const groundElev = safeElev(getSurfaceElevFn, this.surfaceN)
+    const waterColumnDepth = Math.max(0, this.seaLevel - groundElev)
+    const maxSubmerge = Math.max(0, waterColumnDepth - FLY_MIN_ALTITUDE)
+    const depth = clamp(this.submergeDepth, 0, maxSubmerge)
+    const submerged = depth > 0
+    const camElev = submerged
+      ? this.seaLevel - depth
+      : Math.max(this.seaLevel, groundElev) + this.altitude + this.walkBob
+    return {
+      submerged,
+      depth,
+      waterColumnDepth,
+      altitudeAboveSea: camElev - this.seaLevel,
+    }
+  }
+
   getWorldPosition(getSurfaceElevFn = null) {
-    const baseElev = Math.max(this.seaLevel, safeElev(getSurfaceElevFn, this.surfaceN))
-    return evalPlanetWorldPosCustom(this.surfaceN, baseElev + this.altitude + this.walkBob, this.radius)
+    const groundElev = safeElev(getSurfaceElevFn, this.surfaceN)
+    const maxSubmerge = Math.max(0, this.seaLevel - groundElev - FLY_MIN_ALTITUDE)
+    const depth = clamp(this.submergeDepth, 0, maxSubmerge)
+    const camElev =
+      depth > 0
+        ? this.seaLevel - depth
+        : Math.max(this.seaLevel, groundElev) + this.altitude + this.walkBob
+    return evalPlanetWorldPosCustom(this.surfaceN, camElev, this.radius)
   }
 
   /**
@@ -278,8 +321,15 @@ export class PlanetCameraController {
    */
   applyToCamera(camera, getSurfaceElevFn = null) {
     if (!camera) return null
-    const baseElev = Math.max(this.seaLevel, safeElev(getSurfaceElevFn, this.surfaceN))
-    const pos = evalPlanetWorldPosCustom(this.surfaceN, baseElev + this.altitude + this.walkBob, this.radius)
+    const groundElev = safeElev(getSurfaceElevFn, this.surfaceN)
+    const maxSubmerge = Math.max(0, this.seaLevel - groundElev - FLY_MIN_ALTITUDE)
+    this.submergeDepth = clamp(this.submergeDepth, 0, maxSubmerge)
+    this.targetSubmergeDepth = clamp(this.targetSubmergeDepth, 0, maxSubmerge)
+    const camElev =
+      this.submergeDepth > 0
+        ? this.seaLevel - this.submergeDepth
+        : Math.max(this.seaLevel, groundElev) + this.altitude + this.walkBob
+    const pos = evalPlanetWorldPosCustom(this.surfaceN, camElev, this.radius)
     camera.position.set(pos.x, pos.y, pos.z)
 
     const fr = getCameraTangentFrame(this.surfaceN)
@@ -323,13 +373,21 @@ export class PlanetCameraController {
     const R = this.radius
     const n = worldToNormalCustom(px, py, pz, R)
     const rCam = Math.hypot(px, py + R, pz)
-    // Cancellation-free seaAlt = rCam - R
-    const seaAlt = (px * px + pz * pz + py * py + 2.0 * R * py) / (rCam + R)
-    const baseElev = Math.max(this.seaLevel, safeElev(getSurfaceElevFn, n))
+    // Cancellation-free radialElev = rCam - R
+    const radialElev = (px * px + pz * pz + py * py + 2.0 * R * py) / (rCam + R)
+    const groundElev = safeElev(getSurfaceElevFn, n)
+    const maxSubmerge = Math.max(0, this.seaLevel - groundElev - FLY_MIN_ALTITUDE)
 
     this.surfaceN = n
     this.targetSurfaceN = { x: n.x, y: n.y, z: n.z }
-    this.altitude = this.targetAltitude = clamp(seaAlt - baseElev, MIN_ALTITUDE, MAX_ALTITUDE)
+    if (radialElev < this.seaLevel && maxSubmerge > 0) {
+      this.submergeDepth = this.targetSubmergeDepth = clamp(this.seaLevel - radialElev, 0, maxSubmerge)
+      this.altitude = this.targetAltitude = FLY_MIN_ALTITUDE
+    } else {
+      this.submergeDepth = this.targetSubmergeDepth = 0.0
+      const baseElev = Math.max(this.seaLevel, groundElev)
+      this.altitude = this.targetAltitude = clamp(radialElev - baseElev, MIN_ALTITUDE, MAX_ALTITUDE)
+    }
 
     const fwd = this._tmpV.set(0, 0, -1).applyQuaternion(camera.quaternion).normalize()
     const fr = getCameraTangentFrame(n)
@@ -406,6 +464,9 @@ export class PlanetCameraController {
 
     if (deltaY > 0) {
       // Zoom OUT: purely radial along surfaceN (zero lateral drift!)
+      if (this.submergeDepth > 0) {
+        this.targetSubmergeDepth = 0.0
+      }
       this.targetAltitude = clamp(this.targetAltitude * Math.exp(step), MIN_ALTITUDE, MAX_ALTITUDE)
       this.targetSurfaceN = { x: this.surfaceN.x, y: this.surfaceN.y, z: this.surfaceN.z }
       this.zoomVel = step * this.zoomDamping
@@ -491,16 +552,19 @@ export class PlanetCameraController {
   }
 
   /**
-   * Dual-regime drag:
-   * - altitude > 20,000 m: Google-Earth grab-the-globe spherical pan/orbit around planet center.
-   * - altitude <= 20,000 m: Smooth damped FPS free-look (heading/pitch).
+   * Dual-regime drag with optional explicit mode override:
+   * - mode === 'look': ALWAYS adjusts targetHeading/targetPitch (clamped [LOOK_PITCH_MIN, LOOK_PITCH_MAX]) at any altitude.
+   * - mode === 'globe': ALWAYS performs Google-Earth grab-the-globe spherical pan around planet center.
+   * - mode === 'auto' (default): uses 'globe' when altitude > DRAG_GLOBE_ALTITUDE (120 km), else 'look'.
    */
-  onDrag(dx, dy, viewportW = 1280, viewportH = 720, fovDeg = 50) {
+  onDrag(dx, dy, viewportW = 1280, viewportH = 720, fovDeg = 50, mode = 'auto') {
     if (!Number.isFinite(dx) || !Number.isFinite(dy)) return
     if (dx === 0 && dy === 0) return
     this.flight = null
 
-    if (this.altitude > DRAG_GLOBE_ALTITUDE) {
+    const useGlobe = mode === 'globe' || (mode !== 'look' && this.altitude > DRAG_GLOBE_ALTITUDE)
+
+    if (useGlobe) {
       const vpH = Math.max(1, Number.isFinite(viewportH) && viewportH > 0 ? viewportH : 720)
       const fovRad = ((Number.isFinite(fovDeg) && fovDeg > 0 ? fovDeg : 50) * Math.PI) / 180
       const angSpan = clamp(2.0 * (this.altitude / this.radius) * Math.tan(fovRad * 0.5), 0.001, 2.4)
@@ -555,6 +619,8 @@ export class PlanetCameraController {
 
     const endN = { x: hitN.x / len, y: hitN.y / len, z: hitN.z / len }
     const startN = { x: this.surfaceN.x, y: this.surfaceN.y, z: this.surfaceN.z }
+    this.submergeDepth = 0.0
+    this.targetSubmergeDepth = 0.0
     this.zoomVel = 0.0
     this.walkBob = 0.0
     this.flight = {
@@ -571,15 +637,42 @@ export class PlanetCameraController {
   }
 
   /**
+   * Smoothly rotate surfaceN & targetSurfaceN around an arbitrary planetary spin axis
+   * using Rodrigues rotation and parallel-transport heading & targetHeading with zero drift.
+   */
+  stepOrbitalRotation(dt, angularSpeedRadPerSec = 0.018, axis = { x: 0, y: 0, z: 1 }) {
+    if (this.flight) return
+    if (!Number.isFinite(dt) || !Number.isFinite(angularSpeedRadPerSec)) return
+    const angle = dt * angularSpeedRadPerSec
+    if (angle === 0) return
+
+    const ax = axis && Number.isFinite(axis.x) ? axis.x : 0
+    const ay = axis && Number.isFinite(axis.y) ? axis.y : 0
+    const az = axis && Number.isFinite(axis.z) ? axis.z : 1
+    const axLen = Math.hypot(ax, ay, az)
+    const k = axLen > 0 ? { x: ax / axLen, y: ay / axLen, z: az / axLen } : { x: 0, y: 0, z: 1 }
+
+    const prevN = this.surfaceN
+    const nextN = rotateAroundAxis(prevN, k, angle)
+    const nextTargetN = rotateAroundAxis(this.targetSurfaceN, k, angle)
+
+    this.heading = parallelTransportHeading(this.heading, prevN, nextN)
+    this.targetHeading = parallelTransportHeading(this.targetHeading, prevN, nextN)
+    this.surfaceN = nextN
+    this.targetSurfaceN = nextTargetN
+  }
+
+  /**
    * Advance camera simulation by dt seconds, handling landing flights, damped wheel zoom,
-   * damped head rotation, and full-globe spherical WASD / Arrow / Q / E movement.
+   * damped head rotation, keyboard tilt (KeyR/KeyF), seamless underwater diving,
+   * and full-globe spherical WASD / Arrow / Q / E movement.
    */
   step(dt, keys = null, navMode = 'fly', getSurfaceElevFn = null, camera = null) {
     const safeDt = Number.isFinite(dt) ? clamp(dt, 0, 0.1) : 0
     const isWalk = navMode === 'walk'
     const minClearance = isWalk ? WALK_EYE_HEIGHT : FLY_MIN_ALTITUDE
 
-    // Cancel active landing flight if the user presses any movement key
+    // Cancel active landing flight if the user presses any movement or pitch key
     const fwdInput = (hasKey(keys, 'KeyW') || hasKey(keys, 'ArrowUp') ? 1 : 0) -
       (hasKey(keys, 'KeyS') || hasKey(keys, 'ArrowDown') ? 1 : 0)
     const rightInput = (hasKey(keys, 'KeyD') || hasKey(keys, 'ArrowRight') ? 1 : 0) -
@@ -588,9 +681,10 @@ export class PlanetCameraController {
       ? 0
       : (hasKey(keys, 'KeyE') || hasKey(keys, 'Space') ? 1 : 0) -
         (hasKey(keys, 'KeyQ') || hasKey(keys, 'KeyC') ? 1 : 0)
+    const pitchInput = (hasKey(keys, 'KeyR') ? 1 : 0) - (hasKey(keys, 'KeyF') ? 1 : 0)
     const hasMoveInput = fwdInput !== 0 || rightInput !== 0 || vertInput !== 0
 
-    if (hasMoveInput && this.flight) {
+    if ((hasMoveInput || pitchInput !== 0) && this.flight) {
       this.flight = null
     }
 
@@ -609,6 +703,8 @@ export class PlanetCameraController {
       const logAlt = Math.log(f.startAlt) * (1 - ease) + Math.log(f.endAlt) * ease
       this.altitude = this.targetAltitude = clamp(Math.exp(logAlt), minClearance, MAX_ALTITUDE)
       this.pitch = this.targetPitch = clamp(f.startPitch + (f.endPitch - f.startPitch) * ease, PITCH_MIN, PITCH_MAX)
+      this.submergeDepth = 0.0
+      this.targetSubmergeDepth = 0.0
       this.zoomVel = 0.0
       this.walkBob = 0.0
 
@@ -619,24 +715,60 @@ export class PlanetCameraController {
       return { walkingActive: false }
     }
 
-    // 1. Damped heading & pitch
+    // 1. Keyboard tilt (KeyR = up, KeyF = down) + damped heading & pitch
     if (safeDt > 0) {
+      if (pitchInput !== 0) {
+        this.targetPitch = clamp(
+          this.targetPitch + pitchInput * KEY_PITCH_SPEED * safeDt,
+          LOOK_PITCH_MIN,
+          LOOK_PITCH_MAX,
+        )
+      }
+
       const rotLerp = 1.0 - Math.exp(-this.rotationDamping * safeDt)
       this.heading += (this.targetHeading - this.heading) * rotLerp
       this.pitch = clamp(this.pitch + (this.targetPitch - this.pitch) * rotLerp, PITCH_MIN, PITCH_MAX)
 
-      // 2. Scale-invariant log-space altitude damping + lockstep surfaceN slerp
+      // 2. Scale-invariant log-space altitude damping + lockstep surfaceN slerp + underwater resurfacing
       const zoomLerp = 1.0 - Math.exp(-this.zoomDamping * safeDt)
       const prevAlt = this.altitude
-      const logCur = Math.log(Math.max(MIN_ALTITUDE, prevAlt))
-      const logTgt = Math.log(Math.max(MIN_ALTITUDE, this.targetAltitude))
-      const logDiff = logTgt - logCur
-      if (Math.abs(logDiff) > 1e-9) {
-        this.altitude = clamp(Math.exp(logCur + logDiff * zoomLerp), MIN_ALTITUDE, MAX_ALTITUDE)
-        this.zoomVel = logDiff * this.zoomDamping
+
+      if (!isWalk && this.submergeDepth > 0 && this.targetSubmergeDepth === 0) {
+        const curElev = -this.submergeDepth
+        const tgtElev = clamp(this.targetAltitude, MIN_ALTITUDE, 25.0)
+        const nextElev = curElev + (tgtElev - curElev) * zoomLerp
+        if (nextElev < 0) {
+          this.submergeDepth = -nextElev
+          this.altitude = FLY_MIN_ALTITUDE
+          this.zoomVel = this.zoomDamping
+        } else {
+          this.submergeDepth = 0.0
+          this.altitude = clamp(Math.max(FLY_MIN_ALTITUDE, nextElev), MIN_ALTITUDE, MAX_ALTITUDE)
+          const logDiff =
+            Math.log(Math.max(MIN_ALTITUDE, this.targetAltitude)) -
+            Math.log(Math.max(MIN_ALTITUDE, this.altitude))
+          this.zoomVel = Math.abs(logDiff) > 1e-9 ? logDiff * this.zoomDamping : 0.0
+        }
       } else {
-        this.altitude = clamp(this.targetAltitude, MIN_ALTITUDE, MAX_ALTITUDE)
-        this.zoomVel = 0.0
+        if (!isWalk && Math.abs(this.targetSubmergeDepth - this.submergeDepth) > 1e-6) {
+          this.submergeDepth += (this.targetSubmergeDepth - this.submergeDepth) * zoomLerp
+          if (this.targetSubmergeDepth === 0 && this.submergeDepth < 1e-4) {
+            this.submergeDepth = 0.0
+          }
+        } else if (!isWalk) {
+          this.submergeDepth = this.targetSubmergeDepth
+        }
+
+        const logCur = Math.log(Math.max(MIN_ALTITUDE, prevAlt))
+        const logTgt = Math.log(Math.max(MIN_ALTITUDE, this.targetAltitude))
+        const logDiff = logTgt - logCur
+        if (Math.abs(logDiff) > 1e-9) {
+          this.altitude = clamp(Math.exp(logCur + logDiff * zoomLerp), MIN_ALTITUDE, MAX_ALTITUDE)
+          this.zoomVel = logDiff * this.zoomDamping
+        } else {
+          this.altitude = clamp(this.targetAltitude, MIN_ALTITUDE, MAX_ALTITUDE)
+          this.zoomVel = 0.0
+        }
       }
 
       const nDot = clamp(
@@ -658,7 +790,7 @@ export class PlanetCameraController {
       }
     }
 
-    // 3. Full-globe WASD / Arrow / Q / E movement along local spherical tangent frame
+    // 3. Full-globe WASD / Arrow / Q / E movement along local spherical tangent frame (with underwater diving)
     let walkingActive = false
     if (hasMoveInput && safeDt > 0) {
       const nOld = this.surfaceN
@@ -683,7 +815,10 @@ export class PlanetCameraController {
       const rvz = cosY * fr.east.z - sinY * fr.south.z
 
       const sprint = hasKey(keys, 'ShiftLeft') || hasKey(keys, 'ShiftRight')
-      const baseFlySpd = clamp(16.0 + this.altitude * 0.65, 16.0, 4500000.0)
+      const isSubmerged = !isWalk && this.submergeDepth > 0
+      const baseFlySpd = isSubmerged
+        ? clamp(10.0 + this.submergeDepth * 0.28, 10.0, 65.0)
+        : clamp(16.0 + this.altitude * 0.65, 16.0, 4500000.0)
       const spd = (isWalk ? (sprint ? 11.0 : 5.2) : baseFlySpd * (sprint ? 3.0 : 1.0)) * safeDt
 
       const mx = (fvx * fwdInput + rvx * rightInput + fr.up.x * vertInput * 0.85) * spd
@@ -692,9 +827,11 @@ export class PlanetCameraController {
 
       const moveDist = Math.hypot(mx, my, mz)
       if (moveDist > 0) {
-        const baseElevOld = Math.max(this.seaLevel, safeElev(getSurfaceElevFn, nOld))
+        const groundElevOld = safeElev(getSurfaceElevFn, nOld)
+        const baseElevOld = Math.max(this.seaLevel, groundElevOld)
         const oldAlt = this.altitude
-        const rOld = this.radius + baseElevOld + oldAlt
+        const camElevOld = isSubmerged ? this.seaLevel - this.submergeDepth : baseElevOld + oldAlt
+        const rOld = this.radius + camElevOld
 
         const px = nOld.x * rOld + mx
         const py = nOld.y * rOld + my
@@ -706,16 +843,44 @@ export class PlanetCameraController {
         const dotPm = (nOld.x * mx + nOld.y * my + nOld.z * mz) * rOld
         const deltaR = (2.0 * dotPm + mx * mx + my * my + mz * mz) / (rNew + rOld)
 
-        const baseElevNew = Math.max(this.seaLevel, safeElev(getSurfaceElevFn, nNew))
+        const groundElevNew = safeElev(getSurfaceElevFn, nNew)
+        const baseElevNew = Math.max(this.seaLevel, groundElevNew)
+        const maxSubmergeNew = Math.max(0, this.seaLevel - groundElevNew - FLY_MIN_ALTITUDE)
+
         let newAlt
+        let newSubmerge = 0.0
         if (isWalk) {
           walkingActive = true
           this.walkPhase += moveDist * 1.9
           this.walkBob = (0.5 + 0.5 * Math.sin(this.walkPhase)) * 0.045
           newAlt = WALK_EYE_HEIGHT
+          newSubmerge = 0.0
         } else {
           this.walkBob = 0.0
-          newAlt = clamp(baseElevOld + oldAlt + deltaR - baseElevNew, FLY_MIN_ALTITUDE, MAX_ALTITUDE)
+          const proposedElev = camElevOld + deltaR
+
+          if (isSubmerged) {
+            if (proposedElev < this.seaLevel && maxSubmergeNew > 0) {
+              newSubmerge = clamp(this.seaLevel - proposedElev, 0, maxSubmergeNew)
+              newAlt = FLY_MIN_ALTITUDE
+            } else {
+              // Breached back out into the air (or swam onto rising dry land)
+              newSubmerge = 0.0
+              newAlt = clamp(proposedElev - baseElevNew, FLY_MIN_ALTITUDE, MAX_ALTITUDE)
+            }
+          } else if (
+            maxSubmergeNew > 0 &&
+            deltaR < 0 &&
+            (oldAlt <= FLY_MIN_ALTITUDE + 0.25 || proposedElev < this.seaLevel)
+          ) {
+            // Plunge smoothly right through the ocean surface into underwater diving
+            const plungeDepth = proposedElev < this.seaLevel ? this.seaLevel - proposedElev : -deltaR
+            newSubmerge = clamp(plungeDepth, 0, maxSubmergeNew)
+            newAlt = FLY_MIN_ALTITUDE
+          } else {
+            newSubmerge = 0.0
+            newAlt = clamp(proposedElev - baseElevNew, FLY_MIN_ALTITUDE, MAX_ALTITUDE)
+          }
         }
 
         const newH = parallelTransportHeading(this.heading, nOld, nNew)
@@ -724,18 +889,38 @@ export class PlanetCameraController {
         this.targetHeading = newTargetH
         this.surfaceN = nNew
         this.targetSurfaceN = { x: nNew.x, y: nNew.y, z: nNew.z }
+        this.submergeDepth = newSubmerge
+        this.targetSubmergeDepth = newSubmerge
         this.altitude = newAlt
-        if (isWalk || Math.abs(Math.log(Math.max(MIN_ALTITUDE, this.targetAltitude) / Math.max(MIN_ALTITUDE, oldAlt))) < 1e-3) {
+        if (
+          isWalk ||
+          newSubmerge > 0 ||
+          Math.abs(Math.log(Math.max(MIN_ALTITUDE, this.targetAltitude) / Math.max(MIN_ALTITUDE, oldAlt))) < 1e-3
+        ) {
           this.targetAltitude = newAlt
         } else {
-          this.targetAltitude = clamp(this.targetAltitude * (newAlt / Math.max(MIN_ALTITUDE, oldAlt)), minClearance, MAX_ALTITUDE)
+          this.targetAltitude = clamp(
+            this.targetAltitude * (newAlt / Math.max(MIN_ALTITUDE, oldAlt)),
+            minClearance,
+            MAX_ALTITUDE,
+          )
         }
       }
     } else {
       this.walkBob = 0.0
     }
 
-    // 4. Enforce surface clearance floor (allowing seamless zoom-out directly from Walk mode)
+    // 4. Enforce surface clearance floor & underwater depth bounds
+    const groundElevCur = safeElev(getSurfaceElevFn, this.surfaceN)
+    const maxSubmergeCur = Math.max(0, this.seaLevel - groundElevCur - FLY_MIN_ALTITUDE)
+    if (isWalk) {
+      this.submergeDepth = 0.0
+      this.targetSubmergeDepth = 0.0
+    } else {
+      this.submergeDepth = clamp(this.submergeDepth, 0, maxSubmergeCur)
+      this.targetSubmergeDepth = clamp(this.targetSubmergeDepth, 0, maxSubmergeCur)
+    }
+
     if (isWalk && this.targetAltitude <= WALK_EYE_HEIGHT + 0.05) {
       this.altitude = WALK_EYE_HEIGHT
       this.targetAltitude = WALK_EYE_HEIGHT

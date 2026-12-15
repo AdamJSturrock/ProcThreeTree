@@ -40,6 +40,7 @@ const DEFAULT_SHOTS = [
   'canopy',
   'gorge',
   'coast',
+  'dive',
   'sky',
   'highsky-40km',
   'farland-80km',
@@ -377,7 +378,11 @@ async function runLocal(opts) {
       .sort()
     const selected = opts.fastTests
       ? allTestFiles.filter(
-          (f) => f.startsWith('planet-') || f === 'weather-system.test.js' || f === 'global-forest.test.js',
+          (f) =>
+            f.startsWith('planet-') ||
+            f === 'weather-system.test.js' ||
+            f === 'global-forest.test.js' ||
+            f === 'ocean-underwater.test.js',
         )
       : allTestFiles
     const testFiles = selected.map((f) => join('test', f))

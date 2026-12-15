@@ -22,9 +22,8 @@ import {
   select,
   sin,
   sqrt,
-  texture,
   texture3D,
-   uniform,
+  uniform,
   varying,
   vec2,
   vec3,
@@ -87,6 +86,17 @@ const cloudFbm2TSL = (p) => {
   const p3 = vec2(p2.x.mul(1.7).add(p2.y.mul(1.1)), p2.y.mul(1.7).sub(p2.x.mul(1.1)))
   const n3 = vNoise2TSL(p3)
   return n1.mul(0.55).add(n2.mul(0.3)).add(n3.mul(0.15))
+}
+
+// C-infinity smooth physical Coriolis factor (zero seam across n.z = 0 / North Pole Hero Valley!)
+export function coriolisFactorJS(nz) {
+  const scaled = Number(nz) * 3.5
+  return scaled / Math.sqrt(1.0 + scaled * scaled)
+}
+
+export const coriolisFactorTSL = (nz) => {
+  const nzScaled = float(nz).mul(3.5)
+  return nzScaled.div(sqrt(float(1.0).add(nzScaled.mul(nzScaled))))
 }
 
 // Smooth max raymarch span: 38 km near ground -> 258 km stratosphere -> 950 km LEO/Orbit (never truncates limb clouds!)
@@ -582,13 +592,74 @@ const expLayerAvgTSL = (h0, h1, scaleH) => {
 }
 
 /**
+ * Physically-based Underwater Optics (Beer-Lambert Spectral Absorption + Depth Fog + Forward Sun Scatter):
+ * - Red attenuates fast (sigmaR = 0.22 /m), green medium (sigmaG = 0.068 /m), blue slowest (sigmaB = 0.028 /m).
+ * - Exponential turquoise-to-abyssal depth fog darkened naturally with camSubmergeDepth.
+ * - Sunlit forward-scattered cyan water glow looking toward u.sunDir.
+ * - Smoothly blended by u.camSubmerged (0 above water -> litCol completely untouched, 1 underwater -> full optics).
+ */
+export function applyUnderwaterOpticsTSL(litCol, dist, camSubmergeDepth, fragDepth, viewDir, u) {
+  return Fn(() => {
+    const d = max(float(0.0), float(dist))
+    const camD = max(float(0.0), float(camSubmergeDepth))
+    const fragD = max(float(0.0), float(fragDepth))
+    const vDir = normalize(viewDir)
+    const sunDirN = normalize(u.sunDir)
+    const upVec = u && u.camUpDir ? normalize(u.camUpDir) : vec3(0.0, 1.0, 0.0)
+
+    // Beer-Lambert spectral absorption coefficients (m^-1): red fast, green medium, blue slowest
+    const sigmaR = 0.22
+    const sigmaG = 0.068
+    const sigmaB = 0.028
+    const viewTrans = vec3(d.mul(-sigmaR).exp(), d.mul(-sigmaG).exp(), d.mul(-sigmaB).exp())
+    const depthTint = vec3(fragD.mul(-0.045).exp(), fragD.mul(-0.015).exp(), fragD.mul(-0.006).exp())
+
+    // Above-water solar elevation drives underwater daylight vs dark moonlit ocean
+    const sunUp = ssTSL(-0.12, 0.28, dot(upVec, sunDirN))
+    const lightAvail = mix(float(0.08), float(1.0), sunUp)
+
+    // Exponential turquoise-to-abyssal depth fog darkened naturally with camSubmergeDepth
+    const avgD = camD.add(fragD).mul(0.5)
+    const shallowTurquoise = vec3(0.032, 0.26, 0.34)
+    const midOceanBlue = vec3(0.010, 0.095, 0.19)
+    const abyssalBlue = vec3(0.0025, 0.016, 0.042)
+    const baseWaterCol = mix(
+      mix(shallowTurquoise, midOceanBlue, ssTSL(2.0, 22.0, avgD)),
+      abyssalBlue,
+      ssTSL(18.0, 68.0, avgD),
+    )
+    const depthDarken = camD.mul(-0.032).exp()
+    const lookUp = clamp(dot(vDir, upVec).mul(0.5).add(0.5), 0.0, 1.0)
+    const depthGrad = mix(float(0.45), float(1.38), lookUp)
+    const inscatterBase = baseWaterCol.mul(depthGrad).mul(depthDarken.mul(0.85).add(0.15)).mul(lightAvail)
+
+    // Sunlit forward-scattered cyan water glow looking toward u.sunDir
+    const sDot = max(float(0.0), dot(vDir, sunDirN))
+    const fwdPhase = hgPhaseTSL(sDot, 0.72).mul(0.32).add(sDot.pow(6.0).mul(0.28))
+    const sunPenetration = camD.mul(-0.045).exp().mul(sunUp)
+    const sunGlow = vec3(0.10, 0.56, 0.68).mul(fwdPhase).mul(sunPenetration)
+    const waterFogCol = inscatterBase.add(sunGlow)
+
+    const scatterMix = vec3(1.0).sub(viewTrans)
+    const distExtinct = clamp(float(1.0).sub(d.mul(-0.032).exp()), 0.0, 0.98)
+    const beerCol = litCol.mul(depthTint).mul(viewTrans).add(waterFogCol.mul(scatterMix))
+    const underwaterCol = mix(beerCol, waterFogCol, distExtinct.mul(0.45))
+
+    const subMask =
+      u && u.camSubmerged != null ? clamp(float(u.camSubmerged), 0.0, 1.0) : ssTSL(0.0, 0.12, camD)
+    return mix(litCol, underwaterCol, subMask)
+  })()
+}
+
+/**
  * Unified Spherical Aerial Perspective & Orbital Rayleigh Limb Scattering:
  * Works continuously from 1.7 m walk -> 3.8 km Sky -> 25 km Stratosphere -> 420 km LEO -> 11,500 km Orbit.
  * - Integrates exponential airmass for Rayleigh (H = 8,000 m), Aerosol (H = 1,100 m), and local valley mist (H = 65 m).
  * - Evaluates local solar elevation at the fragment ndlFrag = dot(unitDir, u.sunDir):
- *   * Day hemisphere: physical blue Rayleigh aerial perspective thickening naturally toward the curved limb.
- *   * Terminator band [-0.14, +0.22]: warm golden-crimson ozone/Rayleigh sunset extinction.
- *   * Night hemisphere (< -0.14): dark clear space-lit night so orbital city lights shine crisp & un-fogged!
+ *   * Day hemisphere: continuous physical blue Rayleigh aerial perspective thickening naturally toward the curved limb.
+ *   * Terminator band: subtle warm golden-amber Rayleigh-Ozone scattering restricted strictly to grazing angles (twiMix <= 0.34).
+ *   * Night hemisphere: dark clear space-lit night.
+ * - Automatically skips above-water sky haze when u.camSubmerged > 0 and blends smoothly into applyUnderwaterOpticsTSL.
  */
 export function applySphericalAtmosphereTSL(litCol, relToCam, unitDir, dist, argA, argB, argC, argD) {
   const ctx = resolveAtmoCtx(argA, argB, argC, argD)
@@ -607,7 +678,7 @@ export function applySphericalAtmosphereTSL(litCol, relToCam, unitDir, dist, arg
     const ndvFrag = clamp(dot(nFrag, viewDir.negate()), 0.0, 1.0)
     const limbRim = float(1.0).sub(ndvFrag)
     const chapman = float(1.0).div(ndvFrag.add(0.115))
-    const orbMix = ssTSL(24000.0, 75000.0, h0)
+    const orbMix = quinticTSL(18000.0, 85000.0, h0)
 
     // 1) Rayleigh molecular airmass (H_Rayleigh = 8,000 m)
     const rayleighLocal = dMeters.mul(expLayerAvgTSL(h0, h1, 8000.0))
@@ -640,65 +711,86 @@ export function applySphericalAtmosphereTSL(litCol, relToCam, unitDir, dist, arg
     const baseFog = clamp(max(combinedAir, fMist.mul(0.75)), 0.0, 0.86)
 
     // Local spherical solar elevation at the fragment (NOT hardcoded u.sunDir.y!)
-    const ndlFrag = dot(nFrag, u.sunDir)
-    const dayMask = ssTSL(-0.14, 0.22, ndlFrag)
-    // Twilight terminator band peaking across ndlFrag in [-0.14, +0.22]
-    const twiNorm = ndlFrag.sub(0.04).div(0.18)
-    const twiBand = clamp(float(1.0).sub(twiNorm.abs()), 0.0, 1.0).pow(1.75)
+    const sunDirN = normalize(u.sunDir)
+    const ndlFrag = dot(nFrag, sunDirN)
+    const dayMask = ssTSL(-0.12, 0.24, ndlFrag)
+    // Thin physical twilight terminator band near ndlFrag ~ 0
+    const twiNorm = ndlFrag.sub(0.01).div(0.13)
+    const twiBand = clamp(float(1.0).sub(twiNorm.abs()), 0.0, 1.0).pow(2.2)
+    const limbGraze = ssTSL(0.18, 0.82, limbRim)
 
-    // Near ground at night keep subtle moonlit fog; in LEO/Orbit night hemisphere (< -0.14) stay 100% crisp for city lights!
-    const localVis = mix(float(0.32), float(1.0), max(dayMask, twiBand))
-    const orbitalVis = clamp(dayMask.add(twiBand.mul(0.58)), 0.0, 1.0)
-    const visMask = mix(localVis, orbitalVis, ssTSL(3500.0, 22000.0, h0))
+    // Near ground at night keep subtle moonlit haze; in LEO/Orbit night hemisphere stays naturally dark & crisp
+    const altOrbMix = quinticTSL(4500.0, 48000.0, h0)
+    const localVis = mix(float(0.28), float(1.0), max(dayMask, twiBand.mul(0.55)))
+    const orbitalVis = clamp(dayMask.add(twiBand.mul(0.22).mul(limbGraze.mul(0.75).add(0.25))), 0.0, 1.0)
+    const visMask = mix(localVis, orbitalVis, altOrbMix)
 
-    // Scattering colour: transitions smoothly from world horizon/sky palette near ground to physical orbital Rayleigh blue
-    const highRayleigh = ssTSL(400.0, 4500.0, h0)
+    // Unified continuous Rayleigh scattering color across ground -> sky -> stratosphere -> LEO -> Orbit
+    const highRayleigh = ssTSL(400.0, 9500.0, h0)
     const localBase = mix(
       mix(u.fogCol, u.skyHorCol, clamp(dMeters.div(11500.0), 0.0, 0.66)),
-      u.skyTopCol.mul(0.94),
-      highRayleigh.mul(0.58),
+      u.skyTopCol.mul(0.95),
+      highRayleigh.mul(0.62),
     )
-    const orbRayleigh = isAlien ? vec3(0.40, 0.24, 1.14) : vec3(0.13, 0.47, 1.20)
-    const orbLimbBlue = mix(orbRayleigh.mul(0.84), orbRayleigh.mul(1.28), limbRim.pow(1.6))
-    const rayBase = mix(localBase, orbLimbBlue, ssTSL(3200.0, 26000.0, h0))
+    const physZenith = isAlien ? vec3(0.20, 0.14, 0.60) : vec3(0.08, 0.27, 0.72)
+    const physLimb = isAlien ? vec3(0.36, 0.24, 0.96) : vec3(0.18, 0.48, 1.02)
+    const orbLimbBlue = mix(physZenith, physLimb, limbRim.pow(1.45))
+    const rayBase = mix(localBase, orbLimbBlue, altOrbMix)
 
-    const twiCol = isAlien ? vec3(1.36, 0.30, 0.58) : vec3(1.50, 0.46, 0.11)
-    const twiMix = twiBand.mul(mix(float(0.42), float(0.84), ssTSL(1500.0, 18000.0, h0)))
+    // Subtle warm golden-amber Rayleigh-Ozone scattering strictly at grazing limb & thin terminator (twiMix <= 0.34!)
+    const twiCol = isAlien ? vec3(0.96, 0.34, 0.58) : vec3(1.08, 0.48, 0.20)
+    const lowSunsetW = float(1.0).sub(ssTSL(6000.0, 32000.0, h0)).mul(0.22)
+    const twiMix = twiBand.mul(clamp(lowSunsetW.add(limbGraze.mul(0.32)), 0.0, 0.34))
     const tintedScatter = mix(rayBase, twiCol, twiMix)
 
-    const mieFwd = max(float(0.0), dot(viewDir, u.sunDir))
+    const mieFwd = max(float(0.0), dot(viewDir, sunDirN))
       .pow(7.0)
-      .mul(0.27)
+      .mul(0.25)
       .mul(dayMask)
       .mul(float(1.0).sub(orbMix.mul(0.55)))
     const scatterCol = tintedScatter.add(u.sunGlowCol.mul(mieFwd))
 
-    // Curved planetary limb Rayleigh brightening in high Sky / Stratosphere / LEO / Orbit
-    const limbBoost = limbRim.pow(3.3).mul(0.60).mul(ssTSL(5500.0, 32000.0, h0))
-    const finalFactor = clamp(baseFog.add(limbBoost), 0.0, 0.88).mul(visMask)
+    // Gentle curved planetary limb Rayleigh brightening in Stratosphere / LEO / Orbit
+    const limbBoost = limbRim.pow(3.5).mul(0.46).mul(quinticTSL(6500.0, 48000.0, h0))
+    const finalFactor = clamp(baseFog.add(limbBoost), 0.0, 0.84).mul(visMask)
+
+    if (u && u.camSubmerged != null) {
+      const subMask = clamp(float(u.camSubmerged), 0.0, 1.0)
+      const airCol = mix(litCol, scatterCol, finalFactor.mul(float(1.0).sub(subMask)))
+      const waterLevelNode = u.waterLevel != null ? float(u.waterLevel) : float(0.0)
+      const camSubDepth =
+        u.camSubmergeDepth != null
+          ? max(float(0.0), float(u.camSubmergeDepth))
+          : max(float(0.0), waterLevelNode.sub(float(uCamAlt)))
+      const fragSubDepth = max(float(0.0), waterLevelNode.sub(fragAlt))
+      return applyUnderwaterOpticsTSL(airCol, dMeters, camSubDepth, fragSubDepth, viewDir, u)
+    }
 
     return mix(litCol, scatterCol, finalFactor)
   })()
 }
 
 /**
- * Synoptic spherical weather generator on unit sphere direction nSample:
- * Produces Coriolis-curled cyclone spirals, mid-latitude frontal bands, and trade-wind cloud streets.
+ * Macro Planetary Synoptic Weather Generator on unit sphere direction nSample:
+ * Produces C-infinity smooth Coriolis-curled cyclone spirals, Hadley/Ferrel/Polar circulation belts
+ * (ITCZ convergence, dry subtropical anticyclones, mid-latitude storm tracks), and trade-wind cloud streets.
  */
 export function evalSynopticWeatherTSL(unitDir, argA, argB, argC) {
   const ctx = resolveAtmoCtx(argA, argB, argC)
   const { u, cloudNoiseTex } = ctx
   const n = normalize(unitDir)
 
-  const drift = vec3(u.time.mul(0.0038), float(0.0), u.time.mul(0.0017))
+  // Gentle planetary jet-stream drift (consistent across ground -> orbit, never supersonic at ground level!)
+  const drift = vec3(u.time.mul(0.000018), float(0.0), u.time.mul(0.000008))
   const bandShear = sin(n.z.mul(5.2)).mul(0.115)
   const pSwirl0 = vec3(n.x.add(bandShear), n.y.add(cos(n.z.mul(4.0)).mul(0.06)), n.z).add(drift)
 
-  // 3D Coriolis curl-warped cyclone vortex field (explicit .level(0) -> safe in any WGSL non-uniform control flow!)
+  // 3D Coriolis curl-warped cyclone vortex field (C-infinity smooth across n.z = 0 -> ZERO meridian seam!)
   const seedOff = u.planetSeedOff || vec3(0.13, 0.29, 0.47)
   const eddy = texture3D(cloudNoiseTex, pSwirl0.mul(1.08).add(seedOff.mul(0.5))).level(0)
-  const hemiSign = select(n.z.greaterThanEqual(0.0), float(1.0), float(-1.0))
-  const curlAng = eddy.a.sub(0.5).mul(0.62).mul(hemiSign)
+  const nzScaled = n.z.mul(3.5)
+  const hemiSign = nzScaled.div(sqrt(float(1.0).add(nzScaled.mul(nzScaled))))
+  const curlAng = eddy.a.sub(0.5).mul(0.66).mul(hemiSign)
   const csE = cos(curlAng)
   const snE = sin(curlAng)
   const pCyc = vec3(
@@ -711,77 +803,137 @@ export function evalSynopticWeatherTSL(unitDir, argA, argB, argC) {
   const c2 = texture3D(cloudNoiseTex, pCyc.mul(3.45).sub(drift.mul(1.3))).level(0)
   const c3 = texture3D(cloudNoiseTex, pCyc.mul(9.2).add(drift.mul(2.0))).level(0)
 
+  // C-infinity smooth latitude (zero abs() kink across n.z = 0) & global Hadley/Ferrel/Polar circulation belts
+  const lat = sqrt(n.z.mul(n.z).add(0.0009))
+  const itczBelt = n.z.mul(n.z).mul(-38.0).exp()
+  const subTropDry = ssTSL(0.16, 0.30, lat).mul(float(1.0).sub(ssTSL(0.42, 0.58, lat)))
+  const stormTrack = ssTSL(0.42, 0.58, lat).mul(float(1.0).sub(ssTSL(0.78, 0.92, lat)))
+  const polarDry = ssTSL(0.84, 0.96, lat)
+  const climateBias = itczBelt
+    .mul(0.075)
+    .sub(subTropDry.mul(0.135))
+    .add(stormTrack.mul(0.125))
+    .sub(polarDry.mul(0.065))
+
   // Trade-wind cloud streets in tropics/subtropics + sweeping mid-latitude frontal bands
-  const lat = clamp(n.z.abs(), 0.0, 1.0)
   const tradeZone = ssTSL(0.04, 0.22, lat).mul(float(1.0).sub(ssTSL(0.36, 0.56, lat)))
   const streetPhase = sin(n.z.mul(68.0).add(n.x.mul(22.0)).add(c2.r.mul(4.8))).mul(0.5).add(0.5)
   const streets = streetPhase.mul(c3.g).mul(tradeZone).mul(0.14)
 
-  const raw = c1.g.mul(0.50).add(c2.b.mul(0.32)).add(c3.b.mul(0.16)).add(streets)
-  const thresh = float(0.64).sub(u.cloudCover.mul(0.30))
-  const cov = clamp(raw.sub(thresh).mul(2.75), 0.0, 1.0)
-  const maxH = clamp(float(0.34).add(c1.g.mul(0.52)).add(cov.mul(0.24)), 0.30, 1.0)
-  return { cov, maxH, detail: c3 }
+  const raw0 = c1.g.mul(0.48).add(c2.b.mul(0.32)).add(c3.b.mul(0.16)).add(streets).add(climateBias)
+  // Smooth regional fair-weather/broken-cumulus cell over Hero Valley (0,1,0) — part of the global synoptic field itself
+  // so ground view AND orbital view show the EXACT same dramatic broken weather pattern!
+  const heroCell = ssTSL(0.9965, 0.9994, n.y)
+  const raw = mix(raw0, mix(raw0, float(0.55), 0.55), heroCell)
+
+  const thresh = float(0.70).sub(u.cloudCover.mul(0.42))
+  const coverGate = ssTSL(0.0, 0.06, u.cloudCover)
+  const cov = clamp(raw.sub(thresh).mul(2.55), 0.0, 1.0).mul(coverGate)
+  const maxH = clamp(float(0.32).add(c1.g.mul(0.44)).add(stormTrack.mul(0.14)).add(cov.mul(0.22)), 0.30, 1.0)
+  return { cov, maxH, detail: c3, raw }
 }
 
 /**
- * True chord/arc distance from North Pole (0, 1, 0) on the R_PLANET sphere (never wraps to 0 at South Pole!).
+ * Unified Multi-Scale 3D Spherical Global Weather Evaluator (1.7 m Walk -> 2 km Cumulus -> 40 km -> 420 km LEO -> 11,500 km Orbit):
+ * ONE single continuous spherical weather system (ZERO 2D flat tile swap, ZERO synMix split!):
+ * - Macro Planetary Synoptic Layer: cyclones, frontal bands, ITCZ, subtropical dry highs, trade-wind streets.
+ * - Regional Mesoscale Cascade (~94 km clusters on 3D nSample, attenuating cleanly above 240..950 km).
+ * - Cumulus-Scale Spherical Cascade (~13.3 km cumulus groups on 3D nSample, attenuating cleanly above 55..220 km)
+ *   modulated directly by the synoptic envelope so storm fronts stay towering overcast, fair-weather zones sculpt
+ *   into sunlit cumulus puffs & blue sky breaks, and dry anticyclones stay crisp clear from Ground to Orbit!
  */
-const northPoleDistanceTSL = (nSample) =>
-  sqrt(max(float(0.0), float(1.0).sub(clamp(nSample.y, -1.0, 1.0))).mul(2.0)).mul(R_PLANET)
+export function evalUnifiedGlobalWeatherTSL(unitDir, tDist, argA, argB, argC) {
+  const ctx = resolveAtmoCtx(argA, argB, argC)
+  const { u, cloudNoiseTex } = ctx
+
+  const packed = Fn(() => {
+    const n = normalize(unitDir)
+    const tA = max(float(0.0), float(tDist))
+    const seedOff = u.planetSeedOff || vec3(0.13, 0.29, 0.47)
+
+    const syn = evalSynopticWeatherTSL(n, ctx)
+
+    const mesoW = float(1.0).sub(ssTSL(240000.0, 950000.0, tA))
+    const cumW = float(1.0).sub(ssTSL(55000.0, 220000.0, tA))
+
+    const driftMeso = vec3(u.time.mul(0.00051), float(0.0), u.time.mul(0.00022))
+    const mesoVal = float(0.5).toVar()
+    If(mesoW.greaterThan(0.005).and(syn.cov.greaterThan(0.01)), () => {
+      const mTap = texture3D(cloudNoiseTex, n.mul(68.0).add(driftMeso).add(seedOff.mul(1.7))).level(0)
+      mesoVal.assign(mTap.r.mul(0.55).add(mTap.g.mul(0.45)))
+    })
+
+    const driftCum = vec3(u.time.mul(0.0036), float(0.0), u.time.mul(0.0015))
+    const cumVal = float(0.5).toVar()
+    const cumTopMod = float(0.5).toVar()
+    If(cumW.greaterThan(0.005).and(syn.cov.greaterThan(0.01)), () => {
+      const cTap = texture3D(cloudNoiseTex, n.mul(480.0).add(driftCum).add(seedOff.mul(3.1))).level(0)
+      const cTap2 = texture3D(
+        cloudNoiseTex,
+        n
+          .mul(195.0)
+          .sub(driftCum.mul(0.41))
+          .add(vec3(cTap.a.sub(0.5).mul(0.18), float(0.0), cTap.b.sub(0.5).mul(0.18))),
+      ).level(0)
+      cumVal.assign(cTap.r.mul(0.58).add(cTap2.g.mul(0.42)))
+      cumTopMod.assign(cTap.g.mul(0.60).add(cTap2.r.mul(0.40)))
+    })
+
+    // Mean-preserving multi-scale modulation: dense synoptic cyclones stay overcast, clear highs stay clear,
+    // and broken/partial synoptic zones sculpt into sunlit cumulus puffs & blue sky gaps at ground level!
+    const mesoDev = mesoVal.sub(0.5).mul(mesoW)
+    const cumDev = cumVal.sub(0.5).mul(cumW)
+    const activeSyn = ssTSL(0.02, 0.22, syn.cov)
+    const brokenEnv = clamp(float(0.32).add(syn.cov.mul(float(1.0).sub(syn.cov)).mul(2.72)), 0.0, 1.0)
+    const detailOffset = mesoDev.mul(0.52).add(cumDev.mul(0.92)).mul(brokenEnv).mul(activeSyn)
+    const rawUnified = syn.cov.add(detailOffset)
+    const sharpK = mix(float(1.0), float(1.42), cumW.mul(brokenEnv))
+    const cov = clamp(rawUnified.sub(0.5).mul(sharpK).add(0.5), 0.0, 1.0).mul(ssTSL(0.01, 0.09, syn.cov))
+    const maxH = clamp(syn.maxH.add(cumTopMod.sub(0.5).mul(0.28).mul(cumW)).add(cov.mul(0.14)), 0.28, 1.0)
+
+    return vec3(cov, maxH, syn.cov)
+  })()
+
+  return { cov: packed.x, maxH: packed.y, synCov: packed.z }
+}
 
 /**
  * Unified Global Cloud Shadow Evaluator:
- * - Inside r < 32 km from North Pole: 100% locked to local cloudWeatherTex ground shadows!
- * - Beyond 32 km -> 95 km: C2-blends seamlessly into synoptic cyclone/frontal cloud shadows across continents & oceans!
+ * Evaluates the EXACT SAME evalUnifiedGlobalWeatherTSL projected along u.sunDir at every spot on the 6,371 km sphere,
+ * locking ground cloud shadows 1:1 to both overhead cumulus puffs AND planetary cyclones in Orbit!
  */
 export function globalCloudShadowAtTSL(unitDir, tx = null, tz = null, argA, argB, argC) {
   const ctx = resolveAtmoCtx(argA, argB, argC)
-  const { u, cloudWeatherTex } = ctx
+  const { u, uCamUpDir, uCamAlt } = ctx
 
   return Fn(() => {
     const n = normalize(unitDir)
-    const tangX = tx != null ? float(tx) : n.x.mul(R_PLANET)
-    const tangZ = tz != null ? float(tz) : n.z.mul(R_PLANET)
-    const poleDist = northPoleDistanceTSL(n)
-    const synMix = quinticTSL(32000.0, 95000.0, poleDist)
+    const sunDirN = normalize(u.sunDir)
+    const ndl = dot(n, sunDirN)
+    const sunTang = sunDirN.sub(n.mul(ndl))
+    const projScale = float(2100.0 / R_PLANET).div(max(ndl, float(0.24)))
+    const nSh = normalize(n.add(sunTang.mul(projScale)))
 
-    const outCov = float(0.0).toVar()
+    // Distance-matched weather cascade so shadows mirror exact overhead cumulus puffs AND orbital fronts
+    const camUpN = uCamUpDir ? normalize(uCamUpDir) : vec3(0.0, 1.0, 0.0)
+    const angChord = n.sub(camUpN).length().mul(R_PLANET)
+    const approxDist = max(max(float(0.0), float(uCamAlt || 0.0)), angChord)
+    const weather = evalUnifiedGlobalWeatherTSL(nSh, approxDist, ctx)
 
-    If(synMix.lessThan(0.999), () => {
-      const ly = max(u.lightDir.y, float(0.24))
-      const hitX = tangX.add(u.lightDir.x.div(ly).mul(1650.0))
-      const hitZ = tangZ.add(u.lightDir.z.div(ly).mul(1650.0))
-      const drift = u.time.mul(0.0085)
-      const uvW = vec2(hitX.mul(1.0 / 12500.0).add(drift), hitZ.mul(1.0 / 12500.0).add(drift.mul(0.42)))
-      const wSample = texture(cloudWeatherTex, uvW).level(0)
-      const localCov = clamp(wSample.r.sub(float(0.62).sub(u.cloudCover.mul(0.6))).mul(2.15), 0.0, 1.0)
-      outCov.assign(localCov)
-    })
-
-    If(synMix.greaterThan(0.001), () => {
-      const ndl = dot(n, u.sunDir)
-      const sunTang = u.sunDir.sub(n.mul(ndl))
-      const projScale = float(2200.0 / R_PLANET).div(max(ndl, float(0.24)))
-      const nSh = normalize(n.add(sunTang.mul(projScale)))
-      const syn = evalSynopticWeatherTSL(nSh, ctx)
-      outCov.assign(mix(outCov, syn.cov, synMix))
-    })
-
-    return mix(float(1.0), float(0.36), outCov.mul(u.cloudsEnabled))
+    return mix(float(1.0), float(0.36), weather.cov.mul(u.cloudsEnabled))
   })()
 }
 
 /**
  * Unified 3D Volumetric Cloud Density Sampler (1.7 m Walk -> 2,000 m Inside Clouds -> 11,500 km Blue Marble Orbit):
  * - Uses cancellation-free rationalized spherical altitude alt & unit normal nSample.
- * - Locked 1:1 to cloudWeatherTex inside r < 32 km, C2-blended 32 -> 95 km into synoptic spherical cyclones.
- * - Erodes with 3D cloudNoiseTex Perlin-Worley cauliflower octaves while smoothly attenuating the fine 760 m
- *   Worley octave above tA > 45,000 m for zero sub-pixel shimmer in LEO & Orbit!
+ * - Driven 100% by ONE unified global spherical weather cascade (evalUnifiedGlobalWeatherTSL) — ZERO synMix split!
+ * - Erodes with 3D spherical Perlin-Worley cauliflower octaves while smoothly attenuating fine 780 m
+ *   Worley erosion above tA > 75..145 km for shimmer-free LEO & Orbit!
  */
 export function sampleGlobalCloudTSL(pRelCam, tDist, argA, argB, argC) {
   const ctx = resolveAtmoCtx(argA, argB, argC)
-  const { u, uCamUpDir, uCamAlt, cloudWeatherTex, cloudNoiseTex } = ctx
+  const { u, uCamUpDir, uCamAlt, cloudNoiseTex } = ctx
 
   const { alt, nSample } = sphericalPointAndAltitudeTSL(uCamUpDir, uCamAlt, pRelCam)
   const h = clamp(alt.sub(CLOUD_BASE_ALT).div(CLOUD_LAYER_H), 0.0, 1.0)
@@ -791,50 +943,16 @@ export function sampleGlobalCloudTSL(pRelCam, tDist, argA, argB, argC) {
     const outDens = float(0.0).toVar()
 
     If(inShell, () => {
-      const poleDist = northPoleDistanceTSL(nSample)
-      const synMix = quinticTSL(32000.0, 95000.0, poleDist)
       const tA = max(float(0.0), float(tDist))
 
-      const drift = u.time.mul(0.0085)
-      const roll3 = vec3(u.time.mul(0.013), u.time.mul(-0.0055), u.time.mul(0.0085))
-      const leanX = h.mul(u.cloudLean).mul(280.0)
-      const leanZ = h.mul(u.cloudLean).mul(130.0)
-      // Exact camera-offset world tangent (tx, tz) near North Pole (0.001 m lock with cloudShadowAt!)
-      const tx = u.camPos.x.add(pRelCam.x).sub(leanX)
-      const tz = u.camPos.z.add(pRelCam.z).sub(leanZ)
+      // Spherical wind-shear lean (works isotropically at every latitude & longitude on the 6,371 km sphere!)
+      const windRef = vec3(1.0, 0.0, 0.45)
+      const windTang = windRef.sub(nSample.mul(dot(nSample, windRef)))
+      const nLean = normalize(nSample.sub(windTang.mul(h.mul(u.cloudLean).mul(260.0 / R_PLANET))))
 
-      const cov = float(0.0).toVar()
-      const maxH = float(0.32).toVar()
-      const nBroadVar = vec4(0.5).toVar()
-      const hasBroad = float(0.0).toVar()
-
-      If(synMix.lessThan(0.999), () => {
-        const uvW0 = vec2(tx.mul(1.0 / 12500.0).add(drift), tz.mul(1.0 / 12500.0).add(drift.mul(0.42)))
-        const uvWMacro = vec2(
-          tx.mul(0.8).sub(tz.mul(0.6)).mul(1.0 / 41000.0).add(drift.mul(0.32)).add(0.37),
-          tx.mul(0.6).add(tz.mul(0.8)).mul(1.0 / 41000.0).sub(drift.mul(0.21)).add(0.19),
-        )
-        const w0 = texture(cloudWeatherTex, uvW0).level(0)
-        const wM0 = texture(cloudWeatherTex, uvWMacro).level(0)
-        const macroMod = mix(float(1.0), wM0.r.mul(0.75).add(0.38), ssTSL(3500.0, 18000.0, poleDist))
-        const covFast = w0.r.mul(macroMod).sub(float(0.56).sub(u.cloudCover.mul(0.6)))
-        If(covFast.greaterThan(0.0).and(h.lessThan(max(float(0.32), w0.g).add(0.06))), () => {
-          const uvwBroad = vec3(tx.mul(1.0 / 2600.0), alt.mul(1.0 / 1900.0), tz.mul(1.0 / 2350.0)).add(roll3)
-          const nb = texture3D(cloudNoiseTex, uvwBroad).level(0)
-          nBroadVar.assign(nb)
-          hasBroad.assign(1.0)
-          const wOff = vec2(nb.r.sub(0.5).mul(0.085), nb.a.sub(0.5).mul(0.085))
-          const w = texture(cloudWeatherTex, uvW0.add(wOff)).level(0)
-          cov.assign(clamp(w.r.mul(macroMod).sub(float(0.62).sub(u.cloudCover.mul(0.6))).mul(2.15), 0.0, 1.0))
-          maxH.assign(max(float(0.28), w.g))
-        })
-      })
-
-      If(synMix.greaterThan(0.001), () => {
-        const syn = evalSynopticWeatherTSL(nSample, ctx)
-        cov.assign(mix(cov, syn.cov, synMix))
-        maxH.assign(mix(maxH, syn.maxH, synMix))
-      })
+      const weather = evalUnifiedGlobalWeatherTSL(nLean, tA, ctx)
+      const cov = weather.cov
+      const maxH = weather.maxH
 
       If(cov.greaterThan(0.008).and(h.lessThan(maxH.add(0.03))), () => {
         const hNorm = clamp(h.div(max(maxH, float(0.2))), 0.0, 1.0)
@@ -842,31 +960,38 @@ export function sampleGlobalCloudTSL(pRelCam, tDist, argA, argB, argC) {
         const baseShape = cov.mul(hProf)
 
         If(baseShape.greaterThan(0.008), () => {
-          // Mesoscale-to-cumulus broad 3D billow transition prevents repeating lattice aliasing at 420 km - 11,500 km!
+          // Unified spherical broad 3D cumulus billow (~2.65 km) transitioning smoothly to mesoscale (~115 km) at orbital range
           const mesoMix = ssTSL(65000.0, 240000.0, tA)
-          If(hasBroad.lessThan(0.5).and(mesoMix.lessThan(0.995)), () => {
-            const uvwBroad = vec3(tx.mul(1.0 / 2600.0), alt.mul(1.0 / 1900.0), tz.mul(1.0 / 2350.0)).add(roll3)
-            nBroadVar.assign(texture3D(cloudNoiseTex, uvwBroad).level(0))
+          const driftBroad = vec3(u.time.mul(0.018), u.time.mul(-0.0055), u.time.mul(0.0076))
+          const driftMeso = vec3(u.time.mul(0.00042), u.time.mul(-0.0015), u.time.mul(0.00018))
+
+          const nbBroad = vec4(0.5).toVar()
+          If(mesoMix.lessThan(0.995), () => {
+            const uvwBroad = nLean.mul(2400.0).add(vec3(0.0, alt.mul(1.0 / 1900.0), 0.0)).add(driftBroad)
+            nbBroad.assign(texture3D(cloudNoiseTex, uvwBroad).level(0))
           })
           const nbMeso = vec4(0.5).toVar()
           If(mesoMix.greaterThan(0.005), () => {
             nbMeso.assign(
               texture3D(
                 cloudNoiseTex,
-                nSample.mul(52.0).add(vec3(0.0, h.mul(0.85), 0.0)).add(roll3.mul(0.25)),
+                nLean.mul(56.0).add(vec3(0.0, h.mul(0.85), 0.0)).add(driftMeso),
               ).level(0),
             )
           })
-          const nb = mix(nBroadVar, nbMeso, mesoMix)
+          const nb = mix(nbBroad, nbMeso, mesoMix)
           const billow = nb.g.mul(0.68).add(nb.r.mul(0.32))
 
-          // Keep crisp 760 m Worley cauliflower erosion out to 75 km, fading smoothly by 145 km for shimmer-free Orbit!
+          // Crisp ~780 m spherical Worley cauliflower erosion out to 75 km, fading smoothly by 145 km for shimmer-free Orbit!
           const fineWeight = float(1.0).sub(ssTSL(75000.0, 145000.0, tA))
           const erodeTerm = float(0.0).toVar()
           If(fineWeight.greaterThan(0.005), () => {
-            const uvwFine = vec3(tx.mul(1.0 / 820.0), alt.mul(1.0 / 690.0), tz.mul(1.0 / 760.0))
+            const driftFine = vec3(u.time.mul(0.0615), u.time.mul(-0.014), u.time.mul(0.026))
+            const uvwFine = nLean
+              .mul(8200.0)
+              .add(vec3(0.0, alt.mul(1.0 / 690.0), 0.0))
               .add(vec3(nb.a, nb.r, nb.g).sub(0.5).mul(0.28))
-              .add(roll3.mul(2.2))
+              .add(driftFine)
             const nFine = texture3D(cloudNoiseTex, uvwFine).level(0)
             const erode = nFine.b.mul(0.65).add(nFine.g.mul(0.35))
             erodeTerm.assign(
@@ -893,35 +1018,38 @@ export function sampleGlobalCloudTSL(pRelCam, tDist, argA, argB, argC) {
 }
 
 /**
- * Fast 1-tap analytic sky + live cloud reflection evaluator for planar mirror pass & water surfaces.
+ * Fast 1-tap analytic sky + unified spherical cloud reflection evaluator for planar mirror pass & water surfaces.
  */
 export function evalSkyReflectTSL(rDir, wx, wz, argA, argB, argC) {
   const ctx = resolveAtmoCtx(argA, argB, argC)
-  const { u, cloudWeatherTex } = ctx
+  const { u, uCamUpDir, uCamAlt } = ctx
 
   return Fn(() => {
-    const rd = normalize(vec3(rDir.x, max(rDir.y, float(0.015)), rDir.z))
-    const airmass = float(1.0).div(rd.y.add(0.14))
+    const upVec = uCamUpDir ? normalize(uCamUpDir) : vec3(0.0, 1.0, 0.0)
+    const rdRaw = normalize(rDir)
+    const upComp = dot(rdRaw, upVec)
+    const rd = normalize(rdRaw.add(upVec.mul(max(float(0.015), upComp).sub(upComp))))
+    const rdUp = max(dot(rd, upVec), float(0.015))
+
+    const airmass = float(1.0).div(rdUp.add(0.14))
     const rayleighT = clamp(float(1.0).sub(airmass.mul(-0.26).exp()), 0.0, 1.0)
     const rSky = mix(u.skyTopCol, u.skyHorCol, rayleighT).toVar()
-    const sDot = max(float(0.0), dot(rd, u.sunDir))
-    const sunUp = clamp(u.sunDir.y.add(0.08).div(0.22), 0.0, 1.0)
+    const sunDirN = normalize(u.sunDir)
+    const sDot = max(float(0.0), dot(rd, sunDirN))
+    const sunUp = clamp(dot(upVec, sunDirN).add(0.08).div(0.22), 0.0, 1.0)
     rSky.addAssign(u.sunGlowCol.mul(sDot.pow(8.0).mul(0.32).add(sDot.pow(90.0).mul(0.55))).mul(sunUp))
 
-    const cloudT = min(float(2100.0).div(max(rd.y, float(0.08))), float(18000.0))
-    const drift = u.time.mul(0.0085)
-    const cUv = vec2(
-      float(wx).add(rd.x.mul(cloudT)).mul(1.0 / 12500.0).add(drift),
-      float(wz).add(rd.z.mul(cloudT)).mul(1.0 / 12500.0).add(drift.mul(0.42)),
-    )
-    const wCov = clamp(
-      texture(cloudWeatherTex, cUv).level(0).r.sub(float(0.60).sub(u.cloudCover.mul(0.6))).mul(2.1),
-      0.0,
-      1.0,
-    )
+    // Project reflected ray onto the 2,100 m spherical cloud shell & sample the exact same unified weather field!
+    const cloudT = min(float(2100.0).div(max(rdUp, float(0.08))), float(24000.0))
+    const pCloudRefl = vec3(float(wx), float(0.0), float(wz))
+      .sub(vec3(u.camPos.x, float(0.0), u.camPos.z))
+      .add(rd.mul(cloudT))
+    const { nSample } = sphericalPointAndAltitudeTSL(upVec, uCamAlt || float(0.0), pCloudRefl)
+    const wRefl = evalUnifiedGlobalWeatherTSL(nSample, cloudT, ctx)
+
     const rCloudCol = mix(u.cloudDarkCol, u.cloudLitCol, float(0.74))
-    const cFade = clamp(rd.y.mul(3.5), 0.0, 1.0).mul(u.cloudsEnabled)
-    return mix(rSky, rCloudCol, wCov.mul(0.85).mul(cFade))
+    const cFade = clamp(rdUp.mul(3.5), 0.0, 1.0).mul(u.cloudsEnabled)
+    return mix(rSky, rCloudCol, wRefl.cov.mul(0.85).mul(cFade))
   })()
 }
 
@@ -975,23 +1103,59 @@ export function createAtmosphereSkyAndHalo({ u, cloudWeatherTex, cloudNoiseTex, 
     const spaceBlack = vec3(0.0008, 0.0014, 0.0035)
     const sky = mix(atmoSky, spaceBlack, spaceT).toVar()
 
-    // Sun disc + Rayleigh/Mie aureole (atmosphere) -> crisp blazing solar disc & corona (deep space)
-    const sDot = max(float(0.0), dot(d, u.sunDir))
-    const localSunElev = dot(upVec, u.sunDir)
-    const sunUp = max(clamp(localSunElev.add(0.08).div(0.22), 0.0, 1.0), spaceT)
-    const mieHalo = hgPhaseTSL(sDot, 0.78).mul(0.24).add(sDot.pow(8.0).mul(0.22)).mul(atmoW)
-    const spaceCorona = sDot.pow(280.0).mul(1.8).add(sDot.pow(26.0).mul(0.22)).mul(spaceT)
-    const sunDisc = ssTSL(0.99935, 0.99985, sDot).mul(8.5).add(sDot.pow(2400.0).mul(4.0))
-    const horizWarm = float(1.0).sub(clamp(dy.mul(3.2), 0.0, 1.0)).pow(2.0).mul(sDot.pow(2.5)).mul(0.45).mul(atmoW)
-    const sunTint = mix(u.sunGlowCol, vec3(1.0, 0.96, 0.88), spaceT.mul(0.75))
-    sky.addAssign(sunTint.mul(min(mieHalo.add(spaceCorona).add(sunDisc).add(horizWarm), float(9.0))).mul(sunUp))
+    // Blazing Sun photosphere disc + golden inner corona + atmospheric Mie halo / vacuum solar corona flare
+    const sunDirN = normalize(u.sunDir)
+    const sDot = max(float(0.0), dot(d, sunDirN))
+    const localSunElev = dot(upVec, sunDirN)
+    const sunUp = max(clamp(localSunElev.add(0.10).div(0.22), 0.0, 1.0), spaceT)
+    const sunDisc = ssTSL(0.9994, 0.99982, sDot).mul(11.5).add(sDot.pow(2800.0).mul(5.5))
+    const innerCorona = sDot.pow(320.0).mul(2.4).add(sDot.pow(36.0).mul(0.32))
+    const mieHalo = hgPhaseTSL(sDot, 0.80).mul(0.28).add(sDot.pow(8.0).mul(0.24)).mul(atmoW)
+    const horizWarm = float(1.0).sub(clamp(dy.mul(3.0), 0.0, 1.0)).pow(2.0).mul(sDot.pow(2.5)).mul(0.42).mul(atmoW)
 
-    // Silver Moon opposite the sun at twilight / night / space
-    const mDot = max(float(0.0), dot(d, u.moonDir))
-    const localMoonElev = dot(upVec, u.moonDir)
-    const moonUp = max(clamp(localMoonElev.add(0.05).div(0.25), 0.0, 1.0), spaceT)
-    const moonGlow = mDot.pow(45.0).mul(0.14).add(ssTSL(0.9995, 0.99985, mDot).mul(3.2))
-    sky.addAssign(vec3(0.76, 0.86, 1.0).mul(moonGlow).mul(moonUp).mul(max(u.starVis, spaceT)))
+    // Subtle clean anisotropic solar corona flare in vacuum space
+    const sunRef = select(sunDirN.y.abs().lessThan(0.9), vec3(0.0, 1.0, 0.0), vec3(1.0, 0.0, 0.0))
+    const sunTan1 = normalize(cross(sunRef, sunDirN))
+    const sunTan2 = cross(sunDirN, sunTan1)
+    const sunOff = d.sub(sunDirN.mul(dot(d, sunDirN)))
+    const sx = dot(sunOff, sunTan1).abs()
+    const sy = dot(sunOff, sunTan2).abs()
+    const spike1 = sx.mul(-55.0).exp().mul(sy.mul(-6.5).exp())
+    const spike2 = sy.mul(-55.0).exp().mul(sx.mul(-6.5).exp())
+    const spaceFlare = spike1
+      .add(spike2)
+      .mul(0.42)
+      .add(sDot.pow(12.0).mul(0.09))
+      .mul(spaceT)
+      .mul(ssTSL(0.82, 0.995, sDot))
+
+    const coreCol = vec3(1.0, 0.98, 0.92)
+    const coronaCol = mix(u.sunGlowCol, vec3(1.0, 0.88, 0.62), spaceT.mul(0.55).add(0.25))
+    const sunTotal = coreCol
+      .mul(sunDisc)
+      .add(coronaCol.mul(innerCorona.add(mieHalo).add(horizWarm).add(spaceFlare)))
+    sky.addAssign(min(sunTotal, vec3(14.0)).mul(sunUp))
+
+    // Crisp visible silver Moon with procedural dark mare shading, lunar phase & soft lunar halo
+    const moonDirN = normalize(u.moonDir)
+    const mDot = max(float(0.0), dot(d, moonDirN))
+    const localMoonElev = dot(upVec, moonDirN)
+    const moonUp = max(clamp(localMoonElev.add(0.06).div(0.22), 0.0, 1.0), spaceT)
+    const moonDisc = ssTSL(0.99942, 0.99962, mDot)
+    const mareSample = texture3D(cloudNoiseTex, d.mul(18.0)).level(0)
+    const mareMask = ssTSL(0.32, 0.66, mareSample.r.mul(0.65).add(mareSample.g.mul(0.35)))
+    const mareAlbedo = mix(vec3(0.46, 0.49, 0.54), vec3(0.92, 0.95, 1.0), mareMask)
+    const mOff = d.sub(moonDirN.mul(dot(d, moonDirN)))
+    const mDiscCoord = mOff.div(0.034)
+    const mR2 = clamp(dot(mDiscCoord, mDiscCoord), 0.0, 1.0)
+    const mSurfN = normalize(moonDirN.negate().mul(sqrt(max(float(0.001), float(1.0).sub(mR2)))).add(mDiscCoord))
+    const moonPhaseLit = clamp(dot(mSurfN, sunDirN).mul(0.85).add(0.45), 0.14, 1.0)
+    const moonHalo = mDot.pow(52.0).mul(0.18).add(mDot.pow(360.0).mul(0.28))
+    const moonSkyVis = max(u.starVis, spaceT)
+    const moonDiscVis = max(moonSkyVis, float(0.22))
+    const moonDiscCol = mareAlbedo.mul(moonPhaseLit).mul(moonDisc).mul(2.85).mul(moonDiscVis)
+    const moonHaloCol = vec3(0.74, 0.84, 1.0).mul(moonHalo).mul(moonSkyVis)
+    sky.addAssign(moonDiscCol.add(moonHaloCol).mul(moonUp))
 
     // 2-Layer Planck-Colored Twinkling Stars + Tilted Milky Way Galactic Dust Band
     const starPower = max(u.starVis, spaceT)
@@ -1050,6 +1214,22 @@ export function createAtmosphereSkyAndHalo({ u, cloudWeatherTex, cloudNoiseTex, 
       sky.assign(mix(sky, rCloud, ssTSL(-0.02, 0.12, d.y).mul(reflVis)))
     })
 
+    // Deep oceanic Beer-Lambert underwater background when camera is submerged below sea level
+    if (u && u.camSubmerged != null) {
+      const subMask = clamp(float(u.camSubmerged), 0.0, 1.0)
+      const subD = u.camSubmergeDepth != null ? max(float(0.0), float(u.camSubmergeDepth)) : float(4.0)
+      const sunUpU = ssTSL(-0.12, 0.28, dot(upVec, normalize(u.sunDir)))
+      const lightU = mix(float(0.08), float(1.0), sunUpU)
+      const lookUpU = clamp(dot(d, upVec).mul(0.5).add(0.5), 0.0, 1.0)
+      const shallowU = vec3(0.012, 0.115, 0.185)
+      const deepU = vec3(0.004, 0.036, 0.072)
+      const depthDarkU = subD.mul(-0.032).exp()
+      const uwSky = mix(deepU, shallowU, lookUpU.pow(1.6).mul(depthDarkU)).mul(lightU)
+      const sDotU = max(float(0.0), dot(d, normalize(u.sunDir)))
+      const uwGlow = vec3(0.08, 0.52, 0.66).mul(sDotU.pow(5.0).mul(0.32)).mul(depthDarkU).mul(sunUpU)
+      sky.assign(mix(sky, uwSky.add(uwGlow), subMask))
+    }
+
     return vec4(sky, 1.0)
   })()
 
@@ -1077,7 +1257,9 @@ export function createAtmosphereSkyAndHalo({ u, cloudWeatherTex, cloudNoiseTex, 
       const d = normalize(vCloudDir)
       const upVec = normalize(uCamUpDir)
       const upDot = dot(d, upVec)
-      const orbLightMix = ssTSL(14000.0, 62000.0, uCamAlt)
+      const sunDirN = normalize(u.sunDir)
+      const moonDirN = normalize(u.moonDir)
+      const orbAltMix = quinticTSL(12000.0, 62000.0, uCamAlt)
       const camAir = max(float(0.0), uCamAlt).div(-8000.0).exp()
       const atmoW = float(1.0).sub(max(u.spaceFactor || float(0.0), ssTSL(14000.0, 75000.0, uCamAlt)))
 
@@ -1095,8 +1277,9 @@ export function createAtmosphereSkyAndHalo({ u, cloudWeatherTex, cloudNoiseTex, 
         )
         const invSteps = float(1.0).div(maxSteps)
 
-        const lightDirHere = normalize(mix(u.lightDir, u.sunDir, orbLightMix))
-        const cosL = dot(d, lightDirHere)
+        // Always evaluate cloud sun lighting using u.sunDir for 100% continuous ground -> orbit lighting!
+        const cosL = dot(d, sunDirN)
+        const cosM = max(float(0.0), dot(d, moonDirN))
         const ph0 = mix(hgPhaseTSL(cosL, 0.82), hgPhaseTSL(cosL, -0.25), 0.34)
         const ph1 = mix(hgPhaseTSL(cosL, 0.42), hgPhaseTSL(cosL, -0.12), 0.44)
         const ph2 = mix(hgPhaseTSL(cosL, 0.16), hgPhaseTSL(cosL, -0.04), 0.46)
@@ -1107,7 +1290,8 @@ export function createAtmosphereSkyAndHalo({ u, cloudWeatherTex, cloudNoiseTex, 
         )
         const jitDamp = mix(float(0.75), float(0.22), clamp(span.div(22000.0), 0.0, 1.0))
         const curU = jitRaw.mul(jitDamp).mul(invSteps).toVar()
-        const twiFireCol = isAlien ? vec3(1.38, 0.34, 0.62) : vec3(1.52, 0.50, 0.14)
+        const twiWarmCol = isAlien ? vec3(1.12, 0.36, 0.58) : vec3(1.16, 0.52, 0.22)
+        const localTintBase = float(1.0).sub(quinticTSL(3500.0, 46000.0, uCamAlt)).mul(0.42)
 
         Loop(12, ({ i }) => {
           If(float(i).greaterThanEqual(maxSteps).or(trans.lessThanEqual(0.025)), () => {
@@ -1116,7 +1300,7 @@ export function createAtmosphereSkyAndHalo({ u, cloudWeatherTex, cloudNoiseTex, 
 
           const u0 = curU
           const u1 = min(curU.add(invSteps), float(1.0))
-          const quadMix = float(1.0).sub(orbLightMix)
+          const quadMix = float(1.0).sub(orbAltMix)
           const c0 = mix(u0, u0.mul(0.55).add(u0.mul(u0).mul(0.45)), quadMix)
           const c1 = mix(u1, u1.mul(0.55).add(u1.mul(u1).mul(0.45)), quadMix)
           const tA = t0.add(span.mul(c0))
@@ -1128,29 +1312,37 @@ export function createAtmosphereSkyAndHalo({ u, cloudWeatherTex, cloudNoiseTex, 
           const dens = sMain.dens
 
           If(dens.greaterThan(0.004), () => {
-            // Fast Nubis 1-tap directional sun shadow + vertical Beer self-shadow across all altitudes (2x faster!)
-            const sunStep = mix(float(230.0), float(340.0), orbLightMix)
-            const d1 = sampleGlobalCloudTSL(pRel.add(lightDirHere.mul(sunStep)), tMid, ctx).dens
+            // Fast Nubis 1-tap directional sun shadow + vertical Beer self-shadow across all altitudes
+            const sunStep = mix(float(230.0), float(340.0), orbAltMix)
+            const d1 = sampleGlobalCloudTSL(pRel.add(sunDirN.mul(sunStep)), tMid, ctx).dens
             const vertSelf = float(1.0).sub(sMain.h).mul(dens).mul(1.22)
             const tau = d1.mul(2.55).add(vertSelf)
 
-            // Spherical day / sunset terminator fire / night illumination across the curved globe
-            const ndlSample = dot(sMain.nSample, u.sunDir)
-            const dayCloud = ssTSL(-0.12, 0.28, ndlSample)
-            const twiCloud = clamp(float(1.0).sub(ndlSample.sub(0.02).abs().div(0.18)), 0.0, 1.0).pow(1.8)
-            const orbVis = max(dayCloud, twiCloud.mul(0.68))
-            const orbLit = mix(
-              vec3(0.012, 0.020, 0.042),
-              mix(vec3(1.06, 1.04, 1.00), twiFireCol, twiCloud.mul(0.75)),
-              orbVis,
-            )
-            const orbDark = mix(
-              vec3(0.006, 0.011, 0.024),
-              mix(vec3(0.36, 0.47, 0.64), twiFireCol.mul(0.55), twiCloud.mul(0.78)),
-              max(dayCloud, twiCloud.mul(0.52)),
-            )
-            const litColHere = mix(u.cloudLitCol, orbLit, orbLightMix)
-            const darkColHere = mix(u.cloudDarkCol, orbDark, orbLightMix)
+            // Unified spherical sunlit / soft twilight / cool moonlit cloud illumination across ALL altitudes
+            const ndlSample = dot(sMain.nSample, sunDirN)
+            const ndlMoon = max(float(0.0), dot(sMain.nSample, moonDirN))
+            const dayCloud = ssTSL(-0.10, 0.26, ndlSample)
+            const twiCloud = clamp(float(1.0).sub(ndlSample.sub(0.01).abs().div(0.16)), 0.0, 1.0).pow(2.0)
+            const sunVis = max(dayCloud, twiCloud.mul(0.52))
+            const nightCloud = float(1.0).sub(clamp(dayCloud.add(twiCloud.mul(0.55)), 0.0, 1.0))
+
+            const moonLift = ndlMoon.mul(0.72).add(0.28).mul(nightCloud)
+            const moonSilver = cosM.pow(8.0).mul(0.045).mul(nightCloud)
+            const moonLit = vec3(0.042, 0.064, 0.112)
+              .mul(moonLift)
+              .add(vec3(0.008, 0.013, 0.024))
+              .add(vec3(0.65, 0.78, 1.0).mul(moonSilver))
+            const moonDark = vec3(0.016, 0.026, 0.048).mul(moonLift).add(vec3(0.004, 0.007, 0.014))
+
+            const physDayLit = mix(vec3(1.02, 1.00, 0.96), twiWarmCol, twiCloud.mul(0.46))
+            const physDayDark = mix(vec3(0.34, 0.45, 0.62), twiWarmCol.mul(0.48), twiCloud.mul(0.48))
+            const sphereLit = mix(moonLit, physDayLit, sunVis)
+            const sphereDark = mix(moonDark, physDayDark, max(dayCloud, twiCloud.mul(0.38)))
+
+            // Smoothly harmonize u.cloudLitCol / u.cloudDarkCol with the spherical sunlit/moonlit palette
+            const localTintMix = localTintBase.mul(dayCloud)
+            const litColHere = mix(sphereLit, u.cloudLitCol, localTintMix)
+            const darkColHere = mix(sphereDark, u.cloudDarkCol, localTintMix)
             const deepTint = mix(litColHere, darkColHere, float(0.62))
 
             // Oz 4-order multi-scattering + Beer-Powder rim silver-lining
@@ -1164,12 +1356,13 @@ export function createAtmosphereSkyAndHalo({ u, cloudWeatherTex, cloudNoiseTex, 
             const amb = mix(darkColHere.mul(0.92), litColHere.mul(0.88), ssTSL(0.06, 0.82, sMain.h))
             const stepCol = sunScat.add(amb).mul(powder)
 
-            // Physical atmospheric aerial perspective on distant clouds (fades naturally to 0 in vacuum!)
+            // Physical atmospheric aerial perspective on distant clouds (fades naturally to 0 in vacuum & dark on night side!)
             const cloudAerial = clamp(float(1.0).sub(tA.mul(camAir).mul(-0.000017).exp()), 0.0, 0.64).mul(atmoW)
-            const finalStepCol = mix(stepCol, u.skyHorCol, cloudAerial)
+            const aerialCol = mix(vec3(0.012, 0.020, 0.042), u.skyHorCol, max(dayCloud, twiCloud.mul(0.45)))
+            const finalStepCol = mix(stepCol, aerialCol, cloudAerial)
 
             // At extreme orbital limb grazing spans, prevent artificial blackening while keeping rich 3D volume
-            const extinctionRate = mix(float(-0.0025), float(-0.00175), orbLightMix)
+            const extinctionRate = mix(float(-0.0025), float(-0.00175), orbAltMix)
             const stepTrans = dens.mul(dtS).mul(extinctionRate).exp()
             sumCol.addAssign(finalStepCol.mul(float(1.0).sub(stepTrans)).mul(trans))
             trans.mulAssign(stepTrans)
@@ -1187,7 +1380,9 @@ export function createAtmosphereSkyAndHalo({ u, cloudWeatherTex, cloudNoiseTex, 
         const cUv = vec2(cPos.x.mul(0.00008).add(drift.mul(4.0)), cPos.y.mul(0.00028).add(drift.mul(0.7)))
         const cirFade = float(1.0).sub(ssTSL(6200.0, 8200.0, uCamAlt)).mul(ssTSL(0.025, 0.14, upDot))
         const cirrus = clamp(cloudFbm2TSL(cUv).sub(0.62).mul(2.6), 0.0, 1.0).mul(0.24).mul(cirFade).mul(trans)
-        sumCol.addAssign(u.cloudLitCol.mul(1.15).mul(cirrus))
+        const cirSun = ssTSL(-0.10, 0.22, dot(upVec, sunDirN))
+        const cirCol = mix(vec3(0.032, 0.048, 0.088), u.cloudLitCol.mul(1.12), cirSun)
+        sumCol.addAssign(cirCol.mul(cirrus))
         trans.mulAssign(float(1.0).sub(cirrus))
       })
 
@@ -1243,22 +1438,52 @@ export function createAtmosphereSkyAndHalo({ u, cloudWeatherTex, cloudNoiseTex, 
     const shellDens = hNorm.mul(-5.3).exp().mul(float(1.0).sub(hNorm)).mul(limbGuard)
 
     const limbDir = normalize(closePt)
-    const ndl = dot(limbDir, u.sunDir)
-    const sunMask = ssTSL(-0.24, 0.24, ndl)
-    const sunset = float(1.0).sub(clamp(ndl.sub(0.02).abs().div(0.24), 0.0, 1.0)).pow(2.0)
-    const mieSun = max(float(0.0), dot(rayDir, u.sunDir)).pow(6.0).mul(0.52)
+    const sunDirN = normalize(u.sunDir)
+    const ndl = dot(limbDir, sunDirN)
+    const sunMask = ssTSL(-0.22, 0.24, ndl)
+    const sunset = float(1.0).sub(clamp(ndl.sub(0.01).abs().div(0.20), 0.0, 1.0)).pow(2.2)
+    const mieSun = max(float(0.0), dot(rayDir, sunDirN)).pow(6.0).mul(0.46)
 
-    const innerCol = isAlien ? vec3(0.58, 0.42, 1.38) : vec3(0.42, 0.82, 1.52)
-    const outerCol = isAlien ? vec3(0.26, 0.14, 0.96) : vec3(0.08, 0.36, 1.24)
+    const innerCol = isAlien ? vec3(0.52, 0.38, 1.24) : vec3(0.36, 0.72, 1.38)
+    const outerCol = isAlien ? vec3(0.24, 0.14, 0.90) : vec3(0.08, 0.34, 1.15)
     const rayCol = mix(innerCol, outerCol, ssTSL(0.0, 0.55, hNorm))
-    const twiCol = isAlien ? vec3(1.42, 0.34, 0.62) : vec3(1.55, 0.48, 0.12)
-    const haloCol = mix(rayCol, twiCol, sunset.mul(0.78)).add(u.sunGlowCol.mul(mieSun))
+    const twiCol = isAlien ? vec3(1.16, 0.34, 0.58) : vec3(1.22, 0.48, 0.18)
+    const haloCol = mix(rayCol, twiCol, sunset.mul(0.54)).add(u.sunGlowCol.mul(mieSun))
 
     // Smoothly ramps in from camAlt = 2,500 m -> 22,000 m so there is ZERO hard pop at 18 km!
     const altRamp = ssTSL(2500.0, 22000.0, uCamAlt)
     const reflMask = float(1.0).sub(clamp(u.isReflectPass, 0.0, 1.0))
-    const intensity = shellDens.mul(sunMask).mul(altRamp).mul(reflMask).mul(1.85)
-    return vec4(haloCol.mul(intensity), clamp(intensity, 0.0, 1.0))
+    const intensity = shellDens.mul(sunMask).mul(altRamp).mul(reflMask).mul(1.75)
+
+    // Natural high-latitude Aurora Borealis / Australis emerald-green & violet-cyan shimmer on night polar limb (ndl < 0.05)
+    const polarLat = limbDir.z.abs()
+    const auroraOval = ssTSL(0.58, 0.78, polarLat).mul(float(1.0).sub(ssTSL(0.92, 0.995, polarLat)))
+    const auroraNight = float(1.0).sub(ssTSL(-0.18, 0.05, ndl))
+    const auroraAlt = ssTSL(0.05, 0.24, hNorm).mul(float(1.0).sub(ssTSL(0.45, 0.92, hNorm))).mul(limbGuard)
+    const aurCoord1 = limbDir.mul(6.5).add(vec3(u.time.mul(0.022), u.time.mul(-0.014), u.time.mul(0.011)))
+    const aurCoord2 = limbDir.mul(14.0).add(vec3(u.time.mul(-0.035), u.time.mul(0.028), float(0.0)))
+    const aurN1 = texture3D(cloudNoiseTex, aurCoord1).level(0)
+    const aurN2 = texture3D(cloudNoiseTex, aurCoord2).level(0)
+    const ribbonWave = sin(
+      limbDir.x.mul(18.0).add(limbDir.y.mul(15.0)).add(aurN1.r.mul(6.0)).add(u.time.mul(0.45)),
+    )
+      .mul(0.5)
+      .add(0.5)
+    const auroraCurtain = ssTSL(0.32, 0.82, aurN1.g.mul(0.55).add(aurN2.r.mul(0.45))).mul(
+      ribbonWave.mul(0.65).add(0.35),
+    )
+    const auroraEmerald = isAlien ? vec3(0.18, 0.95, 0.78) : vec3(0.12, 0.92, 0.44)
+    const auroraVioletCyan = isAlien ? vec3(0.72, 0.24, 1.05) : vec3(0.28, 0.48, 0.98)
+    const auroraCol = mix(auroraEmerald, auroraVioletCyan, ssTSL(0.18, 0.62, hNorm).mul(0.75).add(aurN2.b.mul(0.25)))
+    const auroraIntensity = auroraAlt
+      .mul(auroraOval)
+      .mul(auroraNight)
+      .mul(auroraCurtain)
+      .mul(altRamp)
+      .mul(reflMask)
+      .mul(0.95)
+
+    return vec4(haloCol.mul(intensity).add(auroraCol.mul(auroraIntensity)), clamp(intensity.add(auroraIntensity), 0.0, 1.0))
   })()
 
   const limbHaloMesh = new T.Mesh(haloGeo, haloMat)
@@ -1292,8 +1517,9 @@ export function createAtmosphereSkyAndHalo({ u, cloudWeatherTex, cloudNoiseTex, 
 
     const cloudsOn = u.cloudsEnabled ? u.cloudsEnabled.value > 0.5 : true
     const inReflect = u.isReflectPass ? u.isReflectPass.value > 0.5 : false
-    cloudShellMesh.visible = cloudsOn && !inReflect
-    limbHaloMesh.visible = effectiveAlt > 2400.0 && !inReflect
+    const isSubmerged = u.camSubmerged ? u.camSubmerged.value > 0.5 : false
+    cloudShellMesh.visible = cloudsOn && !inReflect && !isSubmerged
+    limbHaloMesh.visible = effectiveAlt > 2400.0 && !inReflect && !isSubmerged
 
     return state64
   }
@@ -1318,7 +1544,10 @@ export function createAtmosphereSkyAndHalo({ u, cloudWeatherTex, cloudNoiseTex, 
     uCamAlt,
     applySphericalAtmosphere: (litCol, relToCam, unitDir, dist, extra) =>
       applySphericalAtmosphereTSL(litCol, relToCam, unitDir, dist, extra ? { ...ctx, ...extra } : ctx),
+    applyUnderwaterOptics: (litCol, dist, camSubmergeDepth, fragDepth, viewDir) =>
+      applyUnderwaterOpticsTSL(litCol, dist, camSubmergeDepth, fragDepth, viewDir, u),
     globalCloudShadowAt: (unitDir, tx, tz) => globalCloudShadowAtTSL(unitDir, tx, tz, ctx),
+    evalUnifiedGlobalWeather: (unitDir, tDist) => evalUnifiedGlobalWeatherTSL(unitDir, tDist, ctx),
     sampleGlobalCloud: (pRelCam, tDist) => sampleGlobalCloudTSL(pRelCam, tDist, ctx),
     evalSkyReflect: (rDir, wx, wz) => evalSkyReflectTSL(rDir, wx, wz, ctx),
     update,

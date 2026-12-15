@@ -490,8 +490,10 @@ const ditherTSL = () => {
   return fract(float(52.9829189).mul(fract(dot(p, vec2(0.06711056, 0.00583715)))))
 }
 
-function evalGlobalBiomeTSL(nSphere, elev, uSeed, uPeakStart) {
-  const coastMask = ssTSL(TREE_MIN_ELEV_M, TREE_COAST_FULL_ELEV_M, elev)
+function evalGlobalBiomeTSL(nSphere, elev, uSeed, uPeakStart, uSeaLevelOffset = float(0.0)) {
+  const minDryElev = float(TREE_MIN_ELEV_M).add(uSeaLevelOffset)
+  const fullDryElev = float(TREE_COAST_FULL_ELEV_M).add(uSeaLevelOffset)
+  const coastMask = ssTSL(minDryElev, fullDryElev, elev)
   const su = uSeed
   const clim1 = fbm3DTSL(nSphere.mul(3.2).add(vec3(2.1, -1.4, 3.7)), su.add(601), 2)
   const clim2 = valueNoise3DTSL(nSphere.mul(11.5).add(vec3(-4.2, 2.8, -1.9)), su.add(709)).mul(2.0).sub(1.0)
@@ -621,6 +623,8 @@ export function createGlobalForestSystem({
   const uWetness = u.wetness ?? float(0.0)
   const uSnowAccum = u.snowAccum ?? float(0.0)
   const uShowTiers = u.showTiers ?? float(0.0)
+  const uSeaLevelOffset = u.seaLevelOffset ?? float(0.0)
+  const uMinDryElev = float(TREE_MIN_ELEV_M).add(uSeaLevelOffset)
 
   const evalElev = evalElevationTSL || ((n) => evalMacroElevationTSL(n, uSeed))
   const applyAerial = applyAerialPerspective || ((col) => col)
@@ -714,7 +718,7 @@ export function createGlobalForestSystem({
     })
 
     const elev = evalElev(nSphere)
-    const biome = evalGlobalBiomeTSL(nSphere, elev, uSeed, uPeakStart)
+    const biome = evalGlobalBiomeTSL(nSphere, elev, uSeed, uPeakStart, uSeaLevelOffset)
     const wHero = heroBlendWeightTSL(biome.r)
 
     const densRnd = hash(cellKey.add(uint(43)))
@@ -748,7 +752,7 @@ export function createGlobalForestSystem({
 
     const keepTree = uGlobalNearFade
       .greaterThan(0.001)
-      .and(elev.greaterThan(TREE_MIN_ELEV_M))
+      .and(elev.greaterThan(uMinDryElev))
       .and(biome.density.greaterThan(0.01))
       .and(densRnd.lessThan(biome.density))
       .and(wHero.lessThan(HERO_NEAR_CUTOFF))
@@ -938,7 +942,7 @@ export function createGlobalForestSystem({
     })
 
     const elev = evalElev(nSphere)
-    const biome = evalGlobalBiomeTSL(nSphere, elev, uSeed, uPeakStart)
+    const biome = evalGlobalBiomeTSL(nSphere, elev, uSeed, uPeakStart, uSeaLevelOffset)
     const wHero = heroBlendWeightTSL(biome.r)
 
     const densRnd = hash(cellKey.add(uint(311)))
@@ -967,7 +971,7 @@ export function createGlobalForestSystem({
 
     const keepCluster = uMacroCanopyFade
       .greaterThan(0.001)
-      .and(elev.greaterThan(TREE_MIN_ELEV_M))
+      .and(elev.greaterThan(uMinDryElev))
       .and(biome.density.greaterThan(0.01))
       .and(densRnd.lessThan(biome.density))
       .and(wHero.lessThan(HERO_MACRO_CUTOFF))
@@ -1080,7 +1084,7 @@ export function createGlobalForestSystem({
     })
 
     const elev = evalElev(nSphere)
-    const biome = evalGlobalBiomeTSL(nSphere, elev, uSeed, uPeakStart)
+    const biome = evalGlobalBiomeTSL(nSphere, elev, uSeed, uPeakStart, uSeaLevelOffset)
 
     // Deterministic geological clustering: shorelines, alpine scree slopes, and forest clearing outcrops
     const densRnd = hash(cellKey.add(uint(607)))
