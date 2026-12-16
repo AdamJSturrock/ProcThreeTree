@@ -420,6 +420,21 @@
         gap: 4px;
       }
 
+      .section-note {
+        margin-top: 6px;
+        font-size: 10.5px;
+        color: var(--muted);
+      }
+
+      .section-note a {
+        color: #7dd3fc;
+        text-decoration: none;
+      }
+
+      .section-note a:hover {
+        text-decoration: underline;
+      }
+
       .slider-row {
         display: grid;
         grid-template-columns: 68px 1fr 48px;
@@ -862,6 +877,17 @@
         <button data-k="weather" data-v="leaves">🍂 Leaves</button>
       </div>
       <div class="row">
+        <span>Water</span>
+        <button data-k="waterStyle" data-v="classic" title="Original showcase water">Classic</button>
+        <button
+          data-k="waterStyle"
+          data-v="sierra"
+          title="Clear mountain water: true colour with depth, wind ripples, caustics and shoreline waves"
+        >
+          Sierra
+        </button>
+      </div>
+      <div class="row">
         <span>Tech</span>
         <button data-k="meshlets" data-v="toggle">Meshlets</button>
         <button data-k="hzb" data-v="toggle">HZB</button>
@@ -955,6 +981,61 @@
             />
             <span id="valWind" class="slider-val">1.00×</span>
           </div>
+        </div>
+      </div>
+
+      <div class="sandbox-section" id="sierraSection" aria-label="Sierra water parameters" hidden>
+        <div class="section-title">Sierra Water</div>
+        <div class="slider-grid">
+          <div class="slider-row">
+            <label for="sliderClarity">Clarity</label>
+            <input
+              type="range"
+              id="sliderClarity"
+              class="sandbox-slider"
+              data-param="sierraClarity"
+              min="0.4"
+              max="1.6"
+              step="0.05"
+              value="1.0"
+              aria-valuetext="100%"
+            />
+            <span id="valClarity" class="slider-val">100%</span>
+          </div>
+          <div class="slider-row">
+            <label for="sliderRipple">Ripples</label>
+            <input
+              type="range"
+              id="sliderRipple"
+              class="sandbox-slider"
+              data-param="sierraRipple"
+              min="0.0"
+              max="1.5"
+              step="0.05"
+              value="1.0"
+              aria-valuetext="100%"
+            />
+            <span id="valRipple" class="slider-val">100%</span>
+          </div>
+          <div class="slider-row">
+            <label for="sliderCurrent">Current</label>
+            <input
+              type="range"
+              id="sliderCurrent"
+              class="sandbox-slider"
+              data-param="sierraCurrent"
+              min="0.25"
+              max="2.0"
+              step="0.05"
+              value="1.0"
+              aria-valuetext="1.00×"
+            />
+            <span id="valCurrent" class="slider-val">1.00×</span>
+          </div>
+        </div>
+        <div class="section-note">
+          Based on <a href="https://patch.gg/rehan/sierra-water" target="_blank" rel="noopener">Sierra Water</a> by
+          Rehan (MIT)
         </div>
       </div>
 
@@ -1079,6 +1160,9 @@
           sliderSnow: (v) => `${Number(v) > 0 ? '+' : ''}${Math.round(Number(v))} m`,
           sliderClouds: (v) => `${Math.round(Number(v) * 100)}%`,
           sliderWind: (v) => `${Number(v).toFixed(2)}×`,
+          sliderClarity: (v) => `${Math.round(Number(v) * 100)}%`,
+          sliderRipple: (v) => `${Math.round(Number(v) * 100)}%`,
+          sliderCurrent: (v) => `${Number(v).toFixed(2)}×`,
         }
         const SLIDER_VAL_IDS = {
           sliderSea: 'valSea',
@@ -1086,6 +1170,9 @@
           sliderSnow: 'valSnow',
           sliderClouds: 'valClouds',
           sliderWind: 'valWind',
+          sliderClarity: 'valClarity',
+          sliderRipple: 'valRipple',
+          sliderCurrent: 'valCurrent',
         }
 
         document.querySelectorAll('.sandbox-slider').forEach((slider) => {
