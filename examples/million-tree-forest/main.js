@@ -92,6 +92,16 @@ import {
   createUnderwaterEnvironment,
   computeNaturalSolarState,
 } from './oceanAndUnderwater.js'
+import {
+  applySierraState,
+  createSierraWaterPasses,
+  createSierraUniforms,
+  effectiveRippleWind,
+  normalizeSierraSettings,
+  parseSierraParams,
+  updateSierraClock,
+  writeSierraParams,
+} from './sierraWater.js'
 
 const $ = (id) => document.getElementById(id)
 const nextFrame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)))
@@ -286,6 +296,7 @@ const q = new URLSearchParams(location.search)
 const qVar = Number(q.get('variants') || 6)
 const qTod = TOD_HOURS[q.get('tod')] != null ? q.get('tod') : 'day'
 const qWeather = WEATHER_MODES.includes(q.get('weather')) ? q.get('weather') : 'clear'
+const qSierra = parseSierraParams(q)
 const state = {
   world: WORLDS[q.get('world')] ? q.get('world') : 'alpine',
   seed: Number(q.get('seed') || 4281),
@@ -308,6 +319,11 @@ const state = {
   shadows: q.get('shadows') !== '0',
   clouds: q.get('clouds') !== '0',
   water: q.get('water') !== '0',
+  // Water style: 'classic' (original showcase water) or 'sierra' (Sierra Water optics)
+  waterStyle: qSierra.style,
+  sierraClarity: qSierra.clarity,
+  sierraRipple: qSierra.ripple,
+  sierraCurrent: qSierra.current,
   fly: q.get('fly') !== '0',
   wind: q.get('wind') !== '0',
   sound: q.get('sound') === '1',
@@ -1525,6 +1541,11 @@ async function main() {
         tintBase: uniform(new T.Vector3(...worldDef.tintBase)),
         tintRange: uniform(new T.Vector3(...worldDef.tintRange)),
         planes: Array.from({ length: 6 }, () => uniform(new T.Vector4())),
+        ...createSierraUniforms({
+          clarity: state.sierraClarity,
+          ripple: effectiveRippleWind(state.sierraRipple, state.wind, state.windSpeed),
+          current: state.sierraCurrent,
+        }),
       }
 
       // ── Fast Procedural 2D/3D Value Noise for Volumetric Clouds + Cloud Shadows ─
@@ -1802,6 +1823,7 @@ async function main() {
 
       // ── NEAR-HERO WATER DETAIL OVERLAY (Live Mirror Reflections, Gorge Rapids & Ocean Swells -> Seamless Spherical Dissolve!) ─
       const waterMeshes = []
+      const sierraMeshes = []
       {
         const applyWaterAerial = (col, wp, dist) => applyAerialPerspective(col, wp, dist)
 
@@ -2115,6 +2137,53 @@ async function main() {
             wGeo.dispose()
             wMat.dispose()
           })
+
+          // Optional Sierra water style: two extra passes over the same geometry & vertex graph.
+          // Hidden (zero GPU cost, never compiled) until the Sierra style is selected.
+          const sierra = createSierraWaterPasses({
+            u,
+            positionNode: wpExpr,
+            makeMask:
+              holeHalf > 0 || maxBox > 0
+                ? () => {
+                    const vXZ = varying(positionGeometry.xz)
+                    const edge = max(vXZ.x.abs(), vXZ.y.abs())
+                    return holeHalf > 0 ? edge.greaterThanEqual(holeHalf) : edge.lessThan(maxBox)
+                  }
+                : null,
+            vWp,
+            vBedY,
+            vGerstN,
+            vGerstFoam,
+            sampleWorldMap,
+            sampleWorldWater,
+            sampleWorldFlow,
+            heroBlendWeight: heroBlendWeightTSL,
+            softClampHeroCoord: softClampHeroCoordTSL,
+            cloudShadowAt,
+            evalSkyReflect,
+            applyAerial: applyWaterAerial,
+            rainRipples: (rx, rz) => evalRainRipplesTSL(rx, rz, u.time, u.rainAmount),
+            reflectTexture: reflectRT.texture,
+            reflectSize: [REFLECT_W, REFLECT_H],
+            seaLevel: SEA_LEVEL,
+            heightBias: HEIGHT_BIAS,
+            windDir: WIND_DIR,
+          })
+          // Multiply pass (renderOrder 1) must precede the surface pass (renderOrder 2).
+          for (const [sMat, order] of [
+            [sierra.mulMaterial, 1],
+            [sierra.addMaterial, 2],
+          ]) {
+            const sMesh = new T.Mesh(wGeo, sMat)
+            sMesh.frustumCulled = false
+            sMesh.renderOrder = order
+            // Visible at load only when selected, so the loading-screen compile includes it.
+            sMesh.visible = state.water && state.waterStyle === 'sierra'
+            scene.add(sMesh)
+            sierraMeshes.push(sMesh)
+            owned.push(() => sMat.dispose())
+          }
         }
 
         // Exact zero-overlap 2-tier nested water clipmap: 6m high-res near core ([-588,+588]) + 7.6km outer ocean ring!
@@ -3745,10 +3814,16 @@ async function main() {
       let lastCamFar = camera.far
       let lastShowLocal = true
 
+      let lastShowWaterDetail = true
+
       function syncSceneVisibility(showTrees, showWaterDetail) {
         lastShowLocal = showTrees
+        lastShowWaterDetail = showWaterDetail
         planetQuadtree.mesh.visible = true
-        waterMeshes.forEach((m) => (m.visible = state.water && showWaterDetail))
+        // Sierra replaces the classic surface above water; the dive keeps the classic underside.
+        const sierraOn = state.waterStyle === 'sierra' && u.camSubmerged.value < 0.5
+        waterMeshes.forEach((m) => (m.visible = state.water && showWaterDetail && !sierraOn))
+        sierraMeshes.forEach((m) => (m.visible = state.water && showWaterDetail && sierraOn))
         allIndirectSceneMeshes.forEach((m) => (m.visible = showTrees))
         meshletMeshes.forEach((m) => (m.visible = showTrees && state.meshlets))
         wholeMeshes.forEach((m) => (m.visible = showTrees && !state.meshlets))
@@ -4087,6 +4162,7 @@ async function main() {
         // Resolution-independent focal length (normalized to 720p viewport fraction) so LOD distances & caps stay 100% consistent on 1080p/1440p/4K displays!
         u.focal.value = (720 * 0.5) / Math.tan(T.MathUtils.degToRad(camera.fov * 0.5))
         u.time.value = now * 0.001
+        updateSierraClock(u, u.time.value)
 
         // Texel-snapped directional shadow camera following 38m ahead of viewer (zero shadow edge shimmer!)
         if (state.shadows) {
@@ -4213,6 +4289,7 @@ async function main() {
               u.isReflectPass.value = 1
 
               waterMeshes.forEach((m) => (m.visible = false))
+              sierraMeshes.forEach((m) => (m.visible = false))
               floraMeshes.forEach((m) => (m.visible = false))
               const savedWeatherVis = weatherSystem.mesh.visible
               const savedGlobalVis = globalForest.group.visible
@@ -4338,6 +4415,7 @@ async function main() {
             hzb: state.hzb,
             tiers: state.tiers,
             clusters: state.clusters,
+            waterStyle: state.waterStyle,
             fps: +fps.toFixed(1),
             cpuMs: +cpuMs.toFixed(2),
             gpuMs: gpuMs != null ? +gpuMs.toFixed(2) : null,
@@ -4363,7 +4441,7 @@ async function main() {
         planetQuadtree,
         atmo,
         syncMeshletVis() {
-          syncSceneVisibility(lastShowLocal, waterMeshes[0]?.visible ?? true)
+          syncSceneVisibility(lastShowLocal, lastShowWaterDetail)
         },
         readHzbSample: () => renderer.getArrayBufferAsync(hzbAttr).then((b) => new Float32Array(b)),
         dispose() {
@@ -4394,6 +4472,24 @@ async function main() {
     $('mTrees').textContent = state.count >= 1e6 ? '1.0M' : state.count / 1e3 + 'k'
     const btnC = $('btnCycle')
     if (btnC) btnC.textContent = state.cycle ? '⏸ Pause' : '▶ Play'
+    $('sierraSection')?.toggleAttribute('hidden', state.waterStyle !== 'sierra')
+  }
+
+  // Keep the water style and Sierra tuning in the address bar so a reload or shared link
+  // restores them. Classic water with default tuning leaves the URL unchanged.
+  function syncSierraUrl() {
+    try {
+      const params = writeSierraParams(new URLSearchParams(location.search), {
+        style: state.waterStyle,
+        clarity: state.sierraClarity,
+        ripple: state.sierraRipple,
+        current: state.sierraCurrent,
+      })
+      const qs = params.toString()
+      history.replaceState(history.state, '', `${location.pathname}${qs ? '?' + qs : ''}${location.hash}`)
+    } catch {
+      // Address-bar persistence is optional (e.g. sandboxed frames).
+    }
   }
 
   function syncSliders() {
@@ -4410,6 +4506,19 @@ async function main() {
     setS('sliderSnow', state.snowOffset, 'valSnow', (v) => `${v >= 0 ? '+' : ''}${Math.round(v)} m`)
     setS('sliderClouds', curCover, 'valClouds', (v) => `${Math.round(v * 100)}%`)
     setS('sliderWind', state.windSpeed, 'valWind', (v) => `${Number(v).toFixed(2)}×`)
+    const sierra = normalizeSierraSettings({
+      clarity: state.sierraClarity,
+      ripple: state.sierraRipple,
+      current: state.sierraCurrent,
+    })
+    for (const [id, v, valId, fmt] of [
+      ['sliderClarity', sierra.clarity, 'valClarity', (x) => `${Math.round(x * 100)}%`],
+      ['sliderRipple', sierra.ripple, 'valRipple', (x) => `${Math.round(x * 100)}%`],
+      ['sliderCurrent', sierra.current, 'valCurrent', (x) => `${Number(x).toFixed(2)}×`],
+    ]) {
+      setS(id, v, valId, fmt)
+      $(id)?.style.setProperty('--control-value', String(v))
+    }
   }
 
   function applyLiveUniforms() {
@@ -4423,6 +4532,7 @@ async function main() {
     activeWorld.u.shadowsEnabled.value = state.shadows ? 1 : 0
     activeWorld.u.cloudsEnabled.value = state.clouds ? 1 : 0
     activeWorld.u.waterEnabled.value = state.water ? 1 : 0
+    applySierraState(activeWorld.u, state)
     worldAudio.setEnabled(Boolean(state.sound))
     activeWorld.syncMeshletVis()
     syncSliders()
@@ -4473,6 +4583,9 @@ async function main() {
         state.cycle = false
       } else if (k === 'weather') {
         state.weather = WEATHER_MODES.includes(v) ? v : 'clear'
+      } else if (k === 'waterStyle') {
+        state.waterStyle = normalizeSierraSettings({ style: v }).style
+        syncSierraUrl()
       }
       applyLiveUniforms()
       syncButtons()
@@ -4489,6 +4602,10 @@ async function main() {
       else if (p === 'snowOffset') state.snowOffset = val
       else if (p === 'cloudCover') state.cloudCover = val
       else if (p === 'windSpeed') state.windSpeed = val
+      else if (p === 'sierraClarity' || p === 'sierraRipple' || p === 'sierraCurrent') {
+        state[p] = val
+        syncSierraUrl()
+      }
       applyLiveUniforms()
     })
   })
@@ -4533,6 +4650,10 @@ async function main() {
     if (opts.shadows != null) state.shadows = opts.shadows
     if (opts.clouds != null) state.clouds = opts.clouds
     if (opts.water != null) state.water = opts.water
+    if (opts.waterStyle != null) state.waterStyle = normalizeSierraSettings({ style: opts.waterStyle }).style
+    if (opts.sierraClarity != null) state.sierraClarity = Number(opts.sierraClarity)
+    if (opts.sierraRipple != null) state.sierraRipple = Number(opts.sierraRipple)
+    if (opts.sierraCurrent != null) state.sierraCurrent = Number(opts.sierraCurrent)
     if (opts.fly != null) state.fly = opts.fly
     if (opts.wind != null) state.wind = opts.wind
     if (opts.sound != null) state.sound = Boolean(opts.sound)

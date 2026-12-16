@@ -382,7 +382,8 @@ async function runLocal(opts) {
             f.startsWith('planet-') ||
             f === 'weather-system.test.js' ||
             f === 'global-forest.test.js' ||
-            f === 'ocean-underwater.test.js',
+            f === 'ocean-underwater.test.js' ||
+            f === 'sierra-water.test.js',
         )
       : allTestFiles
     const testFiles = selected.map((f) => join('test', f))
